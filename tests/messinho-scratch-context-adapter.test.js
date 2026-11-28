@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
+import { buildMessinhoScratchLinguisticContext } from '../backend/messinho-scratch-context-adapter.js';
 
 test('maps existing linguistic and dialogue engines into bounded scratch metadata', () => {
   const context = buildMessinhoScratchLinguisticContext(
