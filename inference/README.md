@@ -24,6 +24,8 @@ Approved model files mounted read-only at ./models/active
 - Model weights are not committed to Git and are not downloaded by Compose. This avoids silently activating a model before its license, provenance, memory footprint and benchmark results have been reviewed.
 - No credentials, weights, customer data or production configuration belong in this directory.
 
+Official configuration reference: [vLLM `serve` CLI](https://docs.vllm.ai/en/latest/cli/serve/). The selected image tag must be checked against this CLI reference before deployment.
+
 ## Host prerequisites
 
 1. A dedicated Linux host with a supported NVIDIA GPU, adequate VRAM for the selected model plus KV cache, current NVIDIA driver, Docker Engine, Docker Compose v2 and NVIDIA Container Toolkit.
