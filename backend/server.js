@@ -94,7 +94,7 @@ if(!JWT_SECRET||JWT_SECRET.length<32) console.warn('WARNING: Set JWT_SECRET to a
 if(!supabaseUrl) console.error('CONFIG CHECK: SUPABASE_URL is missing or empty.');
 if(!serviceKey) console.error('CONFIG CHECK: SUPABASE_SECRET_KEY / SUPABASE_SERVICE_ROLE_KEY is missing or empty.');
 if(supabaseUrl&&serviceKey) console.log(`CONFIG CHECK: Supabase server credentials are present (key type: ${serviceKey.startsWith('sb_secret_')?'new secret key':serviceKey.startsWith('eyJ')?'legacy JWT key':'unknown'}).`);
-const db=supabaseUrl&&serviceKey?createClient(supabaseUrl,serviceKey,{auth:{autoRefreshToken:false,persistSession:false},global:{headers:{'X-Client-Info':'myscoutingdatabase-server'}}}):null;
+let db=supabaseUrl&&serviceKey?createClient(supabaseUrl,serviceKey,{auth:{autoRefreshToken:false,persistSession:false},global:{headers:{'X-Client-Info':'myscoutingdatabase-server'}}}):null;
 
 async function loadMessinhoForecastContext(player,actorId){
   const playerId=Number(player?.player_id),tenantOwnerId=player?.owner_id||actorId;
@@ -2994,4 +2994,11 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
 
 app.use(express.static('dist',{maxAge:'1h',setHeaders(res,path){if(path.endsWith('/index.html'))res.setHeader('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');}}));
 app.get(/^(?!\/api\/).*/,(_req,res)=>{res.setHeader('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');res.sendFile(process.cwd()+'/dist/index.html');});
-app.listen(PORT,async()=>{console.log(`myScoutingDatabase API listening on ${PORT}`);const messinhoWorker=startMessinhoBackgroundWorker({db});const engineeringScheduler=startMessinhoEngineeringReviewScheduler({db});process.on('SIGTERM',()=>{messinhoWorker.stop();engineeringScheduler.stop();});process.on('SIGINT',()=>{messinhoWorker.stop();engineeringScheduler.stop();});console.log(`ASI SEARCH CHECK: Tavily=${Boolean(process.env.TAVILY_API_KEY)} MESSINHO local scratch configured=${Boolean(process.env.MESSINHO_SCRATCH_CHECKPOINT&&process.env.MESSINHO_SCRATCH_TOKENIZER)}`);await diagnoseSupabase();try{await bootstrapAdmin();}catch(e){console.error('Admin bootstrap failed:',e.message);}});
+export { app };
+export function setMessinhoServerDbForTests(client){
+  if(process.env.NODE_ENV!=='test')throw new Error('test_database_injection_disabled');
+  db=client;
+}
+if(process.env.NODE_ENV!=='test'){
+  app.listen(PORT,async()=>{console.log(`myScoutingDatabase API listening on ${PORT}`);const messinhoWorker=startMessinhoBackgroundWorker({db});const engineeringScheduler=startMessinhoEngineeringReviewScheduler({db});process.on('SIGTERM',()=>{messinhoWorker.stop();engineeringScheduler.stop();});process.on('SIGINT',()=>{messinhoWorker.stop();engineeringScheduler.stop();});console.log(`ASI SEARCH CHECK: Tavily=${Boolean(process.env.TAVILY_API_KEY)} MESSINHO local scratch configured=${Boolean(process.env.MESSINHO_SCRATCH_CHECKPOINT&&process.env.MESSINHO_SCRATCH_TOKENIZER)}`);await diagnoseSupabase();try{await bootstrapAdmin();}catch(e){console.error('Admin bootstrap failed:',e.message);}});
+}
