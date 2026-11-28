@@ -1,0 +1,60 @@
+import unittest
+
+from messinho_transformer import MessinhoTransformer, ModelConfig
+from messinho_tokenizer import MessinhoTokenizer
+from messinho_chat import format_message, serialize_chat, generate_chat
+
+
+class ChatProtocolTests(unittest.TestCase):
+    def setUp(self):
+        corpus = ["Hallo MESSINHO. Wie geht es dir?", "Ich kann dir helfen.",
+                  "Das ist ein Test für den Chat."]
+        self.tokenizer = MessinhoTokenizer.train(corpus * 5, vocab_size=280)
+        self.model = MessinhoTransformer(ModelConfig(
+            vocab_size=300, context_length=64, n_layers=1,
+            d_model=16, n_heads=2, d_ff=32, dropout=0.0), seed=15)
+
+    def test_format_and_serialize_roles(self):
+        self.assertEqual(format_message("user", "Hallo"), "<|user|>\nHallo\n")
+        rendered = serialize_chat([{"role": "user", "content": "Hallo"}])
+        self.assertTrue(rendered.endswith("<|assistant|>\n"))
+        self.assertIn("<|user|>", rendered)
+
+    def test_rejects_unknown_role_empty_content_and_invalid_shape(self):
+        with self.assertRaises(ValueError):
+            format_message("tool", "run")
+        with self.assertRaises(ValueError):
+            format_message("user", "  ")
+        with self.assertRaises(ValueError):
+            serialize_chat([{"role": "user"}])
+
+    def test_chat_generation_is_reproducible(self):
+        messages = [{"role": "user", "content": "Hallo"}]
+        a = generate_chat(self.model, self.tokenizer, messages,
+                          max_new_tokens=8, seed=42)
+        b = generate_chat(self.model, self.tokenizer, messages,
+                          max_new_tokens=8, seed=42)
+        self.assertEqual(a, b)
+        self.assertIsInstance(a, str)
+
+    def test_requires_user_message_and_respects_context(self):
+        with self.assertRaises(ValueError):
+            generate_chat(self.model, self.tokenizer,
+                          [{"role": "system", "content": "Be helpful"}])
+        long_messages = [
+            {"role": "user", "content": "old context " * 80},
+            {"role": "assistant", "content": "old answer " * 80},
+            {"role": "user", "content": "latest question"},
+        ]
+        result = generate_chat(self.model, self.tokenizer, long_messages,
+                               max_new_tokens=2)
+        self.assertIsInstance(result, str)
+
+    def test_zero_generation_returns_empty_text(self):
+        self.assertEqual(generate_chat(
+            self.model, self.tokenizer,
+            [{"role": "user", "content": "Hallo"}], max_new_tokens=0), "")
+
+
+if __name__ == "__main__":
+    unittest.main()
