@@ -3,7 +3,7 @@
  * These are model-quality prompts, not player/customer records.
  */
 const make = (group, category, cases) => cases.map((item, index) => ({
-  id: group + '-' + String(index + 1).padStart(3, '0'),
+  id: group + '-' + category + '-' + String(index + 1).padStart(3, '0'),
   group, category,
   messages: [
     ...(item.history || []),
