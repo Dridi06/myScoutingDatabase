@@ -284,3 +284,32 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 3. Vor jeder Implementierung Hypothese und Benchmark-Fall festlegen; Regressionstest und Vergleich ausführen.
 4. Trainingsdaten-Governance unverändert strikt einhalten; kein Training ohne Rechtefreigabe, menschliche Review, vollständige Metadaten/Hashes und erfolgreichen Readiness-Audit.
 5. STAGING isoliert halten; kein Deploy und keine Production-Änderung ohne ausdrückliche Freigabe.
+
+## 47. Live-Evaluation der eigenen Gesprächsengine — 2026-11-29
+
+### Ziel und Umsetzung
+- **Live-Benchmark-Runner:** Commit `3c7e88bc40e291b2a52c73e5ac03598de282ceea`; Korrektur der Benchmark-Versionskennung auf v2: `a217f24cb0b46a79f6ab6046de409f9739a52169`.
+- **Harness-Regressionstests:** Commit `b64912dbbee798864e163cc9d83cc5857345e223`.
+- **Dokumentation:** Commit `38039994fa8db4ed00ca6b18336cdfa043342efe`.
+- **CI-Einbindung der neuen Harness-Tests:** Commit `302b94fe2de5de942f1b4f332f0c2da7b73f0655`.
+- Neue Datei: `messinho-model/evaluation/messinho_live_benchmark.py`.
+- Der Runner verbindet den bestehenden 100-Fälle-Benchmark v2 mit der echten lokalen Scratch-Inferenz. Das Modell und der Tokenizer werden genau einmal geladen; pro Fall wird eine Antwort erzeugt und anschließend durch den bestehenden deterministischen Rubrik-Evaluator bewertet.
+- Das Modell erhält nur den Prompt und optional den Gesprächskontext. `target_answer` und `rubric` werden nicht an die Generierungsfunktion übergeben.
+- Vor der Inferenz werden explizite lokale Artefaktpfade, Größenlimits, Checkpoint-Integrität, Tokenizer-SHA-256 und Modellkonfiguration geprüft. Fehlende oder nicht zusammenpassende Artefakte führen zum Abbruch; es gibt keinen Provider-, Download- oder Netzwerk-Fallback.
+- Der JSON-Bericht enthält Benchmark-Hash, Checkpoint-/Tokenizer-Hashes, Checkpoint-Schritt, Antworten, Gesamt- und Dimensionswerte sowie den verpflichtenden Hinweis auf menschliche Prüfung. Vorhandene Ergebnisdateien werden nicht überschrieben.
+- Die neuen Tests prüfen die Trennung von Modellprompt und Referenzantwort, den Auswertungsablauf und die Dimensionsausgabe. Der Modelltest-Workflow führt sie jetzt explizit aus.
+
+### CI-Status zum dokumentierten HEAD
+- Aktueller Branch-HEAD bei Erstellung dieses Abschnitts: `302b94fe2de5de942f1b4f332f0c2da7b73f0655`.
+- From-scratch-Modelltests Run `46200634767`: Dataset-Governance und Tokenizer erfolgreich; Architektur-/Evaluationstestjob noch in Arbeit.
+- Node-Tests Run `46200638706`: in Arbeit.
+- Backend-Syntax Run `46200638694`: in Arbeit.
+- Staging-Branch-CI Run `46200638724`: in Arbeit.
+- Isolierte Engineering-Sandbox Run `46200634777`: queued/pending; kein Sandbox-Ergebnis vorwegnehmen.
+- Ein älterer Sandbox-Lauf `46200339494` bezieht sich auf den vorherigen Commit `cc93d35f540d18e1ecbbf09aeaa2ead0fb9ee17c` und ist für den neuen Evaluationscode kein Nachweis.
+
+### Aussagegrenzen und nächste Schritte
+- Der Live-Benchmark wurde noch **nicht** gegen ein trainiertes Modell ausgeführt: Es gibt weiterhin keinen freigegebenen Trainingskorpus und keinen freigegebenen Modellcheckpoint. Der Runner ist vorbereitet, aber ein echter Ergebnisbericht setzt ein explizit bereitgestelltes, geprüftes Checkpoint-/Tokenizer-Paar voraus.
+- Zufallsgewichte dürfen nicht als Gesprächsqualität bewertet werden. Der deterministische Rubrik-Score prüft nur Oberflächenkriterien; semantische Qualität, Kontextverständnis, Faktentreue und angemessene Rückfragen benötigen unabhängige Blindprüfung.
+- Nach Abschluss der CI: Runner-Tests und restliche Regressionen auf dem finalen HEAD bestätigen. Danach nur mit einem rights-approved Checkpoint/Tokenizer den 100-Fälle-Lauf starten, Ergebnisse blind prüfen und Fehlerdimensionen priorisieren.
+- Kein echtes Training, kein Render-Deploy, keine Änderung an Staging-Konfiguration, Supabase oder Production in dieser Phase. Staging AutoDeploy bleibt deaktiviert.
