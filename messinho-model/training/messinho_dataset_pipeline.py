@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from messinho_dataset_manifest import load_manifest, sha256_file
+from messinho_dataset_schema import ALLOWED_RECORD_FIELDS, record_metadata_errors
 from messinho_tokenizer import MessinhoTokenizer
 from messinho_training import split_documents
 
@@ -41,11 +42,16 @@ def _read_jsonl_documents(path: Path) -> list[str]:
                 record = json.loads(line)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"invalid JSONL record at line {line_number}") from exc
-            if not isinstance(record, dict) or set(record) != {"text"}:
-                raise ValueError(f"record at line {line_number} must contain only a text field")
-            text = record.get("text")
-            if not isinstance(text, str) or not text.strip():
-                raise ValueError(f"record at line {line_number} has empty text")
+            if not isinstance(record, dict) or set(record) != ALLOWED_RECORD_FIELDS:
+                raise ValueError(
+                    f"record at line {line_number} must contain exactly the governed training fields"
+                )
+            errors = record_metadata_errors(record)
+            if errors:
+                raise ValueError(
+                    f"record at line {line_number} failed governance: {','.join(errors)}"
+                )
+            text = record["text"]
             if len(text) > MAX_DOCUMENT_CHARS:
                 raise ValueError(f"record at line {line_number} exceeds the document size limit")
             documents.append(text)
@@ -65,7 +71,7 @@ def prepare_training_dataset(
     min_frequency: int = 2,
     model_vocab_size: int = 4096,
 ) -> PreparedDataset:
-    """Verify rights and content, split raw documents, then train tokenizer on train only."""
+    """Verify rights and record review, split raw documents, then fit tokenizer on train only."""
     manifest = load_manifest(manifest_path)
     manifest.assert_trainable()
 
