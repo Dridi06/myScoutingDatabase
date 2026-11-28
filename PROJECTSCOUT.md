@@ -8809,3 +8809,17 @@ Next: inspect Node/backend and Python model CI after the latest commits; correct
 - The separate PR Node and staging CI runs for e34f793... were still running when this entry was prepared; the completed push runs above are the verified results.
 - The CI failures on earlier candidate commits 0ad2d895... and e1d3e57... were traced to the two linguistic regressions above; they were corrected in e34f793....
 - **Deployment boundary unchanged:** no Render deployment was triggered. Staging auto-deploy remains disabled, Production/main and Supabase remain untouched. The scratch model remains unavailable until a trusted trained checkpoint and matching tokenizer are provisioned.
+
+
+#### Reviewed linguistic task-quality scorecard — 2026-11-28
+- Added `backend/messinho-linguistic-quality-scorecard.js`, a deterministic fixture evaluator that measures linguistic task quality independently from token loss, perplexity and next-token accuracy.
+- Dimensions include language detection, response language, script, code-switch segment coverage, semantic cue preservation, action intent, clarification behavior, dialogue continuity, source-text isolation and strict metadata bounds. The evaluator also supports optional sentence-structure and semantic-relation candidate checks.
+- Added reviewed regression fixtures for German qualification/uncertainty/contrast, Arabic qualification, explicit translation with/without target language, ambiguous short input, German-English code-switching and pending dialogue answers.
+- The scorecard returns per-dimension pass rates and fixture-specific failure details. It never uses the heuristic engine's own output as gold annotation, never trains a model and never reads/persists user conversation history beyond fixture input supplied by the caller.
+- Documentation: `messinho-model/evaluation/README.md`.
+- Verified CI for scorecard implementation candidate `0817e274f85b4d43ffdf8a164d793bf8ef3b393f`:
+  - Node tests: success (push run `46175324010`, PR run `46175329338`);
+  - backend syntax: success (push run `46175324067`, PR run `46175329289`);
+  - staging branch CI including regression suite, syntax checks and Vite build: success (push run `46175324046`, PR run `46175329345`).
+- The scorecard's 100% fixture result is only evidence that the current small reviewed fixture set passes; it is not a claim of general language competence. More independent examples are required before treating it as a release-quality gate.
+- **Deployment boundary unchanged:** no Render deploy, Supabase write, production/main modification, training run or checkpoint provisioning occurred.
