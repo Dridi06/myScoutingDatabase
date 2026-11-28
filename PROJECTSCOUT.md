@@ -8465,3 +8465,27 @@ Erstellt:
 **Wichtige Grenze:** Dies ist bislang eine Token-Generierungs-API, noch kein Chat-System. Es fehlen ein integrierter Tokenizer-Adapter, ein Chat-/Prompt-Format, trainierte Gewichte und eine Serving-Integration. Zufallsgewichte erzeugen keine sinnvollen Gesprächsantworten.
 
 **Abnahme offen:** Inferenztests müssen in GitHub-CI erfolgreich sein. Keine echten Trainingsdaten, kein Modelltraining, keine Änderung an Production.
+
+## Punkt 7 — Inferenz-Engine: CI-Abnahme bestanden (28.11.2026)
+
+**Status: ERLEDIGT — alle drei CI-Jobs erfolgreich.**
+
+CI: https://github.com/Dridi06/myScoutingDatabase/actions/runs/46171563038 — Run `46171563038`, Commit `83f162a579679968d756c053eca442d9e7e1028b`.
+- `tokenizer-tests`: success
+- `dataset-governance-tests`: success
+- `architecture-tests`: success; transformer-, synthetic training-, checkpoint-, evaluation- und autoregressive inference tests erfolgreich.
+
+Die Inferenz-API erzeugt Token mit projekt-eigenen Modellgewichten. Die Aussage beschränkt sich auf technische Generierung; sinnvolle Sprache ist mit Zufallsgewichten nicht zu erwarten.
+
+## Punkt 8 — Tokenizer-/Text-Generierungsadapter: Implementierung in Abnahme (28.11.2026)
+
+Erstellt:
+- `messinho-model/inference/messinho_text_generation.py`: verbindet eigenen Byte-BPE-Tokenizer und autoregressive Inferenz zu `generate_text`.
+- Prompt wird mit BOS kodiert; generierte Token werden bis EOS/Limit erzeugt und Special Tokens beim Dekodieren ausgelassen.
+- Vokabular-Kompatibilität wird geprüft; keine Provider-Aufrufe oder externen Modellgewichte.
+- `messinho-model/inference/test_messinho_text_generation.py`: synthetische Tests für Dekodierung, Reproduzierbarkeit, leere Prompts, Vokabularabweichung und Null-Limit.
+- GitHub-CI um den Bridge-Test erweitert.
+
+**Grenze:** Noch kein rollenbasiertes Chat-Template, keine Gesprächshistorie-Integration, keine trainierten Gewichte und kein Serving/API-Deployment. Zufallsgewichte sind kein brauchbarer Gesprächspartner.
+
+**Abnahme offen:** CI-Lauf `46171657308` muss erfolgreich sein.
