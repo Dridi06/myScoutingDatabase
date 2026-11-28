@@ -118,6 +118,9 @@ const blind = {
     case_id: item.case_id,
     group: item.group,
     category: item.category,
+    messages: MESSINHO_BENCHMARK_CASES.find(testCase => testCase.id === item.case_id)?.messages || [],
+    expected_behavior: MESSINHO_BENCHMARK_CASES.find(testCase => testCase.id === item.case_id)?.expected_behavior || '',
+    evaluation: MESSINHO_BENCHMARK_CASES.find(testCase => testCase.id === item.case_id)?.evaluation || '',
     status: item.status,
     response: item.response
   }))
