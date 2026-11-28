@@ -16,18 +16,21 @@ This is a minimal local chat protocol, not yet a conversationally capable model.
 ## Versioned linguistic context contract
 
 The scratch-model inference layer now defines a separate, bounded metadata contract in
-`messinho_linguistic_context.py`. Contract version: `messinho-linguistic-context-v1`.
+`messinho_linguistic_context.py`. Contract version: `messinho-linguistic-context-v2`.
 
 It accepts only:
 - primary and response language, confidence and detected scripts;
 - up to four segment language/script/confidence summaries;
 - allow-listed negation, qualification, uncertainty and contrast cue labels;
 - up to twelve grammar finding identifiers;
+- up to 24 allow-listed sentence/clause and word-order evidence codes;
+- up to eight semantic relation candidate types (qualification, contrast, concept recurrence);
+- an allow-listed requested action (`answer`, `translate`, `correct`, `explain`, `rephrase`), optional target language, and clarification flag;
 - a bounded dialogue follow-up signal and pending-answer boolean.
 
 Raw source text, conversation history, player data, retrieved knowledge, arbitrary free text,
 permissions and tool instructions are intentionally excluded. Unknown fields and unsupported
-values are rejected. The formatter produces deterministic JSON metadata with an explicit
+values are rejected. The JavaScript adapter reuses the existing linguistic, grammar/sentence-structure, semantic-relation, and dialogue engines. It intentionally does not send database-backed language-knowledge records through this metadata contract: those records must be retrieved only after independent user/organization permission checks. Input-correction output is not applied automatically; the action label only indicates an explicit correction request. The formatter produces deterministic JSON metadata with an explicit
 warning that linguistic signals are heuristic hints, not verified meaning or facts.
 
 Run the contract tests:
