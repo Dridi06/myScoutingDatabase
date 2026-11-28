@@ -1,0 +1,65 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from messinho_dataset_manifest import (DatasetManifest, RightsStatus,
+    assert_unique_dataset_ids, load_manifest, save_manifest, sha256_file)
+
+
+def sample(status=RightsStatus.PENDING, **overrides):
+    values = dict(dataset_id="synthetic-demo", version="1.0.0",
+        description="Synthetic test-only data", source_name="unit-test generator",
+        source_uri="internal://synthetic", provenance="Generated deterministically for tests",
+        license_name="Synthetic test fixture", license_evidence_uri="internal://fixture-rights",
+        rights_status=status, content_sha256="a" * 64, record_count=3,
+        language_tags=("de",), contains_personal_data=False,
+        approved_by="reviewer" if status == RightsStatus.APPROVED else "",
+        approval_reference="LEGAL-TEST-001" if status == RightsStatus.APPROVED else "")
+    values.update(overrides)
+    return DatasetManifest(**values)
+
+
+class DatasetManifestTests(unittest.TestCase):
+    def test_pending_manifest_is_not_trainable(self):
+        manifest = sample()
+        manifest.validate_metadata()
+        with self.assertRaises(PermissionError):
+            manifest.assert_trainable()
+
+    def test_approved_manifest_requires_approval_evidence(self):
+        with self.assertRaises(ValueError):
+            sample(RightsStatus.APPROVED, approved_by="", approval_reference="").validate_metadata()
+
+    def test_explicit_approval_allows_non_personal_fixture(self):
+        sample(RightsStatus.APPROVED).assert_trainable()
+
+    def test_personal_data_is_blocked_even_if_approved(self):
+        manifest = sample(RightsStatus.APPROVED, contains_personal_data=True)
+        with self.assertRaises(ValueError):
+            manifest.validate_metadata()
+
+    def test_hash_and_required_metadata_validation(self):
+        with self.assertRaises(ValueError):
+            sample(content_sha256="not-a-hash").validate_metadata()
+        with self.assertRaises(ValueError):
+            sample(source_uri="").validate_metadata()
+
+    def test_save_load_roundtrip_and_unique_ids(self):
+        a = sample()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            save_manifest(a, path)
+            restored = load_manifest(path)
+            self.assertEqual(restored, a)
+        with self.assertRaises(ValueError):
+            assert_unique_dataset_ids([a, a])
+
+    def test_file_sha256(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "payload.txt"
+            path.write_text("synthetic", encoding="utf-8")
+            self.assertEqual(len(sha256_file(path)), 64)
+
+
+if __name__ == "__main__":
+    unittest.main()
