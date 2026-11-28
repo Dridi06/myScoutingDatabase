@@ -362,3 +362,16 @@ Die alten Open-Weight-Kandidatenlisten und der frühere Vorschlag, ein vortraini
 6. Erst nach Abschluss dieser Bestandsprüfung die nächste bestehende Engine-Lücke schließen. Der From-scratch-Tokenizer bleibt danach ein eigener, dokumentierter Entwicklungsstrang; keine parallele Engine-Neuentwicklung.
 
 **Sicherheits-/Betriebsgrenze:** Diese Inventur verändert weder Render noch Supabase. Keine Secrets, Modellgewichte, Trainingsdaten, Produktionsressourcen oder Benutzerdaten wurden gelesen, verändert oder bereitgestellt.
+
+
+### 13.8 Route- und CI-Nachtrag — 28.11.2026
+
+- Statische Auszählung in `backend/server.js`: **75 Express-API-Routendeklarationen**. Eine fehlende explizite Middleware in der Routendeklaration beweist keine fehlende Authentifizierung; mehrere Handler prüfen Sitzung, Rolle, Owner oder interne Identität im Handler. Die vollständige Route-für-Route-Matrix ist deshalb weiterhin offen und darf nicht aus einer Middleware-Zählung abgeleitet werden.
+- CI für Branch-HEAD `285bc36b56aa742d64881012f24b29b5cbd88922`:
+  - Node-Tests: **841 bestanden, 0 fehlgeschlagen** (Push-Run `46167293961`).
+  - Backend-Syntax: **success** (Push-Run `46167293952`).
+  - Staging-Branch-CI einschließlich Regression und Vite-Build: **success** (Push-Run `46167294028`).
+  - Isolierte Engineering-Sandbox `46167293981`: beim letzten Statusabruf noch im Build des Compiler-Images; Kandidaten-Ausführung und STAGING-Evidence-Callback noch nicht abgeschlossen. Kein Sandbox-Erfolg behauptet.
+- Der erste Testlauf schlug wegen einer veralteten Testannahme fehl: Ein bestehender Test suchte die Modell-URL-Konfiguration in `server.js`, obwohl diese korrekt in die gemeinsame Modellruntime gehört. Die Testprüfung wurde auf `messinho-model-runtime.js` umgestellt. Der nachfolgende Push-CI-Lauf ist grün.
+- Die drei erfolgreichen CI-Jobs sind Build-/Code-Nachweise, kein authentifizierter Chat-Smoke-Test und kein Deployment-Nachweis.
+- Branch-HEAD `285bc36b56aa742d64881012f24b29b5cbd88922` ist nicht als live auf STAGING bestätigt. Render Auto-Deploy bleibt deaktiviert; keine manuelle Bereitstellung erfolgte.
