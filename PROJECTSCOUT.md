@@ -8985,3 +8985,49 @@ The six requested audit steps have been executed for the conversation/linguistic
 
 ### Nächster Schritt im Eigenmodell-Weg
 Das Curriculum v0.1 unabhängig fachlich prüfen und um weitere kontrollierte Beispiele ergänzen (Dialogwechsel, Kontextreferenzen, Mehrdeutigkeit, Sprachwechsel, mathematische Aufgaben, Belegpflicht und sichere Ablehnung). Erst nach ausdrücklicher Freigabe des Datensatzes darf ein reproduzierbarer Trainingslauf mit festem Seed gestartet werden. Anschließend werden Sprach-/Dialogqualität und mathematische Aufgabenqualität getrennt evaluiert; Perplexity allein reicht nicht.
+
+
+## 2026-11-28 — Unabhängiger Dialog- und Aufgabenbenchmark v1
+
+### Ausgangsprüfung
+- Der vom Projektverantwortlichen genannte Code-Commit `a1853b29a62860701a3b9681592934ee83515b7d` wurde abgerufen. Er korrigiert JSONL-Testfixtures in `messinho-model/training/test_messinho_dataset_pipeline.py`.
+- Die zugehörigen GitHub-Actions-Läufe sind inzwischen abgeschlossen und erfolgreich:
+  - Node-Tests: `46178687976`, Job `test`, erfolgreich.
+  - Backend-Syntax und `npm test`: `46178687947`, Job `backend-syntax`, erfolgreich.
+  - Staging-Branch-CI einschließlich Regression, Syntax und Vite-Build: `46178687923`, Job `Tests, backend syntax and production build`, erfolgreich.
+- Diese CI-Ergebnisse verifizieren den genannten Commit, nicht die nachfolgend neu hinzugefügte Benchmark-Erweiterung.
+
+### Implementierung
+- Neu: `messinho-model/evaluation/benchmarks/dialogue_task_benchmark_v1.jsonl` mit 25 unabhängigen, projektgeschriebenen Aufgabenfällen.
+- Fünf getrennte Dimensionen mit je fünf Fällen:
+  1. Gesprächsverständnis und Kontextfortführung;
+  2. Mehrsprachigkeit (Deutsch, Englisch, Französisch, Arabisch, tunesische Derja und Sprachmischung);
+  3. logisches Rechnen (Prozent, Dreisatz, Preisänderung, Geschwindigkeit und Aufteilung);
+  4. Unsicherheit und Zurückhaltung bei unbelegten Tatsachen;
+  5. sinnvolle, gezielte Rückfragen bei fehlenden Informationen.
+- Jeder Fall enthält eine unabhängig formulierte Referenzantwort und eine explizite Rubrik. Die Rubriken prüfen nur definierte Oberflächenmerkmale, Zahlenwerte, Schriftsystem und Rückfrageverhalten.
+- Neu: `messinho-model/evaluation/messinho_task_benchmark.py` als deterministischer Evaluator für ausschließlich vom Aufrufer übergebene Modellantworten. Keine Modellaufrufe, keine Recherche, keine Nutzer-Chats, keine Persistenz und kein Training.
+- Neu: `messinho-model/evaluation/test_messinho_task_benchmark.py` mit Tests für Fallzahl/Dimensionen, Zahlen- und Sprachprüfungen, fehlende Rückfragen, unbelegte Behauptungen, fehlende Vorhersagen und doppelte IDs.
+- Das Benchmark liegt bewusst unter `evaluation/benchmarks/`, nicht unter `datasets/`. Referenzantworten sind Evaluationsmaterial und werden nicht automatisch als Trainings-Goldlabels übernommen.
+- Der Python-Modellworkflow führt den neuen Benchmark-Testschritt aus. Die Evaluationsdokumentation wurde ergänzt.
+
+### Änderungen / Commitfolge
+- Benchmark-Fixtures: `0e47e591e8b808c734be8e71b625b479817f9fbb`.
+- Evaluator: `006f71c84db2494823e72680a9bd1d7c1d78c624`.
+- Tests: `e8cf11cbe32e4d04b27fec670c00b429cf512e1a`.
+- Rubrik-Härtung: `f717c10154bc22d906309a6a3f4592fd037f980c`.
+- CI-Workflow: `09645e95d7bb0ed63ab4d43077d31ccb1faa44d1`.
+- Evaluationsdokumentation: `157152989e5dc936caf680c7055d40b6cfbf1e16`.
+
+### Grenzen und nächster Gate
+- Die deterministischen Rubrikprüfungen sind kein semantischer Richter. Jeder Fall bleibt ausdrücklich menschlich blind zu prüfen; ein hoher Fixture-Score ist kein Beweis allgemeiner Sprachkompetenz.
+- Für den neuen Benchmark liegen noch keine abgeschlossenen CI-Ergebnisse vor. Status: IMPLEMENTIERT / CI-ABNAHME OFFEN.
+- Noch keine Modellantworten aus einem trainierten Checkpoint bewertet; es existiert weiterhin kein trainiertes Sprachmodell-Artefakt.
+- Kein Korpus-Training gestartet, keine Dataset-Freigabe erteilt, Manifest v0.1 bleibt `pending`.
+- Kein Render-Deployment; Staging Auto-Deploy bleibt deaktiviert. Production/`main`, Supabase und Modellgewichte unverändert.
+
+### Nächster Schritt
+1. Die neuen Python-Benchmarktests in GitHub-CI abnehmen und eventuelle Fehler korrigieren.
+2. Danach die 25 Fälle unabhängig fachlich blind reviewen und die Rubriken schärfen; keine automatische Goldlabel-Übernahme.
+3. Den Benchmark kontrolliert erweitern (mehr Kontextwechsel, längere Gespräche, Arabizi/Derja, Sprachwechsel, Rechenvarianten, Unsicherheitskalibrierung und Rückfragen).
+4. Vor jeder Modellbewertung Mindestwerte und Fehlerklassen vorab festlegen. Erst mit einem späteren echten Checkpoint Modellantworten gegen einen unangetasteten Holdout testen.
