@@ -201,8 +201,8 @@ test('explicit admin development refuses to run outside the staging service',asy
 
 
 test('autonomous engineering scheduler accepts provider-neutral and local model configuration',()=>{
- const {OPENAI_API_KEY,...withoutLegacy}=staging;
- assert.equal(isMessinhoEngineeringAutoReviewEnabled({...withoutLegacy,MESSINHO_MODEL_BASE_URL:'https://model.example/v1',MESSINHO_MODEL_API_KEY:'configured',MESSINHO_MODEL_NAME:'test-model'}),true);
- assert.equal(isMessinhoEngineeringAutoReviewEnabled({...withoutLegacy,MESSINHO_MODEL_BASE_URL:'http://127.0.0.1:8080/v1',MESSINHO_MODEL_NAME:'local-model'}),true);
- assert.equal(isMessinhoEngineeringAutoReviewEnabled({...withoutLegacy,MESSINHO_MODEL_BASE_URL:'https://model.example/v1',MESSINHO_MODEL_NAME:'remote-model'}),false);
+ const {MESSINHO_MODEL_BASE_URL,MESSINHO_MODEL_API_KEY,MESSINHO_MODEL_NAME,...withoutModel}=staging;
+ assert.equal(isMessinhoEngineeringAutoReviewEnabled({...withoutModel,MESSINHO_MODEL_BASE_URL:'https://model.example/v1',MESSINHO_MODEL_API_KEY:'configured',MESSINHO_MODEL_NAME:'test-model'}),true);
+ assert.equal(isMessinhoEngineeringAutoReviewEnabled({...withoutModel,MESSINHO_MODEL_BASE_URL:'http://127.0.0.1:8080/v1',MESSINHO_MODEL_NAME:'local-model'}),true);
+ assert.equal(isMessinhoEngineeringAutoReviewEnabled({...withoutModel,MESSINHO_MODEL_BASE_URL:'https://model.example/v1',MESSINHO_MODEL_NAME:'remote-model'}),false);
 });
