@@ -120,7 +120,10 @@ class MessinhoTransformer(nn.Module):
         self.final_norm = RMSNorm(self.config.d_model)
         self.lm_head = nn.Linear(self.config.d_model, self.config.vocab_size, bias=False)
         self.lm_head.weight = self.token_embedding.weight
-        self.apply(self._initialize_weights)
+        # Initialize each unique parameter exactly once. The tied LM head is
+        # intentionally excluded from recursive initialization.
+        self.blocks.apply(self._initialize_weights)
+        nn.init.normal_(self.token_embedding.weight, mean=0.0, std=0.02)
 
     @staticmethod
     def _initialize_weights(module: nn.Module) -> None:
