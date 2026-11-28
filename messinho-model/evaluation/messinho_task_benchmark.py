@@ -97,7 +97,13 @@ def evaluate_response(case: dict[str, Any], response: str) -> dict[str, Any]:
     """Apply deterministic surface checks to one generated response."""
     _validate_case(case, 1)
     if not isinstance(response, str) or not response.strip() or len(response) > MAX_TEXT_CHARS:
-        return {"case_id": case["id"], "passed": False, "failures": ["missing_or_invalid_response"]}
+        return {
+            "case_id": case["id"],
+            "dimension": case["dimension"],
+            "passed": False,
+            "failures": ["missing_or_invalid_response"],
+            "human_review_required": True,
+        }
     answer = response.casefold()
     rubric = case["rubric"]
     failures: list[str] = []
