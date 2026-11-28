@@ -8717,3 +8717,55 @@ Next: inspect Node/backend and Python model CI after the latest commits; correct
   - Production Render service `myscoutingdatabase` remains attached to `main`, with auto-deploy on commit.
   - No Render deployment, production change, Supabase change, model training, dataset ingestion or model-weight update was performed.
 - Next: verify the Node test workflow for commit `5c7af9cf364717e03f82b7a9aea82b7a0e313050`; fix any failing fixture based on actual test output. Then continue with a dedicated linguistic task-quality scorecard (language/dialect, code-switch, negation, uncertainty, contrast, preservation and dialogue continuity). Keep the scratch model disabled until a trained, integrity-verified checkpoint and matching tokenizer exist.
+
+
+### Linguistic Intelligence reuse — enriched contract v2 — 2026-11-28
+
+**Decision:** Existing backend linguistic engines are the authoritative analysis layer. Do not duplicate them in the Python scratch model. Reuse their bounded outputs through a strict typed metadata contract.
+
+#### Reused engine outputs
+- backend/messinho-linguistic-intelligence.js:
+  - primary/response language, confidence, script and per-segment language evidence;
+  - semantic cue labels, semantic frames/relations and explicit action intent.
+- backend/messinho-grammar-engine.js:
+  - bounded grammar finding identifiers and sentence-structure analysis.
+- backend/messinho-sentence-structure.js:
+  - clause-type, subject/verb order and word-order evidence candidates.
+- backend/messinho-semantic-relations.js:
+  - allow-listed qualification, contrast and concept-recurrence relation candidates.
+- backend/messinho-dialogue-engine.js:
+  - pending question, follow-up signal and whether the assistant is awaiting an answer.
+- backend/messinho-input-correction.js:
+  - remains an explicit-request suggestion layer; no silent replacement or automatic mutation.
+- backend/messinho-language-knowledge.js:
+  - remains a separately permission-checked retrieval path. Database-backed knowledge is not placed into the linguistic metadata contract and must never bypass organization/user authorization.
+
+#### Contract v2 implementation
+- backend/messinho-scratch-context-adapter.js now emits messinho-linguistic-context-v2.
+- Added bounded, allow-listed metadata:
+  - sentence_structure_codes (maximum 24);
+  - semantic_relation_types (maximum 8);
+  - action with mode (answer, translate, correct, explain, rephrase), explicit flag, optional target language and clarification requirement.
+- Retained language/script/segment metadata, semantic cue labels, grammar finding codes and dialogue continuity.
+- Python validator messinho-model/inference/messinho_linguistic_context.py now strictly validates the v2 schema, all enumerations, item limits and action flags. Unknown fields, unsupported values and raw source text remain rejected.
+- messinho_chat.py continues to validate and add metadata only as a disposable system hint; original user text remains separate and takes precedence when context is constrained.
+- Tests updated:
+  - tests/messinho-scratch-context-adapter.test.js;
+  - messinho-model/inference/test_messinho_linguistic_context.py;
+  - messinho-model/inference/test_messinho_chat.py.
+- Added adapter cases for reuse of sentence-structure/semantic-relation/action outputs and for translation requests with a missing target language.
+- Relevant implementation commits:
+  - Adapter expansion: fe25055440a8d14e88f5c0fdb843d0c2ba7f6fba.
+  - v2 adapter completion: 6b444fbade45773e9ceb81eeb0d1c6018a8d69c3.
+  - Python v2 validator: 03fdaef0e88f771c10b6fa91648e406bb22154f4.
+  - Test updates: 24631f02ca0ef1e817c9bf2360ff6965a9240085, 8dd12d3ab16f6f66005143dbf6be2cfba9fa5ae0, f6945c057e46692e59018aaf14b5f20a2cee2572.
+  - Expanded adapter tests: 62ad51c47cd62eeaf2ebaa655b1018771c589b86.
+  - Protocol documentation: ff4858238a3d507cb2237f83d0295a21093c5d05.
+- **Verification pending:** source files and test fixtures are committed, but this workspace has not executed the Node/Python suites for these latest commits. Do not claim CI pass or runtime acceptance until a matching workflow result is inspected.
+- **Deployment boundary:** continue only on feature/messinho-conversation-engine. Staging auto-deploy remains disabled; no Render deployment, production update, Supabase write, model training, dataset ingestion or checkpoint mutation was performed.
+
+#### Next engineering gates
+1. Run the full Node test suite and Python linguistic-context/chat suite against the exact latest branch head; fix failures before deployment.
+2. Add end-to-end integration tests proving the backend adapter's v2 JSON reaches the Python worker unchanged and invalid metadata fails closed.
+3. Build a reviewed linguistic quality scorecard separate from perplexity: language/dialect, script/code-switch, negation, uncertainty, contrast, clause/word-order evidence, explicit action intent, clarification behavior, source preservation and dialogue continuity.
+4. Only then use reviewed/licensed examples to create training/evaluation data. Heuristic outputs remain candidate labels, never automatic gold labels.
