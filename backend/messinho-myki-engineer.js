@@ -151,7 +151,7 @@ export async function generateMessinhoEngineeringProposal({goal,env=process.env,
     stage='provider';
     const completion=await requestProviderWithTransientRetry(()=>requestMessinhoModelCompletion({
       model:modelConfig.model,apiKey:modelConfig.apiKey,baseUrl:modelConfig.baseUrl,fetchImpl,timeoutMs:25000,
-      temperature:0.1,responseFormat:{type:'json_object'},maxTokens:4500,maxTokensLimit:4500,
+      temperature:0.1,responseFormat:{type:'json_object'},maxTokens:4500,maxTokensLimit:4500,contextWindowTokens:modelConfig.contextWindowTokens,
       messages:[
         {role:'system',content:SYSTEM_PROMPT+'\n\nPROGRAMMIER-LERNBASIS: '+JSON.stringify(learning)+'\n\nSPRACHEN UND PRÜFPLAN DES TATSÄCHLICHEN QUELLCODE-AUSSCHNITTS: '+JSON.stringify(codebaseIntelligence)},
         {role:'user',content:JSON.stringify({goal:cleanGoal,repository:REPOSITORY,branch:BRANCH,source_commit:sourceSha,allowed_files:ALLOWED_FILES,source_files:files})}
