@@ -172,7 +172,8 @@ test('server applies semantic cognitive routing before fixed scouting and extern
   assert.match(source,/cognitive\.confidence<0\.72/);
   assert.match(source,/action_blocked:true/);
   assert.doesNotMatch(source,/isMessinhoGreeting|conversation_greeting/,'greetings must use the same conversational model path');
-  assert.match(source,/MESSINHO_MODEL_BASE_URL/,'model provider endpoint must be configurable');
+  const runtime=await readFile(new URL('../backend/messinho-model-runtime.js',import.meta.url),'utf8');
+  assert.match(runtime,/MESSINHO_MODEL_BASE_URL/,'model provider endpoint must be configurable through the shared runtime');
   const languageLookup=source.indexOf('const linguisticKnowledgeResult=await findMessinhoLanguageKnowledge(db,message,history)');
   assert.ok(languageLookup>0&&languageLookup<route,'approved language knowledge must be loaded before semantic routing');
   assert.match(source,/linguisticKnowledgeContext,/,'approved language knowledge must be passed into the cognitive turn');
