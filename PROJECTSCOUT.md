@@ -8889,3 +8889,37 @@ The six requested audit steps have been executed for the conversation/linguistic
   - staging branch CI: `46175947345`.
 - The isolated engineering sandbox run `46175941104` remained in progress at the time of recheck and is not included in the pass claim.
 - No Render deployment was triggered. Production/main and Supabase remain untouched.
+
+
+## 2026-11-28 — OpenAI-Abkopplung und Wiederaufnahme der Eigenmodell-Entwicklung
+
+### Umgesetzte Entkopplung
+- `backend/messinho-model-runtime.js` liest keine `OPENAI_*`-Variablen mehr. Nur explizite `MESSINHO_MODEL_*`-Konfiguration wird ausgewertet.
+- Bekannte OpenAI-Hostnamen und Azure-OpenAI-Hostnamen werden von der Modelllaufzeit abgewiesen; der Runtime-Aufruf liefert dafür `model_provider_disallowed`. Auch eine absichtlich unter `MESSINHO_MODEL_BASE_URL` eingetragene OpenAI-URL wird nicht aufgerufen.
+- Es gibt keinen impliziten OpenAI-Endpunkt, kein implizites OpenAI-Modell und keinen OpenAI-Credential-Fallback.
+- Im authentifizierten Chatpfad wird bei Ausfall der kognitiven Modellroute der bereits vorhandene lokale Python-Scratch-Worker aufgerufen. Er erhält den bisherigen Gesprächsverlauf und den bestehenden linguistischen Kontext. Fehlen verifizierte Checkpoint-/Tokenizer-Artefakte, schlägt der lokale Worker geschlossen fehl; es wird kein Fremdmodell als Ersatz verwendet.
+- Die bestehende Linguistik, Grammatik-, Satzstruktur-, semantische Relations-, Dialog- und Kontinuitätsmodule wurden nicht ersetzt oder dupliziert.
+- Recherche, Qualitätsprüfung, Scheduler und myKI-Engineering verwenden in den Tests jetzt die explizite MESSINHO-Modellkonfiguration statt alter OpenAI-Testvariablen.
+
+### Regressionen und CI
+- Die erste Entkopplungsfassung zeigte 12 fehlschlagende Tests, weil mehrere Test-Fixtures weiterhin implizit `OPENAI_API_KEY` als Modellkonfiguration verwendeten. Die Tests wurden auf die providerneutrale MESSINHO-Konfiguration umgestellt; veraltete Provider-Inventurannahmen wurden korrigiert.
+- Zusätzliche Regression prüft, dass OpenAI-URLs auch dann abgewiesen werden, wenn sie über `MESSINHO_MODEL_BASE_URL` eingeschleust werden.
+- Letzter geprüfter Code-Commit: `239efe76388c51ba16fe382f34ed4da97d47304c`.
+- GitHub Actions für diesen exakten Commit:
+  - Node-Tests: Runs `46177869589` und `46177863108` erfolgreich.
+  - Backend-Syntax und `npm test`: Runs `46177869516` und `46177863149` erfolgreich.
+  - Staging-Branch-CI einschließlich Regression, Syntax und Vite-Build: Runs `46177869446` und `46177863189` erfolgreich.
+  - Isolierte Engineering-Sandbox `46177863138` war bei der letzten Prüfung noch in Arbeit; kein Erfolg wird behauptet.
+
+### Verbleibende Grenze — keine falsche Unabhängigkeitsbehauptung
+- Die OpenAI-Integration ist im Code-/Konfigurationspfad deaktiviert und wird aktiv blockiert.
+- Die generische `MESSINHO_MODEL_BASE_URL`-Schnittstelle kann weiterhin explizit auf einen anderen kompatiblen Remote-Endpunkt zeigen. Sie ist kein Beweis für ein eigenes Modell und muss im weiteren Eigenmodellstrang durch lokale Inferenz ersetzt werden.
+- Der eigene Python-Transformer, Byte-BPE-Tokenizer, Trainings-, Checkpoint-, Evaluations- und Inferenzcode sind vorhanden; ein rechtmäßig trainiertes und integritätsgeprüftes Sprachmodell-Checkpoint samt passendem Tokenizer ist weiterhin nicht provisioniert. Daher ist die vollständige autonome Gesprächs- und Aufgabenfähigkeit noch nicht abgenommen.
+- Kein Render-Deployment ausgelöst. Staging Auto-Deploy bleibt deaktiviert. Production/main, Supabase und Modellgewichte bleiben unverändert.
+
+### Fortsetzung des ursprünglichen Eigenmodell-Wegs
+1. Die bestehende lokale Inferenz-/Chat-Schnittstelle direkt in die kognitive Aufgabenroute integrieren; keine externe Modellroute als stillen Ersatz verwenden.
+2. Die strukturierte Intent-/Task-Ausgabe des eigenen Modells mit dem vorhandenen Agenten-Core, Rollen-/Policy-Gates und den vorhandenen Linguistik-Kontexten verbinden.
+3. Die bestehende Python-Modellpipeline (Tokenizer, Transformer, Training, Checkpoints, Evaluation) als eine zusammenhängende reproduzierbare Pipeline testen; keine zweite Trainings- oder Tokenizer-Implementierung anlegen.
+4. Zunächst nur synthetische, unabhängig geprüfte Entwicklungsfixtures verwenden. Ein echtes Korpus-Training beginnt erst nach dokumentierter Rechte-/Lizenzprüfung und ausdrücklicher Ressourcenfreigabe.
+5. Danach Modellkompetenz mit getrennten Sprach-, Dialog-, Wissens- und Aufgabenbenchmarks evaluieren. Zufallsgewichte oder ein bestandener Unit-Test gelten nicht als Sprachkompetenz.
