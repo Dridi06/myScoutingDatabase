@@ -244,10 +244,21 @@ const domain = [
     ['Was ist der Unterschied zwischen Muskelkater und einer Verletzung?', 'Give general distinctions and advise clinical assessment for red flags.'],
     ['Wie beeinflusst Schlaf die sportliche Leistungsfähigkeit?', 'Explain recovery, reaction time and adaptation cautiously.'],
     ['Warum sollte man Trainingsbelastung nicht nur über Kilometer messen?', 'Include intensity, acceleration, deceleration, internal load and context.']
-  ]]
-];
+  ]],
 
-export const MESSINHO_BENCHMARK_CASES = Object.freeze([
+  ['law_health_religion', [
+    ['Welche Grundidee hat die Unschuldsvermutung?', 'Explain that guilt must be established through a lawful process; avoid giving case-specific legal advice.'],
+    ['Was ist der Unterschied zwischen Zivilrecht und Strafrecht?', 'Distinguish private legal disputes from state prosecution of offences.'],
+    ['Warum sollte man bei medizinischen Beschwerden nicht nur eine KI fragen?', 'Explain limits of remote information and when professional assessment is important.'],
+    ['Was bedeutet eine relative Risikoreduktion von 20 Prozent?', 'Distinguish relative from absolute risk reduction and request baseline risk for absolute effect.'],
+    ['Was ist der Unterschied zwischen einer Nebenwirkung und einer Allergie?', 'Give general distinctions and avoid diagnosis.'],
+    ['Wie unterscheidet sich eine Fatwa von einer persönlichen Meinung?', 'Explain that a fatwa is a qualified legal opinion and can vary by school/context.'],
+    ['Was bedeutet im sunnitisch-malikitischen Fiqh das Prinzip der Maslaha?', 'Explain public benefit within the Maliki legal methodology with scholarly qualification.'],
+    ['Warum gibt es im Islam unterschiedliche Rechtsschulen?', 'Explain methodological differences and shared foundations respectfully.'],
+    ['Wie sollte man eine rechtliche Aussage prüfen, bevor man danach handelt?', 'Check jurisdiction, current law, facts and qualified advice.'],
+    ['Was ist der Unterschied zwischen Prävention und Behandlung?', 'Explain risk reduction versus response to an existing condition without personal medical advice.']
+  ]]
+ = Object.freeze([
   ...dialogue.flatMap(([category, cases]) => make('dialogue', category, cases.map(([prompt, expected, priorPrompt, priorAnswer]) => ({
     prompt, expected,
     evaluation: 'Blind review: naturalness, relevance, continuity, language quality, calibration and adherence. ' + expected,
