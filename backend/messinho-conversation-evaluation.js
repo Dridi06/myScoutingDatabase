@@ -6,6 +6,33 @@ export const MESSINHO_EVALUATION_VERSION = '1.0.0';
 
 const asText = value => typeof value === 'string' ? value.trim() : '';
 
+/**
+ * Convert deterministic continuity output into evaluator observations.
+ * Response semantics such as correction acknowledgement remain a separate observation.
+ */
+export function buildMessinhoContinuityEvaluationObservation(continuityContext, responseObservation = {}) {
+  const relation = asText(continuityContext?.relation);
+  const allowedRelations = new Set(['standalone', 'follow_up', 'correction', 'new_topic']);
+  const contextUsed = [];
+  const addContext = value => {
+    const text = asText(value);
+    if (text && !contextUsed.includes(text)) contextUsed.push(text);
+  };
+  if (allowedRelations.has(relation) && relation !== 'new_topic') {
+    addContext(continuityContext?.active_topic_candidate);
+    addContext(continuityContext?.previous_assistant_contribution);
+    addContext(continuityContext?.pending_assistant_question);
+    for (const item of continuityContext?.referent_candidates ?? []) addContext(item?.text);
+    for (const item of continuityContext?.recent_user_topic_candidates ?? []) addContext(item?.text);
+  }
+  return {
+    ...responseObservation,
+    continuityRelation: allowedRelations.has(relation) ? relation : 'standalone',
+    contextUsed,
+    previousTopicUsed: relation !== 'new_topic' && contextUsed.length > 0
+  };
+}
+
 export function evaluateMessinhoConversationCase(testCase, actual = {}) {
   const failures = [];
   const checks = [];
