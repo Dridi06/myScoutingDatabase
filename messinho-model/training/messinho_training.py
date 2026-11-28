@@ -1,7 +1,7 @@
 """Reproducible CPU-capable next-token training for the MESSINHO scratch model."""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 import math
 import random
 from pathlib import Path
@@ -10,7 +10,7 @@ from typing import Sequence
 import torch
 from torch.nn import functional as F
 
-from messinho_transformer import MessinhoTransformer, ModelConfig
+from messinho_transformer import MessinhoTransformer
 from messinho_checkpoints import load_checkpoint, save_checkpoint
 
 
