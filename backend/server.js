@@ -2550,8 +2550,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
           verificationFeedback:{draft_reply:finalReply,findings:answerVerification.findings,correction:answerVerification.correction},
           conversationContinuityContext,userRole:profile.role,
           apiKey:process.env.MESSINHO_MODEL_API_KEY,
-          
-          
+          env:process.env
         });
         if(revisedReply.status==='completed'){
           const revisedAudit=buildMessinhoAnswerVerification({message:interpretedMessage,reply:revisedReply.reply,reasoningContext,reasoningIntelligenceContext,contextIntelligenceContext,intent:'conversation'});
