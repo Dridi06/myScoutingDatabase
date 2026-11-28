@@ -5,6 +5,8 @@
  * change permissions, or authorize application actions.
  */
 import { requestMessinhoModelCompletion, resolveMessinhoModelConfig } from './messinho-model-runtime.js';
+import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
+import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 
 export const MESSINHO_NATURAL_CONVERSATION_VERSION = '1.1.0';
 const MAX_HISTORY = 12;
@@ -123,8 +125,29 @@ export async function generateMessinhoNaturalConversationReply({
   message, history = [], linguisticContext = null, linguisticKnowledgeContext = [],
   conversationMemoryContext = null, reasoningContext = null, pragmaticContext = null,
   responseCompositionContext = null, responseIntelligenceContext = null, reasoningIntelligenceContext = null, dialogueAdaptationContext = null, verificationFeedback = null, conversationContinuityContext = null, userRole = 'scout', apiKey, baseUrl, model,
-  fetchImpl = fetch, timeoutMs = 18000
+  fetchImpl = fetch, timeoutMs = 18000, scratchReplyImpl = generateMessinhoScratchReply, env = process.env
 } = {}) {
+  const messages = buildMessinhoNaturalConversationMessages({
+    message, history, linguisticContext, linguisticKnowledgeContext,
+    conversationMemoryContext, reasoningContext, pragmaticContext,
+    responseCompositionContext, responseIntelligenceContext, reasoningIntelligenceContext,
+    dialogueAdaptationContext, verificationFeedback, conversationContinuityContext, userRole
+  });
+  if (env.MESSINHO_CONVERSATION_ENGINE === 'scratch') {
+    const local = await scratchReplyImpl({
+      messages,
+      linguisticContext: buildMessinhoScratchLinguisticContext(message, history, userRole),
+      maxNewTokens: 256, timeoutMs, env
+    });
+    if (local.status !== 'completed') {
+      return { status: local.status, reply: null, error_code: local.error_code || 'scratch_conversation_unavailable', provider_independent: true };
+    }
+    const reply = safeReply(local.content, 5000);
+    if (!reply || /^\\s*(?:\\{[\\s\\S]*\\}|```(?:json)?)/iu.test(reply)) {
+      return { status: 'invalid_output', reply: null, error_code: 'invalid_conversation_reply', provider_independent: true };
+    }
+    return { status: 'completed', reply, model: 'messinho-scratch', runtime: 'local-python', provider_independent: true };
+  }
   const config = resolveMessinhoModelConfig({
     ...process.env,
     ...(apiKey !== undefined ? { MESSINHO_MODEL_API_KEY: apiKey } : {}),
@@ -132,11 +155,7 @@ export async function generateMessinhoNaturalConversationReply({
     ...(model !== undefined ? { MESSINHO_MODEL_NAME: model } : {})
   });
   const result = await requestMessinhoModelCompletion({
-    messages: buildMessinhoNaturalConversationMessages({
-      message, history, linguisticContext, linguisticKnowledgeContext,
-      conversationMemoryContext, reasoningContext, pragmaticContext,
-      responseCompositionContext, responseIntelligenceContext, reasoningIntelligenceContext, dialogueAdaptationContext, verificationFeedback, conversationContinuityContext, userRole
-    }),
+    messages,
     model: config.model, apiKey: config.apiKey, baseUrl: config.baseUrl,
     fetchImpl, timeoutMs, temperature: 0.55,
     maxTokens: config.maxCompletionTokens, maxTokensLimit: config.maxCompletionTokens, contextWindowTokens: config.contextWindowTokens
