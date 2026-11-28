@@ -55,3 +55,15 @@ python messinho_corpus_readiness.py --dataset synthetic_dialogue_v0_1.jsonl --ma
 The report checks the actual file hash and record count, rights/provenance, all six declared and observed language profiles, all six task categories, per-record human review, duplicates, TASK labels and the configured minimum corpus size. Its token count is only a whitespace estimate. The default minimum is the 5-million-token pilot planning target; it is not a quality guarantee.
 
 Add `--require-trainable` to make the command exit non-zero unless every gate passes. CI runs the report-only mode so the current intentionally pending dataset is visible without making normal development CI fail. This tool never approves data and never starts training.
+
+
+## Authored dialogue draft v0.1 (review queue only)
+
+- File: `authored_dialogue_draft_v0_1.jsonl` (24 original examples).
+- Manifest: `authored_dialogue_draft_v0_1.manifest.json`.
+- Current coverage: German (11 records) and English (13 records), with four records in each of the six task categories.
+- Every record is marked `pending_review`; reviewer and review reference are intentionally blank.
+- Manifest rights status is `pending`; its content hash is an explicit placeholder until the draft has been reviewed and finalized.
+- This is an authoring/review queue, not a trainable dataset. The existing preparation pipeline must reject it. Do not change review status to `approved`, invent reviewer references, or approve rights merely to pass validation.
+- French, Spanish, Modern Standard Arabic and Tunisian Derja are not represented in this batch. They require separate authored batches and competent language review.
+- Before any future training use: review every record, record real reviewer identity/reference, finalize the file, calculate SHA-256, update the manifest, document source/rights approval, then run the readiness audit. The six-language coverage and minimum corpus-size gates remain mandatory.
