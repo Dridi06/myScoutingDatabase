@@ -479,3 +479,22 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Änderungen liegen auf `feature/messinho-conversation-engine`; CI muss auf dem resultierenden HEAD vollständig abgeschlossen werden.
 - Nächste Stufe: adversariale Mehrturn-Tests über alle sechs Sprachprofile (`de`, `en`, `fr`, `es`, `ar`, `ar-tn`), insbesondere Zahl-/Jahreskorrekturen, mehrdeutige Referenzen, Themenwechsel und sensible historische Inhalte.
 - Kein Render-Deploy, keine Supabase- oder Production-Änderung.
+
+
+## 53. Adversariale Mehrturn-Tests über sechs Sprachprofile — 2026-11-29
+
+### Umsetzung
+- Continuity-Signalerkennung auf Unicode-sichere Wortgrenzen umgestellt (`\p{L}`, `\p{N}`), damit arabische Schrift nicht an JavaScripts ASCII-orientiertem `\b` scheitert.
+- Korrektursignale ergänzt für Hocharabisch und tunesisches Derja; Themenwechsel-Signale für beide arabischen Profile werden jetzt zuverlässig erkannt.
+- Mehrsprachige Gegenproben in `tests/messinho-conversation-continuity.test.js` ergänzt für `de`, `en`, `fr`, `es`, `ar` und `ar-tn`:
+  - Korrekturen müssen als `correction` klassifiziert werden.
+  - Explizite Themenwechsel müssen als `new_topic` klassifiziert werden und alte aktive Themenkandidaten verwerfen.
+  - Mehrdeutige Folgefragen müssen Kandidaten erhalten, statt eigenmächtig einen Referenten festzulegen; die Klärungsrichtlinie bleibt aktiv.
+  - Sensible historische Inhalte (API-Key-Marker) dürfen in keinem erzeugten Kontext auftauchen.
+- Keine Trainingsdaten oder Modellgewichte verändert.
+
+### Verifikation / Grenzen
+- CI wird auf dem resultierenden Branch-HEAD geprüft; ein laufender oder abgebrochener Sandbox-Job gilt nicht als bestanden.
+- Diese Tests prüfen die deterministische Signalerkennung, nicht die Qualität einer frei generierten Antwort oder die vollständige linguistische Kompetenz in sechs Sprachen.
+- Nächste Stufe nach grüner CI: Fehlerfälle anhand echter, anonymisierter Dialog-Traces untersuchen und anschließend kontrollierte qualitative Review-Sets aufbauen.
+- Kein Render-Deploy, keine Supabase- oder Production-Änderung.
