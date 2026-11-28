@@ -8643,3 +8643,34 @@ Next: verify the triggered model CI. Fix any failures before wiring the context 
 2. Add a tested backend orchestration call that passes the adapter's typed context to the local scratch runtime. Do not claim a live JS-to-Python transport until an actual transport and integration test exist.
 3. Add Point 6 linguistic evaluation fixtures for language/dialect, code-switch, negation, uncertainty, contrast, preservation, and dialogue continuity.
 4. Keep OpenAI optional and do not add a fallback path.
+
+
+### Local Node-to-Python scratch runtime bridge — 2026-11-28
+
+- Added `backend/messinho-scratch-runtime-bridge.js`:
+  - Starts a bounded one-request local Python worker using stdin/stdout JSON.
+  - No HTTP endpoint, external URL, network transport, model provider, or hidden fallback.
+  - Enforces bounded message count, input/output size, timeout, allowed roles, and user-turn presence.
+  - Requires explicit `MESSINHO_SCRATCH_CHECKPOINT` and `MESSINHO_SCRATCH_TOKENIZER`; missing artifacts return `unavailable`.
+- Added `messinho-model/inference/messinho_scratch_worker.py`:
+  - Loads only the explicitly configured project checkpoint and tokenizer.
+  - Verifies checkpoint manifest/hash and tokenizer SHA-256 linkage before inference.
+  - Validates the linguistic-context contract and calls the existing local `generate_chat()`.
+  - Never creates random model weights as a fallback and never downloads anything.
+- Added `tests/messinho-scratch-runtime-bridge.test.js` for missing artifacts, invalid requests, successful mocked local response, and no provider fallback.
+- Added an explicit backend chat branch activated only by `MESSINHO_CONVERSATION_ENGINE=scratch`.
+  - The branch reuses the existing linguistic-context adapter and conversation history.
+  - If the local model is not ready, it returns a clear unavailable response and does not fall back to OpenAI.
+  - The default provider path remains unchanged unless this explicit mode is enabled.
+- Relevant commits:
+  - Bridge: `02e7bac0221d3ff5f0dd34cfe3d0cdc88793c870`
+  - Worker: `49827181e00f91dc845c0a8db68fc74308a12193`
+  - Bridge tests: `e4e01da2ce1713706a59965227a0d0c9a55d0b25`
+  - Backend scratch-mode branch: `ff28ecfce626553d80a4c307c5fff2057ced5246`
+  - Token-limit correction: `499c99a266fb6353983fb55ceaec86531c53d9f3`
+- **Not enabled in staging or production.** No deployment or environment setting was changed.
+- **Not yet runtime-ready:** no approved trained checkpoint/tokenizer artifact has been provisioned; scratch mode therefore fails closed until those artifacts are available.
+- **CI status:** the latest observable Actions runs for commit `499c99a266fb6353983fb55ceaec86531c53d9f3` were still in progress at inspection. The newly added worker/bridge commits require their own later run verification. No CI success is claimed.
+- No training data, model weights, user/player data, Supabase records, Render configuration, or production resource was changed.
+
+Next: inspect Node/backend and Python model CI after the latest commits; correct any failures. Then add explicit linguistic task-quality evaluation fixtures (Point 6). Do not enable scratch mode until a trained, integrity-verified checkpoint and tokenizer are available.
