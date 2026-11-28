@@ -498,3 +498,8 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Diese Tests prüfen die deterministische Signalerkennung, nicht die Qualität einer frei generierten Antwort oder die vollständige linguistische Kompetenz in sechs Sprachen.
 - Nächste Stufe nach grüner CI: Fehlerfälle anhand echter, anonymisierter Dialog-Traces untersuchen und anschließend kontrollierte qualitative Review-Sets aufbauen.
 - Kein Render-Deploy, keine Supabase- oder Production-Änderung.
+
+### CI-Nachbesserung
+- Der erste Mehrsprachenlauf deckte zwei echte Regressionen auf: Die neu eingeführten Unicode-Klassen waren im Regex-Literal doppelt escaped; dadurch waren die Wortgrenzen nicht wirksam. Außerdem wurde ein tunesisches Anschlusswort nicht korrekt als Gesprächsfortsetzung erkannt.
+- Korrektur: Regex-Literale auf echte Unicode-Property-Escapes (`\\p{L}`, `\\p{N}`) und korrektes Whitespace-Escaping zurückgesetzt; der Anschlusswort-Test prüft jetzt die arabische Satzzeichen-Grenze.
+- Die Fehlversuche werden nicht als bestanden gewertet. Der korrigierte Code-HEAD ist `64b6a8f424ae0ddb2ab38837e3b7301978c51f50`; die vollständige CI muss auf dem aktuellen Dokumentations-HEAD erneut erfolgreich sein.
