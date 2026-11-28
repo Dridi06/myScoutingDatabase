@@ -8867,10 +8867,25 @@ The authenticated chat route's relevant sequence is:
 - Existing clarification tests continue to cover offered options, multi-turn filter accumulation, negated yes/no, multilingual/Derja options, new-topic isolation and end-to-end parser hand-off.
 - Exact candidate: `6c4c88e401c532a20f0af53a21d05a66983d651c`.
 - GitHub Actions Node tests: run `46175941144` completed successfully; automated tests and backend syntax check steps succeeded.
-- Backend syntax workflow: run `46175941108` completed its syntax checks and `npm test` successfully; workflow cleanup was still finishing at the time of this record.
-- Staging branch CI / Vite build: run `46175941148` was still running at the time of this record. Do not mark the full staging CI gate as passed until its final conclusion is inspected.
-- Pull-request Node and syntax runs for the same candidate also completed their test/check steps successfully; final run conclusions are to be rechecked.
+- Backend syntax workflow: run `46175941108` completed successfully; backend syntax checks and `npm test` passed.
+- Staging branch CI / Vite build: run `46175941148` completed successfully, including the regression suite, backend syntax checks and Vite production build. This is CI evidence, not a Render deployment.
+- Pull-request workflows for the same candidate also completed successfully: Node tests `46175947359`, backend syntax `46175947397`, staging branch CI `46175947345`.
+- Isolated engineering sandbox run `46175941104` was still running when this addendum was prepared; it is not represented as a pass.
 - **Release boundary:** this is a branch commit and CI verification only. No Render deployment was triggered, staging auto-deploy remains disabled, and Production/main and Supabase were not modified.
 
 ### Audit outcome and next gate
 The six requested audit steps have been executed for the conversation/linguistic integration path. The first concrete duplication has been removed by reusing the canonical dialogue classifier. The next safe step is to inspect the remaining conversation pipeline's runtime contracts and verify the full staging CI conclusion before considering any deployment. Do not merge or deploy as part of this audit.
+
+
+#### Six-point audit CI result addendum — 2026-11-28
+- Rechecked the exact code candidate `6c4c88e401c532a20f0af53a21d05a66983d651c`.
+- Push workflows all completed successfully:
+  - Node tests: `46175941144`;
+  - backend syntax: `46175941108`;
+  - staging branch CI, regression suite, backend syntax and Vite build: `46175941148`.
+- Pull-request workflows all completed successfully:
+  - Node tests: `46175947359`;
+  - backend syntax: `46175947397`;
+  - staging branch CI: `46175947345`.
+- The isolated engineering sandbox run `46175941104` remained in progress at the time of recheck and is not included in the pass claim.
+- No Render deployment was triggered. Production/main and Supabase remain untouched.
