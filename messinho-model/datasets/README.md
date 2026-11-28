@@ -84,3 +84,17 @@ Add `--require-trainable` to make the command exit non-zero unless every gate pa
 ## Human language review protocol
 
 See `LANGUAGE_REVIEW_GUIDE.md` for record-level review evidence, shared acceptance criteria, profile-specific checks for German, English, French, Spanish, Modern Standard Arabic and Tunisian Derja, task-specific checks and the release rule. The guide is a review protocol only; it does not approve any record.
+
+
+## Deterministic human review queue exporter
+
+Use `messinho_review_queue.py` to export one or more JSONL draft datasets into a single CSV worksheet:
+
+```bash
+python messinho_review_queue.py \
+  --dataset authored_dialogue_draft_v0_1.jsonl \
+  --dataset multilingual_dialogue_draft_v0_1.jsonl \
+  --output review_queue.csv
+```
+
+The exporter assigns a stable 16-character record ID from the source path, line number and content. The CSV includes the complete text and current review metadata. It is read-only with respect to the source JSONL and manifests; it never approves records, invents reviewer evidence, changes rights status or starts training. Malformed input fails closed. Tests run in the from-scratch model CI workflow.

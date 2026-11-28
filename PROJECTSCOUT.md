@@ -9442,3 +9442,32 @@ The curriculum now has 48 authored draft examples across all six planned profile
 - Der Leitfaden ist keine Freigabe. Die 48 Dialogbeispiele bleiben `pending_review`; beide Manifeststatus bleiben `pending`.
 - Vor einer Freigabe müssen Datensatzinhalte nach Review eingefroren, SHA-256 und Record-Anzahl aktualisiert und echte Rechte-/Owner-Nachweise dokumentiert werden.
 - Keine Modelltrainingsläufe, keine Provider-Anbindung, keine Deployment-, Supabase- oder Produktionsänderungen.
+
+
+## 33. Deterministische menschliche Review-Warteschlange — 2026-11-28
+
+### Implementiert
+- Neu: `messinho-model/datasets/messinho_review_queue.py` — read-only CSV-Export für einen oder mehrere JSONL-Entwurfsdatensätze.
+- Jeder Datensatz erhält eine deterministische 16-stellige Review-ID aus Quellpfad, Zeilennummer und Textinhalt.
+- Der Export enthält Sprachprofil, Aufgabenkategorie, aktuellen Reviewstatus, vorhandene Reviewer-Nachweise und den vollständigen Text.
+- Fehlende Metadaten bleiben sichtbar leer bzw. als fehlend markiert; es werden keine Identitäten oder Nachweise erfunden.
+- Neu: sechs Tests für Unveränderlichkeit der Quelldateien, stabile IDs, mehrere Eingabedateien, mehrzeilige CSV-Roundtrips und fail-closed Fehlerbehandlung.
+- Der Testlauf wurde in die Dataset-Governance-CI aufgenommen.
+
+### Verwendung
+Aus `messinho-model/datasets`:
+
+```bash
+python messinho_review_queue.py \
+  --dataset authored_dialogue_draft_v0_1.jsonl \
+  --dataset multilingual_dialogue_draft_v0_1.jsonl \
+  --output review_queue.csv
+```
+
+Die CSV ist ein Arbeitsblatt für fachkundige menschliche Prüfung. Die Prüfung folgt `LANGUAGE_REVIEW_GUIDE.md`; echte Review-Nachweise müssen im geregelten Datensatzprozess eingetragen werden. Der Exporter verändert weder JSONL-Dateien noch Manifeste.
+
+### Grenzen und Status
+- Die beiden Dialogbatches umfassen weiterhin 48 Entwürfe; alle bleiben `pending_review`.
+- Beide Rechte-Manifeste bleiben `pending`; kein Beispiel ist für Training freigegeben.
+- Der Exporter genehmigt keine Daten, ändert keine Quelldatei, erfindet keine Reviewer-Identität, leitet keine Trainingsrechte ab und startet kein Training.
+- Kein Training, keine Provider-Anbindung, kein Deployment, keine Supabase- oder Produktionsänderung.
