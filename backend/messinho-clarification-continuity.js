@@ -2,6 +2,7 @@
  * MESSINHO clarification continuity — transient bridge from dialogue state
  * into the existing scouting parser. It never persists data or authorizes actions.
  */
+import { classifyMessinhoClarificationReply } from './messinho-dialogue-engine.js';
 const MAX_HISTORY = 60;
 const MAX_CONTEXT_MESSAGES = 10;
 const GOAL_PATTERN = /(?:^|[^\p{L}\p{N}])(?:suche|such|finde|identifiziere|scoute|recherchiere|analysiere|vergleiche|stelle|ermittle|need|find|search|scout|research|analyse|analyze|compare|cherche|trouve|busca|encuentra|investiga|قلب|نلوّج|نبحث)(?=$|[^\p{L}\p{N}])/iu;
@@ -44,17 +45,26 @@ function classifyQuestion(question, fallback) {
   return fallback || 'generic';
 }
 function answerForQuestion(message, question, fallback, suppliedOptions=null) {
-  const text=normalize(message);
   const options=Array.isArray(suppliedOptions)&&suppliedOptions.length?suppliedOptions:optionCandidates(question);
-  const matches=options.filter(option=>{
-    const candidate=normalize(option);
-    return candidate&&(text===candidate||text.startsWith(candidate+' ')||text.endsWith(' '+candidate));
-  });
   const kind=classifyQuestion(question,fallback);
-  if(matches.length===1)return {status:'likely_answer',kind,matched_option:matches[0],options,reason:'unique_option_match'};
-  if(matches.length>1)return {status:'ambiguous',kind,matched_option:null,options,reason:'multiple_option_matches'};
-  if((YES_PATTERN.test(text)||NO_PATTERN.test(text))&&NEGATION_PATTERN.test(question))
+  const normalizedMessage=normalize(message);
+  if((YES_PATTERN.test(normalizedMessage)||NO_PATTERN.test(normalizedMessage))&&NEGATION_PATTERN.test(question))
     return {status:'ambiguous',kind,matched_option:null,options,reason:'negated_confirmation_requires_clarification'};
+  // Keep the dialogue engine as the single authority for matching a reply to
+  // offered options. This bridge only adds multi-question disambiguation and
+  // must not maintain a second option-matching implementation.
+  if(!options.length)return {status:'none',kind,matched_option:null,options,reason:'no_unique_question_match'};
+  const classified=classifyMessinhoClarificationReply(message,{
+    status:'awaiting_answer',text:question,kind,options
+  });
+  if(classified.status==='likely_answer')return {
+    status:'likely_answer',kind,matched_option:classified.matched_option||null,
+    options,reason:classified.evidence?.[0]||'dialogue_engine_match'
+  };
+  if(classified.status==='ambiguous')return {
+    status:'ambiguous',kind,matched_option:null,options,
+    reason:classified.evidence?.[0]||'ambiguous_dialogue_engine_match'
+  };
   return {status:'none',kind,matched_option:null,options,reason:'no_unique_question_match'};
 }
 function findGoalIndex(history) {
