@@ -1,10 +1,15 @@
 import { buildMessinhoLinguisticContext } from './messinho-linguistic-intelligence.js';
 import { buildMessinhoDialogueState } from './messinho-dialogue-engine.js';
 
-export const MESSINHO_SCRATCH_CONTEXT_VERSION = 'messinho-scratch-context-adapter-v1';
+export const MESSINHO_SCRATCH_CONTEXT_VERSION = 'messinho-linguistic-context-v2';
 
 const LANGUAGES = new Set(['de', 'en', 'fr', 'es', 'ar', 'ar-tn']);
 const SCRIPTS = new Set(['Latin', 'Arabic', 'unknown']);
+const ACTION_MODES = new Set(['answer', 'translate', 'correct', 'explain', 'rephrase']);
+const SEMANTIC_RELATIONS = new Set(['qualification_candidate', 'contrast_candidate', 'concept_recurrence_candidate']);
+const CLAUSE_TYPES = new Set(['main_or_initial', 'subordinate', 'coordinate', 'unclassified']);
+const ORDER_PATTERNS = new Set(['verb_not_detected', 'verb_detected_subject_uncertain', 'subject_before_verb_candidate', 'verb_before_subject_candidate']);
+const WORD_ORDER_EVIDENCE = new Set(['insufficient_lexical_evidence', 'finite_verb_final_candidate', 'subordinate_verb_position_uncertain', 'subject_verb_order_candidate', 'noncanonical_subject_verb_order_candidate', 'verb_subject_order_candidate']);
 const FOLLOW_UP_SIGNALS = new Set([
   'none', 'discourse_connector', 'referential_question',
   'short_reply', 'pending_question_reply'
@@ -72,6 +77,23 @@ export function buildMessinhoScratchLinguisticContext(message, history = [], use
   const grammar_finding_codes = [...new Set(grammar_findings
     .map(item => item?.code)
     .filter(code => typeof code === 'string' && /^[A-Za-z0-9_-]{1,80}$/u.test(code)))].slice(0, 12);
+
+  const structure = linguistic.grammar_analysis?.sentence_structure;
+  const sentence_structure_codes = [];
+  for (const sentence of Array.isArray(structure?.sentences) ? structure.sentences.slice(0, 8) : []) {
+    for (const clause of Array.isArray(sentence?.clauses) ? sentence.clauses.slice(0, 8) : []) {
+      if (CLAUSE_TYPES.has(clause?.clause_type)) sentence_structure_codes.push(`clause_${clause.clause_type}`);
+      if (ORDER_PATTERNS.has(clause?.order_pattern)) sentence_structure_codes.push(`order_${clause.order_pattern}`);
+      if (WORD_ORDER_EVIDENCE.has(clause?.word_order_evidence)) sentence_structure_codes.push(`word_${clause.word_order_evidence}`);
+    }
+  }
+  const relationTypes = uniqueBounded(
+    (Array.isArray(linguistic.semantic_relations?.relations) ? linguistic.semantic_relations.relations : [])
+      .map(item => item?.type), SEMANTIC_RELATIONS, 8
+  );
+  const action = linguistic.action || {};
+  const actionMode = ACTION_MODES.has(action.mode) ? action.mode : 'answer';
+  const targetLanguage = LANGUAGES.has(action.target_language) ? action.target_language : null;
 
   const followUp = FOLLOW_UP_SIGNALS.has(dialogue.continuity?.follow_up_signal)
     ? dialogue.continuity.follow_up_signal
