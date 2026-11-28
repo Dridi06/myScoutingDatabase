@@ -123,3 +123,31 @@
 - Der echte Subprozess-Smoke-Test beweist weiterhin nur Artefaktladen und lokale Inferenz. Zufallsgewichte sind keine trainierte Sprachintelligenz und dürfen keine produktive Konversation vortäuschen.
 - Diese Änderung lädt keine externen Gewichte, verwendet keinen OpenAI- oder anderen Provider, startet kein Training und ändert keine Staging-/Production-Konfiguration.
 - CI für die jüngsten Worker-Commits ist beim Eintrag dieses Abschnitts noch in Arbeit; erst abgeschlossene grüne Läufe gelten als verifiziert.
+
+
+
+## 43. Worker-Rollenvalidierung und CI-Nachweis — 2026-11-28
+
+### Änderung
+- Nach der Ressourcenhärtung wurde ein zusätzlicher Typfehler im Chat-Request abgefangen: Ein nicht-stringförmiger Rollenwert (z. B. eine Liste) darf nicht durch Set-Mitgliedschaft eine unbehandelte Python-Exception auslösen.
+- Der Worker prüft den Typ von `role` jetzt ausdrücklich als String, bevor er den Wert gegen die erlaubten Rollen vergleicht.
+- Ein Regressionstest für einen Listenwert als Rolle wurde ergänzt.
+- Code-/Teststand: `232a8b89cda4309c5e70c383cfbd82cb94c67ff5` auf `feature/messinho-conversation-engine`.
+
+### Verifizierte CI
+- Node-Tests: erfolgreich (Run `46198531983`).
+- Backend-Syntax: erfolgreich (Run `46198531926`).
+- Staging-Build und Regression: erfolgreich (Run `46198531916`).
+- From-scratch-Modelltests: Tokenizer-, Dataset-Governance- und Architekturjobs erfolgreich (Run `46198531886`).
+- Die oben genannten Runs beziehen sich auf den Worker-Rollenfix und dessen Commitstand.
+
+### Noch offene Prüfung und Grenzen
+- Isolierte Toolchain-/Engineering-Sandbox Run `46198531884` ist weiterhin `in_progress`; kein positives Ergebnis vorwegnehmen.
+- Der vorherige Sandbox-Lauf `46198439186` wurde abgebrochen und ist kein bestandener Nachweis.
+- Die erfolgreichen CI-Jobs beweisen Request-Sicherheit, Build-/Syntax- und Testverhalten, nicht die Qualität eines trainierten Sprachmodells.
+- Weiterhin null freigegebene Trainingsdatensätze; kein echtes Training und kein freigegebener Modellcheckpoint.
+- Kein Render-Deploy; AutoDeploy bleibt deaktiviert. Kein Eingriff in Production oder produktive Supabase-Daten.
+
+### Nächster Schritt
+- Sandbox-Lauf bis zu einem terminalen Status beobachten und bei einem Fehler gezielt die fehlgeschlagene Toolchain-Stufe analysieren.
+- Parallel die Trainingsdaten-Governance nicht umgehen: Erst echte Rechtefreigabe und dokumentierte menschliche Review ermöglichen einen neuen Readiness-Audit. Bis dahin lokale Engine, Tests und Evaluation weiterentwickeln, ohne einen nicht trainierten Worker als sprachlich kompetent auszugeben.
