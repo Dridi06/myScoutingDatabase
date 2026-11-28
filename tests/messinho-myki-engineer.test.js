@@ -102,14 +102,14 @@ test('reports an oversized source file with a safe file-specific reason',async()
 });
 
 test('reports the failing upstream stage without exposing response bodies or credentials',async()=>{
- const githubFailure=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'secret-test-value',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl:async()=>({ok:false,status:503})});
+ const githubFailure=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'secret-test-value',MESSINHO_MODEL_NAME:'test-model',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl:async()=>({ok:false,status:503})});
  assert.equal(githubFailure.ok,false);
  assert.equal(githubFailure.code,'MYKI_ENGINEERING_REVIEW_FAILED');
  assert.equal(githubFailure.failure_stage,'github_commit');
  assert.equal(githubFailure.failure_reason,'github_http_503');
  assert.equal(JSON.stringify(githubFailure).includes('secret-test-value'),false);
 
- const providerFailure=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'secret-test-value',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl:async url=>{
+ const providerFailure=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'secret-test-value',MESSINHO_MODEL_NAME:'test-model',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl:async url=>{
   if(url.includes('/commits/'))return response({sha});
   if(url.includes('raw.githubusercontent.com'))return {ok:true,text:async()=>sourceFor(url)};
   return {ok:false,status:429};
