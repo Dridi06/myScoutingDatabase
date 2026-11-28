@@ -9,13 +9,13 @@ const fakeCritic=(passed,score=9)=>async()=>({ok:true,json:async()=>({choices:[{
 test('quality loop never exceeds three iterations and stops on critic approval',async()=>{
  let generated=0,reviewed=0;
  const result=await runMessinhoQualityLoop({question:'Wie spielt Tom Bischof?',sources,draftFactory:async()=>{generated++;return {answer:draft,claims};},
-  env:{OPENAI_API_KEY:'test'},fetchImpl:async()=>{reviewed++;return fakeCritic(reviewed===2)();}});
+  env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'test',MESSINHO_MODEL_NAME:'test-model'},fetchImpl:async()=>{reviewed++;return fakeCritic(reviewed===2)();}});
  assert.equal(generated,2);assert.equal(reviewed,2);assert.equal(result.passed,true,JSON.stringify(result));assert.equal(result.iterations,2);
 });
 test('quality loop has a hard three-iteration ceiling',async()=>{
  let generated=0;
  const result=await runMessinhoQualityLoop({question:'Wie spielt Tom Bischof?',sources,draftFactory:async()=>{generated++;return {answer:draft,claims};},
-  env:{OPENAI_API_KEY:'test'},fetchImpl:fakeCritic(false,6)});
+  env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'test',MESSINHO_MODEL_NAME:'test-model'},fetchImpl:fakeCritic(false,6)});
  assert.equal(generated,3);assert.equal(result.iterations,3);assert.equal(result.passed,false);
 });
 test('link validator rejects too many, raw and unapproved links',()=>{
@@ -27,11 +27,11 @@ test('link validator rejects too many, raw and unapproved links',()=>{
 test('critic cannot pass when deterministic claim or source checks fail',async()=>{
  const result=await reviewMessinhoDraft({question:'Frage',draft:'Tom Bischof spielt im zentralen Mittelfeld. [Profil](https://example.org/player)',
   sources,claims:[{text:'Er erzielte 40 Tore in der Saison.',source_urls:['https://example.org/player']}],
-  env:{OPENAI_API_KEY:'test'},fetchImpl:fakeCritic(true,10)});
+  env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'test',MESSINHO_MODEL_NAME:'test-model'},fetchImpl:fakeCritic(true,10)});
  assert.equal(result.passed,false);assert.equal(result.deterministic.passed,false);
 });
 test('quality review fails closed when critic provider is unavailable',async()=>{
- const result=await reviewMessinhoDraft({question:'Frage',draft,claims,sources,env:{OPENAI_API_KEY:'test'},fetchImpl:async()=>({ok:false})});
+ const result=await reviewMessinhoDraft({question:'Frage',draft,claims,sources,env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'test',MESSINHO_MODEL_NAME:'test-model'},fetchImpl:async()=>({ok:false})});
  assert.equal(result.passed,false);assert.equal(result.review_available,false);
 });
 
