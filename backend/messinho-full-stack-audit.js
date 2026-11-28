@@ -211,7 +211,7 @@ async function runSandboxAudit(root,env){
 }
 async function runModelBindingAudit(env,probeProvider,fetchImpl=fetch){
  const config=resolveMessinhoModelConfig(env);
- const keyPresent=Boolean(config.apiKey),localEndpoint=/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/iu.test(config.baseUrl);
+  const keyPresent=Boolean(config.apiKey),localEndpoint=!config.requiresApiKey;
  const ready=Boolean(config.model&&config.baseUrl&&(!config.requiresApiKey||keyPresent));
  if(!probeProvider)return check('LLM-Anbindung und Modellkonfiguration','LLM & Modellbindung',ready,
   'Modell konfiguriert: '+Boolean(config.model)+'; Endpoint konfiguriert: '+Boolean(config.baseUrl)+
@@ -223,8 +223,14 @@ async function runModelBindingAudit(env,probeProvider,fetchImpl=fetch){
  if(!ready)return check('LLM-Live-Probe','LLM & Modellbindung',false,'Live-Probe nicht möglich: Modell- oder API-Konfiguration fehlt.','warning',
   {model:config.model,base_url:config.baseUrl,api_key_present:keyPresent,live_provider_probe:'blocked'},
   'Modellendpunkt und Secret-Konfiguration prüfen; keine Zugangsdaten im Diagnosebericht hinterlegen.');
+  const readiness=await checkMessinhoModelReadiness({model:config.model,apiKey:config.apiKey,baseUrl:config.baseUrl,fetchImpl,timeoutMs:5000});
+  if(!readiness.ready)return check('LLM-Modellbereitschaft','LLM & Modellbindung',false,
+   'Modellendpunkt nicht bereit: '+readiness.status+'; Fehlercode: '+(readiness.error_code||'none')+'; geladenes Zielmodell bestätigt: false.',
+   'warning',{model:config.model,readiness_status:readiness.status,error_code:readiness.error_code||null,
+    expected_model:config.model,available_models:readiness.available_models||[],probe_executed:true},
+   'Inferenzdienst starten, Modellgewichte korrekt einhängen und den exakten served-model-name prüfen. Keine Fallback-Auswahl vornehmen.');
  const started=Date.now();
- const result=await requestMessinhoModelCompletion({model:config.model,apiKey:config.apiKey,baseUrl:config.baseUrl,
+ const result=await requestMessinhoModelCompletion({model:config.model,apiKey:config.apiKey,baseUrl:config.baseUrl,fetchImpl,
   timeoutMs:8000,temperature:0,maxTokens:64,responseFormat:{type:'json_object'},
   messages:[{role:'system',content:'Return only a valid JSON object with exactly the keys status and minutes. No markdown.'},
    {role:'user',content:'Set status to VERSTANDEN. A train travels 42 km at 60 km/h. Return minutes as a number.'}]});
