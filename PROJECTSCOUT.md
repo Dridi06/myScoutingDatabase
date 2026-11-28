@@ -8104,3 +8104,68 @@ Implement only Step 1: a feasibility specification and a small-model resource es
 - `backend/server.js` enthält 75 Express-API-Routendeklarationen. Eine vollständige Route-für-Route-Prüfung von Authentifizierung, Rollen, Owner-/Organisationsscope, Tabellen/RPC, Provider und Tests steht noch aus. Fehlende Middleware direkt in der Deklaration darf nicht ohne Handlerprüfung als Sicherheitslücke gewertet werden.
 - CI bestätigt Code-/Buildqualität, nicht den authentifizierten Live-Chat und nicht den STAGING-Deploy. Kein Deployment erfolgte; STAGING Auto-Deploy bleibt deaktiviert.
 - Detaillierte Matrix: `docs/MESSINHO_INTEGRATION_INVENTORY.md`, Abschnitt 13.
+
+# VERBINDLICHES KERNZIEL — Eigenes neuronales Sprachmodell und echte Sprachkompetenz
+
+**Priorität: höchste strategische Entwicklungspriorität für MESSINHO.**  
+**Geltungsbereich:** myScoutingDatabase / MESSINHO, ausschließlich Arbeitsbranch `feature/messinho-conversation-engine`; STAGING-only. `main`, Production, Produktionsdaten und Produktionsdienste bleiben unangetastet.
+
+## Zieldefinition
+
+MESSINHO erhält ein selbst entwickeltes neuronales Sprachmodell, dessen trainierbare Gewichte von Grund auf zufällig initialisiert und durch einen nachvollziehbaren, rechtmäßigen Trainingsprozess gelernt werden. Ziel ist nachweislich eigenständige Sprachkompetenz und nicht lediglich ein Chat-Frontend, eine Sammlung von Antwortvorlagen, ein regelbasierter Befehlsausführer oder die Umbenennung/Fine-Tuning eines fremden vortrainierten Modells.
+
+Dieses Ziel ist ein zentraler Bestandteil der langfristigen MESSINHO-Identität und darf in späteren Projektentscheidungen nicht stillschweigend abgeschwächt oder durch ein vortrainiertes Drittmodell ersetzt werden.
+
+## Verbindliche Entwicklungsbestandteile
+
+1. **Eigener Tokenizer:** MESSINHO-eigene Implementierung und versionierte Konfiguration; Unicode- und Deutschabdeckung, Byte-Fallback, reproduzierbare Tokenisierung und dokumentierte Tests.
+2. **Eigener Transformer-Modellcode:** nachvollziehbare Architektur und Implementierung, zunächst kleiner technischer Proof of Concept; Parameterzahl, Kontextfenster, Attention-Maskierung und Trainingsziel werden getestet.
+3. **Zufällig initialisierte Modellgewichte:** alle trainierbaren Gewichte des eigenen Basismodells beginnen mit dokumentierter Zufallsinitialisierung. Keine vortrainierten Qwen-, Llama-, EuroLLM-, Kolibri- oder sonstigen Modellgewichte als Basis; Fine-Tuning oder Rebranding zählt ausdrücklich nicht als From-scratch-Entwicklung.
+4. **Eigene Trainingspipeline:** reproduzierbare Datenaufbereitung, Batching, Optimizer, Lernratenplan, Checkpointing, Resume, Logging, Ressourcenlimits und deterministische Tests.
+5. **Rechtlich geprüfter Trainingskorpus:** jede Quelle mit Herkunft, Lizenz/Rechtsgrundlage, Nutzungsumfang und Version dokumentieren; Datenschutz, Urheberrecht, Einwilligungen und Lösch-/Ausschlussregeln prüfen. Kein unkontrolliertes Scraping und keine Nutzung privater Nutzer-, Scout-, Spieler- oder Chatdaten ohne gesonderte Rechtsprüfung und erforderliche Freigabe.
+6. **Tatsächlicher Trainingslauf:** ein nachweisbarer Lauf mit zufällig initialisierten Gewichten auf dem freigegebenen Korpus; Datensatzversion, Code-Commit, Konfiguration, Seed, Laufprotokoll und Checkpoints werden dokumentiert. Ein synthetischer Test oder ein bloßer Trainingsplan gilt nicht als Trainingslauf.
+7. **Nachweislich eigenständige Sprachkompetenz:** standardisierte, reproduzierbare und zurückgehaltene Evaluation für Sprachverständnis, Grammatik, freie Formulierung, Dialogkohärenz, Kontextfortführung, Rückfragen, Fehlerkorrektur, Faktenvorsicht und Sicherheit. Ergebnisse müssen anhand vorher definierter Akzeptanzkriterien belegt werden. Ein kleiner Proof of Concept darf nicht als leistungsfähiger Assistent ausgegeben werden.
+
+## Architekturprinzip: Modell ist nicht das ganze Gehirn
+
+Das neuronale Sprachmodell ist MESSINHOs eigene Sprachkomponente. Es ersetzt nicht die übrigen eigenständigen Systemschichten. Sprachmodell, semantische Verarbeitung, Wissenssystem, Gedächtnis, Reasoning, autonome Entscheidungsfindung, Agenten-/Werkzeugausführung, ASI-Scouting, Qualitätskontrolle und kontrolliertes Lernen bleiben klar getrennte, miteinander verbundene Komponenten.
+
+MESSINHO soll nicht bloß vorgegebene Schritte abarbeiten. Er soll Gesprächsabsichten verstehen, Zusammenhänge bilden, Wissenslücken erkennen, eigene Hypothesen und Handlungsoptionen entwickeln, Alternativen abwägen und begründete Entscheidungen treffen. Er darf passende Werkzeuge selbst auswählen, muss deren Ergebnisse aber kritisch prüfen und darf keine Fakten oder Fähigkeiten vortäuschen. Selbstständigkeit bedeutet keine unkontrollierte Selbstveränderung.
+
+## Entwicklungsphasen und Abnahmekriterien
+
+- **Phase A — Spezifikation und Ressourcen:** Modellzweck, Sprachumfang, Größenstufen, Kontext, Hardware-/Kostenrahmen und messbare Gates festlegen. iPhone bleibt Steuer-/Reviewgerät, nicht Trainingsmaschine. Kostenpflichtige GPU-/Cloud-Dienste, Abonnements, Render-Variablen oder Infrastruktur dürfen nur nach gesonderter ausdrücklicher Freigabe eingerichtet werden.
+- **Phase B — Tokenizer:** Prototyp implementieren; Unicode-, Deutsch-, Byte-Fallback-, Round-trip- und Reproduzierbarkeitstests bestehen.
+- **Phase C — Modellkern:** kleinen Decoder-only-Transformer implementieren; Parameterzahl, kausale Maskierung, Tensorformen, Loss und Gradienten testen.
+- **Phase D — Daten-Governance:** rechtlich geprüften, versionierten Pilotkorpus samt Datenmanifest und Train/Validation/Test-Trennung freigeben.
+- **Phase E — Trainingspipeline:** reproduzierbare Random-Init-, Trainings-, Checkpoint- und Resume-Tests bestehen; synthetisches Overfit als technischer Funktionstest.
+- **Phase F — erster echter From-scratch-Trainingslauf:** dokumentierter Lauf mit eigenem Korpus und eigenen zufällig initialisierten Gewichten. Ergebnis zunächst nur als Forschungs-/Techniknachweis bewerten.
+- **Phase G — Sprachkompetenz-Ausbau:** Datenqualität und Umfang nur rechtmäßig und schrittweise erweitern; Dialog-/Instruktionsfähigkeit trainieren und mit Blind-/Holdout-Tests messen.
+- **Phase H — MESSINHO-Integration:** eigenes Modell über die providerneutrale Laufzeit auf STAGING integrieren; Modellantwort und Agenten-/Wissens-/Policy-Entscheidungen getrennt protokollieren.
+- **Phase I — Unabhängigkeitsabnahme:** natürliche Dialoge, Kontext, Rückfragen, Fehlerbehandlung und benötigte Plattformabläufe ohne externen LLM-Fallback reproduzierbar bestehen. Erst nach dokumentierter Abnahme und ausdrücklicher Freigabe darf der temporäre externe Vergleichs-/Kompatibilitätspfad entfernt werden.
+
+## Unverhandelbare Grenzen und Statusregeln
+
+- Keine vortrainierten Gewichte, kein versteckter externer LLM-Fallback und keine permanente OpenAI-Abhängigkeit.
+- OpenAI-kompatibles API-Protokoll ist nur ein Transportformat und kein Beleg für ein eigenes Modell.
+- Ollama, llama.cpp oder vLLM können Serving-/Infrastrukturwerkzeuge sein; sie sind nicht MESSINHOs eigenes neuronales Modell.
+- Keine Trainingsdaten, Modellgewichte, GPU-Hosts, kostenpflichtigen Ressourcen oder Produktionsänderungen ohne die jeweils erforderliche Prüfung und Freigabe.
+- Jeder Fortschritt ist als **spezifiziert**, **implementiert**, **unit-getestet**, **integriert**, **trainiert**, **evaluiert** oder **abgenommen** zu kennzeichnen. Diese Stufen dürfen nicht gleichgesetzt werden.
+- Kein Meilenstein gilt als erreicht, solange sein konkreter Code-/Daten-/Trainings-/Evaluationsnachweis fehlt.
+- PROJECTSCOUT.md bleibt die Single Source of Truth. Nach jedem relevanten Block werden Commit, Dateien, Tests, tatsächlicher Status, offene Risiken und nächster Schritt ergänzt.
+
+## Ausgangsstatus bei Aufnahme dieses Ziels — 28.11.2026
+
+- From-scratch-Ziel und Verbot vortrainierter Basisgewichte: **verbindlich beschlossen**.
+- Machbarkeitsanalyse und Modell-Blueprint v0: **dokumentiert**.
+- Eigener Tokenizer: **nicht implementiert**.
+- Transformer-Modellcode: **nicht implementiert**.
+- Zufällig initialisierte Modellgewichte: **nicht erzeugt**.
+- Eigene Trainingspipeline: **nicht implementiert**.
+- Rechtlich geprüfter Pilotkorpus: **nicht vorhanden/freigegeben**.
+- Tatsächlicher From-scratch-Trainingslauf: **nicht erfolgt**.
+- Nachgewiesene eigenständige Sprachkompetenz: **nicht erreicht**.
+- Kein Modellhost und keine kostenpflichtige Trainingsinfrastruktur bereitgestellt.
+
+**Nächster konkreter Entwicklungsschritt:** Phase B — vorhandene Blueprint-Spezifikation gegen den aktuellen Branch prüfen und einen eigenen Tokenizer-Prototyp mit fokussierten Tests implementieren. Vorhandene Architektur und Dateien zuerst prüfen; keine parallele Ersatzimplementierung anlegen. STAGING-/Feature-Branch-only, Production und `main` unangetastet.
+
