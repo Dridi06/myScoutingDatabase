@@ -8379,3 +8379,19 @@ Erstellt:
 **Rechts- und Datenbegrenzung:** Es wurden keine externen Quellen gesammelt oder kontaktiert, keine Daten heruntergeladen und keine Trainingsrechte unterstellt. Alle Fixtures sind synthetisch. Öffentliche Zugänglichkeit oder eine Lizenzbezeichnung allein gelten nicht als Trainingsfreigabe. Keine Chat-, Scout-, Spieler- oder sonstigen personenbezogenen Daten.
 
 **Nächster Schritt:** GitHub-CI für Punkt 4 abwarten, Fehler beheben und erst nach Erfolg Punkt 4 schließen. Danach Punkt 5 `checkpoints/` implementieren und testen.
+
+## Punkt 4 — Dataset-Governance: CI-Abnahme bestanden (28.11.2026)
+
+**Status: ERLEDIGT — Metadaten-/Rechte-Gate und synthetische Repository-Tests bestanden.**
+
+GitHub Actions Run: https://github.com/Dridi06/myScoutingDatabase/actions/runs/46171205443
+- Run-ID: `46171205443`; getesteter Commit `ec82538e8b1927a3af53c9ed4b1b55725fd8e3c8`.
+- Gesamtergebnis: success.
+- `dataset-governance-tests`: success; direkter Aufruf `python -m unittest -v test_messinho_dataset_manifest.py` erfolgreich.
+- `tokenizer-tests` und `architecture-tests` einschließlich synthetischer Trainingstests ebenfalls success.
+
+Abgeschlossen ist ausschließlich die technische Governance-Implementierung und ihr synthetischer Test. Es existiert weiterhin kein freigegebener echter Modellkorpus. Es wurden keine externen Daten gesammelt oder trainiert. Personenbezogene Daten bleiben in diesem Prototyp gesperrt.
+
+## Punkt 5 — Checkpoint-System: Implementierung beginnt
+
+Ziel: versionierte, atomar geschriebene und integritätsgeprüfte Modellstände mit reproduzierbaren Metadaten, sicherem Laden und kontrollierter Aufbewahrung. Keine echten Trainingsgewichte oder Daten werden hiermit erzeugt.
