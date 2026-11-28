@@ -1,0 +1,94 @@
+import unittest
+
+from messinho_linguistic_context import (
+    CONTRACT_VERSION, format_linguistic_context, validate_linguistic_context,
+)
+
+
+def sample_context():
+    return {
+        "version": CONTRACT_VERSION,
+        "language": {
+            "primary_language": "ar-tn", "response_language": "ar-tn",
+            "confidence": 0.91, "scripts": ["Arabic", "Latin"],
+        },
+        "segments": [
+            {"language": "ar-tn", "script": "Arabic", "confidence": 0.9},
+            {"language": "de", "script": "Latin", "confidence": 0.8},
+        ],
+        "semantic_cues": {
+            "negation_scope_cues": ["not_yet"],
+            "qualified_evaluation_cues": [],
+            "uncertainty_cues": ["uncertainty"],
+            "contrast_cues": ["contrast"],
+        },
+        "grammar_finding_codes": ["de_subject_verb_pattern", "ar_tn_word_order_candidate"],
+        "dialogue": {
+            "follow_up_signal": "pending_question_reply",
+            "assistant_awaiting_answer": True,
+        },
+    }
+
+
+class LinguisticContextContractTests(unittest.TestCase):
+    def test_valid_context_is_detached_and_normalized(self):
+        source = sample_context()
+        result = validate_linguistic_context(source)
+        self.assertEqual(result["version"], CONTRACT_VERSION)
+        self.assertEqual(result["language"]["response_language"], "ar-tn")
+        self.assertEqual(result["segments"][1]["language"], "de")
+        self.assertIsNot(result, source)
+        self.assertEqual(result["language"]["confidence"], 0.91)
+
+    def test_format_is_deterministic_and_marks_hints_as_heuristic(self):
+        context = sample_context()
+        first = format_linguistic_context(context)
+        second = format_linguistic_context(context)
+        self.assertEqual(first, second)
+        self.assertIn("heuristic hints", first)
+        self.assertIn('"response_language":"ar-tn"', first)
+
+    def test_rejects_unknown_fields_and_versions(self):
+        context = sample_context()
+        context["source_text"] = "private user text"
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+        context = sample_context()
+        context["version"] = "unknown"
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+
+    def test_rejects_invalid_language_confidence_and_script(self):
+        for mutate in (
+            lambda c: c["language"].update(confidence=1.1),
+            lambda c: c["language"].update(primary_language="xx"),
+            lambda c: c["language"].update(scripts=["Cyrillic"]),
+        ):
+            context = sample_context()
+            mutate(context)
+            with self.assertRaises(ValueError):
+                validate_linguistic_context(context)
+
+    def test_rejects_unbounded_or_unsupported_semantic_cues(self):
+        context = sample_context()
+        context["semantic_cues"]["contrast_cues"] = ["causality"]
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+        context = sample_context()
+        context["segments"] = context["segments"] * 3
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+
+    def test_rejects_invalid_dialogue_and_grammar_identifiers(self):
+        context = sample_context()
+        context["dialogue"]["assistant_awaiting_answer"] = "yes"
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+        context = sample_context()
+        context["grammar_finding_codes"] = ["<script>"]
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+
+
+if __name__ == "__main__":
+    unittest.main()
