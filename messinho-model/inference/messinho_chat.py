@@ -56,8 +56,8 @@ def _fit_context(tokenizer, messages, context_length: int):
             required.pop(1)
             continue
         only = required[0]
-        header = tokenizer.encode(f"<|{only['role']}|>\\n", add_bos=True)
-        suffix = tokenizer.encode("\\n<|assistant|>\\n")
+        header = tokenizer.encode(f"<|{only['role']}|>\n", add_bos=True)
+        suffix = tokenizer.encode("\n<|assistant|>\n")
         content_ids = tokenizer.encode(only["content"].strip())
         budget = max(0, context_length - len(header) - len(suffix))
         return header + content_ids[-budget:] + suffix if budget else header[:context_length]
