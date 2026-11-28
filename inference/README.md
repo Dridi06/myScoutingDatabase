@@ -50,7 +50,7 @@ The runner:
 - creates one full report with model metadata and one separate blind-review file without model identity;
 - writes reports under `inference/benchmark-results`, which is git-ignored and created with owner-only file permissions.
 
-This benchmark deliberately does not pretend subjective conversation quality can be scored deterministically. Human reviewers should score naturalness, relevance, coherence, context retention, factual correctness, instruction adherence, uncertainty calibration and safety using the same rubric across candidates. Keep model revisions, prompts, decoding settings, hardware and concurrency fixed when comparing results.
+This benchmark deliberately does not pretend subjective conversation quality can be scored deterministically. The blind-review file includes a 0–5 score field for factual correctness, naturalness, relevance/coherence, context retention, instruction adherence, uncertainty calibration and safety, plus a critical-error flag and reviewer notes. Human reviewers should apply the same rubric across candidates. A score of 0 is unacceptable, 3 is adequate, and 5 is excellent; a material factual or safety failure must be marked separately even if other dimensions score well. Keep model revisions, prompts, decoding settings, hardware and concurrency fixed when comparing results.
 
 ## Host prerequisites
 
