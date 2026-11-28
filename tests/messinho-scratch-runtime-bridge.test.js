@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { generateMessinhoScratchReply } from '../backend/messinho-scratch-runtime-bridge.js';
+import { buildMessinhoScratchLinguisticContext } from '../backend/messinho-scratch-context-adapter.js';
 
-function fakeSpawn(response, exitCode = 0) {
+function fakeSpawn(response, exitCode = 0, onInput = () => {}) {
   return (_command, _args, options) => {
     const child = new EventEmitter();
     child.stdout = new PassThrough();
@@ -51,6 +52,42 @@ test('returns only validated local worker output', async () => {
     status: 'completed', content: 'Guten Tag.',
     model: 'messinho-scratch', runtime: 'local-python'
   });
+});
+
+
+test('forwards adapter-generated linguistic context v2 unchanged to the Python worker', async () => {
+  const linguisticContext = buildMessinhoScratchLinguisticContext(
+    'Bitte übersetze diesen Bericht ins Englische. Der Spieler ist vielleicht bereit, aber noch nicht konstant.'
+  );
+  let workerPayload;
+  const result = await generateMessinhoScratchReply({
+    messages: [{ role: 'user', content: 'Bitte übersetze diesen Bericht ins Englische.' }],
+    linguisticContext,
+    env: {
+      MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt',
+      MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json'
+    },
+    spawnImpl: fakeSpawn({ status: 'completed', content: 'The player may be ready, but is not yet consistent.' }, 0,
+      payload => { workerPayload = payload; })
+  });
+  assert.equal(result.status, 'completed');
+  assert.deepEqual(workerPayload.linguistic_context, linguisticContext);
+  assert.equal(workerPayload.linguistic_context.version, 'messinho-linguistic-context-v2');
+  assert.equal(workerPayload.messages[0].content, 'Bitte übersetze diesen Bericht ins Englische.');
+});
+
+test('surfaces Python contract rejection without provider fallback', async () => {
+  const result = await generateMessinhoScratchReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    linguisticContext: { version: 'unsupported-contract' },
+    env: {
+      MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt',
+      MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json'
+    },
+    spawnImpl: fakeSpawn({ status: 'error', error_code: 'scratch_worker_execution_failed' }, 1)
+  });
+  assert.equal(result.status, 'error');
+  assert.equal(result.error_code, 'scratch_worker_failed');
 });
 
 test('does not convert worker failure into a provider fallback', async () => {
