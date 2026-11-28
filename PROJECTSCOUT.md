@@ -9037,3 +9037,13 @@ Das Curriculum v0.1 unabhängig fachlich prüfen und um weitere kontrollierte Be
 - Der erste Python-CI-Lauf für Benchmark v1 (`46179179641`) fand einen echten Fehler im Fail-closed-Pfad: fehlende Antworten enthielten keine Dimensionsangabe; dadurch brach die aggregierte Auswertung mit `KeyError` ab.
 - Korrigiert in `b91f3e9904efc80c34fdd83e6f3cb197d5ce8363`: auch fehlende/ungültige Antworten liefern jetzt Case-ID, Dimension, Fehlercode und Human-Review-Markierung.
 - Der korrigierte Python-Modellworkflow läuft erneut als `46179257350`; Node, Backend-Syntax und Staging-Branch-CI laufen ebenfalls erneut. Ergebnisse sind bis zur nächsten Prüfung offen.
+
+
+#### Benchmark v1 — korrigierte CI-Abnahme — 2026-11-28
+- Korrigierter Code-Commit: `b91f3e9904efc80c34fdd83e6f3cb197d5ce8363`.
+- From-scratch Python-Modellworkflow `46179257350`: **success**. Alle drei Jobs erfolgreich; insbesondere `Run independent dialogue task benchmark tests` erfolgreich (7 Tests), ebenso Transformer-, Trainingspipeline-, Checkpoint-, Token-Level-Evaluations-, Inferenz-, Textgeneration- und Chat-/Linguistik-Kontrakttests.
+- Node-Tests Push-Run `46179257336`: **success**.
+- Backend-Syntax / `npm test` Push-Run `46179257325`: **success**.
+- Staging-Branch-CI/Vite-Build Push-Run `46179295369` für den nachfolgenden Dokumentations-HEAD war beim letzten Abruf noch in Arbeit; kein Pass wird behauptet.
+- Die erste Benchmark-CI-Fehlermeldung wurde durch `b91f3e9...` behoben und der vollständige Python-Modellworkflow danach erfolgreich abgeschlossen.
+- Ergebnis: Benchmark v1 ist technisch getestet und in CI eingebunden. Die fachliche Blindprüfung der Referenzantworten und die Abnahme echter Modellantworten bleiben offen. Kein Modelltraining, keine Manifestfreigabe, kein Checkpoint-Artefakt und kein Deployment.
