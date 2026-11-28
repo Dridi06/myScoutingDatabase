@@ -8965,3 +8965,23 @@ The six requested audit steps have been executed for the conversation/linguistic
 - Es wurde kein reales Korpus gesammelt, kein externes Dataset geladen, kein echtes Modelltraining gestartet und kein Checkpoint in Render/Supabase abgelegt. Lizenz-/Rechteprüfung und Ressourcenfreigabe bleiben vor echtem Korpus-Training verbindlich.
 - Nächster Entwicklungsschritt: ein versioniertes, kuratiertes synthetisches Instruction-/Dialog-Curriculum mit unabhängig formulierten Zielantworten und expliziten Aufgabenlabels erstellen; nicht automatisch Heuristik-Ausgaben als Gold-Labels übernehmen. Anschließend kleine reproduzierbare CPU-Smoke-Trainingsläufe auf diesem synthetischen Curriculum auswerten. Erst danach ein rechtmäßig freigegebenes Korpus und größere Trainingsressourcen erwägen.
 - Kein Render-Deployment ausgelöst. Staging Auto-Deploy bleibt deaktiviert; Production/main und Supabase unverändert.
+
+
+## 2026-11-28 — Synthetisches Dialog-Curriculum v0.1 angelegt
+
+- Neu: `messinho-model/datasets/synthetic_dialogue_v0_1.jsonl` mit 17 original formulierten Beispielen und Aufgabenlabels.
+- Abgedeckte Startbereiche: Begrüßung/Smalltalk, Meinungsreaktion, Korrekturannahme, Ambiguität/Rückfrage, Themenwechsel, Prozentrechnung, Dreisatz, Übersetzung Deutsch/Englisch, arabische Begrüßung, tunesische Derja, Rückfragekontinuität im Scouting, Evidenzgrenzen, Negation/Qualifikation und Unsicherheit.
+- Neu: `synthetic_dialogue_v0_1.manifest.json` mit passendem SHA-256 und 17 Datensätzen. Der Status ist ausdrücklich `pending`; Freigabe und Freigabereferenz sind leer. Das Curriculum ist **nicht trainierbar**, bis der Projektverantwortliche die Rechte-/Nutzungsfreigabe dokumentiert.
+- Es enthält keine Nutzer-Chats, Spielerakten, Scoutberichte, persönlichen Daten oder übernommenen Drittanbietertexte. Die Beispiele sind ein kleiner Format-/Verhaltensstart, kein repräsentativer Sprachkorpus und kein Kompetenznachweis.
+- Dataset-Governance-Test prüft den echten Curriculum-Hash, Zeilenzahl, Status und dass `assert_trainable()` den Kandidaten ablehnt.
+- Zusätzlicher Pipeline-Test prüft, dass der nicht freigegebene Kandidat vor Tokenizer-Erstellung/Training abgewiesen wird.
+- Verifiziert für Code-Commit `2e3b68172a3793d6692274e0b7c4277c7e09c49d`:
+  - Python-Modelltests: `46178478669` erfolgreich.
+  - Node-Tests: `46178483093` und `46178478619` erfolgreich.
+  - Backend-Syntax: `46178483076` und `46178478625` erfolgreich.
+  - Staging-Branch-CI/Vite-Build: `46178483098` und `46178478675` erfolgreich.
+  - Isolierte Engineering-Sandbox `46178478614` war bei der letzten Prüfung noch in Arbeit; kein Erfolg wird behauptet.
+- Kein Trainingslauf auf diesem Curriculum gestartet; kein Checkpoint-Artefakt erzeugt oder bereitgestellt. Kein Render-Deployment; Production/main und Supabase unverändert.
+
+### Nächster Schritt im Eigenmodell-Weg
+Das Curriculum v0.1 unabhängig fachlich prüfen und um weitere kontrollierte Beispiele ergänzen (Dialogwechsel, Kontextreferenzen, Mehrdeutigkeit, Sprachwechsel, mathematische Aufgaben, Belegpflicht und sichere Ablehnung). Erst nach ausdrücklicher Freigabe des Datensatzes darf ein reproduzierbarer Trainingslauf mit festem Seed gestartet werden. Anschließend werden Sprach-/Dialogqualität und mathematische Aufgabenqualität getrennt evaluiert; Perplexity allein reicht nicht.
