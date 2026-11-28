@@ -458,3 +458,24 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Fix-Commits: `a73e9207bc0996b035aa910d527cce379e4a1c52` und `4ae9ef88cd133336d107bfac510181129a95a2dc`.
 - Auf dem korrigierten Stand waren beim Checkpoint Node-Testlauf `46202580510` und Backend-Syntax-/Testlauf `46202580482` erfolgreich.
 - Staging-CI und Sandbox-Lauf auf dem finalen Dokumentations-HEAD sind noch abzuwarten; frühere Fehlläufe werden nicht als Erfolg gezählt.
+
+
+## 52. Laufzeitnahe Continuity-Evaluation — 2026-11-29
+
+### Umsetzung
+- `backend/messinho-conversation-evaluation.js` ergänzt `buildMessinhoContinuityEvaluationObservation` als deterministischen Adapter von der realen Continuity-Engine-Ausgabe zum Evaluator.
+- Der Adapter übernimmt ausschließlich tatsächlich vorhandene strukturierte Felder: Kontinuitätsrelation und die vom Continuity-Builder bereitgestellten Kontextkandidaten.
+- Bei `new_topic` werden frühere Kontextkandidaten nicht in `contextUsed` übernommen; der Themenreset wird aus der realen Engine-Relation abgeleitet.
+- Die semantische Korrekturannahme wird nicht aus dem Kontextbuilder erfunden. Sie muss als getrennte Beobachtung der Antwortkomposition übergeben werden.
+- Neue Integrationstests bauen Korrektur- und Themenwechsel-Kontexte mit `buildMessinhoConversationContinuityContext`, leiten daraus Beobachtungen ab und führen diese durch den Evaluator.
+- Die produktive Request-Pipeline wurde nicht um einen Evaluations-Blocker erweitert; die Verbindung ist zunächst deterministisch testbar.
+
+### Grenzen
+- Der Adapter beweist noch nicht, dass die generierte Antwort tatsächlich die Korrektur sprachlich korrekt anerkennt oder dass ein Live-Modell alle Kontextregeln befolgt.
+- Antwortsemantik und subjektive Qualität benötigen weiterhin separate Beobachter bzw. menschliche Prüfung.
+- Keine Modellgewichte trainiert oder verändert.
+
+### Verifikation / nächster Schritt
+- Änderungen liegen auf `feature/messinho-conversation-engine`; CI muss auf dem resultierenden HEAD vollständig abgeschlossen werden.
+- Nächste Stufe: adversariale Mehrturn-Tests über alle sechs Sprachprofile (`de`, `en`, `fr`, `es`, `ar`, `ar-tn`), insbesondere Zahl-/Jahreskorrekturen, mehrdeutige Referenzen, Themenwechsel und sensible historische Inhalte.
+- Kein Render-Deploy, keine Supabase- oder Production-Änderung.
