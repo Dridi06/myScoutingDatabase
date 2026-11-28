@@ -89,3 +89,8 @@ jobs:
         env:
           PYTHONPATH: ../architecture:../tokenizer:.
         run: python -m unittest -v test_messinho_chat.py test_messinho_linguistic_context.py
+      - name: Run real local scratch worker integration smoke tests
+        working-directory: messinho-model/inference
+        env:
+          PYTHONPATH: ../architecture:../tokenizer:../checkpoints:.
+        run: python -m unittest -v test_messinho_scratch_worker.py
