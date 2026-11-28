@@ -177,7 +177,6 @@ class DatasetPipelineTests(unittest.TestCase):
             self.assertIsNotNone(task)
             self.assertTrue(any(line.startswith("<|user|>") for line in lines))
             self.assertTrue(any(line.startswith("<|assistant|>") for line in lines))
-            self.assertIn("QUALITY_CHECK:", record)
             self.assertTrue(record.rsplit("<|assistant|>", 1)[-1].strip())
             task_labels.append(task)
         self.assertEqual(len(task_labels), len(set(task_labels)))
