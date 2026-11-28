@@ -3,20 +3,32 @@
  * Supports OpenAI-compatible chat-completions endpoints, including hosted and self-hosted models.
  * Provider errors are returned as bounded diagnostics; secrets and response bodies are never logged.
  */
-export const MESSINHO_MODEL_RUNTIME_VERSION='1.0.1';
+export const MESSINHO_MODEL_RUNTIME_VERSION='1.1.0';
 
 export function resolveMessinhoModelConfig(env=process.env){
   const hasLegacyConfig=Boolean(env.OPENAI_BASE_URL||env.OPENAI_API_KEY||env.OPENAI_MODEL);
-  const baseUrl=String(env.MESSINHO_MODEL_BASE_URL||(hasLegacyConfig?(env.OPENAI_BASE_URL||'https://api.openai.com/v1'):'')).trim().replace(/\/+$/u,'');
+  const baseUrl=String(env.MESSINHO_MODEL_BASE_URL||(hasLegacyConfig?(env.OPENAI_BASE_URL||'https://api.openai.com/v1'):'')).trim().replace(/\\/+$/u,'');
   const apiKey=String(env.MESSINHO_MODEL_API_KEY||env.OPENAI_API_KEY||'').trim();
   const model=String(env.MESSINHO_MODEL_NAME||(hasLegacyConfig?(env.OPENAI_MODEL||'gpt-4.1-mini'):'')).trim();
-  return {baseUrl,apiKey,model,requiresApiKey:!/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/iu.test(baseUrl)};
+  const contextWindowTokens=boundedInteger(env.MESSINHO_MODEL_CONTEXT_WINDOW,8192,512,262144);
+  const maxCompletionTokens=boundedInteger(env.MESSINHO_MODEL_MAX_COMPLETION_TOKENS,2048,1,contextWindowTokens);
+  return {baseUrl,apiKey,model,contextWindowTokens,maxCompletionTokens,requiresApiKey:!isLoopbackUrl(baseUrl)};
 }
 
-function endpointFor(baseUrl){
-  const base=String(baseUrl||'').trim().replace(/\/+$/u,'');
+function boundedInteger(value,fallback,min,max){
+  const parsed=Number.parseInt(String(value??''),10);
+  return Number.isFinite(parsed)?Math.max(min,Math.min(max,parsed)):fallback;
+}
+
+function isLoopbackUrl(value){
+  return /(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?(?:\\/|$)/iu.test(String(value||''));
+}
+
+function endpointFor(baseUrl,suffix='/chat/completions'){
+  const base=String(baseUrl||'').trim().replace(/\\/+$/u,'');
   if(!base)return null;
-  return /\/chat\/completions$/iu.test(base)?base:base+'/chat/completions';
+  if(base.endsWith(suffix))return base;
+  return base+suffix;
 }
 
 function extractProviderError(payload,status,headers){
@@ -35,13 +47,45 @@ function isSchemaModeUnsupported(result){
   return /response_format|json_schema|structured output|unsupported_parameter|not supported|does not support/iu.test(detail);
 }
 
+/**
+ * Confirms both HTTP readiness and that the configured served model is actually loaded.
+ * A reachable base URL alone is not considered model readiness.
+ */
+export async function checkMessinhoModelReadiness({
+  model,apiKey,baseUrl='',fetchImpl=fetch,timeoutMs=5000
+}={}){
+  const endpoint=endpointFor(baseUrl,'/models');
+  if(!endpoint||typeof fetchImpl!=='function')return {status:'unavailable',ready:false,error_code:'model_endpoint_unavailable'};
+  if(!apiKey&&!isLoopbackUrl(baseUrl))return {status:'unavailable',ready:false,error_code:'model_api_key_missing'};
+  const expected=String(model||'').trim();
+  if(!expected)return {status:'unavailable',ready:false,error_code:'model_name_missing'};
+  try{
+    const response=await fetchImpl(endpoint,{
+      method:'GET',
+      signal:AbortSignal.timeout(timeoutMs),
+      headers:{Accept:'application/json',...(apiKey?{Authorization:'Bearer '+apiKey}:{})}
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)return {...extractProviderError(payload,response.status,response.headers),ready:false};
+    const available=Array.isArray(payload?.data)?payload.data
+      .map(item=>typeof item?.id==='string'?item.id:'').filter(Boolean):[];
+    if(!available.includes(expected)){
+      return {status:'model_mismatch',ready:false,error_code:'configured_model_not_loaded',
+        expected_model:expected,available_models:available.slice(0,10)};
+    }
+    return {status:'ready',ready:true,model:expected,available_models:available.slice(0,10)};
+  }catch(error){
+    return {status:'error',ready:false,error_code:error?.name==='TimeoutError'?'model_readiness_timeout':'model_readiness_failed'};
+  }
+}
+
 export async function requestMessinhoModelCompletion({
   messages,model,apiKey,baseUrl='',fetchImpl=fetch,timeoutMs=18000,
   temperature=0.2,responseFormat=null,maxTokens=null,maxTokensLimit=128
 }={}){
   const endpoint=endpointFor(baseUrl);
   if(!endpoint||typeof fetchImpl!=='function')return {status:'unavailable',content:null,error_code:'model_endpoint_unavailable'};
-  if(!apiKey&& !/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/iu.test(String(baseUrl||''))){
+  if(!apiKey&&!isLoopbackUrl(baseUrl)){
     return {status:'unavailable',content:null,error_code:'model_api_key_missing'};
   }
   const tokenCap=Math.max(1,Math.min(8192,Math.floor(Number(maxTokensLimit)||128)));
