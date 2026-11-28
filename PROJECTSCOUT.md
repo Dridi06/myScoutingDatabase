@@ -8049,3 +8049,46 @@ Implement only Step 1: a feasibility specification and a small-model resource es
 
 **Status:** feasibility specification and proposed model blueprint committed; architecture not yet implemented; no training run. STAGING-only; Production untouched.
 
+## 28.11.2026 — MESSINHO Fähigkeits- und Abhängigkeitsprüfung: verbindlicher Zwischenstand
+
+**Branch:** `feature/messinho-conversation-engine`  
+**Ausgangs-HEAD dieser Prüfung:** `946546a7a645013c611c6b16dc1758967d3d92e0`  
+**Dokumentations-/Korrektur-Commits:** siehe Branch-Historie; aktuelle Matrix in `docs/MESSINHO_INTEGRATION_INVENTORY.md`, Abschnitt 13.
+
+### Verbindliche Einordnung des vorhandenen Systems
+
+- Das bestehende MESSINHO-System ist bereits weit entwickelt. Es wird nicht neu gebaut und es werden keine parallelen Ersatzmodule angelegt.
+- Im Repository sind 100 Capability-Katalogeinträge mit 100 eindeutigen Runtime-Handlern und vorhandener Speziallogik vorhanden. Der Runtime-Test weist jedoch `completion_verified_count: 0` aus. Die Katalogprüfung stuft 27 bestehende Kernfunktionen als `implemented_existing_core` und 73 als `partial_or_requires_validation` ein. Das bedeutet Integration/Validierung, nicht automatisch 73 neue Implementierungen.
+- Sprach-/Grammatik-, Dialog-, Gedächtnis-, Wissens-, Reasoning-, Antwortprüfungs-, Agenten-, Lern- und Scouting-Module sind bereits vorhanden. Ihre Existenz wird nicht mit vollständiger fachlicher oder Live-End-to-End-Reife gleichgesetzt.
+- Der Agent besitzt Goal Contracts, deterministische Capability-Discovery/Abhängigkeitsplanung, begrenzte Ausführung, Beobachtung, Stop- und Checkpoint-Mechanismen. Die Planung nutzt noch Keyword-/Legacy-Regeln und ist kein vollständig freier, selbstlernender Planer.
+- Der Hintergrundworker ist opt-in und durch STAGING-Service-ID, Supabase-Service-Credentials, Admin-Modus, Read-only-Allowlist und Lease-Token abgesichert. Daraus folgt nicht, dass er aktuell live aktiviert ist.
+
+### Korrektur: implizite OpenAI-Rückfallstelle entfernt
+
+- Bei der Prüfung wurde entdeckt, dass `server.js` trotz providerneutraler Runtime an vier Gesprächsaufrufen explizit `https://api.openai.com/v1` und `gpt-4.1-mini` als Default übergab.
+- Diese vier impliziten Defaults wurden entfernt. Cognitive Router und Natural Conversation beziehen die Modellkonfiguration jetzt über die gemeinsame `resolveMessinhoModelConfig()`-Laufzeit.
+- Die ASI-Discovery-Metadaten bezeichnen den Modellpfad nun neutral als MESSINHO provider-neutral model runtime statt fälschlich pauschal OpenAI.
+- Ein Regressionstest prüft, dass diese impliziten URL-/Modell-Defaults nicht wieder in `server.js` eingeführt werden.
+- Die explizite `OPENAI_*`-Legacy-Konfiguration bleibt vorübergehend als Übergangs-/Vergleichspfad zulässig. Sie darf nur genutzt werden, wenn sie ausdrücklich konfiguriert wurde. Kein stiller Default und keine dauerhafte OpenAI-Abhängigkeit.
+- Tavily bleibt ein gesonderter externer Suchdienst für Recherche. Er ist kein Sprachmodell und muss in der Provider-/Quellenmatrix getrennt behandelt werden.
+
+### Eigenes Sprachmodell — unverändert verbindliches Ziel
+
+- Das langfristige Ziel bleibt ein eigenes Sprachmodell mit vollständig zufällig initialisierten trainierbaren Gewichten.
+- Kein Qwen-, Llama-, EuroLLM-, Kolibri- oder sonstiger vortrainierter Checkpoint als Basismodell; Fine-Tuning/Rebranding ist kein From-scratch-Training.
+- Der bisherige Model Blueprint v0 und die Machbarkeitsanalyse sind Spezifikationen, keine Implementierung. Tokenizer, Transformer-Modellcode, Trainingspipeline, rechtlich geprüfter Pilotkorpus und eigene Gewichte existieren noch nicht.
+- Alte Roadmap-Punkte zur Auswahl eines vortrainierten Open-Weight-Modells sind durch die From-scratch-Entscheidung überholt und dürfen nicht mehr als nächster Umsetzungsschritt verwendet werden.
+- Der Agent, die Sprach-/Dialogschicht, Gedächtnis, Wissen, Tools, Rechte und ASI bleiben eigenständige MESSINHO-Komponenten. Das eigene neuronale Sprachmodell wird später über die gemeinsame Inferenzschnittstelle integriert.
+
+### Nächste verbindliche Arbeitsschritte
+
+1. Vollständige CI für den korrigierten Branch-HEAD prüfen.
+2. Aktuellen Provider-AST-Scan nach der Korrektur dokumentieren.
+3. Route-/Job-/Capability-Matrix einschließlich Auth, Rolle, Owner/Organisation, Datenzugriff, Provider und Tests abschließen.
+4. Supabase-Migrationshistorie und tatsächliches STAGING-Schema nur lesend abgleichen.
+5. Authentifizierten STAGING-Chat-Smoke-Test ausführen. CI allein ist keine Chat-Abnahme.
+6. Danach nur nachgewiesene Lücken der bestehenden Engine beheben und erst anschließend den separaten From-scratch-Tokenizer-/Modellstrang beginnen.
+
+**Nicht durchgeführt:** kein Render-Deploy, keine Render-Variablenänderung, keine Supabase-Mutation/Migration, keine GPU-/Cloud-Buchung, kein Modell-Download/Training und kein Eingriff in Production oder `main`.
+
+**Fortschrittsregel:** Der nächste Block beginnt mit dem neuesten Branch-/CI-/STAGING-Stand. Keine Behauptung über Live-Funktion ohne authentifizierten Test und Deployment-Nachweis.
