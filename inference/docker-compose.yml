@@ -1,0 +1,74 @@
+services:
+  vllm:
+    image: ${MESSINHO_VLLM_IMAGE:?Set a tested, pinned vLLM image tag}
+    restart: unless-stopped
+    command:
+      - --model
+      - /models/active
+      - --served-model-name
+      - ${MESSINHO_MODEL_NAME:?Set the exact served model alias}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --api-key
+      - ${MESSINHO_MODEL_API_KEY:?Set a long random API key}
+      - --max-model-len
+      - ${MESSINHO_MODEL_CONTEXT_WINDOW:-8192}
+      - --tensor-parallel-size
+      - ${MESSINHO_TENSOR_PARALLEL_SIZE:-1}
+      - --gpu-memory-utilization
+      - ${MESSINHO_GPU_MEMORY_UTILIZATION:-0.90}
+      - --dtype
+      - auto
+    volumes:
+      - ./models/active:/models/active:ro
+      - vllm-cache:/root/.cache
+    expose:
+      - "8000"
+    gpus: all
+    shm_size: "16gb"
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"
+      interval: 20s
+      timeout: 6s
+      retries: 12
+      start_period: 180s
+    networks:
+      - inference
+    security_opt:
+      - no-new-privileges:true
+
+  caddy:
+    image: ${MESSINHO_CADDY_IMAGE:?Set a tested, pinned Caddy image tag}
+    restart: unless-stopped
+    depends_on:
+      vllm:
+        condition: service_healthy
+    environment:
+      MESSINHO_MODEL_DOMAIN: ${MESSINHO_MODEL_DOMAIN:?Set a DNS name pointing to this server}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - inference
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  vllm-cache:
+  caddy-data:
+  caddy-config:
+
+networks:
+  inference:
+    driver: bridge
