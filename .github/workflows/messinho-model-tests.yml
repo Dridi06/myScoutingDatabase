@@ -67,6 +67,9 @@ jobs:
         env:
           PYTHONPATH: ../architecture
         run: python -m unittest -v test_messinho_evaluation.py
+      - name: Run independent dialogue task benchmark tests
+        working-directory: messinho-model/evaluation
+        run: python -m unittest -v test_messinho_task_benchmark.py
       - name: Run inference tests
         working-directory: messinho-model/inference
         env:
