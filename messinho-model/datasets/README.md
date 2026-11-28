@@ -33,3 +33,16 @@ Coverage includes greetings and small talk, thanks, correction, ambiguity, topic
 The companion manifest is deliberately `pending`. The data is not trainable until the project owner/reviewer records an explicit approval and approval reference. The candidate contains no user conversations, player records, third-party corpus text or personal data. It is an initial behavior seed, not a representative language corpus and not evidence of general intelligence.
 
 The training-pipeline regression test checks that all 17 records have unique task labels, explicit user and assistant turns and a non-empty target answer. A separate test confirms that the pending manifest blocks tokenizer creation and training preparation.
+
+
+## Automated corpus readiness audit
+
+Run a read-only report from this directory:
+
+```bash
+python messinho_corpus_readiness.py --dataset synthetic_dialogue_v0_1.jsonl --manifest synthetic_dialogue_v0_1.manifest.json
+```
+
+The report checks the actual file hash and record count, required provenance/license metadata, explicit approval evidence, personal-data flag, all six planned language profiles, duplicate records, task labels and the configured minimum corpus size. Its token count is only a whitespace estimate. The default minimum is the 5-million-token pilot planning target; it is not a quality guarantee.
+
+Add `--require-trainable` to make the command exit non-zero unless every gate passes. CI runs the report-only mode so the current intentionally pending dataset is visible without making normal development CI fail. This tool never approves data and never starts training.
