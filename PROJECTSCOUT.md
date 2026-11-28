@@ -9718,3 +9718,35 @@ Der vollständige lokale Gesprächspfad ist jetzt im Code als expliziter Modus v
 
 ### Nachtrag Abschnitt 37 – Early-stopping-Checkpoint-Korrektur
 Bei der Prüfung des Trainingsablaufs wurde ein Randfall entdeckt: Wenn Early Stopping zwischen zwei regulären Checkpoint-Intervallen greift, konnte der letzte gespeicherte Checkpoint einen älteren Trainingsschritt enthalten als der Run-Report. Das ist jetzt behoben: `train_model` speichert nach dem Trainingsende bei Bedarf den tatsächlichen letzten Modell- und Optimizer-Zustand. Ein Regressionstest erzwingt Early Stopping nach Schritt 2 und prüft, dass der Checkpoint exakt Schritt 2 ausweist. Code-Commit `536d7a7c9a88e7e29613effd443018bdda734242`, Test-Commit `d0dee9f444cc003c8bca5ac04db8596811d6fe75`. CI für diese letzten Änderungen ist noch ausstehend.
+
+## 38. Lokale Gesprächskette — Intent-Routing bis natürliche Antwort — 2026-11-28
+
+### Ziel und Umsetzung
+- **Commit:** `ff2715683bfc5f2a6c6c83423b0385e1b9985561`
+- **Datei:** `tests/messinho-local-conversation-pipeline.test.js`
+- Ergänzt einen kombinierten Integrationstest für die beiden bereits eingebundenen lokalen Gesprächsstufen:
+  1. Nutzereingabe an den kognitiven Intent-Router im expliziten Scratch-Modus.
+  2. Validierte Gesprächsentscheidung `conversation`.
+  3. Übergabe an den Natural-Conversation-Composer.
+  4. Natürlichsprachliche Antwort aus demselben lokalen Scratch-Worker-Vertrag.
+- Der Test stellt sicher, dass beide Stufen den lokalen Worker verwenden, den Provider-Transport nicht aufrufen und als provider-unabhängig gekennzeichnet sind.
+- Ein zweiter Test prüft den Fail-closed-Fall: Fehlen die lokalen Modellartefakte, wird kein gehosteter Modell-Endpunkt als Ersatz aufgerufen.
+
+### Verifikation
+- **MESSINHO Node Tests:** Run `46196551853` — completed/success.
+- **Backend JavaScript Syntax:** Run `46196551858` — completed/success.
+- Die zusätzlichen Staging-CI- und isolierten Engineering-Läufe waren beim Dokumentationscheckpoint noch in Bearbeitung; ihr Ergebnis ist separat zu kontrollieren.
+- Dies ist ein Modul-zu-Modul-Integrationstest mit kontrolliertem Worker-Ersatz. Er ist kein authentifizierter HTTP-/Browser-End-to-End-Test und beweist keine sprachliche Qualität eines real trainierten Modells.
+
+### Betriebs- und Sicherheitsstatus
+- Feature-Branch HEAD nach diesem Testcommit: `ff2715683bfc5f2a6c6c83423b0385e1b9985561`.
+- Render-Staging-Service: `srv-dc3chlqjnfac73acd6ig`; AutoDeploy bleibt deaktiviert.
+- Zuletzt verifizierter Staging-Deploy: `dep-dc5f6hmi0phs73dhvbj0`, Commit `63804884f7922a2d8fe8390801999b2ca819e114`, Status `live`. Der neue Feature-Branch-Commit ist **nicht deployed**.
+- Keine Änderung an Production, Supabase-Schema, Nutzer-, Spieler- oder Lerndaten.
+- Die tatsächliche Scratch-Aktivierung und Bereitstellung eines echten, rights-approved Checkpoints/Tokenizers bleiben getrennte Voraussetzungen. Die Tests verwenden kontrollierte Antworten und ersetzen kein trainiertes Sprachmodell.
+
+### Nächster Schritt
+1. Alle CI-Läufe für `ff271568` abschließen und bei Fehlern gezielt korrigieren.
+2. Die reale Server-Route mit einem isolierten Staging-Testkonto und Testdaten prüfen: Authentifizierung → Gesprächsspeicherung → Intent-Routing → lokaler Worker → Antwortprüfung → Antwortspeicherung → Zeitstempel.
+3. Vor einem Staging-Deploy explizit die Scratch-Umgebungsvariablen und die Verfügbarkeit eines freigegebenen Checkpoint-/Tokenizer-Paars prüfen. Ohne diese Artefakte bleibt MESSINHO fail-closed.
+4. Erst danach einen kontrollierten Staging-Deploy auslösen; Production bleibt unangetastet.
