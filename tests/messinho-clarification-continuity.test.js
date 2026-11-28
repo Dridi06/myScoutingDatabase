@@ -147,3 +147,18 @@ test('end-to-end: a new topic reaches the router without the previous scouting f
  assert.equal(parsed.request.region,'');
  assert.equal(parsed.request.targetLevel,'');
 });
+
+test('multi-question continuity rejects a reply that matches options from two different questions',()=>{
+ const multi=[
+  {role:'user',text:'Suche einen schnellen Flügelspieler.'},
+  {role:'assistant',text:'Soll ich in Deutschland oder international suchen? Welche Liga: Bundesliga oder Regionalliga?'}
+ ];
+ const message='Deutschland Regionalliga';
+ const dialogueState=buildMessinhoDialogueState({message,history:multi,userRole:'scout'});
+ assert.equal(dialogueState.continuity.clarification_reply.status,'likely_answer');
+ const result=buildMessinhoClarificationContinuity({message,history:multi,dialogueState});
+ assert.equal(result.status,'ambiguous');
+ assert.equal(result.action_blocked,true);
+ assert.equal(result.task_goal,null);
+ assert.equal(result.reason,'answer_matches_multiple_questions');
+});
