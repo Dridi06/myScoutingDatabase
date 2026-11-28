@@ -1,0 +1,152 @@
+"""Read-only readiness audit for a MESSINHO training corpus.
+
+This tool never changes manifests, approves data, downloads sources, or starts training.
+It reports structural coverage and blocks trainability unless rights, hashes,
+language coverage, and the configured corpus-size gate are satisfied.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import unicodedata
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+REQUIRED_LANGUAGES = ("de", "en", "fr", "es", "ar", "ar-tn")
+DEFAULT_MIN_TOKENS = 5_000_000
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def normalize_record(value: str) -> str:
+    return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
+
+
+def load_records(path: Path) -> list[dict[str, Any]]:
+    records = []
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"invalid JSONL at line {line_number}: {exc}") from exc
+        if not isinstance(item, dict) or not isinstance(item.get("text"), str) or not item["text"].strip():
+            raise ValueError(f"line {line_number} must be an object with non-empty text")
+        records.append(item)
+    return records
+
+
+def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN_TOKENS) -> dict[str, Any]:
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    records = load_records(dataset_path)
+    failures: list[str] = []
+
+    actual_hash = sha256_file(dataset_path)
+    if manifest.get("content_sha256") != actual_hash:
+        failures.append("content_sha256_mismatch")
+    if manifest.get("record_count") != len(records):
+        failures.append("record_count_mismatch")
+
+    required_metadata = (
+        "dataset_id", "version", "source_name", "source_uri", "provenance",
+        "license_name", "license_evidence_uri",
+    )
+    for field in required_metadata:
+        if not isinstance(manifest.get(field), str) or not manifest[field].strip():
+            failures.append(f"missing_metadata:{field}")
+
+    rights_status = manifest.get("rights_status", "pending")
+    if rights_status != "approved":
+        failures.append(f"rights_status:{rights_status}")
+    if manifest.get("contains_personal_data") is not False:
+        failures.append("personal_data_not_cleared")
+    if not str(manifest.get("approved_by", "")).strip():
+        failures.append("missing_approver")
+    if not str(manifest.get("approval_reference", "")).strip():
+        failures.append("missing_approval_reference")
+
+    declared_languages = set(manifest.get("language_tags", []))
+    missing_languages = sorted(set(REQUIRED_LANGUAGES) - declared_languages)
+    if missing_languages:
+        failures.append("missing_language_profiles:" + ",".join(missing_languages))
+
+    task_counts: Counter[str] = Counter()
+    seen: set[str] = set()
+    duplicates = 0
+    approximate_tokens = 0
+    missing_task_labels = 0
+    for record in records:
+        content = record["text"]
+        approximate_tokens += len(content.split())
+        first_line = content.splitlines()[0] if content.splitlines() else ""
+        match = re.match(r"\s*TASK:\s*([a-zA-Z0-9_.-]+)", first_line)
+        if match:
+            task_counts[match.group(1)] += 1
+        else:
+            missing_task_labels += 1
+        normalized = normalize_record(content)
+        if normalized in seen:
+            duplicates += 1
+        seen.add(normalized)
+
+    if duplicates:
+        failures.append(f"duplicate_records:{duplicates}")
+    if missing_task_labels:
+        failures.append(f"records_missing_task_labels:{missing_task_labels}")
+    if approximate_tokens < min_tokens:
+        failures.append(f"below_minimum_tokens:{approximate_tokens}<{min_tokens}")
+    if not records:
+        failures.append("empty_dataset")
+
+    return {
+        "dataset_id": manifest.get("dataset_id"),
+        "dataset_path": str(dataset_path),
+        "rights_status": rights_status,
+        "record_count": len(records),
+        "manifest_record_count": manifest.get("record_count"),
+        "approximate_whitespace_tokens": approximate_tokens,
+        "minimum_tokens": min_tokens,
+        "content_sha256": actual_hash,
+        "declared_language_profiles": sorted(declared_languages),
+        "missing_language_profiles": missing_languages,
+        "task_counts": dict(sorted(task_counts.items())),
+        "duplicate_records": duplicates,
+        "records_missing_task_labels": missing_task_labels,
+        "trainable": not failures,
+        "blocking_reasons": failures,
+        "note": "Token count is a whitespace estimate, not the model tokenizer's exact count.",
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", type=Path, required=True)
+    parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--min-tokens", type=int, default=DEFAULT_MIN_TOKENS)
+    parser.add_argument("--require-trainable", action="store_true",
+                        help="exit non-zero unless every training gate passes")
+    args = parser.parse_args()
+    if args.min_tokens < 1:
+        parser.error("--min-tokens must be positive")
+    try:
+        report = audit(args.dataset, args.manifest, args.min_tokens)
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(json.dumps({"trainable": False, "error": str(exc)}, ensure_ascii=False, indent=2))
+        return 2
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 1 if args.require_trainable and not report["trainable"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
