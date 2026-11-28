@@ -12,8 +12,11 @@ function fakeSpawn(response, exitCode = 0, onInput = () => {}) {
     child.stderr = new PassThrough();
     child.stdin = new PassThrough();
     child.kill = () => {};
+    let input = '';
+    child.stdin.on('data', chunk => { input += chunk.toString('utf8'); });
     child.stdin.on('finish', () => {
       queueMicrotask(() => {
+        onInput(JSON.parse(input));
         child.stdout.end(JSON.stringify(response) + '\n');
         child.emit('close', exitCode);
       });
