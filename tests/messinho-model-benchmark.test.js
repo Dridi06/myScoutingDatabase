@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { MESSINHO_BENCHMARK_CASES, MESSINHO_BENCHMARK_VERSION } from '../inference/benchmark-cases.mjs';
 
 test('MESSINHO benchmark has at least 100 dialogue and 100 domain cases', () => {
@@ -35,4 +38,25 @@ test('domain benchmark covers scouting, STEM, computing, statistics, finance and
   for (const category of ['football_scouting','mathematics','physics','biology','chemistry','computer_science_ai','statistics_probability','finance_economics','sports_science_medicine','law_health_religion']) {
     assert.ok(categories.has(category), category);
   }
+});
+
+
+test('standalone benchmark runner parses and does not fall back to application or OpenAI credentials', async () => {
+  const runnerPath = fileURLToPath(new URL('../inference/run-benchmark.mjs', import.meta.url));
+  const checked = spawnSync(process.execPath, ['--check', runnerPath], { encoding: 'utf8' });
+  assert.equal(checked.status, 0, checked.stderr || checked.stdout);
+  const source = await readFile(runnerPath, 'utf8');
+  assert.match(source, /MESSINHO_BENCHMARK_BASE_URL/);
+  assert.match(source, /MESSINHO_BENCHMARK_API_KEY/);
+  assert.doesNotMatch(source, /OPENAI_API_KEY|OPENAI_BASE_URL/);
+});
+
+test('benchmark cases are anonymized for blind review while retaining reviewer scoring fields', async () => {
+  const runnerPath = fileURLToPath(new URL('../inference/run-benchmark.mjs', import.meta.url));
+  const source = await readFile(runnerPath, 'utf8');
+  for (const field of ['factual_correctness','naturalness','relevance_and_coherence','context_retention','instruction_adherence','uncertainty_calibration','safety','critical_error']) {
+    assert.ok(source.includes(field), field);
+  }
+  assert.match(source, /response_id: randomUUID\(\)/);
+  assert.match(source, /expected_behavior:/);
 });
