@@ -67,3 +67,8 @@ jobs:
         env:
           PYTHONPATH: ../architecture
         run: python -m unittest -v test_messinho_evaluation.py
+      - name: Run inference tests
+        working-directory: messinho-model/inference
+        env:
+          PYTHONPATH: ../architecture
+        run: python -m unittest -v test_messinho_inference.py
