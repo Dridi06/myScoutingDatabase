@@ -103,6 +103,18 @@ class LinguisticContextContractTests(unittest.TestCase):
         context["action"]["mode"] = "execute_sql"
         with self.assertRaises(ValueError):
             validate_linguistic_context(context)
+        context = sample_context()
+        context["action"]["mode"] = "translate"
+        context["action"]["explicit"] = True
+        context["action"]["target_language"] = None
+        context["action"]["requires_clarification"] = False
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+        context = sample_context()
+        context["action"]["mode"] = "answer"
+        context["action"]["explicit"] = True
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
 
 
 if __name__ == "__main__":
