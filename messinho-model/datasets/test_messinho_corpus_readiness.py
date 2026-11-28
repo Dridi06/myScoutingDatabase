@@ -137,5 +137,23 @@ class CorpusReadinessTests(unittest.TestCase):
                       result["blocking_reasons"])
 
 
+
+    def test_multilingual_draft_stays_blocked_pending_language_review(self):
+        datasets = Path(__file__).parent
+        dataset = datasets / "multilingual_dialogue_draft_v0_1.jsonl"
+        manifest = datasets / "multilingual_dialogue_draft_v0_1.manifest.json"
+        result = audit(dataset, manifest, min_tokens=1)
+        self.assertFalse(result["trainable"])
+        self.assertIn("rights_status:pending", result["blocking_reasons"])
+        self.assertIn("content_sha256_mismatch", result["blocking_reasons"])
+        self.assertIn("missing_observed_language_profiles:de,en",
+                      result["blocking_reasons"])
+        self.assertIn("record_validation:review_not_approved:24",
+                      result["blocking_reasons"])
+        self.assertEqual(result["observed_language_counts"],
+                         {"ar": 6, "ar-tn": 6, "es": 6, "fr": 6})
+        self.assertEqual(len(result["observed_task_category_counts"]), 6)
+
+
 if __name__ == "__main__":
     unittest.main()
