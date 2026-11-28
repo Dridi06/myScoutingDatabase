@@ -8769,3 +8769,16 @@ Next: inspect Node/backend and Python model CI after the latest commits; correct
 2. Add end-to-end integration tests proving the backend adapter's v2 JSON reaches the Python worker unchanged and invalid metadata fails closed.
 3. Build a reviewed linguistic quality scorecard separate from perplexity: language/dialect, script/code-switch, negation, uncertainty, contrast, clause/word-order evidence, explicit action intent, clarification behavior, source preservation and dialogue continuity.
 4. Only then use reviewed/licensed examples to create training/evaluation data. Heuristic outputs remain candidate labels, never automatic gold labels.
+
+
+#### Contract v2 action consistency hardening — 2026-11-28
+- Python validation now enforces semantic consistency between action mode, explicit intent, target language and clarification:
+  - non-answer modes must be explicit;
+  - answer mode cannot be marked explicit;
+  - translation without a target must require clarification;
+  - clarification is rejected for unrelated action modes or when a target is already supplied.
+- Added negative test cases for inconsistent action combinations.
+- Latest hardening commits:
+  - Validator: a9b6a91c64c8b4d7d85c56d0b81c8259dfcfa66a.
+  - Validator tests: 3814ad1907514890d5d4e1ebbd977eb505c7d61b.
+- These are committed changes, not yet verified test results. Node and Python CI must be checked before accepting v2.
