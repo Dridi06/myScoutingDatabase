@@ -48,6 +48,9 @@ export function buildMessinhoConversationContinuityContext({message,history=[],d
     pending_assistant_question:!isTopicChange&&typeof pending==='string'?clean(pending,240):null,
     referent_candidates:!isTopicChange&&followUpLikely?candidates.slice(0,2):[],
     recent_user_topic_candidates:!isTopicChange&&followUpLikely?recentUserTopics:[],
+    correction_requires_reconciliation:isCorrection,
+    correction_target_candidate:isCorrection&&previousAssistant?previousAssistant.text:null,
+    correction_policy:isCorrection?'Treat the current user correction as authoritative for the corrected detail. Do not reuse conflicting earlier values or assistant interpretations as facts. Preserve only unaffected task context; if the corrected target remains ambiguous, ask one focused clarification.':null,
     resolution_policy:'Prefer the immediately preceding exchange. Treat assistant statements as hypotheses or questions, not facts. If multiple referents remain plausible, ask one focused clarification. A correction invalidates the contradicted interpretation. A new topic must not inherit old task constraints.',
     evidence_policy:'Bounded extractive dialogue context only; not verified facts, identity resolution, durable memory, permissions, or action authorization.',
     bounded:true
