@@ -58,8 +58,8 @@ test('linguistic evaluation covers explicit negation and qualification without f
     ['de', 'Der Spieler ist nicht unbedingt bereit.', 'not_necessarily'],
     ['en', 'The player is not necessarily ready.', 'not_necessarily'],
     ['fr', 'Le joueur n’est pas forcément prêt.', 'not_necessarily'],
-    ['es', 'El jugador no está necesariamente listo.', 'not_necessarily'],
-    ['ar', 'اللاعب ليس جاهزاً بالضرورة.', 'not_necessarily'],
+    ['es', 'El jugador no necesariamente está listo.', 'not_necessarily'],
+    ['ar', 'هذا هو اللاعب وليس جاهزاً بالضرورة.', 'not_necessarily'],
     ['ar-tn', 'el joueur mouch bel dharoura behi', 'not_necessarily']
   ];
   for (const [language, input, cue] of cases) {
