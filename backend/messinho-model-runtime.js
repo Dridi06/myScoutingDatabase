@@ -3,16 +3,20 @@
  * Supports OpenAI-compatible chat-completions endpoints, including hosted and self-hosted models.
  * Provider errors are returned as bounded diagnostics; secrets and response bodies are never logged.
  */
-export const MESSINHO_MODEL_RUNTIME_VERSION='1.1.0';
+export const MESSINHO_MODEL_RUNTIME_VERSION='1.1.1';
 
 export function resolveMessinhoModelConfig(env=process.env){
   const hasLegacyConfig=Boolean(env.OPENAI_BASE_URL||env.OPENAI_API_KEY||env.OPENAI_MODEL);
-  const baseUrl=String(env.MESSINHO_MODEL_BASE_URL||(hasLegacyConfig?(env.OPENAI_BASE_URL||'https://api.openai.com/v1'):'')).trim().replace(/\\/+$/u,'');
+  const baseUrl=normalizeBaseUrl(env.MESSINHO_MODEL_BASE_URL||(hasLegacyConfig?(env.OPENAI_BASE_URL||'https://api.openai.com/v1'):''));
   const apiKey=String(env.MESSINHO_MODEL_API_KEY||env.OPENAI_API_KEY||'').trim();
   const model=String(env.MESSINHO_MODEL_NAME||(hasLegacyConfig?(env.OPENAI_MODEL||'gpt-4.1-mini'):'')).trim();
   const contextWindowTokens=boundedInteger(env.MESSINHO_MODEL_CONTEXT_WINDOW,8192,512,262144);
   const maxCompletionTokens=boundedInteger(env.MESSINHO_MODEL_MAX_COMPLETION_TOKENS,2048,1,contextWindowTokens);
   return {baseUrl,apiKey,model,contextWindowTokens,maxCompletionTokens,requiresApiKey:!isLoopbackUrl(baseUrl)};
+}
+
+function normalizeBaseUrl(value){
+  return String(value||'').trim().replace(/\/+$/u,'');
 }
 
 function boundedInteger(value,fallback,min,max){
@@ -21,11 +25,21 @@ function boundedInteger(value,fallback,min,max){
 }
 
 function isLoopbackUrl(value){
-  return /(?:localhost|127\\.0\\.0\\.1|\\[::1\\])(?::\\d+)?(?:\\/|$)/iu.test(String(value||''));
+  try{
+    const hostname=new URL(String(value||'')).hostname.toLowerCase();
+    return hostname==='localhost'||hostname==='127.0.0.1'||hostname==='::1';
+  }catch{return false;}
+}
+
+function isAllowedTransport(value){
+  try{
+    const url=new URL(String(value||''));
+    return url.protocol==='https:'||(url.protocol==='http:'&&isLoopbackUrl(value));
+  }catch{return false;}
 }
 
 function endpointFor(baseUrl,suffix='/chat/completions'){
-  const base=String(baseUrl||'').trim().replace(/\\/+$/u,'');
+  const base=normalizeBaseUrl(baseUrl);
   if(!base)return null;
   if(base.endsWith(suffix))return base;
   return base+suffix;
@@ -56,6 +70,7 @@ export async function checkMessinhoModelReadiness({
 }={}){
   const endpoint=endpointFor(baseUrl,'/models');
   if(!endpoint||typeof fetchImpl!=='function')return {status:'unavailable',ready:false,error_code:'model_endpoint_unavailable'};
+  if(!isAllowedTransport(baseUrl))return {status:'unavailable',ready:false,error_code:'model_transport_must_use_https'};
   if(!apiKey&&!isLoopbackUrl(baseUrl))return {status:'unavailable',ready:false,error_code:'model_api_key_missing'};
   const expected=String(model||'').trim();
   if(!expected)return {status:'unavailable',ready:false,error_code:'model_name_missing'};
@@ -85,6 +100,7 @@ export async function requestMessinhoModelCompletion({
 }={}){
   const endpoint=endpointFor(baseUrl);
   if(!endpoint||typeof fetchImpl!=='function')return {status:'unavailable',content:null,error_code:'model_endpoint_unavailable'};
+  if(!isAllowedTransport(baseUrl))return {status:'unavailable',content:null,error_code:'model_transport_must_use_https'};
   if(!apiKey&&!isLoopbackUrl(baseUrl)){
     return {status:'unavailable',content:null,error_code:'model_api_key_missing'};
   }
