@@ -9659,7 +9659,8 @@ Der vollständige lokale Gesprächspfad ist jetzt im Code als expliziter Modus v
 - Auf Commit `b0d80647ed60e1aa80c943f1532cd1d6baf562f4` war der vollständige Modelltest-Job erfolgreich; darin liefen 22 Training-/Dataset-/Orchestrierungstests erfolgreich.
 - Nachträgliche Ergänzung der vollständigen Rechte-/Lizenz-Provenienz im Run-Report: `a76f21c97d9c665a13559f6a21749d34c4e21f34`.
 - Zusätzliche Assertions der Provenienzfelder: `cc719ccdbbaf11fcc739af4fe30fdea4efa84b04`.
-- **CI für den aktuellen HEAD `cc719ccdbbaf11fcc739af4fe30fdea4efa84b04` muss noch abgeschlossen werden.** Die grünen Läufe auf `b0d8064` und `143ecd0` ersetzen diese letzte Prüfung nicht.
+- Vollständige aktuelle Abnahme auf HEAD `44cc113598c043f73b8011227bd8757d472c1466`: MESSINHO-Modelltests, Node-Tests, Backend-Syntax und Staging-CI/Build **erfolgreich**. Der Modelltest-Job enthält den neuen Runner-Test; der Log weist 22 erfolgreiche Training-/Dataset-/Orchestrierungstests aus.
+- Der separate isolierte Engineering-Sandbox-Workflow lief noch beim letzten Check (Docker-Image-Build). Er ist kein Modelltraining und kein Render-Deployment; sein Ergebnis bleibt separat offen.
 
 ### Aktueller Modell- und Datenstatus
 - Der vorhandene Projektkandidat enthält weiterhin nur 17 Datensätze mit ausstehendem Rechte-/Reviewstatus und unvollständiger Sprachabdeckung.
@@ -9670,7 +9671,7 @@ Der vollständige lokale Gesprächspfad ist jetzt im Code als expliziter Modus v
 
 ### CI, Deployment und Grenzen
 - Commit `b0d80647ed60e1aa80c943f1532cd1d6baf562f4`: Node-Tests, Backend-Syntax, Staging-CI/Build und Modelltests erfolgreich.
-- Für die nachfolgenden Provenienzänderungen auf `a76f21c` und `cc719cc` ist die finale CI-Abnahme noch offen.
+- Die nachfolgenden Provenienzänderungen auf `a76f21c` und `cc719cc` sind auf HEAD `44cc113` durch Modelltests, Node-Tests, Backend-Syntax und Staging-Build erfolgreich geprüft.
 - Ein isolierter Engineering-Sandbox-Workflow lief noch; er ist nicht mit einem Modelltraining oder Render-Deployment gleichzusetzen.
 - Render-Staging-Service `myscoutingdatabase-messinho-staging`: Branch `feature/messinho-conversation-engine`, Auto-Deploy weiterhin deaktiviert.
 - Letzter bestätigter Live-Staging-Deploy bleibt `dep-dc5f6hmi0phs73dhvbj0` auf Commit `63804884f7922a2d8fe8390801999b2ca819e114`.
