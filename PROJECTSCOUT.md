@@ -7984,3 +7984,41 @@ Authentifizierte Chat-Smoke-Tests durchführen: Begrüßung und Smalltalk, freie
 
 **Next step:** allow the exact-HEAD sandbox job to finish; then complete the authenticated STAGING conversation acceptance and decide the available GPU budget/VRAM before pinning a model revision. Gate 0 remains OPEN. Production untouched.
 
+## 28.11.2026 — Binding decision: MESSINHO language model trained from random initialization
+
+**Owner decision — fixed target; do not silently substitute a pretrained model**
+
+The long-term target is a genuinely self-developed MESSINHO language model. Its trainable weights must start from random initialization. We will not use Qwen, Llama, EuroLLM, Kolibri or another pretrained checkpoint as the base model, and we will not describe fine-tuning or repackaging a third-party model as training our own model from scratch.
+
+This does not prohibit using established open-source engineering tools, training frameworks, numerical libraries, tokenization algorithms as references, or inference runtimes. Those are tools; they are not the model's pretrained weights. MESSINHO's model architecture, tokenizer implementation/configuration, training corpus governance, training pipeline, initialized weights, evaluation and release process must be developed and controlled as our own work.
+
+### Non-negotiable architecture principles
+
+- No pretrained model weights, hidden external LLM fallback or permanent OpenAI dependency.
+- OpenAI remains only a temporary comparison/transition provider in the existing application until the independently developed model passes explicit acceptance gates. It is not the foundation of the new model.
+- Ollama, llama.cpp, vLLM or similar software may be evaluated only as execution/serving infrastructure where technically compatible; none of them is the model itself.
+- The model is a component of MESSINHO, not the whole agent. Conversation orchestration, memory, knowledge retrieval, tools, permissions, ASI scouting and controlled learning remain distinct first-party system layers.
+- Training data must have documented provenance and lawful usage rights. No indiscriminate scraping or assumed training permission.
+- Every model checkpoint, dataset version, training configuration and evaluation result must be reproducible and traceable.
+- Training and experimentation remain isolated from Production. No Production or main-branch changes.
+
+### Small-step development roadmap — from zero initialized weights
+
+0. **Decision and scope (this checkpoint):** confirm random initialization and prohibit pretrained base weights. No training or infrastructure spending authorized by this decision alone.
+1. **Feasibility specification:** define the first model's purpose, language coverage, target parameter range, context length, hardware envelope and measurable acceptance criteria. Separate a small proof-of-concept from a useful conversational model.
+2. **Model blueprint:** specify decoder architecture, normalization, attention, positional encoding, tokenizer design, parameter count and context strategy. Review the design before implementation.
+3. **Tokenizer prototype:** implement and test our tokenizer on legally usable German-first sample text; measure vocabulary coverage, sequence lengths, Unicode and multilingual handling.
+4. **Dataset governance and pilot corpus:** create a documented data manifest, source/license checks, deduplication, privacy filtering, quality rules and a small lawful pilot corpus. Do not start large-scale collection before approval.
+5. **Training pipeline:** implement deterministic random initialization, batching, optimizer, learning-rate schedule, checkpointing, resume, logging and resource limits. Add tiny synthetic-data tests first.
+6. **First from-scratch training run:** train a very small model from random weights on the pilot corpus. Verify loss reduction, checkpoint reload and reproducibility. This is a technical proof, not a claim of ChatGPT-level capability.
+7. **Evaluation gates:** measure tokenizer behavior, held-out loss/perplexity, German language quality, dialogue coherence, factuality, safety and latency. Compare versions without concealing failures.
+8. **Capability growth:** only after the proof passes, expand lawful corpus coverage and model scale in controlled increments; then develop instruction/dialogue training and domain-specific evaluation.
+9. **MESSINHO integration:** connect the approved model through the provider-neutral runtime on STAGING only. Preserve clear separation between model output and MESSINHO's memory, tools, policies and agent orchestration.
+10. **Acceptance and independence gate:** demonstrate reliable natural conversation and required workflows on the own model, with repeatable tests and owner acceptance, before removing the temporary external comparison path.
+
+### First implementation task
+
+Implement only Step 1: a feasibility specification and a small-model resource estimate. It must state what can realistically be trained on available hardware, distinguish a toy proof-of-concept from a useful assistant, and identify compute/data constraints. Do not download model weights, provision a GPU host, change Render variables, start paid services or run a training job until the specification is reviewed.
+
+**Status:** from-scratch target explicitly confirmed and recorded; model architecture, tokenizer, corpus and training code are not yet implemented. No pretrained checkpoint is approved. No model weights or GPU host exist. Current application CI status is recorded separately above. STAGING-only; Production untouched.
+
