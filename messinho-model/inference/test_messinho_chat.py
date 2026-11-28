@@ -62,6 +62,18 @@ class ChatProtocolTests(unittest.TestCase):
         self.assertIn("<|user|>", decoded)
         self.assertIn("<|assistant|>", decoded)
 
+    def test_context_fitting_preserves_recent_dialogue_history(self):
+        messages = [
+            {"role": "user", "content": "Ich heiße Sami."},
+            {"role": "assistant", "content": "Du heißt Sami."},
+            {"role": "user", "content": "Wie heiße ich?"},
+        ]
+        ids = _fit_context(self.tokenizer, messages, self.model.config.context_length)
+        decoded = self.tokenizer.decode(ids, skip_special=True)
+        self.assertIn("Ich heiße Sami.", decoded)
+        self.assertIn("Du heißt Sami.", decoded)
+        self.assertIn("Wie heiße ich?", decoded)
+
     def test_oversized_latest_user_turn_keeps_real_chat_delimiters(self):
         messages = [{
             "role": "user",
