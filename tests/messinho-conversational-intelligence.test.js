@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 import { requestMessinhoModelCompletion, resolveMessinhoModelConfig } from '../backend/messinho-model-runtime.js';
 import assert from 'node:assert/strict';
 import {
@@ -265,4 +266,11 @@ test('cognitive router receives the bounded reasoning plan and keeps it advisory
  assert.equal(payload.reasoning_intelligence_context.decomposition.required,true);
  assert.match(messages[0].content,/bounded problem-solving plan/i);
  assert.match(messages[0].content,/never private hidden chain-of-thought/i);
+});
+
+test('authenticated chat never injects implicit OpenAI endpoint/model defaults',async()=>{
+  const server=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
+  assert.doesNotMatch(server,/baseUrl:process\\.env\\.MESSINHO_MODEL_BASE_URL\\|\\|process\\.env\\.OPENAI_BASE_URL\\|\\|['"]https:\\/\\/api\\.openai\\.com\\/v1['"]/);
+  assert.doesNotMatch(server,/model:process\\.env\\.MESSINHO_MODEL_NAME\\|\\|process\\.env\\.OPENAI_MODEL\\|\\|['"]gpt-4\\.1-mini['"]/);
+  assert.doesNotMatch(server,/analysis:'OpenAI'/);
 });
