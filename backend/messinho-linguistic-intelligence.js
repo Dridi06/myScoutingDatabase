@@ -89,7 +89,7 @@ function scriptOf(text) {
   return scripts.length ? scripts : ['unknown'];
 }
 const SEMANTIC_CUE_PATTERNS = Object.freeze({
-  not_necessarily: /(?:\bnot\s+necessarily\b|\bnicht\s+unbedingt\b|\bpas\s+forcement\b|\bno\s+necesariamente\b|ليس\s+بالضرورة|موش\s+بالضرورة|\bmouch\s+bel\s+dh(?:ar|er)oura\b)/u,
+  not_necessarily: /(?:\bnot\s+necessarily\b|\bnicht\s+unbedingt\b|\bpas\s+forcement\b|\bno\s+necesariamente\b|(?:ليس|وليس|لا)[\s\S]{0,40}بالضرورة|موش\s+بالضرورة|\bmouch\s+bel\s+dh(?:ar|er)oura\b)/u,
   not_yet: /(?:\bnot\s+yet\b|\bnot\s+ready\s+yet\b|\bnoch\s+nicht\b|\bpas\s+encore\b|\btodavia\s+no\b|لم.{0,24}بعد|مازالش)/u,
   not_bad: /(?:\bnot\s+bad\b|\bnicht\s+schlecht\b|\bpas\s+(?:mal|mauvais)\b|\bno\s+esta\s+mal\b|\bno\s+es\s+malo\b|ليس\s+(?:بالضرورة\s+)?سييا|موش\s+(?:بالضرورة\s+)?خايب|\bmouch\s+khayeb\b)/u,
   not_enough: /(?:\bnot\s+enough\b|\bnicht\s+ausreichend\b|\bpas\s+suffisant\b|\bno\s+es\s+suficiente\b|لا\s+يكفي|موش\s+كافي)/u,
@@ -360,7 +360,7 @@ export function analyzeMessinhoLanguage(input, options = {}) {
     status:primary?'detected':'ambiguous',
     primary_language:primary,
     primary_language_name:profile?.name||null,
-    confidence:Number(confidence.toFixed(3)),
+    confidence:primary?Number(confidence.toFixed(3)):0,
     scripts:scriptOf(text),
     languages:detected.map(item=>({id:item.profile.id,name:item.profile.name,evidence_score:Number(item.score.toFixed(2))})),
     signals,
