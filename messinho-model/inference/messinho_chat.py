@@ -42,14 +42,22 @@ def _fit_context(tokenizer, messages, context_length: int):
     # anchor and must survive even when callers provide trailing messages.
     system_context = [message for message in messages[:last_user_index]
                       if message["role"] == "system"]
+    # Retain the recent user/assistant dialogue before the newest user turn.
+    # This history is expendable only when the context window is exhausted.
+    history = [message for message in messages[:last_user_index]
+               if message["role"] != "system"]
     required = list(messages[last_user_index:])
     while required:
-        selected = system_context + required
+        selected = system_context + history + required
         ids = tokenizer.encode(serialize_chat(selected), add_bos=True)
         if len(ids) <= context_length:
             return ids
         if system_context:
             system_context.pop(0)
+            continue
+        if history:
+            # Evict the oldest dialogue item while keeping the newest turn.
+            history.pop(0)
             continue
         if len(required) > 1:
             # Drop the earliest post-user context, never the user anchor.
