@@ -9432,3 +9432,13 @@ The new authored draft improves the curriculum starting point, but it does not c
 ## Honest status
 
 The curriculum now has 48 authored draft examples across all six planned profiles. None is approved for training. No training has run, no production checkpoint exists, and the own model is not yet a replacement for the configured conversation runtime.
+
+
+## 32. Verbindlicher Leitfaden für die menschliche Sprachprüfung — 2026-11-28
+
+- Neu: `messinho-model/datasets/LANGUAGE_REVIEW_GUIDE.md`.
+- Definiert recordweise Review-Nachweise, gemeinsame Qualitätskriterien, sprachspezifische Prüfpunkte für de/en/fr/es/ar/ar-tn und Aufgabenprüfungen für alle sechs Curriculum-Kategorien.
+- Besonders für tunesische Derja ist eine tatsächlich kompetente Derja-Prüfung erforderlich; allgemeine Arabischkenntnisse allein reichen nicht.
+- Der Leitfaden ist keine Freigabe. Die 48 Dialogbeispiele bleiben `pending_review`; beide Manifeststatus bleiben `pending`.
+- Vor einer Freigabe müssen Datensatzinhalte nach Review eingefroren, SHA-256 und Record-Anzahl aktualisiert und echte Rechte-/Owner-Nachweise dokumentiert werden.
+- Keine Modelltrainingsläufe, keine Provider-Anbindung, keine Deployment-, Supabase- oder Produktionsänderungen.
