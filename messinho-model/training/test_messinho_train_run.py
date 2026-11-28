@@ -105,6 +105,8 @@ class GovernedTrainingRunTests(unittest.TestCase):
         self.assertTrue(report["provider_independent"])
         self.assertEqual(report["external_provider_calls"], 0)
         self.assertEqual(report["dataset"]["rights_status"], "approved")
+        self.assertEqual(report["dataset"]["approved_by"], "test-fixture-reviewer")
+        self.assertEqual(report["dataset"]["license_name"], "Project-authored test fixture")
         self.assertEqual(report["dataset"]["record_count"], 6)
         self.assertTrue(report["dataset"]["split_before_tokenization"])
         self.assertEqual(report["checkpoint"]["tokenizer_sha256"], report["tokenizer"]["sha256"])
