@@ -11,6 +11,7 @@ import torch
 from torch.nn import functional as F
 
 from messinho_transformer import MessinhoTransformer, ModelConfig
+from messinho_checkpoints import load_checkpoint, save_checkpoint
 
 
 @dataclass(frozen=True)
@@ -113,40 +114,32 @@ def evaluate(model: MessinhoTransformer, sequences: Sequence[Sequence[int]],
 
 def save_training_state(path: str | Path, model: MessinhoTransformer,
                         optimizer: torch.optim.Optimizer, step: int,
-                        config: TrainingConfig, best_validation_loss: float) -> None:
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({
-        "format": "messinho-training-state-v1",
-        "model": model.state_dict(),
-        "optimizer": optimizer.state_dict(),
-        "step": step,
-        "training_config": asdict(config),
-        "model_config": asdict(model.config),
-        "best_validation_loss": best_validation_loss,
-        "torch_rng_state": torch.get_rng_state(),
-    }, target)
+                        config: TrainingConfig, best_validation_loss: float,
+                        tokenizer_sha256: str | None = None) -> dict:
+    """Persist through the shared integrity-checked checkpoint manager."""
+    return save_checkpoint(
+        path, model, step, optimizer=optimizer, training_config=config,
+        tokenizer_sha256=tokenizer_sha256,
+        extra_metadata={"best_validation_loss": float(best_validation_loss)},
+    )
 
 
 def load_training_state(path: str | Path, model: MessinhoTransformer,
                         optimizer: torch.optim.Optimizer,
                         map_location: str | torch.device = "cpu") -> dict:
-    state = torch.load(path, map_location=map_location, weights_only=False)
-    if state.get("format") != "messinho-training-state-v1":
-        raise ValueError("unsupported training checkpoint format")
-    if state.get("model_config") != asdict(model.config):
-        raise ValueError("checkpoint model configuration mismatch")
-    model.load_state_dict(state["model"])
-    optimizer.load_state_dict(state["optimizer"])
-    if "torch_rng_state" in state:
-        torch.set_rng_state(state["torch_rng_state"].cpu())
-    return state
-
+    """Restore the shared checkpoint format used by the local inference worker."""
+    restored = load_checkpoint(path, model, optimizer=optimizer, map_location=map_location)
+    metadata = restored.get("extra_metadata") or {}
+    return {
+        **restored,
+        "best_validation_loss": metadata.get("best_validation_loss"),
+    }
 
 def train_model(model: MessinhoTransformer, train_sequences: Sequence[Sequence[int]],
                 validation_sequences: Sequence[Sequence[int]], config: TrainingConfig,
                 checkpoint_path: str | Path | None = None,
-                device: str = "cpu") -> dict:
+                device: str = "cpu",
+                tokenizer_sha256: str | None = None) -> dict:
     config.validate()
     if not train_sequences or not validation_sequences:
         raise ValueError("train and validation sequences must both be non-empty")
@@ -197,7 +190,7 @@ def train_model(model: MessinhoTransformer, train_sequences: Sequence[Sequence[i
         if checkpoint_path and ((step + 1) % config.checkpoint_interval == 0
                                 or step + 1 == config.max_steps):
             save_training_state(checkpoint_path, model, optimizer, step + 1,
-                                config, best_val)
+                                config, best_val, tokenizer_sha256=tokenizer_sha256)
         if "validation_loss" in record and stale >= config.patience:
             break
 
