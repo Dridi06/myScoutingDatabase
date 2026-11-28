@@ -32,3 +32,18 @@ npm test
 ```
 
 A 100% score means only that the current reviewed fixtures pass; it is not proof of general language competence. Expand the fixture set with independently reviewed examples across dialects, code-switching, ambiguous inputs and conversational contexts before using the score as a release gate.
+
+## Independent linguistic task benchmark v1
+
+`benchmarks/dialogue_task_benchmark_v1.jsonl` contains 25 independently authored evaluation cases across five dimensions: conversation understanding, multilingual responses, logical arithmetic, uncertainty/factual restraint, and appropriate clarifying questions.
+
+This benchmark is deliberately stored under `evaluation/benchmarks/`, not under the training datasets. Its target answers and explicit rubrics are evaluation references and must never be copied into training data as automatic gold labels. The evaluator accepts caller-supplied model responses; it does not invoke a model, access user chats, retrieve external data, or persist predictions.
+
+Run:
+
+```bash
+python -m unittest -v test_messinho_task_benchmark.py
+```
+
+The deterministic checks cover required/forbidden phrases, numeric results, Arabic script, and question behavior. They are surface checks, not a semantic judge. Every result remains flagged for blind human review. A passing fixture score is not evidence of general language competence. Expand the benchmark with independently reviewed cases and pre-register acceptance thresholds before using it as a model gate.
+
