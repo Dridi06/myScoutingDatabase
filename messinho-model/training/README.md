@@ -17,7 +17,7 @@ The tests use synthetic token sequences only. They validate shifted targets, iso
 - `TrainingConfig`: validated, reproducible optimizer and schedule settings.
 - `split_documents`: deterministic document-level split before tokenization.
 - `train_model`: AdamW, warmup/cosine schedule, gradient accumulation/clipping, validation, early stopping, optional resumable checkpoint.
-- `save_training_state` / `load_training_state`: model, optimizer, step, configs, best validation loss and CPU RNG state.
+- `save_training_state` / `load_training_state`: thin adapters to the single integrity-checked checkpoint manager in `messinho-model/checkpoints/`; training and inference therefore share one checkpoint format.
 
 ## Data and resource boundary
 
@@ -39,3 +39,8 @@ The preparation function does **not** start training, download data, persist raw
 ```bash
 PYTHONPATH=../architecture:../datasets:../tokenizer python -m unittest -v test_messinho_dataset_pipeline.py
 ```
+
+
+## Training-to-inference checkpoint compatibility
+
+Training checkpoints are written through `messinho_checkpoints.save_checkpoint`, including the SHA-256 sidecar manifest used by the local Python inference worker. Pass `tokenizer_sha256` to `train_model(...)` (from `PreparedDataset.metadata`) so the worker can verify that the checkpoint and tokenizer belong together. This avoids a second, incompatible training-only checkpoint format.
