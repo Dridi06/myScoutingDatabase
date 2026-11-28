@@ -40,7 +40,7 @@ class DatasetPipelineTests(unittest.TestCase):
     def _write_documents(self, documents):
         self.documents = list(documents)
         self.dataset_path.write_text(
-            "".join(json.dumps({"text": text}, ensure_ascii=False) + "\\n"
+            "".join(json.dumps({"text": text}, ensure_ascii=False) + "\n"
                     for text in documents),
             encoding="utf-8",
         )
@@ -100,7 +100,7 @@ class DatasetPipelineTests(unittest.TestCase):
         self.assertFalse(self.tokenizer_path.exists())
 
     def test_rejects_content_hash_mismatch(self):
-        self.dataset_path.write_text(self.dataset_path.read_text(encoding="utf-8") + "\\n",
+        self.dataset_path.write_text(self.dataset_path.read_text(encoding="utf-8") + "\n",
                                      encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "content hash"):
             prepare_training_dataset(self.manifest_path, self.dataset_path)
