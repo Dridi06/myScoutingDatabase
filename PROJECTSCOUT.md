@@ -8674,3 +8674,28 @@ Next: verify the triggered model CI. Fix any failures before wiring the context 
 - No training data, model weights, user/player data, Supabase records, Render configuration, or production resource was changed.
 
 Next: inspect Node/backend and Python model CI after the latest commits; correct any failures. Then add explicit linguistic task-quality evaluation fixtures (Point 6). Do not enable scratch mode until a trained, integrity-verified checkpoint and tokenizer are available.
+
+
+### CI verification and Point 6 linguistic evaluation — 2026-11-28
+
+- First Node CI run exposed a real test import-path defect in `tests/messinho-scratch-context-adapter.test.js`: it imported the backend adapter as if it lived in the test directory.
+- Corrected the import to `../backend/messinho-scratch-context-adapter.js`.
+- Verified corrected commit `4becc1f5362898739645c11b5f08b30af9c1726a`:
+  - MESSINHO Node tests: run `46174094940`, completed/success.
+  - MESSINHO backend syntax: run `46174094921`, completed/success.
+  - MESSINHO staging branch CI: run `46174094914`, completed/success. This is a CI workflow result, **not** a Render deployment.
+- Verified Python scratch-model suite for worker commit `49827181e00f91dc845c0a8db68fc74308a12193`:
+  - MESSINHO from-scratch model tests: run `46173934546`, all three jobs completed/success:
+    - architecture-tests
+    - tokenizer-tests
+    - dataset-governance-tests
+  - Includes the new local chat linguistic-context integration tests and existing model tests.
+- Added `tests/messinho-scratch-linguistic-evaluation.test.js` with initial reviewed fixture candidates for:
+  - German and English qualified/uncertain/contrastive wording.
+  - Modern Standard Arabic and Tunisian Derja/Arabizi cue handling.
+  - Exclusion of names, numbers and raw source text from model metadata.
+  - Distinguishing an answer to a pending assistant question from a new question.
+- Evaluation fixture commit: `6c424954d0d0aa4181cc053b2c9b74055b5d5aa9`.
+- Latest Node test and backend syntax runs for that evaluation commit were still running at the last inspection; their result must be checked before accepting these fixtures.
+- The initial failed CI was not hidden: the exact failure and its correction are documented here.
+- No staging deployment or production change was performed. Scratch runtime mode remains opt-in and unavailable until a trusted trained checkpoint and matching tokenizer are provisioned.
