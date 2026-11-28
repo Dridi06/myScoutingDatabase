@@ -47,3 +47,19 @@ python -m unittest -v test_messinho_task_benchmark.py
 
 The deterministic checks cover required/forbidden phrases, numeric results, Arabic script, and question behavior. They are surface checks, not a semantic judge. Every result remains flagged for blind human review. A passing fixture score is not evidence of general language competence. Expand the benchmark with independently reviewed cases and pre-register acceptance thresholds before using it as a model gate.
 
+
+## Independent linguistic task benchmark v2
+
+`benchmarks/dialogue_task_benchmark_v2.jsonl` adds 100 cases: 20 per dimension across conversation understanding, multilingualism, logical arithmetic, uncertainty/factual restraint, and clarifying questions. Each case is tagged easy, medium, or hard. Language coverage includes German, English, French, Arabic script, Tunisian Derja, and code-switching.
+
+The v2 CI test verifies fixture count and uniqueness, balanced dimensions, difficulty coverage, language coverage, and consistency between each human-authored reference answer and its deterministic rubric. This last check is only an internal fixture-integrity test; it is not a model score.
+
+The numeric evaluator supports locale-style thousands separators such as `1.560` and decimal commas such as `82,8`. Ambiguous separators are treated as multiple plausible numeric interpretations rather than silently assuming one locale. Numeric surface checks still require human review for semantic correctness and units.
+
+Run:
+
+```bash
+python -m unittest -v test_messinho_task_benchmark_v2.py
+```
+
+As with v1, v2 is isolated under `evaluation/benchmarks/`. It is not training data, and its target answers are not automatically promoted to gold labels. The expanded benchmark still requires independent blind review and actual model-response evaluation before any training or release gate.
