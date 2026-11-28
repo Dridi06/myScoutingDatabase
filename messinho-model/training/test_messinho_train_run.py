@@ -31,7 +31,7 @@ class GovernedTrainingRunTests(unittest.TestCase):
         for language in languages:
             for category in categories:
                 rows.append({
-                    "text": f"TASK: {category}.fixture\\nExample {index}: MESSINHO learns a short original sentence.",
+                    "text": f"TASK: {category}.fixture\nExample {index}: MESSINHO learns a short original sentence.",
                     "language_profile": language,
                     "task_category": category,
                     "review_status": "approved",
