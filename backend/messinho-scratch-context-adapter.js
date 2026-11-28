@@ -100,7 +100,7 @@ export function buildMessinhoScratchLinguisticContext(message, history = [], use
     : 'none';
 
   return {
-    version: 'messinho-linguistic-context-v1',
+    version: 'messinho-linguistic-context-v2',
     language: {
       primary_language: primary,
       response_language: response,
@@ -112,6 +112,14 @@ export function buildMessinhoScratchLinguisticContext(message, history = [], use
     segments,
     semantic_cues,
     grammar_finding_codes,
+    sentence_structure_codes: [...new Set(sentence_structure_codes)].slice(0, 24),
+    semantic_relation_types: relationTypes,
+    action: {
+      mode: actionMode,
+      explicit: action.explicit === true,
+      target_language: targetLanguage,
+      requires_clarification: action.requires_clarification === true
+    },
     dialogue: {
       follow_up_signal: followUp,
       assistant_awaiting_answer: dialogue.continuity?.assistant_awaiting_answer === true
