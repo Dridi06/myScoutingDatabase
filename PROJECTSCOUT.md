@@ -7842,3 +7842,39 @@ Authentifizierte Chat-Smoke-Tests durchführen: Begrüßung und Smalltalk, freie
 - Kein authentifizierter End-to-End-Smoke-Test abgeschlossen, da keine autorisierte Staging-Testsitzung vorlag. Keine Supabase-Migration, keine Datenänderung und keine Production-Aktion.
 
 **Nächster Schritt:** autorisierte Staging-Testsitzung für Chat/Smalltalk, Kontext-Folgefrage, MyKi-Review im Vorschlagsmodus und Providerfehlerbehandlung verwenden; parallel die ausstehende Sandbox-Workflow-Ausführung abschließend prüfen.
+
+
+## 28.11.2026 — Verbindliche Klarstellung des ursprünglichen MESSINHO-Entwicklungswegs
+
+**Diese Klarstellung korrigiert jede missverständliche spätere Formulierung. Sie ändert nicht das ursprüngliche Ziel, sondern stellt es ausdrücklich wieder her.**
+
+### Unveränderliche Zielentscheidung des Projektinhabers
+
+1. **OpenAI ist ausschließlich ein temporärer Übergangs- und Vergleichsdienst.** Die bestehende Konfiguration darf während der Übergangsphase weiter genutzt werden, damit die Entwicklung und Tests nicht unnötig blockiert werden.
+2. **Parallel wird die eigene MESSINHO-Engine entwickelt.** Sprachverständnis, Dialogführung, Gesprächslogik, Gedächtnis, Wissensverarbeitung, Reasoning, Agentensteuerung und kontrolliertes Lernen gehören zur eigenen Architektur.
+3. **Normale Gespräche und Smalltalk sind ein eigener früher Entwicklungsschwerpunkt.** MESSINHO soll natürliche Gespräche führen können und darf nicht nur Recherche-, Scouting- oder starre Vorlagenantworten liefern.
+4. **Die eigene Engine wird fortlaufend getestet und verbessert.** Ein optionaler Übergangsdienst darf als Vergleichsmaßstab oder vorübergehende Unterstützung dienen, aber nicht die eigene Engine ersetzen oder zum dauerhaften Kern werden.
+5. **Langfristiges Ziel ist eine eigenständige Modellinfrastruktur.** Dazu gehören geeignete eigene bzw. selbst gehostete Modellgewichte, Inferenz, Rechenumgebung und ein kontrollierter Trainings-/Anpassungsprozess. Eine providerneutrale Schnittstelle allein ist noch kein eigenes Sprachmodell.
+6. **Keine dauerhafte Abhängigkeit von OpenAI oder einem anderen externen LLM-Anbieter.** Externe Anbieter sind optional und austauschbar; die MESSINHO-Kernarchitektur, ihr Gedächtnis, ihre Regeln, ihr Agentenverhalten und ihre Fachlogik bleiben eigenständig.
+7. **Die Reihenfolge bleibt verbindlich:** Übergangsdienst vorübergehend verfügbar halten; eigene Gesprächs- und Intelligenz-Engine parallel ausbauen; Fähigkeiten und Qualität vergleichen; eigene Modellinfrastruktur schrittweise bereitstellen; externe Übergangsdienste erst dann abschalten, wenn die eigenen Funktionen nachweislich ausreichend sind.
+
+### Einordnung bereits erledigter Providerarbeiten
+
+- Die providerneutrale Laufzeit und die Umstellung vorhandener Aufrufstellen sind **Entkopplungs- und Übergangsvorarbeiten**, keine Änderung des Endziels.
+- Legacy-OPENAI-Konfiguration bleibt vorübergehend als Kompatibilitätsweg erhalten. Das bedeutet ausdrücklich **nicht**, dass OpenAI das Fundament oder die endgültige Sprachintelligenz von MESSINHO werden soll.
+- Die eigene MESSINHO-Engine darf nicht auf einen dünnen Wrapper um ein fremdes LLM reduziert werden. Sie muss schrittweise echte eigene Dialog-, Kontext-, Wissens-, Reasoning-, Gedächtnis- und Agentenfähigkeiten erhalten.
+- Ein lokaler/self-hosted Modellendpunkt ist ein möglicher späterer Ausführungsweg, aber erst dann als vorhanden zu melden, wenn Modell, Inferenzdienst, Ressourcen und Tests tatsächlich eingerichtet und verifiziert sind.
+
+### Verbindliche Arbeitsregeln
+
+- Diese Zielentscheidung darf nicht ohne ausdrückliche neue Entscheidung des Projektinhabers geändert oder umgedeutet werden.
+- Jede neue Architekturentscheidung muss gegen diese Zielentscheidung geprüft und in diesem Dokument protokolliert werden.
+- Weiterarbeit ausschließlich auf `feature/messinho-conversation-engine` und STAGING. Production/`main`, Production-Render und Production-Supabase bleiben unangetastet.
+- Vor jedem neuen Arbeitsblock zuerst den aktuellen Stand dieser Datei und den tatsächlichen Branch-/Commit-/CI-/STAGING-Stand prüfen.
+- Der nächste technische Schritt wird aus dem bestehenden Roadmap-/Gate-Status abgeleitet. Keine Neuentwicklung oder Umplanung ohne belegten Grund.
+
+### Change & Decision Log — Ergänzung
+
+| Date | Request / decision | Status | Notes |
+|---|---|---|---|
+| 2026-11-28 | Restore and preserve the original staged path: temporary OpenAI transition/comparison only; build the independent MESSINHO conversation and intelligence engine in parallel; ultimately operate on own model infrastructure. | Fixed target — do not silently change | This clarification supersedes any ambiguous interpretation of provider-neutral migration as a permanent external-LLM architecture. |
