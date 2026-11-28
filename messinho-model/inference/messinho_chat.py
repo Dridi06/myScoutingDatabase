@@ -5,6 +5,7 @@ from collections.abc import Sequence
 import torch
 
 from messinho_inference import generate_tokens
+from messinho_linguistic_context import format_linguistic_context
 
 ALLOWED_ROLES = {"system", "user", "assistant"}
 
@@ -39,7 +40,9 @@ def _fit_context(tokenizer, messages, context_length: int):
                           if message["role"] == "user")
     # Keep the latest user turn and any subsequent assistant context; older
     # history is optional and is discarded first when the window is full.
-    selected = list(messages[last_user_index:])
+    system_context = [message for message in messages[:last_user_index]
+                      if message['role'] == 'system']
+    selected = system_context + list(messages[last_user_index:])
     while selected:
         ids = tokenizer.encode(serialize_chat(selected), add_bos=True)
         if len(ids) <= context_length:
@@ -62,8 +65,14 @@ def _fit_context(tokenizer, messages, context_length: int):
 def generate_chat(model, tokenizer, messages: Sequence[dict[str, str]],
                   max_new_tokens: int = 128, temperature: float = 0.0,
                   top_k: int | None = None, seed: int = 17,
-                  device: str | torch.device = "cpu") -> str:
-    """Generate an assistant continuation from role-tagged messages."""
+                  device: str | torch.device = "cpu",
+                  linguistic_context: dict | None = None) -> str:
+    """Generate an assistant continuation with optional bounded linguistic metadata.
+
+    Metadata is validated and inserted as a disposable system hint. It never
+    replaces the original user message and is discarded before that message
+    when the context window is constrained.
+    """
     if tokenizer.vocab_size > int(model.config.vocab_size):
         raise ValueError("tokenizer vocabulary exceeds model vocabulary")
     # Validate all messages before truncating any history.
@@ -73,7 +82,16 @@ def generate_chat(model, tokenizer, messages: Sequence[dict[str, str]],
         format_message(message["role"], message["content"])
     if not any(m["role"] == "user" for m in messages):
         raise ValueError("chat requires at least one user message")
-    prompt_ids = _fit_context(tokenizer, messages, model.config.context_length)
+    prepared_messages = list(messages)
+    if linguistic_context is not None:
+        metadata_message = {
+            'role': 'system',
+            'content': format_linguistic_context(linguistic_context),
+        }
+        last_user_index = max(i for i, message in enumerate(prepared_messages)
+                              if message['role'] == 'user')
+        prepared_messages.insert(last_user_index, metadata_message)
+    prompt_ids = _fit_context(tokenizer, prepared_messages, model.config.context_length)
     generated = generate_tokens(
         model, prompt_ids, max_new_tokens=max_new_tokens,
         temperature=temperature, top_k=top_k, eos_token_id=2,
