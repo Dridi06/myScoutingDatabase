@@ -3,12 +3,13 @@
  * Supports OpenAI-compatible chat-completions endpoints, including hosted and self-hosted models.
  * Provider errors are returned as bounded diagnostics; secrets and response bodies are never logged.
  */
-export const MESSINHO_MODEL_RUNTIME_VERSION='1.0.0';
+export const MESSINHO_MODEL_RUNTIME_VERSION='1.0.1';
 
 export function resolveMessinhoModelConfig(env=process.env){
-  const baseUrl=String(env.MESSINHO_MODEL_BASE_URL||env.OPENAI_BASE_URL||'https://api.openai.com/v1').trim().replace(/\/+$/u,'');
+  const hasLegacyConfig=Boolean(env.OPENAI_BASE_URL||env.OPENAI_API_KEY||env.OPENAI_MODEL);
+  const baseUrl=String(env.MESSINHO_MODEL_BASE_URL||(hasLegacyConfig?(env.OPENAI_BASE_URL||'https://api.openai.com/v1'):'')).trim().replace(/\/+$/u,'');
   const apiKey=String(env.MESSINHO_MODEL_API_KEY||env.OPENAI_API_KEY||'').trim();
-  const model=String(env.MESSINHO_MODEL_NAME||env.OPENAI_MODEL||'gpt-4.1-mini').trim();
+  const model=String(env.MESSINHO_MODEL_NAME||(hasLegacyConfig?(env.OPENAI_MODEL||'gpt-4.1-mini'):'')).trim();
   return {baseUrl,apiKey,model,requiresApiKey:!/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/iu.test(baseUrl)};
 }
 
@@ -35,7 +36,7 @@ function isSchemaModeUnsupported(result){
 }
 
 export async function requestMessinhoModelCompletion({
-  messages,model,apiKey,baseUrl='https://api.openai.com/v1',fetchImpl=fetch,timeoutMs=18000,
+  messages,model,apiKey,baseUrl='',fetchImpl=fetch,timeoutMs=18000,
   temperature=0.2,responseFormat=null,maxTokens=null,maxTokensLimit=128
 }={}){
   const endpoint=endpointFor(baseUrl);
