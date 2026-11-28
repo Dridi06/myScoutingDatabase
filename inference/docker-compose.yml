@@ -21,6 +21,7 @@ services:
       - ${MESSINHO_GPU_MEMORY_UTILIZATION:-0.90}
       - --dtype
       - auto
+      - --disable-log-requests
     volumes:
       - ./models/active:/models/active:ro
       - vllm-cache:/root/.cache
