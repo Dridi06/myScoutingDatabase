@@ -2441,8 +2441,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       userRole:profile.role,
       dialogueAdaptationContext,
       apiKey:process.env.MESSINHO_MODEL_API_KEY,
-      
-      
+      env:process.env
     });
     if(cognitiveResult.status!=='completed'||!cognitiveResult.decision){
       console.warn('MESSINHO cognitive router unavailable:',cognitiveResult.status,'http_status='+String(cognitiveResult.http_status||'n/a'),'error_code='+String(cognitiveResult.error_code||'unknown'));
@@ -2534,8 +2533,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
         userRole:profile.role,
         dialogueAdaptationContext,
         apiKey:process.env.MESSINHO_MODEL_API_KEY,
-        
-        
+        env:process.env
       });
       let finalReply=naturalReply.status==='completed'?naturalReply.reply:cognitive.reply;
       let answerVerification=buildMessinhoAnswerVerification({message:interpretedMessage,reply:finalReply,reasoningContext,reasoningIntelligenceContext,contextIntelligenceContext,intent:'conversation'});
