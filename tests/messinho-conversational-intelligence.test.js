@@ -22,7 +22,7 @@ test('provider runtime supports configurable OpenAI-compatible endpoints and loc
 test('provider runtime retries JSON schema with JSON object mode only when unsupported',async()=>{
   const formats=[];
   const result=await requestMessinhoModelCompletion({
-    messages:[{role:'user',content:'Hallo'}],model:'test-model',apiKey:'test',baseUrl:'https://example.test/v1',
+    messages:[{role:'user',content:'Hallo'}],model:'test-model',apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',
     baseUrl:'https://example.test/v1/',responseFormat:{type:'json_schema'},
     fetchImpl:async(url,options)=>{
       assert.equal(url,'https://example.test/v1/chat/completions');
@@ -128,10 +128,10 @@ test('semantic router parses structured model decisions and fails closed on malf
       clarification_question:'Meinst du, dass ich mir das merken soll?',memory_items:[]
     })}}]})};
   };
-  const result=await classifyMessinhoTurn({message:'Merk die Staging Alpha',apiKey:'test',baseUrl:'https://example.test/v1',fetchImpl});
+  const result=await classifyMessinhoTurn({message:'Merk die Staging Alpha',apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',fetchImpl});
   assert.equal(result.status,'completed');
   assert.equal(result.decision.intent,'clarify');
-  const malformed=await classifyMessinhoTurn({message:'x',apiKey:'test',baseUrl:'https://example.test/v1',fetchImpl:async()=>({ok:true,json:async()=>({choices:[{message:{content:'not json'}}]})})});
+  const malformed=await classifyMessinhoTurn({message:'x',apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',fetchImpl:async()=>({ok:true,json:async()=>({choices:[{message:{content:'not json'}}]})})});
   assert.equal(malformed.status,'invalid_output');
   assert.equal(malformed.decision,null);
 });
@@ -150,7 +150,7 @@ test('semantic router recognizes a memory-save decision without depending on a f
   };
   const result=await classifyMessinhoTurn({
     message:'Merk die Staging Alpha',history:[],memory:{},linguisticContext:{response_language:'de'},
-    userRole:'admin',apiKey:'test',baseUrl:'https://example.test/v1',fetchImpl
+    userRole:'admin',apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',fetchImpl
   });
   assert.equal(result.decision.intent,'memory_save');
   assert.equal(result.decision.memory_items[0].text,'Staging Alpha');
@@ -197,7 +197,7 @@ test('cognitive router forwards linguistic knowledge, conversation memory and re
   assert.equal(payload.reasoning_context.evidence_policy,'attributed_not_verified');
   return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify({intent:'conversation',confidence:0.94,reply:'Wir können daran anknüpfen.',clarification_question:'',memory_items:[]})}}]})};
  };
- const result=await classifyMessinhoTurn({message:'Wie geht es weiter?',apiKey:'test',baseUrl:'https://example.test/v1',fetchImpl,
+ const result=await classifyMessinhoTurn({message:'Wie geht es weiter?',apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',fetchImpl,
   linguisticKnowledgeContext:[{language:'de',type:'grammar',title:'Satzbau'}],
   conversationMemoryContext:{items:[{role:'user',text:'Wir arbeiten an Block 5.'}]},
   reasoningContext:{evidence_policy:'attributed_not_verified',evidence:[]}
@@ -226,7 +226,7 @@ test('classifier forwards intent evidence to the live cognitive model request',a
   const result=await classifyMessinhoTurn({
     message:'Suche einen schnellen linken Flügelspieler.',
     intentEvidenceContext:{status:'candidate_detected',suggested_intent:'scouting',domains:['football']},
-    apiKey:'test',baseUrl:'https://example.test/v1',
+    apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',
     fetchImpl:async(_url,options)=>{
       const payload=JSON.parse(JSON.parse(options.body).messages[1].content);
       assert.equal(payload.intent_evidence_context.suggested_intent,'scouting');
