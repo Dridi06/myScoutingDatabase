@@ -41,6 +41,10 @@ class ReviewQueueTests(unittest.TestCase):
             self.assertEqual(rows[1]["review_status"], "missing")
             self.assertEqual(rows[1]["reviewed_by"], "")
             self.assertEqual(len(rows[0]["record_id"]), 16)
+            self.assertEqual(len(rows[0]["record_sha256"]), 64)
+            self.assertEqual(rows[0]["reviewed_at"], "")
+            self.assertEqual(rows[0]["review_result"], "")
+            self.assertEqual(rows[0]["review_notes"], "")
 
     def test_record_ids_are_stable_and_change_when_content_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -73,6 +77,18 @@ class ReviewQueueTests(unittest.TestCase):
                 exported = list(csv.DictReader(stream))
             self.assertEqual(exported[0]["review_text"], "line one\nline two")
             self.assertEqual(exported[0]["record_id"], rows[0]["record_id"])
+
+    def test_existing_review_worksheet_is_not_overwritten_without_explicit_opt_in(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            output = root / "review_queue.csv"
+            output.write_text("reviewer work must survive\\n", encoding="utf-8")
+            with self.assertRaisesRegex(FileExistsError, "refusing to overwrite"):
+                write_csv([], output)
+            self.assertEqual(output.read_text(encoding="utf-8"), "reviewer work must survive\\n")
+
+            write_csv([], output, overwrite=True)
+            self.assertNotEqual(output.read_text(encoding="utf-8"), "reviewer work must survive\\n")
 
     def test_invalid_jsonl_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
