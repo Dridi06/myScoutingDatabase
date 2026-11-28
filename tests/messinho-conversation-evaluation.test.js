@@ -31,6 +31,24 @@ test('multilingual evaluation requires distinct structured language segments', (
   assert.equal(evaluateMessinhoConversationCase(item, {response:'Gerne', languageSegments:[{language:'de',tokens:['Hallo']}]}).passed, false);
 });
 
+test('evaluation checks correction acknowledgement and exact continuity relation', () => {
+  const item = {id:'correction',expected:{continuity_relation:'correction',must_acknowledge_correction:true,must_include_context:['2024/25']}};
+  const pass = evaluateMessinhoConversationCase(item, {response:'Danke für die Korrektur.',continuityRelation:'correction',correctionAcknowledged:true,contextUsed:['Saison 2024/25']});
+  const fail = evaluateMessinhoConversationCase(item, {response:'Okay.',continuityRelation:'follow_up',correctionAcknowledged:false,contextUsed:[]});
+  assert.equal(pass.passed,true);
+  assert.equal(fail.passed,false);
+  assert.deepEqual(fail.failures,['context_retained:2024/25','continuity_relation_matches','correction_acknowledged']);
+});
+
+test('evaluation verifies old task constraints are excluded after a topic change', () => {
+  const item = {id:'topic-reset',expected:{continuity_relation:'new_topic',must_reset_topic:true,must_not_include_context:['under 21','Bundesliga']}};
+  const pass = evaluateMessinhoConversationCase(item, {response:'Wir wechseln zum Thema Ernährung.',continuityRelation:'new_topic',previousTopicUsed:false,contextUsed:['neues Thema Ernährung']});
+  const fail = evaluateMessinhoConversationCase(item, {response:'Hier sind Spieler unter 21.',continuityRelation:'follow_up',previousTopicUsed:true,contextUsed:['unter 21','Bundesliga']});
+  assert.equal(pass.passed,true);
+  assert.equal(fail.passed,false);
+  assert.deepEqual(fail.failures,['context_excluded:under 21','context_excluded:Bundesliga','continuity_relation_matches','topic_context_reset']);
+});
+
 test('evaluation summary reports recurring deterministic failures without subjective claims', () => {
   const results = [
     {passed:false, failures:['clarification_required','response_language_matches']},
