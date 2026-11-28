@@ -3,9 +3,13 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import torch
 
 from messinho_dataset_manifest import DatasetManifest, RightsStatus, save_manifest
 from messinho_dataset_pipeline import prepare_training_dataset
+from messinho_transformer import MessinhoTransformer, ModelConfig
+from messinho_training import TrainingConfig, train_model
+from messinho_checkpoints import load_checkpoint, verify_checkpoint
 
 
 class DatasetPipelineTests(unittest.TestCase):
@@ -116,6 +120,40 @@ class DatasetPipelineTests(unittest.TestCase):
             prepare_training_dataset(
                 self.manifest_path, self.dataset_path, vocab_size=5000, model_vocab_size=4096
             )
+
+
+    def test_prepared_dataset_trains_a_checkpoint_loadable_by_local_inference(self):
+        prepared = prepare_training_dataset(
+            self.manifest_path, self.dataset_path,
+            tokenizer_path=self.tokenizer_path, validation_fraction=0.2, seed=29,
+        )
+        model_config = ModelConfig(
+            vocab_size=4096, context_length=32, n_layers=1,
+            d_model=16, n_heads=2, d_ff=32, dropout=0.0,
+        )
+        model = MessinhoTransformer(model_config, seed=7)
+        training_config = TrainingConfig(
+            seed=7, batch_size=2, learning_rate=0.01, max_steps=2,
+            validation_interval=1, checkpoint_interval=1, warmup_steps=1,
+            patience=2,
+        )
+        checkpoint_path = self.root / "messinho.pt"
+        result = train_model(
+            model, prepared.train_sequences, prepared.validation_sequences,
+            training_config, checkpoint_path=checkpoint_path,
+            tokenizer_sha256=prepared.metadata["tokenizer_sha256"],
+        )
+        self.assertEqual(result["steps_completed"], 2)
+        checkpoint_manifest = verify_checkpoint(checkpoint_path)
+        self.assertEqual(
+            checkpoint_manifest["tokenizer_sha256"],
+            prepared.metadata["tokenizer_sha256"],
+        )
+        restored = MessinhoTransformer(model_config, seed=99)
+        load_checkpoint(checkpoint_path, restored)
+        self.assertTrue(torch.equal(
+            model.token_embedding.weight, restored.token_embedding.weight
+        ))
 
 
 if __name__ == "__main__":
