@@ -503,3 +503,18 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Der erste Mehrsprachenlauf deckte zwei echte Regressionen auf: Die neu eingeführten Unicode-Klassen waren im Regex-Literal doppelt escaped; dadurch waren die Wortgrenzen nicht wirksam. Außerdem wurde ein tunesisches Anschlusswort nicht korrekt als Gesprächsfortsetzung erkannt.
 - Korrektur: Regex-Literale auf echte Unicode-Property-Escapes (`\\p{L}`, `\\p{N}`) und korrektes Whitespace-Escaping zurückgesetzt; der Anschlusswort-Test prüft jetzt die arabische Satzzeichen-Grenze.
 - Die Fehlversuche werden nicht als bestanden gewertet. Der korrigierte Code-HEAD ist `64b6a8f424ae0ddb2ab38837e3b7301978c51f50`; die vollständige CI muss auf dem aktuellen Dokumentations-HEAD erneut erfolgreich sein.
+
+
+## 54. Mehrfachkorrekturen und mehrdeutige Mehrturn-Referenzen — 2026-11-29
+
+### Umsetzung
+- Continuity-Kontext ergänzt um explizite Korrektur-Metadaten: `correction_requires_reconciliation`, `correction_target_candidate` und `correction_policy`.
+- Die Richtlinie priorisiert den aktuellen Nutzerhinweis für das korrigierte Detail, verbietet die Wiederverwendung widersprüchlicher älterer Werte als Fakten und erhält nicht betroffene Aufgabenkontexte.
+- Bei unklarer Korrektur bleibt eine gezielte Rückfrage vorgesehen; der Continuity-Builder behauptet keine semantische Auflösung, die er nicht selbst leisten kann.
+- Mehrturn-Regressionen für wiederholte Korrekturen in `de`, `en`, `fr`, `es`, `ar` und `ar-tn` ergänzt: erste Korrektur 2023/24 → 2024/25, zweite Korrektur 2024/25 → 2025/26.
+- Zusätzlicher Mehrturn-Fall prüft, dass zwei plausible Referenten erhalten bleiben, unterschiedliche Autoritätsstufen ausgewiesen werden und kein `selected_referent` automatisch erzeugt wird.
+
+### Verifikation / Grenzen
+- CI wird auf dem aktuellen Dokumentations-HEAD geprüft; fehlgeschlagene oder abgebrochene Läufe zählen nicht als Erfolg.
+- Tests validieren deterministische Kontext- und Richtlinienfelder. Sie beweisen nicht, dass eine generative Antwort die Korrektur sprachlich fehlerfrei umsetzt.
+- Keine Trainingsdaten, Modellgewichte, Render-Deployments, Supabase- oder Production-Daten verändert.
