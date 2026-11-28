@@ -8424,3 +8424,15 @@ Die technische Checkpoint-Verwaltung ist damit getestet. Sie ist weiterhin ein P
 ## Punkt 6 — Evaluation: Implementierung beginnt
 
 Ziel: reproduzierbare Token-Level-Metriken auf explizit übergebenen Testsequenzen (Cross-Entropy, Perplexity, Next-Token-Accuracy, Tokenanzahl). Evaluation darf Trainingsmodus nicht dauerhaft verändern und lädt keine Daten selbst.
+
+## Punkt 6 — Evaluation: Implementierung in Abnahme (28.11.2026)
+
+Erstellt:
+- `messinho-model/evaluation/messinho_evaluation.py`: Token-Level Cross-Entropy, Perplexity, Next-Token-Accuracy, korrekte Tokens, Zieltoken-Anzahl, Sequenz- und Fensteranzahl.
+- Alle übergebenen Sequenzen werden in nicht überlappenden Kontextfenstern ausgewertet; keine Datenbeschaffung, kein Training, keine Persistenz.
+- Der vorherige Trainings-/Evaluationsmodus des Modells wird auch bei Fehlern wiederhergestellt.
+- `messinho-model/evaluation/test_messinho_evaluation.py`: synthetische Tests für Metriken, Tokenzählung, deterministische Wiederholung, Moduswiederherstellung und ungültige Eingaben.
+- `messinho-model/evaluation/README.md`: dokumentiert API und Grenzen; Zufallsgewichte belegen keine Sprachkompetenz.
+- GitHub-CI um den Evaluationstestschritt erweitert.
+
+**Abnahme offen:** Evaluationstests müssen in GitHub-CI erfolgreich sein. Punkt 6 bleibt IMPLEMENTIERT / IN ABNAHME. Keine echten Korpusdaten und kein reales Training.
