@@ -127,7 +127,18 @@ export async function generateMessinhoScratchReply({
         finish({ status: 'error', error_code: code === 0 ? 'scratch_worker_invalid_response' : 'scratch_worker_failed' });
         return;
       }
-      if (code !== 0 || !result || typeof result !== 'object') {
+      if (!result || typeof result !== 'object') {
+        finish({ status: 'error', error_code: code === 0 ? 'scratch_worker_invalid_response' : 'scratch_worker_failed' });
+        return;
+      }
+      // Preserve the worker's bounded machine-readable failure code even when
+      // Python exits non-zero; never expose stderr or traceback to the caller.
+      if (result.status === 'error') {
+        finish({ status: 'error',
+          error_code: boundedText(result.error_code, 100) || 'scratch_worker_failed' });
+        return;
+      }
+      if (code !== 0) {
         finish({ status: 'error', error_code: 'scratch_worker_failed' });
         return;
       }
