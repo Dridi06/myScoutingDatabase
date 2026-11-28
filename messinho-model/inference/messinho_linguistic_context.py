@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-CONTRACT_VERSION = "messinho-linguistic-context-v1"
+CONTRACT_VERSION = "messinho-linguistic-context-v2"
 LANGUAGES = {"de", "en", "fr", "es", "ar", "ar-tn"}
 SCRIPTS = {"Latin", "Arabic", "unknown"}
 CUE_KEYS = {
@@ -16,6 +16,17 @@ CUE_KEYS = {
     "qualified_evaluation_cues": {"not_necessarily", "not_bad", "not_enough"},
     "uncertainty_cues": {"uncertainty"},
     "contrast_cues": {"contrast"},
+}
+ACTION_MODES = {"answer", "translate", "correct", "explain", "rephrase"}
+TARGET_LANGUAGES = LANGUAGES | {None}
+SEMANTIC_RELATIONS = {"qualification_candidate", "contrast_candidate", "concept_recurrence_candidate"}
+SENTENCE_STRUCTURE_CODES = {
+    "clause_main_or_initial", "clause_subordinate", "clause_coordinate", "clause_unclassified",
+    "order_verb_not_detected", "order_verb_detected_subject_uncertain",
+    "order_subject_before_verb_candidate", "order_verb_before_subject_candidate",
+    "word_insufficient_lexical_evidence", "word_finite_verb_final_candidate",
+    "word_subordinate_verb_position_uncertain", "word_subject_verb_order_candidate",
+    "word_noncanonical_subject_verb_order_candidate", "word_verb_subject_order_candidate",
 }
 FOLLOW_UP_SIGNALS = {
     "none", "discourse_connector", "referential_question",
@@ -34,7 +45,8 @@ def validate_linguistic_context(value: Any) -> dict:
     if not isinstance(value, dict):
         raise ValueError("linguistic context must be an object")
     allowed_top = {"version", "language", "segments", "semantic_cues",
-                   "grammar_finding_codes", "dialogue"}
+                   "grammar_finding_codes", "sentence_structure_codes",
+                   "semantic_relation_types", "action", "dialogue"}
     if set(value) != allowed_top:
         raise ValueError("linguistic context has missing or unknown fields")
     if value["version"] != CONTRACT_VERSION:
@@ -100,6 +112,32 @@ def validate_linguistic_context(value: Any) -> dict:
             raise ValueError("grammar finding codes must be identifiers")
         clean_findings.append(code)
 
+    structure_codes = value["sentence_structure_codes"]
+    if not isinstance(structure_codes, list) or len(structure_codes) > 24:
+        raise ValueError("sentence structure codes must contain at most 24 values")
+    if any(not isinstance(code, str) or code not in SENTENCE_STRUCTURE_CODES for code in structure_codes):
+        raise ValueError("unsupported sentence structure code")
+
+    relation_types = value["semantic_relation_types"]
+    if not isinstance(relation_types, list) or len(relation_types) > 8:
+        raise ValueError("semantic relation types must contain at most eight values")
+    if any(not isinstance(item, str) or item not in SEMANTIC_RELATIONS for item in relation_types):
+        raise ValueError("unsupported semantic relation type")
+
+    action = value["action"]
+    if not isinstance(action, dict) or set(action) != {
+        "mode", "explicit", "target_language", "requires_clarification"
+    }:
+        raise ValueError("invalid linguistic action shape")
+    mode = _bounded_string(action["mode"], ACTION_MODES, "action mode")
+    explicit = action["explicit"]
+    clarification = action["requires_clarification"]
+    target = action["target_language"]
+    if not isinstance(explicit, bool) or not isinstance(clarification, bool):
+        raise ValueError("action flags must be boolean")
+    if target is not None:
+        _bounded_string(target, LANGUAGES, "target language")
+
     dialogue = value["dialogue"]
     if not isinstance(dialogue, dict) or set(dialogue) != {
         "follow_up_signal", "assistant_awaiting_answer"
@@ -121,6 +159,12 @@ def validate_linguistic_context(value: Any) -> dict:
         "segments": clean_segments,
         "semantic_cues": clean_cues,
         "grammar_finding_codes": list(dict.fromkeys(clean_findings)),
+        "sentence_structure_codes": list(dict.fromkeys(structure_codes)),
+        "semantic_relation_types": list(dict.fromkeys(relation_types)),
+        "action": {
+            "mode": mode, "explicit": explicit,
+            "target_language": target, "requires_clarification": clarification,
+        },
         "dialogue": {
             "follow_up_signal": signal,
             "assistant_awaiting_answer": awaiting,
