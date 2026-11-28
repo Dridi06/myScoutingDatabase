@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { evaluateMessinhoConversationCase, summarizeMessinhoEvaluation } from '../backend/messinho-conversation-evaluation.js';
+import { buildMessinhoContinuityEvaluationObservation, evaluateMessinhoConversationCase, summarizeMessinhoEvaluation } from '../backend/messinho-conversation-evaluation.js';
+import { buildMessinhoConversationContinuityContext } from '../backend/messinho-conversation-continuity.js';
 
 const cases = JSON.parse(await readFile(new URL('./fixtures/messinho-conversation-evaluation.json', import.meta.url), 'utf8'));
 
@@ -47,6 +48,40 @@ test('evaluation verifies old task constraints are excluded after a topic change
   assert.equal(pass.passed,true);
   assert.equal(fail.passed,false);
   assert.deepEqual(fail.failures,['context_excluded:unter 21','context_excluded:Bundesliga','continuity_relation_matches','topic_context_reset']);
+});
+
+
+test('evaluation consumes observations built from the actual continuity engine output', () => {
+  const correctionCase = {id:'runtime-correction',expected:{continuity_relation:'correction',must_acknowledge_correction:true}};
+  const correctionContext = buildMessinhoConversationContinuityContext({
+    message:'Nein, ich meinte die Saison 2024/25, nicht 2023/24.',
+    history:[
+      {role:'user',text:'Analysiere bitte die Saison 2023/24.'},
+      {role:'assistant',text:'Ich analysiere die Saison 2023/24.'}
+    ]
+  });
+  const correctionObservation = buildMessinhoContinuityEvaluationObservation(correctionContext,{
+    response:'Danke für die Korrektur. Maßgeblich ist 2024/25.',responseLanguage:'de',correctionAcknowledged:true
+  });
+  assert.equal(correctionObservation.continuityRelation,'correction');
+  assert.equal(evaluateMessinhoConversationCase(correctionCase,correctionObservation).passed,true);
+
+  const topicCase = {id:'runtime-topic-reset',expected:{
+    continuity_relation:'new_topic',must_reset_topic:true,must_not_include_context:['unter 21','Bundesliga']
+  }};
+  const topicContext = buildMessinhoConversationContinuityContext({
+    message:'Unabhängig davon: Erkläre mir Photosynthese.',
+    history:[
+      {role:'user',text:'Suche einen Stürmer unter 21 in der Bundesliga.'},
+      {role:'assistant',text:'Welche Spielweise bevorzugst du?'}
+    ]
+  });
+  const topicObservation = buildMessinhoContinuityEvaluationObservation(topicContext,{
+    response:'Photosynthese wandelt Lichtenergie in chemische Energie um.',responseLanguage:'de'
+  });
+  assert.equal(topicObservation.continuityRelation,'new_topic');
+  assert.deepEqual(topicObservation.contextUsed,[]);
+  assert.equal(evaluateMessinhoConversationCase(topicCase,topicObservation).passed,true);
 });
 
 test('evaluation summary reports recurring deterministic failures without subjective claims', () => {
