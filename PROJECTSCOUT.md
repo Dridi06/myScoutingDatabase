@@ -8436,3 +8436,18 @@ Erstellt:
 - GitHub-CI um den Evaluationstestschritt erweitert.
 
 **Abnahme offen:** Evaluationstests müssen in GitHub-CI erfolgreich sein. Punkt 6 bleibt IMPLEMENTIERT / IN ABNAHME. Keine echten Korpusdaten und kein reales Training.
+
+## Punkt 6 — Evaluation: CI-Abnahme bestanden (28.11.2026)
+
+**Status: ERLEDIGT — alle drei CI-Jobs erfolgreich.**
+
+CI: https://github.com/Dridi06/myScoutingDatabase/actions/runs/46171444136 — Run `46171444136`, Commit `e47f391c7b675230afa98f04e5d14349837d00ea`.
+- `tokenizer-tests`: success
+- `dataset-governance-tests`: success
+- `architecture-tests`: success; transformer-, synthetische Training-, Checkpoint- und Evaluationstests vollständig erfolgreich.
+
+Evaluation bleibt auf explizit übergebene synthetische Sequenzen beschränkt. Keine Aussage über echte Sprachkompetenz, keine echten Trainingsdaten.
+
+## Punkt 7 — Inferenz-Engine: Implementierung beginnt
+
+Ziel: eigenständige autoregressive Textgenerierung direkt mit den projekt-eigenen Modellgewichten. Keine Provider-Fallbacks, keine Downloads, keine versteckten externen LLM-Aufrufe. Sampling muss deterministisch reproduzierbar sein, Kontextgrenzen respektieren und EOS/Stop-Tokens beachten.
