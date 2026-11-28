@@ -87,7 +87,7 @@ test('surfaces Python contract rejection without provider fallback', async () =>
     spawnImpl: fakeSpawn({ status: 'error', error_code: 'scratch_worker_execution_failed' }, 1)
   });
   assert.equal(result.status, 'error');
-  assert.equal(result.error_code, 'scratch_worker_failed');
+  assert.equal(result.error_code, 'scratch_worker_execution_failed');
 });
 
 test('does not convert worker failure into a provider fallback', async () => {
