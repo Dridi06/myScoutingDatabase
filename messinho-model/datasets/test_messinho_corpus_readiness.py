@@ -12,18 +12,21 @@ class CorpusReadinessTests(unittest.TestCase):
     def write_fixture(self, root: Path, status="approved", languages=None, personal=False):
         dataset = root / "data.jsonl"
         payload = []
-        for index, (language, category) in enumerate(zip(LANGUAGE_PROFILES, TASK_CATEGORIES)):
-            payload.append({
-                "text": (
-                    f"TASK: fixture.{index}\n<|system|>Test instruction\n"
-                    f"<|user|>Question {index}?\n<|assistant|>Answer {index}."
-                ),
-                "language_profile": language,
-                "task_category": category,
-                "review_status": "approved",
-                "reviewed_by": f"reviewer-{language}",
-                "review_reference": f"REVIEW-{index:03d}",
-            })
+        index = 0
+        for language in LANGUAGE_PROFILES:
+            for category in TASK_CATEGORIES:
+                payload.append({
+                    "text": (
+                        f"TASK: {category}.fixture\\n<|system|>Test instruction\\n"
+                        f"<|user|>Question {index}?\\n<|assistant|>Answer {index}."
+                    ),
+                    "language_profile": language,
+                    "task_category": category,
+                    "review_status": "approved",
+                    "reviewed_by": f"reviewer-{language}",
+                    "review_reference": f"REVIEW-{index:03d}",
+                })
+                index += 1
         dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in payload),
                            encoding="utf-8")
         manifest = {
@@ -44,9 +47,44 @@ class CorpusReadinessTests(unittest.TestCase):
             dataset, manifest = self.write_fixture(Path(tmp))
             result = audit(dataset, manifest, min_tokens=1)
             self.assertTrue(result["trainable"])
-            self.assertEqual(result["record_count"], 6)
+            self.assertEqual(result["record_count"], 36)
             self.assertEqual(len(result["observed_language_counts"]), 6)
             self.assertEqual(len(result["observed_task_category_counts"]), 6)
+            self.assertEqual(len(result["observed_language_task_counts"]), 36)
+            self.assertEqual(result["missing_language_task_pairs"], [])
+
+    def test_missing_language_task_pair_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            rows = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines()]
+            rows = [row for row in rows if not (
+                row["language_profile"] == "de" and row["task_category"] == "smalltalk"
+            )]
+            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                               encoding="utf-8")
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["record_count"] = len(rows)
+            data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertIn("missing_language_task_pairs:de:smalltalk",
+                          result["blocking_reasons"])
+
+    def test_task_label_must_match_record_task_category(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            rows = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines()]
+            rows[0]["text"] = rows[0]["text"].replace(
+                "TASK: smalltalk.fixture", "TASK: reasoning_math.fixture"
+            )
+            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+                               encoding="utf-8")
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertIn("record_validation:task_label_category_mismatch:1",
+                          result["blocking_reasons"])
 
     def test_pending_manifest_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
