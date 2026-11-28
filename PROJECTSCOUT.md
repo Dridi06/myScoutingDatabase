@@ -9624,3 +9624,10 @@ MESSINHO hat inzwischen eine beachtliche Entwicklungsgrundlage für Benchmarking
 
 ### Ehrlicher Status
 Der vollständige lokale Gesprächspfad ist jetzt im Code als expliziter Modus vorgesehen und mit gezielten Tests abgesichert. Die erste CI deckte einen echten Fehler auf; dieser wurde korrigiert, aber die korrigierte Fassung ist noch nicht durch einen nachfolgenden grünen CI-Lauf bestätigt. Der lokale Worker ist technisch vorhanden, doch ohne trainierte und freigegebene Modellartefakte ist MESSINHO noch nicht unabhängig sprachfähig.
+
+### Nachtrag zur lokalen Intent-Ausgabe
+- Der kognitive Prompt enthält jetzt zusätzlich ein explizites JSON-Ausgabeschema mit erlaubten Intent-Werten, Pflichtfeldern, Confidence-Grenze und maximal drei Memory-Einträgen.
+- Der lokale Scratch-Modus bleibt dadurch strikt an `validateMessinhoCognitiveDecision` gebunden; unbekannte Intents/Kategorien oder ungültige Ausgaben werden nicht akzeptiert.
+- Code-Commit: `47244665d16a724efd2c43da9fd6877895a9bd69`.
+- Test ergänzt: `tests/messinho-conversational-intelligence.test.js` prüft, dass der lokale Worker den Schema-Vertrag erhält. Test-Commit: `fb942cfb9c615440b5230bbeaaa77d0c6f58beb6`.
+- Post-change CI ist weiterhin offen; keine Abnahme wird vorweggenommen.
