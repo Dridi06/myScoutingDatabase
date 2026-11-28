@@ -8226,3 +8226,24 @@ messinho-model/
 
 Feature-Branch `feature/messinho-conversation-engine` und STAGING-only. `main`, Production, Produktionsdaten und produktive Dienste bleiben unangetastet. Keine kostenpflichtigen Ressourcen, GPU-Hosts, Cloud-Abos, Secrets, Datenbankänderungen oder Trainingsdatenbeschaffung ohne erforderliche gesonderte Freigabe. Der Nutzer steuert und prüft vom iPhone; das iPhone ist kein Trainingshost.
 
+## Sprach-Engine Fortschrittsprotokoll — Punkt 1 abgeschlossen
+
+**Datum:** 28.11.2026  
+**Baustein:** `messinho-model/tokenizer/`  
+**Status:** IMPLEMENTIERT; isolierter fokussierter Verhaltenstest bestanden. GitHub-CI/Pipeline-Ausführung des Python-Tests steht noch aus.
+
+Erstellt:
+- `messinho-model/tokenizer/messinho_tokenizer.py` — eigener byte-level BPE-Tokenizer ohne vortrainiertes Vokabular und ohne externe Tokenizer-Abhängigkeit; 3 Special IDs, vollständiger UTF-8-Byte-Fallback, deterministische Merge-Lernung, Encode/Decode sowie JSON Save/Load.
+- `messinho-model/tokenizer/test_messinho_tokenizer.py` — Tests für Deutsch/Unicode/Arabisch/Japanisch/Emoji, Special Tokens, deterministisches Lernen, ungültige Eingaben und Save/Reload.
+- `messinho-model/tokenizer/README.md` — Nutzung und Daten-Governance-Hinweise.
+
+Prüfung:
+- Isolierter Python-Verhaltenstest mit fünf Testfällen: 5 bestanden, 0 fehlgeschlagen.
+- Der Test wurde lokal gegen eine aus dem implementierten Quelltext abgeleitete Testkopie ausgeführt; ein Lauf der tatsächlichen Repository-Dateien in GitHub CI ist noch nicht erfolgt und wird nicht als CI-Nachweis ausgegeben.
+- Kein Trainingskorpus wurde gesammelt oder trainiert. Der Tokenizer-Prototyp ist noch nicht auf einem rechtlich freigegebenen Korpus trainiert.
+- Kein neuronales Modell, keine Gewichte und kein Modelltraining sind dadurch entstanden.
+
+**Punkt 1 — TOKENIZER: ERLEDIGT (Implementierung und fokussierter Verhaltenstest; CI-Nachweis offen).**
+
+**Nächster Fokus — Punkt 2: `messinho-model/architecture/`.** Den in `docs/MESSINHO_MODEL_BLUEPRINT_V0.md` festgelegten Decoder-only Transformer implementieren; Parameterzahl, RMSNorm, RoPE, kausale Attention, SwiGLU, Logit-Dimensionen, Loss und Gradienten testen. Keine vortrainierten Gewichte. Danach PROJECTSCOUT aktualisieren und Punkt 2 erst nach bestandenen Tests als erledigt markieren.
+
