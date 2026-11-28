@@ -79,3 +79,8 @@ Add `--require-trainable` to make the command exit non-zero unless every gate pa
 - Manifest rights status is `pending`; the hash is intentionally a placeholder until language/content review and finalization.
 - This is not trainable data. It requires competent human review for every language, with particular attention to MSA grammar/script and Tunisian Derja, natural dialect usage, Arabizi/code-switching and negation.
 - This batch does not replace the German/English draft. Both batches remain review queues and neither is approved.
+
+
+## Human language review protocol
+
+See `LANGUAGE_REVIEW_GUIDE.md` for record-level review evidence, shared acceptance criteria, profile-specific checks for German, English, French, Spanish, Modern Standard Arabic and Tunisian Derja, task-specific checks and the release rule. The guide is a review protocol only; it does not approve any record.
