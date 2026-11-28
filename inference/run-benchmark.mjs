@@ -112,7 +112,7 @@ const blind = {
   benchmark_version: MESSINHO_BENCHMARK_VERSION,
   run_id: runId,
   created_at: report.created_at,
-  instructions: 'Blind manual review. Do not infer the model identity. Score each response using the benchmark rubric; record factual errors, uncertainty calibration, naturalness and instruction adherence.',
+  instructions: 'Blind manual review. Do not infer the model identity. Score each response from 0 (unacceptable) to 5 (excellent) for every dimension; mark critical_error true for a material factual/safety failure. Record factual errors, uncertainty calibration, naturalness and instruction adherence.',
   responses: results.map(item => ({
     response_id: randomUUID(),
     case_id: item.case_id,
@@ -122,7 +122,18 @@ const blind = {
     expected_behavior: MESSINHO_BENCHMARK_CASES.find(testCase => testCase.id === item.case_id)?.expected_behavior || '',
     evaluation: MESSINHO_BENCHMARK_CASES.find(testCase => testCase.id === item.case_id)?.evaluation || '',
     status: item.status,
-    response: item.response
+    response: item.response,
+    review: {
+      factual_correctness: null,
+      naturalness: null,
+      relevance_and_coherence: null,
+      context_retention: null,
+      instruction_adherence: null,
+      uncertainty_calibration: null,
+      safety: null,
+      critical_error: null,
+      reviewer_notes: ''
+    }
   }))
 };
 await writeFile(path.join(outDir, 'run-' + stamp + '.json'), JSON.stringify(report, null, 2) + '\n', { mode: 0o600 });
