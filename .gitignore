@@ -8,3 +8,6 @@ coverage
 # MESSINHO inference credentials and model weights must never enter Git.
 inference/.env
 inference/models/
+
+# Local model benchmark outputs (may contain generated responses)
+inference/benchmark-results/
