@@ -8489,3 +8489,23 @@ Erstellt:
 **Grenze:** Noch kein rollenbasiertes Chat-Template, keine Gesprächshistorie-Integration, keine trainierten Gewichte und kein Serving/API-Deployment. Zufallsgewichte sind kein brauchbarer Gesprächspartner.
 
 **Abnahme offen:** CI-Lauf `46171657308` muss erfolgreich sein.
+
+## Punkt 8 — Tokenizer-/Text-Generierungsadapter: CI-Abnahme bestanden (28.11.2026)
+
+**Status: ERLEDIGT — alle drei CI-Jobs erfolgreich.**
+
+CI: https://github.com/Dridi06/myScoutingDatabase/actions/runs/46171657308 — Run `46171657308`, Commit `b4b3210a14506dd188032930933726d1ed587948`.
+- Tokenizer, Dataset-Governance und Architekturjob erfolgreich; Inferenz und Tokenizer-Text-Bridge-Tests bestanden.
+
+## Punkt 9 — Rollenbasiertes Chat-Protokoll: Implementierung in Abnahme (28.11.2026)
+
+Erstellt:
+- `messinho-model/inference/messinho_chat.py`: Serialisierung von `system`, `user`, `assistant`, Assistant-Präfix, BOS/EOS-Verarbeitung und lokale Antwortgenerierung.
+- Kontextbegrenzung verwirft ältere vollständige Nachrichten zuerst und erhält den neuesten User-Turn; überlange Einzelturns werden auf das verfügbare Kontextfenster begrenzt.
+- `messinho-model/inference/test_messinho_chat.py`: synthetische Tests für Rollenformat, ungültige Rollen, Reproduzierbarkeit, Kontextgrenze, erforderliche Nutzernachricht und leere Generierung.
+- `messinho-model/inference/CHAT_PROTOCOL.md`: beschreibt Protokoll und Grenzen.
+- GitHub-CI um Chat-Protokolltests erweitert.
+
+**Grenze:** Rollenmarker sind derzeit normale Texttokens, keine dedizierten Embeddings. Der zufällig initialisierte Transformer versteht Rollen nicht zuverlässig. Gesprächsspeicherung, Safety, Streaming, Serving und Training mit freigegebenen Dialogdaten fehlen weiterhin.
+
+**Abnahme offen:** CI-Lauf für Chat-Protokoll muss erfolgreich sein.
