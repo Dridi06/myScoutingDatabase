@@ -101,7 +101,7 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
         content = record["text"]
         approximate_tokens += len(content.split())
         first_line = content.splitlines()[0] if content.splitlines() else ""
-        match = re.match(r"\\s*TASK:\\s*([a-zA-Z0-9_.-]+)", first_line)
+        match = re.match(r"\s*TASK:\s*([a-zA-Z0-9_.-]+)", first_line)
         if match:
             task_label = match.group(1)
             task_counts[task_label] += 1
