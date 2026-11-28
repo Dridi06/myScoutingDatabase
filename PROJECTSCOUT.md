@@ -9200,3 +9200,48 @@ Der Server ruft `buildMessinhoScratchLinguisticContext` und `generateMessinhoScr
 - Der vorhandene 17-Beispiele-Kandidat bleibt `pending`; kein Trainingslauf wurde gestartet und es wurde keine Freigabe fingiert.
 - Benchmark v1/v2 bleibt strikt Evaluation und wird nicht in den Trainingskorpus übernommen.
 - Nächste Freigabeentscheidung: ausreichend breites, rechtlich geprüftes Trainingsmaterial und dokumentiertes Rechenbudget vor einem echten Trainingslauf.
+
+
+## 2026-11-28 — Corpus-Readiness-Gate für das eigene MESSINHO-Modell
+
+### Branch / Sicherheitsgrenze
+- Repository: `Dridi06/myScoutingDatabase`
+- Arbeitsbranch: `feature/messinho-conversation-engine`
+- Aktueller Branch-HEAD zum Checkpoint: `d991ca657e773c28b17e96f7f7ca1f4349ea4190`.
+- Keine Änderung an `main`, Production-Render, Production-Supabase, Nutzer-/Scout-/Spielerdaten oder aktiven Modellgewichten.
+- Kein Render-Deployment und kein echtes Modelltraining.
+
+### Implementiert
+- Neu: `messinho-model/datasets/messinho_corpus_readiness.py` — read-only Readiness-Audit für Trainingskorpora.
+- Neu: `messinho-model/datasets/test_messinho_corpus_readiness.py` — sechs Tests für positive und blockierende Fälle.
+- CI ergänzt: Dataset-Governance-Tests und report-only Audit des aktuellen Korpus.
+- Dataset-README um CLI-Aufruf, Grenzen und `--require-trainable` ergänzt.
+- Detaillierter Checkpoint: `docs/checkpoints/MESSINHO_CORPUS_READINESS_20261128.md`.
+
+### Prüfumfang
+Der Audit prüft JSONL-Struktur, tatsächlichen SHA-256, Record-Anzahl, Herkunfts-/Lizenzmetadaten, explizite Rechtefreigabe samt Prüfer/Referenz, Ausschluss personenbezogener Daten, alle sechs Sprachprofile (de/en/fr/es/ar/ar-tn), Duplikate, TASK-Labels und die konfigurierbare Mindestgröße. Standard-Pilotziel: 5 Millionen Tokens. Die Tokenzahl ist nur eine Whitespace-Schätzung und kein exakter Tokenizerwert.
+
+Der Audit genehmigt keine Daten, lädt/scrapt keine Quellen und startet kein Training. `--require-trainable` blockiert mit Exit-Code ungleich null, sobald ein Gate offen ist.
+
+### CI-Nachweis
+- From-scratch model tests, Run `46180725813` auf Code-Commit `9fc08e47bd36abc822d7c179f496d46a057b5f61`: alle drei Jobs erfolgreich (architecture-tests, dataset-governance-tests, tokenizer-tests).
+- MESSINHO Node tests, Run `46180755853` auf aktuellem HEAD `d991ca657e773c28b17e96f7f7ca1f4349ea4190`: erfolgreich.
+- Backend syntax, Run `46180755865`: erfolgreich.
+- Staging branch CI, Run `46180755926`: beim Checkpoint noch in Arbeit; kein Erfolg vorweggenommen.
+- Isolated engineering sandbox: noch pending.
+- Die Modell-CI lief auf dem Commit mit den neuen Audit-/Testdateien; der spätere HEAD enthält nur den Checkpoint-Eintrag.
+
+### Tatsächlicher Datenstand / Blocker
+- `synthetic_dialogue_v0_1.jsonl`: weiterhin nur 17 manuell verfasste Beispiele.
+- Manifeststatus: `pending`; die Freigabe wurde nicht fingiert.
+- Deklarierte Sprachprofile: de/en/ar/ar-tn; fr/es fehlen.
+- Der Korpus liegt weit unter dem 5-Millionen-Token-Pilotziel.
+- Benchmark v1/v2 bleibt strikt Evaluation und wird nicht in Trainingsdaten kopiert.
+- Es gibt weiterhin keinen trainierten, freigegebenen Modellcheckpoint und keine nachgewiesene allgemeine Sprachkompetenz.
+
+### Nächster Schritt
+1. Staging-Branch-CI vollständig abwarten.
+2. Den eigenen, manuell verfassten Dialog-/Instruction-Korpus in kleinen, sprachlich geprüften Batches erweitern; alle sechs Sprachprofile und Aufgabenbereiche getrennt abdecken.
+3. Pro Batch Herkunft, Urheberschaft, Sprachprofil, TASK-Kategorie, Hash und Review dokumentieren. Manifest bleibt `pending`, bis die explizite Rechte-/Owner-Freigabe erfolgt.
+4. Erst bei ausreichender Datenmenge, Freigabe und festem Rechenbudget Tokenizer-Fit und reproduzierbares Training vorbereiten.
+5. Keine Aktivierung des Scratch-Modells im regulären Chat, bevor ein echter trainierter Checkpoint, unabhängige Benchmark-Ergebnisse und E2E-Roundtrip nachgewiesen sind.
