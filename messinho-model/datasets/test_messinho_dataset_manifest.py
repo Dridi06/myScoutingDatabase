@@ -61,5 +61,18 @@ class DatasetManifestTests(unittest.TestCase):
             self.assertEqual(len(sha256_file(path)), 64)
 
 
+    def test_authored_synthetic_dialogue_candidate_matches_its_pending_manifest(self):
+        root = Path(__file__).resolve().parent
+        dataset_path = root / "synthetic_dialogue_v0_1.jsonl"
+        manifest_path = root / "synthetic_dialogue_v0_1.manifest.json"
+        manifest = load_manifest(manifest_path)
+        self.assertEqual(manifest.rights_status, RightsStatus.PENDING)
+        self.assertEqual(manifest.content_sha256, sha256_file(dataset_path))
+        self.assertEqual(manifest.record_count, len(dataset_path.read_text(encoding="utf-8").splitlines()))
+        self.assertFalse(manifest.contains_personal_data)
+        with self.assertRaises(PermissionError):
+            manifest.assert_trainable()
+
+
 if __name__ == "__main__":
     unittest.main()
