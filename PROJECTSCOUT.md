@@ -8169,3 +8169,60 @@ MESSINHO soll nicht bloß vorgegebene Schritte abarbeiten. Er soll Gesprächsabs
 
 **Nächster konkreter Entwicklungsschritt:** Phase B — vorhandene Blueprint-Spezifikation gegen den aktuellen Branch prüfen und einen eigenen Tokenizer-Prototyp mit fokussierten Tests implementieren. Vorhandene Architektur und Dateien zuerst prüfen; keine parallele Ersatzimplementierung anlegen. STAGING-/Feature-Branch-only, Production und `main` unangetastet.
 
+# VERBINDLICHER ARBEITSFOKUS — MESSINHO Sprach-Engine vollständig fertigstellen
+
+**Ab sofort hat die Fertigstellung der eigenen neuronalen Sprach-Engine Vorrang vor allen nicht unmittelbar erforderlichen Nebenarbeiten.** Andere Projektideen, Dashboard-Änderungen, zusätzliche Scouting-Funktionen und Erweiterungen dürfen diesen Arbeitsstrang nicht verdrängen. Sicherheits-, Rechts- und notwendige Integrationsarbeiten innerhalb der Sprach-Engine bleiben selbstverständlich Bestandteil des Ziels.
+
+Die vorhandenen MESSINHO-Sprach-, Dialog-, Wissens-, Gedächtnis-, Reasoning-, Runtime-, Rechte- und Benchmark-Komponenten sind zuerst wiederzuverwenden und sauber anzubinden. Keine parallelen Ersatzsysteme bauen. Das neuronale Basismodell wird dennoch vollständig eigenständig von Grund auf entwickelt: keine vortrainierten Gewichte, kein versteckter externer LLM-Fallback.
+
+## Verbindliche Engine-Struktur und Abarbeitungsreihenfolge
+
+Der folgende Ordnerbaum ist die verbindliche Zielstruktur. Jeder einzelne Punkt wird separat implementiert, getestet, dokumentiert und anschließend in PROJECTSCOUT.md als erledigt markiert, bevor der nächste Punkt begonnen wird:
+
+```text
+messinho-model/
+├── tokenizer/
+├── architecture/
+├── training/
+├── datasets/
+├── checkpoints/
+├── evaluation/
+├── inference/
+└── documentation/
+```
+
+| Reihenfolge | Baustein | Status bei Festlegung |
+|---:|---|---|
+| 1 | `tokenizer/` | IN ARBEIT — Blueprint vorhanden, Implementierung zu erstellen |
+| 2 | `architecture/` | OFFEN — Transformer-Modellcode fehlt |
+| 3 | `training/` | OFFEN — Trainingspipeline fehlt |
+| 4 | `datasets/` | OFFEN — Daten-Governance vorhanden, eigener freigegebener Modellkorpus fehlt |
+| 5 | `checkpoints/` | OFFEN — Checkpoint-/Resume-Implementierung fehlt |
+| 6 | `evaluation/` | TEILWEISE VORHANDEN — bestehende MESSINHO-Benchmarks wiederverwenden und um Modellmetriken ergänzen |
+| 7 | `inference/` | TEILWEISE VORHANDEN — vorhandene providerneutrale Runtime/Adapter prüfen und eigenen Modelladapter ergänzen |
+| 8 | `documentation/` | TEILWEISE VORHANDEN — Blueprint und Machbarkeitsdokument wiederverwenden, technische Betriebsdokumentation vervollständigen |
+
+## Arbeitsprotokoll — verbindlich nach jedem einzelnen Baustein
+
+1. Bestehende Dateien und Funktionen im aktuellen Branch prüfen; Wiederverwendung dokumentieren.
+2. Genau den aktuellen Baustein implementieren; keine unverbundenen Nebenarbeiten aufnehmen.
+3. Gezielte Tests ausführen und Ergebnisse dokumentieren.
+4. Änderungen und Status in PROJECTSCOUT.md festhalten und auf demselben Feature-Branch committen.
+5. Erst nach erfolgreicher Prüfung den Baustein auf **ERLEDIGT** setzen und mit dem nächsten Baustein fortfahren.
+6. Bei einem Fehler den Status als BLOCKIERT/IN ARBEIT belassen, Ursache beheben und erneut testen; niemals einen nicht nachgewiesenen Erfolg behaupten.
+
+## Aktueller Fokus und Fortschrittsstand
+
+- Zielstruktur und feste Reihenfolge: **FESTGELEGT**.
+- Bestehende Architektur-/Sprachmodule inventarisiert: **ERLEDIGT** (Bestandsaufnahme; keine vollständige End-to-End-Abnahme).
+- Wiederverwendbare Benchmark- und Wissens-/Rechte-Grundlagen identifiziert: **ERLEDIGT** (Inventarprüfung).
+- Punkt 1 — Tokenizer: **IN ARBEIT**.
+- Punkte 2 bis 8: **OFFEN**, mit den oben ausgewiesenen Teilbeständen.
+- Der Modell-Blueprint v0 (Byte-level BPE, 4.096 Vokabular, Byte-Fallback, 256 Kontext) ist Ausgangsbasis, bleibt aber überprüfbar und muss durch Code und Tests validiert werden.
+
+**Nächste Aktion:** ausschließlich Punkt 1 — `messinho-model/tokenizer/` — implementieren und testen. Danach PROJECTSCOUT aktualisieren, Punkt 1 erst bei bestandenen Tests als ERLEDIGT markieren und unmittelbar Punkt 2 beginnen.
+
+## Schutzregeln
+
+Feature-Branch `feature/messinho-conversation-engine` und STAGING-only. `main`, Production, Produktionsdaten und produktive Dienste bleiben unangetastet. Keine kostenpflichtigen Ressourcen, GPU-Hosts, Cloud-Abos, Secrets, Datenbankänderungen oder Trainingsdatenbeschaffung ohne erforderliche gesonderte Freigabe. Der Nutzer steuert und prüft vom iPhone; das iPhone ist kein Trainingshost.
+
