@@ -8408,3 +8408,19 @@ Erstellt:
 **Sicherheitsgrenze:** Nur vertrauenswürdige, projektseitig erzeugte Checkpoints laden. PyTorch-Deserialisierung nutzt Pickle; SHA-256 schützt die Integrität gegenüber dem Manifest, macht fremde Dateien aber nicht vertrauenswürdig. Keine automatischen Downloads und keine automatische Löschung älterer Checkpoints.
 
 **Abnahme offen:** GitHub-CI muss die neuen Checkpointtests erfolgreich ausführen. Punkt 5 bleibt IMPLEMENTIERT / IN ABNAHME.
+
+## Punkt 5 — Checkpoint-System: CI-Abnahme bestanden (28.11.2026)
+
+**Status: ERLEDIGT — alle vier GitHub-CI-Jobs erfolgreich.**
+
+CI: https://github.com/Dridi06/myScoutingDatabase/actions/runs/46171323997 — Run `46171323997`, Commit `7c7e65797bf29c658d627ec2b36e2d064c9d07b9`.
+- `tokenizer-tests`: success
+- `architecture-tests`: success, einschließlich synthetischer Training- und Checkpointtests
+- `dataset-governance-tests`: success
+- Checkpointtestschritt `Run checkpoint integrity tests`: success
+
+Die technische Checkpoint-Verwaltung ist damit getestet. Sie ist weiterhin ein Prototyp: vertrauenswürdige Projektdateien laden; Hash-Manifest schützt Integrität, nicht die Vertrauenswürdigkeit fremder Pickle-Dateien. Keine automatische Löschung, keine echten Trainingsdaten oder produktiven Modellgewichte.
+
+## Punkt 6 — Evaluation: Implementierung beginnt
+
+Ziel: reproduzierbare Token-Level-Metriken auf explizit übergebenen Testsequenzen (Cross-Entropy, Perplexity, Next-Token-Accuracy, Tokenanzahl). Evaluation darf Trainingsmodus nicht dauerhaft verändern und lädt keine Daten selbst.
