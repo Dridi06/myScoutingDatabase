@@ -212,3 +212,45 @@ test('model readiness handles timeouts without leaking endpoint credentials',asy
  assert.equal(result.error_code,'model_readiness_timeout');
  assert.equal(JSON.stringify(result).includes('private-key'),false);
 });
+
+
+test('model runtime drops oldest conversation history while preserving system rules and the latest user request',async()=>{
+ let captured=null;
+ const result=await requestMessinhoModelCompletion({
+  model:'context-model',apiKey:'test-secret',baseUrl:'https://provider.example/v1',
+  contextWindowTokens:512,maxTokens:64,maxTokensLimit:64,
+  messages:[
+   {role:'system',content:'Keep these system rules.'},
+   {role:'user',content:'old question '.repeat(400)},
+   {role:'assistant',content:'old answer '.repeat(400)},
+   {role:'user',content:'What is the current question?'}
+  ],
+  fetchImpl:async(_url,options)=>{
+   captured=JSON.parse(options.body);
+   return {ok:true,status:200,json:async()=>({choices:[{message:{content:'Answer.'}}]})};
+  }
+ });
+ assert.equal(result.status,'completed');
+ assert.deepEqual(captured.messages.map(item=>item.role),['system','user']);
+ assert.equal(captured.messages[0].content,'Keep these system rules.');
+ assert.equal(captured.messages[1].content,'What is the current question?');
+ assert.equal(result.context.dropped_messages,2);
+ assert.ok(result.context.estimated_input_tokens<=result.context.input_budget_tokens);
+});
+
+test('model runtime refuses oversized protected system and latest-user content without silently truncating it',async()=>{
+ let called=false;
+ const result=await requestMessinhoModelCompletion({
+  model:'context-model',apiKey:'test-secret',baseUrl:'https://provider.example/v1',
+  contextWindowTokens:512,maxTokens:64,maxTokensLimit:64,
+  messages:[
+   {role:'system',content:'System rule '.repeat(1200)},
+   {role:'user',content:'Latest request '.repeat(1200)}
+  ],
+  fetchImpl:async()=>{called=true;throw new Error('must not send oversized request');}
+ });
+ assert.equal(result.status,'unavailable');
+ assert.equal(result.error_code,'context_window_exceeded');
+ assert.equal(called,false);
+ assert.ok(result.context.estimated_input_tokens>result.context.input_budget_tokens);
+});
