@@ -9165,3 +9165,28 @@ Der Server ruft `buildMessinhoScratchLinguisticContext` und `generateMessinhoScr
 - Run `46180084213` (staging branch CI): erfolgreich.
 - Run `46180084251` (isolated engineering sandbox): zum Zeitpunkt dieser Korrektur noch in Bearbeitung.
 - Die zwischenzeitlich zusätzlich angelegten Adapterdateien wurden vor ihrer Entfernung nicht als verbindliche Schnittstelle übernommen. Die erfolgreiche CI bezieht sich auf den vorherigen Projektstand und ist kein Testnachweis für diese entfernten Dateien.
+
+
+## 26. Echter lokaler Scratch-Worker-Integrationstest — 2026-11-28
+
+### Implementierung
+- `messinho-model/inference/messinho_scratch_worker.py`: Repository-Root korrigiert. Ausgehend vom Verzeichnis `messinho-model/inference` ist `HERE.parents[1]` das Repository-Root; `parents[2]` zeigte eine Ebene zu hoch und konnte Modulpfade brechen.
+- Neuer Test `messinho-model/inference/test_messinho_scratch_worker.py`: erzeugt temporär einen kleinen, zufällig initialisierten Transformer und passenden Tokenizer, speichert einen echten Checkpoint samt SHA-256-Manifest, startet den Python-Worker als separaten Subprozess und prüft die lokale Inferenzantwort.
+- Negativtest: nachträgliche Tokenizer-Manipulation muss den Checkpoint-/Tokenizer-Hashvergleich scheitern lassen.
+- CI erweitert: der neue Subprozess-Test wird im from-scratch Model-Workflow ausgeführt.
+- Der Test verwendet ausschließlich kurzlebige synthetische Testdaten und temporäre Zufallsgewichte. Er ist ein technischer Smoke-Test, kein Training und kein Nachweis sprachlicher Kompetenz.
+
+### CI-Ergebnis für Code-Commit `62f4ab000ab6552462ba6353d6b62773a26b58df`
+- From-scratch model tests, Run `46180363160`: erfolgreich; einschließlich neuem echten Worker-Subprozess-Test.
+- Backend syntax, Run `46180367457`: erfolgreich.
+- Node tests, Run `46180367455`: erfolgreich.
+- Staging branch CI, Run `46180367403`: erfolgreich.
+- Isolated engineering sandbox, Run `46180363025`: zum Zeitpunkt der Dokumentation noch in Bearbeitung.
+- Branch bleibt `feature/messinho-conversation-engine`; kein Deployment und keine Änderungen an Produktion, `main` oder Supabase.
+
+### Trainingsrealität und nächste Schranke
+- Im Repository liegt derzeit nur das kleine synthetische Curriculum `synthetic_dialogue_v0_1.jsonl` mit 17 Beispielen. Das Manifest ist `pending`; es ist nicht trainierbar.
+- Die 100 Fälle aus Benchmark v2 bleiben reine Evaluation und dürfen nicht als Trainingsantworten übernommen werden.
+- Es gibt weiterhin keinen freigegebenen realen Trainingskorpus, keinen produktiven Modell-Checkpoint und keine trainierten Gewichte.
+- Der lokale Worker ist jetzt technisch mit temporären Testartefakten nachgewiesen. Für den produktiven Chatbetrieb fehlen weiterhin ein rechtlich freigegebener, deutlich breiterer Trainingskorpus, ein reproduzierbarer Trainingslauf, Qualitätsauswertung und die Freigabe des finalen Checkpoints.
+- Nächster Schritt: Trainingskorpus-Plan für alle sechs Sprachprofile und Smalltalk/Mehrturn-Dialoge erstellen, Quellen- und Lizenznachweise dokumentieren und den Datenbestand unabhängig gegenprüfen. Erst nach Freigabe wird ein echter Trainingslauf vorbereitet.
