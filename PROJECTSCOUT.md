@@ -255,3 +255,32 @@
 
 ### Chatwechsel-Anweisung
 Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fortsetzen. Als erste Aktion aktuellen Branch-HEAD und CI-/Sandbox-Status verifizieren, dann den nächsten dokumentierten Entwicklungsschritt umsetzen. Keine Projektumbenennung, keine Reaktivierung von PFSS/PFMS und keine OpenAI-Abhängigkeit einführen.
+
+### Nacharbeit nach dem Übergabe-Checkpoint — 2026-11-29
+
+#### Verifizierter Branch- und Teststand
+- Der Übergabe-Commit `87165bda304aaba8f05ee2d99016fb70765797a5` wurde als Branch-HEAD bestätigt; die dazugehörigen Node-, Backend-Syntax-, Staging-Regression-/Build-, From-scratch-Modell- und isolierten Sandbox-Läufe waren erfolgreich.
+- Nachfolgende Korrekturen wurden ausschließlich auf `feature/messinho-conversation-engine` vorgenommen. Aktueller Code-/Teststand beim Schreiben dieses Nachtrags: `cc93d35f540d18e1ecbbf09aa2ead0fb9ee17c`.
+- Für diesen aktuellen Stand sind Node-Tests (Run `46200339516`), Backend-Syntax (Run `46200339507`), Staging-Regression/Build (Run `46200339593`) und From-scratch-Modelltests (Run `46200339487`) erfolgreich.
+- In den From-scratch-Modelltests sind Tokenizer-, Dataset-Governance- und Architekturjobs einschließlich Chat-Protokolltests sowie lokalem Worker-Smoke-Test erfolgreich.
+- Die isolierte Sandbox-Prüfung für den aktuellen HEAD läuft unter Run `46200339494`; bis zu einem terminalen Status nicht als bestanden werten. Der vorherige Sandbox-Lauf `46200172568` auf Commit `e4f354b535f61f4bf23cdf78b20fbf5c8fe288f7` war erfolgreich, ist aber kein Ersatz für die Prüfung des aktuellen HEAD.
+
+#### Zusätzliche Kontextfenster-Korrekturen
+- Im Kürzungspfad von `_fit_context` wurden Chat-Header und Assistant-Suffix zuvor mit literalem Backslash-n statt echten Zeilenumbrüchen tokenisiert. Korrektur in Commit `352eb876762a4f29c050879f7802eab3b8d6cd35`; Regressionstest für überlange neueste User-Nachricht ergänzt.
+- Eine zusätzliche Regression deckte auf, dass ältere User-/Assistant-Nachrichten vor dem neuesten User-Turn vollständig verworfen wurden, selbst wenn Kontextbudget vorhanden war.
+- `_fit_context` behält jetzt den verfügbaren jüngeren Gesprächsverlauf vor dem neuesten User-Turn bei. Bei Platzmangel werden optionale Systemhinweise und anschließend die ältesten Verlaufseinträge zuerst entfernt; die neueste User-Nachricht bleibt der geschützte Anker.
+- Tests prüfen sowohl die Erhaltung des vollständigen jüngeren Dialogverlaufs bei ausreichendem Kontextbudget als auch die korrekten Zeilentrenner beim Kürzen einer überlangen neuesten Eingabe.
+- Zwischenläufe `46200092275` und `46200172577` schlugen zunächst wegen des neu hinzugefügten Regressionstests fehl. Der erste Lauf reproduzierte den fehlenden Verlauf. Beim zweiten Lauf war die Testannahme für ein 64-Token-Fenster zu streng: dort wurde der älteste User-Eintrag erwartungsgemäß verdrängt, während jüngere Assistant-/User-Nachrichten erhalten blieben. Die abschließende Testfassung prüft die vollständige Verlaufserhaltung bei ausreichend großem Budget; der aktuelle From-scratch-Lauf `46200339487` ist erfolgreich.
+
+#### Modell- und Sicherheitsgrenzen
+- Die Änderungen betreffen Kontextserialisierung und Auswahl vorhandener Nachrichten; sie erzeugen keine neue Modellkompetenz und ersetzen kein Training.
+- Kein Trainingslauf gestartet, keine Trainingsdaten freigegeben, kein produktionsfähiger Modellcheckpoint vorhanden.
+- Kein OpenAI- oder anderer externer LLM-Fallback aktiviert.
+- Kein Render-Deploy, kein Staging-Evidence-Callback und keine Production-/Supabase-Änderung ausgeführt.
+
+#### Nächste Schritte
+1. Sandbox-Run `46200339494` bis zum terminalen Ergebnis prüfen; danach diesen Nachtrag gegebenenfalls um das tatsächliche Ergebnis ergänzen.
+2. Gesprächsqualität messbar erweitern: mehrsprachige Dialoge, Follow-ups über mehrere Turns, Mehrdeutigkeiten/Rückfragen und lange Verläufe mit klaren, unabhängigen Rubriken.
+3. Vor jeder Implementierung Hypothese und Benchmark-Fall festlegen; Regressionstest und Vergleich ausführen.
+4. Trainingsdaten-Governance unverändert strikt einhalten; kein Training ohne Rechtefreigabe, menschliche Review, vollständige Metadaten/Hashes und erfolgreichen Readiness-Audit.
+5. STAGING isoliert halten; kein Deploy und keine Production-Änderung ohne ausdrückliche Freigabe.
