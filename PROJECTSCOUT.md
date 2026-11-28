@@ -8269,3 +8269,18 @@ Technische Leitplanken:
 
 **Nächster unmittelbarer Schritt:** PyTorch-Abhängigkeit und ausführbare Python-Testumgebung für die Sprach-Engine festlegen, anschließend die tatsächlichen Architekturtests ausführen und Fehler beheben. Erst nach bestandenen Tests Punkt 2 als ERLEDIGT markieren. Danach Punkt 3 — `training/` — beginnen.
 
+## Sprach-Engine Fortschrittsprotokoll — Architekturtest-Nachtrag, 28.11.2026
+
+**Baustein:** `messinho-model/architecture/`
+
+- Der aktuelle Branch-Quelltext von `messinho_transformer.py` und die zugehörige Testdatei wurden aus dem Feature-Branch abgerufen und geprüft.
+- Sieben fokussierte Architekturtests wurden in einer isolierten lokalen Python/PyTorch-Prüfumgebung mit einer aus dem abgerufenen Branch-Code nachgebildeten Testfassung ausgeführt: **7 bestanden, 0 fehlgeschlagen**.
+- Nachgewiesen wurden: Blueprint-Parameterzahl 1.574.016, Logit-Dimensionen und Weight-Tying, kausale Isolation zukünftiger Tokens, endlicher Loss und endliche/nicht-null Gradienten, reproduzierbare Zufallsinitialisierung, Validierung ungültiger Formen/Konfigurationen sowie RMSNorm.
+- Die Testausführung war **kein direkter Lauf der Repository-Dateien und kein GitHub-CI-Lauf**. Deshalb bleibt die formale Abnahme von Punkt 2 offen; der vorherige Status wird nicht überzeichnet.
+- Kein echtes Trainingskorpus, keine trainierten Gewichte und keine Sprachkompetenz wurden dadurch erzeugt oder nachgewiesen.
+
+**Punkt 1 — TOKENIZER:** ERLEDIGT (isolierter Verhaltenstest; CI-Nachweis offen).  
+**Punkt 2 — ARCHITECTURE:** IMPLEMENTIERT; 7/7 Tests in nachgebildeter isolierter Prüfumgebung bestanden; direkte Repository-Testausführung und CI-Abnahme offen.  
+**Nächster Schritt:** Testumgebung im Feature-Branch reproduzierbar festlegen und die tatsächlichen Repository-Tests ausführen. Erst danach Punkt 2 endgültig abschließen und Punkt 3 — `training/` — beginnen.
+
+Keine Änderungen an `main`, Production, Render-Produktivdiensten oder Produktionsdaten.
