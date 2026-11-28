@@ -2948,7 +2948,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       const scratchResult=await generateMessinhoScratchReply({
         messages:scratchMessages,
         linguisticContext:scratchContext,
-        maxNewTokens:Math.min(192,conversationModel?.maxCompletionTokens||128),
+        maxNewTokens:128,
         timeoutMs:45000
       });
       if(scratchResult.status!=='completed'){
