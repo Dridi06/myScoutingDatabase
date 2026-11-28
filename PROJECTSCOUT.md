@@ -9301,3 +9301,48 @@ Bei 5 Mio. Tokens ergeben sich rechnerisch etwa 3,18 Tokens/Parameter für `pilo
 - Staging-Branch-CI Run `46181631227`: erfolgreich.
 - Isolated engineering sandbox Run `46181625852`: zum Zeitpunkt dieser Ergänzung noch in Bearbeitung; nicht als erfolgreich gewertet.
 - CI bestätigt technische Tests, nicht trainierte Sprachkompetenz. Keine echte Korpusfreigabe, kein Training, keine Bereitstellung.
+
+
+## 29. Per-record Trainingsdaten-Governance — 2026-11-28
+
+### Ausgangsproblem
+Der bisherige Readiness-Audit konnte Sprachprofile aus dem Manifest lesen, aber nicht beweisen, dass diese Profile tatsächlich in den einzelnen Trainingsbeispielen vorkommen. Ebenso fehlte ein verbindlicher Nachweis, dass jedes einzelne Beispiel sprachlich und inhaltlich geprüft wurde. Ein Manifest allein darf keine reale Sprachabdeckung vortäuschen.
+
+### Implementiert
+- Neu: `messinho-model/datasets/messinho_dataset_schema.py` mit zentralen Allow-Lists für sechs Sprachprofile und sechs Curriculum-Aufgabenkategorien sowie einem gemeinsamen Validator für Trainingsdatensätze.
+- `messinho-model/datasets/messinho_corpus_readiness.py` prüft jetzt die tatsächliche Sprachverteilung pro Record, die sechs beobachteten Aufgabenkategorien, Pflichtmetadaten und den Reviewstatus jedes Beispiels.
+- `messinho-model/training/messinho_dataset_pipeline.py` akzeptiert ausschließlich die festgelegten Trainingsfelder und verweigert fehlende, unbekannte oder nicht freigegebene Record-Metadaten vor dem Tokenizer-Fit.
+- Readiness- und Pipeline-Tests erweitert; Dataset-README um das verbindliche Record-Schema ergänzt.
+
+### Verbindliches Record-Schema
+Jeder Trainingsrecord benötigt:
+- `text`
+- `language_profile`: `de`, `en`, `fr`, `es`, `ar` oder `ar-tn`
+- `task_category`: `smalltalk`, `dialogue_context`, `reasoning_math`, `translation_explanation`, `uncertainty_safety` oder `football_scouting`
+- `review_status`: ausschließlich `approved`
+- `reviewed_by` und `review_reference`: nachvollziehbarer menschlicher Review-Nachweis
+
+Die tatsächlichen sechs Sprachprofile und sechs Aufgabenbereiche müssen im Korpus vorkommen. Ein bloßer Eintrag im Manifest genügt nicht. Nicht geprüfte Beispiele werden vor dem Tokenizer-Fit blockiert.
+
+### Tatsächlicher Datenstand
+- Der vorhandene `synthetic_dialogue_v0_1.jsonl`-Kandidat umfasst weiterhin 17 Beispiele.
+- Er verwendet noch das alte reine `text`-Schema und hat keinen Record-Level-Reviewnachweis.
+- Das Manifest bleibt `pending`; der Korpus bleibt nicht trainierbar.
+- Keine automatische Freigabe, keine künstliche Aufstockung und keine Übernahme von Benchmark-Antworten.
+
+### CI-Verifikation
+- Model-Workflow Run `46181923527` auf Commit `38e1bee57ea0530708b25f146ebe797f679b131e`: alle drei Jobs erfolgreich. Enthalten sind Modellgrößen-/Architekturtests, Dataset-Governance, Tokenizer, synthetische Trainingspipeline, Checkpoint-Integrität, Benchmarks v1/v2, Inferenz, linguistischer Kontext und echter lokaler Worker-Subprozess.
+- Backend-Syntax Run `46181927835`: erfolgreich.
+- Node-Tests Run `46181927792`: erfolgreich.
+- Staging-Branch-CI Run `46181927789`: erfolgreich.
+- Isolated engineering sandbox Run `46181923543`: noch in Bearbeitung; nicht als erfolgreich gewertet.
+- Der erste Testlauf deckte eine zu frühe Schema-Abweisung auf; die Pipeline wurde korrigiert, sodass fehlende Felder nun mit dem konkreten Governance-Fehler ausgewiesen werden. Der vollständige Folgelauf ist grün.
+
+### Sicherheitsgrenzen
+Nur Feature-Branch geändert. Kein echtes Training, keine Modellgewichte, kein OpenAI-/Provider-Einsatz, kein Render-Deployment, keine Supabase-Änderung und keine Änderung an `main` oder Production.
+
+### Nächster Schritt
+1. Einen neuen, versionierten Korpus-Kandidaten mit vollständigen Record-Metadaten aufbauen; die bestehenden v0.1-Daten nicht stillschweigend als freigegeben behandeln.
+2. Sprachbatches getrennt erstellen und insbesondere Französisch, Spanisch, Hocharabisch und tunesische Derja/Arabizi fachkundig prüfen lassen.
+3. Pro Batch Herkunft, Lizenzbeleg, Hash und menschliche Review-Referenzen dokumentieren.
+4. Erst danach Hardwaremessung und ein kleines Pilot-Training planen.
