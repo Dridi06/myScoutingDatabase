@@ -89,6 +89,8 @@ class ScratchWorkerValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_request({"messages": [{"role": "tool", "content": "run"}]})
         with self.assertRaises(ValueError):
+            validate_request({"messages": [{"role": ["user"], "content": "Hallo"}]})
+        with self.assertRaises(ValueError):
             validate_request({"messages": [
                 {"role": "user", "content": "Hallo"}
             ] * 13})
