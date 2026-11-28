@@ -13,7 +13,7 @@ import sys
 import traceback
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
+ROOT = HERE.parents[1]
 sys.path[:0] = [
     str(ROOT / "messinho-model" / "architecture"),
     str(ROOT / "messinho-model" / "tokenizer"),
