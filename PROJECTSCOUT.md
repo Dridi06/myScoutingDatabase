@@ -9262,9 +9262,9 @@ Der gewählte Entwicklungsweg ist ein kleiner technischer Pilot auf einer von An
 
 | Profil | Parameter | Kontext | FP32-Checkpoint-Gewichte | FP32 persistenter Trainingszustand* |
 |---|---:|---:|---:|---:|
-| pilot | 1.574.016 | 256 | ca. 6 MiB | ca. 24 MiB |
-| pilot_plus | 8.391.936 | 512 | ca. 32 MiB | ca. 128 MiB |
-| research_baseline | 41.755.136 | 1.024 | ca. 159,25 MiB | ca. 637,25 MiB |
+| pilot | 1.574.016 | 256 | ca. 6 MiB | ca. 24,02 MiB |
+| pilot_plus | 8.391.936 | 512 | ca. 32 MiB | ca. 128,05 MiB |
+| research_baseline | 41.755.136 | 1.024 | ca. 159,25 MiB | ca. 637,13 MiB |
 
 `pilot` entspricht exakt der bereits vorhandenen Modellkonfiguration. `pilot_plus` ist ein möglicher späterer Skalierungsschritt. `research_baseline` bleibt ein Forschungskandidat. Kein Profil wurde als endgültige Trainingsgröße festgelegt.
 
