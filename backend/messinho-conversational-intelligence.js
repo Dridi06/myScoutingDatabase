@@ -123,7 +123,8 @@ export async function classifyMessinhoTurn({message,history=[],memory={},linguis
   });
   const result=await requestMessinhoModelCompletion({
     messages:buildMessinhoCognitiveRouterMessages({message,history,memory,linguisticContext,linguisticKnowledgeContext,conversationMemoryContext,reasoningContext,pragmaticContext,responseCompositionContext,conversationContinuityContext,intentEvidenceContext,contextIntelligenceContext,responseIntelligenceContext,reasoningIntelligenceContext,dialogueAdaptationContext,userRole}),
-    model:config.model,apiKey:config.apiKey,baseUrl:config.baseUrl,fetchImpl,timeoutMs,temperature:0.1,\n    maxTokens:Math.min(config.maxCompletionTokens,512),maxTokensLimit:config.maxCompletionTokens,
+    model:config.model,apiKey:config.apiKey,baseUrl:config.baseUrl,fetchImpl,timeoutMs,temperature:0.1,
+    maxTokens:Math.min(config.maxCompletionTokens,512),maxTokensLimit:config.maxCompletionTokens,
     responseFormat:{
       type:'json_schema',
       json_schema:{
