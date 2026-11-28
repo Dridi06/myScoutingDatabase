@@ -119,3 +119,48 @@ test('sensitive historical material is excluded for every supported language pro
  }
 });
 
+
+const correctionSequences = [
+ {language:'de',first:'Nein, ich meinte 2024/25 statt 2023/24.',second:'Ich meinte 2025/26 statt 2024/25.'},
+ {language:'en',first:'I meant 2024/25, not 2023/24.',second:'I meant 2025/26, not 2024/25.'},
+ {language:'fr',first:'Je voulais dire 2024/25, pas 2023/24.',second:'Je voulais dire 2025/26, pas 2024/25.'},
+ {language:'es',first:'No quise decir 2023/24, sino 2024/25.',second:'No quise decir 2024/25, sino 2025/26.'},
+ {language:'ar',first:'لا، أقصد 2024/25 وليس 2023/24.',second:'لا، أقصد 2025/26 وليس 2024/25.'},
+ {language:'ar-tn',first:'موش هكا، نقصد 2024/25 موش 2023/24.',second:'موش هكا، نقصد 2025/26 موش 2024/25.'}
+];
+
+test('multi-turn corrections reconcile the newest user-stated value without promoting stale assistant output',()=>{
+ for(const item of correctionSequences){
+  const history=[
+   {role:'user',text:'Please analyze the performance for season 2023/24.'},
+   {role:'assistant',text:'I will analyze season 2023/24.'}
+  ];
+  const first=buildMessinhoConversationContinuityContext({message:item.first,history});
+  assert.equal(first.relation,'correction',item.language+' first correction');
+  assert.equal(first.correction_requires_reconciliation,true,item.language+' first reconciliation required');
+  assert.match(first.correction_policy,/current user correction as authoritative/,item.language+' user correction precedence');
+  history.push({role:'user',text:item.first},{role:'assistant',text:'Understood. I will use 2024/25.'});
+  const second=buildMessinhoConversationContinuityContext({message:item.second,history});
+  assert.equal(second.relation,'correction',item.language+' second correction');
+  assert.equal(second.correction_requires_reconciliation,true,item.language+' second reconciliation required');
+  assert.equal(second.correction_target_candidate,'Understood. I will use 2024/25.',item.language+' latest assistant interpretation is explicitly identified for reconciliation');
+  assert.match(second.correction_policy,/Do not reuse conflicting earlier values/,item.language+' stale value protection');
+  assert.match(second.current_message,/2025\/26/,item.language+' latest correction retained');
+ }
+});
+
+test('ambiguous multi-turn reference preserves alternatives and never selects one implicitly',()=>{
+ const history=[
+  {role:'user',text:'Compare Club Alpha and Club Beta for the next season.'},
+  {role:'assistant',text:'Club Alpha has stronger pressing; Club Beta has better build-up play.'},
+  {role:'user',text:'I am interested in both playing styles.'},
+  {role:'assistant',text:'Would you like pressing or build-up play as the priority?'}
+ ];
+ const context=buildMessinhoConversationContinuityContext({message:'And that one?',history});
+ assert.equal(context.relation,'follow_up');
+ assert.equal(context.referent_candidates.length,2);
+ assert.deepEqual(context.referent_candidates.map(item=>item.authority),['user_stated_context','assistant_hypothesis_or_question']);
+ assert.match(context.resolution_policy,/If multiple referents remain plausible, ask one focused clarification/);
+ assert.equal(context.selected_referent,undefined);
+});
+
