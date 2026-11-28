@@ -8092,3 +8092,15 @@ Implement only Step 1: a feasibility specification and a small-model resource es
 **Nicht durchgeführt:** kein Render-Deploy, keine Render-Variablenänderung, keine Supabase-Mutation/Migration, keine GPU-/Cloud-Buchung, kein Modell-Download/Training und kein Eingriff in Production oder `main`.
 
 **Fortschrittsregel:** Der nächste Block beginnt mit dem neuesten Branch-/CI-/STAGING-Stand. Keine Behauptung über Live-Funktion ohne authentifizierten Test und Deployment-Nachweis.
+
+
+### CI- und Routen-Nachtrag — 28.11.2026
+
+- Nach Korrektur der impliziten OpenAI-Defaults und Anpassung einer veralteten Testannahme ist der Branch-HEAD `285bc36b56aa742d64881012f24b29b5cbd88922` durch die Push-CI gelaufen:
+  - Node-Tests: 841 bestanden, 0 fehlgeschlagen (Run `46167293961`).
+  - Backend-Syntax: erfolgreich (Run `46167293952`).
+  - Staging-Branch-CI mit Regression und Vite-Build: erfolgreich (Run `46167294028`).
+  - Isolierte Engineering-Sandbox: Run `46167293981` war beim letzten Abruf noch beim Build des Compiler-Images; Kandidaten-Ausführung nicht nachgewiesen.
+- `backend/server.js` enthält 75 Express-API-Routendeklarationen. Eine vollständige Route-für-Route-Prüfung von Authentifizierung, Rollen, Owner-/Organisationsscope, Tabellen/RPC, Provider und Tests steht noch aus. Fehlende Middleware direkt in der Deklaration darf nicht ohne Handlerprüfung als Sicherheitslücke gewertet werden.
+- CI bestätigt Code-/Buildqualität, nicht den authentifizierten Live-Chat und nicht den STAGING-Deploy. Kein Deployment erfolgte; STAGING Auto-Deploy bleibt deaktiviert.
+- Detaillierte Matrix: `docs/MESSINHO_INTEGRATION_INVENTORY.md`, Abschnitt 13.
