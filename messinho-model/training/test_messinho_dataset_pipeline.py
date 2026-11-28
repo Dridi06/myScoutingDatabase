@@ -1,0 +1,122 @@
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from messinho_dataset_manifest import DatasetManifest, RightsStatus, save_manifest
+from messinho_dataset_pipeline import prepare_training_dataset
+
+
+class DatasetPipelineTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.dataset_path = self.root / "synthetic.jsonl"
+        self.manifest_path = self.root / "manifest.json"
+        self.tokenizer_path = self.root / "tokenizer.json"
+        self.documents = [
+            "Guten Morgen. Wie geht es dir heute?",
+            "Mir geht es gut, danke. Und dir?",
+            "Ich lerne Deutsch und Mathematik.",
+            "A football scout evaluates movement and decision making.",
+            "لاعب كرة القدم يحتاج إلى سرعة واتخاذ القرار.",
+            "Der Spieler ist nicht unbedingt langsam, aber seine Beschleunigung ist begrenzt.",
+            "What would you like to discuss today?",
+            "Heute regnet es, deshalb bleibe ich zu Hause.",
+            "La conversation doit rester claire et naturelle.",
+            "أهلاً وسهلاً، كيف حالك اليوم؟",
+        ]
+        self._write_documents(self.documents)
+        self._write_manifest(RightsStatus.APPROVED)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _write_documents(self, documents):
+        self.documents = list(documents)
+        self.dataset_path.write_text(
+            "".join(json.dumps({"text": text}, ensure_ascii=False) + "\n"
+                    for text in documents),
+            encoding="utf-8",
+        )
+
+    def _write_manifest(self, status, *, record_count=None, personal=False):
+        manifest = DatasetManifest(
+            dataset_id="messinho-synthetic-fixture",
+            version="1.0.0",
+            description="Authored synthetic multilingual smoke-test documents",
+            source_name="MESSINHO project-authored synthetic fixtures",
+            source_uri="https://example.invalid/messinho-synthetic-fixtures",
+            provenance="Generated from manually authored test examples; no user or third-party corpus",
+            license_name="Project-authored synthetic test content",
+            license_evidence_uri="https://example.invalid/project-content-policy",
+            rights_status=status,
+            content_sha256=hashlib.sha256(self.dataset_path.read_bytes()).hexdigest(),
+            record_count=len(self.documents) if record_count is None else record_count,
+            language_tags=("de", "en", "fr", "ar", "ar-tn"),
+            contains_personal_data=personal,
+            approved_by="project-owner-test-fixture",
+            approval_reference="synthetic-fixture-only",
+        )
+        save_manifest(manifest, self.manifest_path)
+
+    def test_prepares_rights_approved_documents_and_saves_matching_tokenizer(self):
+        prepared = prepare_training_dataset(
+            self.manifest_path, self.dataset_path,
+            tokenizer_path=self.tokenizer_path, validation_fraction=0.2, seed=23,
+        )
+        self.assertEqual(prepared.metadata["status"], "prepared_only")
+        self.assertTrue(prepared.metadata["split_before_tokenization"])
+        self.assertEqual(prepared.metadata["tokenizer_trained_on"], "train_split_only")
+        self.assertFalse(prepared.metadata["training_started"])
+        self.assertEqual(len(prepared.train_sequences), 8)
+        self.assertEqual(len(prepared.validation_sequences), 2)
+        self.assertTrue(self.tokenizer_path.is_file())
+        self.assertEqual(prepared.metadata["tokenizer_sha256"],
+                         hashlib.sha256(self.tokenizer_path.read_bytes()).hexdigest())
+        self.assertTrue(all(sequence[0] == 1 and sequence[-1] == 2
+                            for sequence in prepared.train_sequences + prepared.validation_sequences))
+
+    def test_split_is_reproducible_for_the_same_seed(self):
+        first = prepare_training_dataset(
+            self.manifest_path, self.dataset_path, validation_fraction=0.2, seed=41
+        )
+        second = prepare_training_dataset(
+            self.manifest_path, self.dataset_path, validation_fraction=0.2, seed=41
+        )
+        self.assertEqual(first.train_sequences, second.train_sequences)
+        self.assertEqual(first.validation_sequences, second.validation_sequences)
+        self.assertEqual(first.metadata["tokenizer_sha256"], second.metadata["tokenizer_sha256"])
+
+    def test_rejects_pending_rights_before_preparing_any_tokens(self):
+        self._write_manifest(RightsStatus.PENDING)
+        with self.assertRaises(PermissionError):
+            prepare_training_dataset(self.manifest_path, self.dataset_path)
+        self.assertFalse(self.tokenizer_path.exists())
+
+    def test_rejects_content_hash_mismatch(self):
+        self.dataset_path.write_text(self.dataset_path.read_text(encoding="utf-8") + "\n",
+                                     encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "content hash"):
+            prepare_training_dataset(self.manifest_path, self.dataset_path)
+
+    def test_rejects_record_count_mismatch(self):
+        self._write_manifest(RightsStatus.APPROVED, record_count=999)
+        with self.assertRaisesRegex(ValueError, "record count"):
+            prepare_training_dataset(self.manifest_path, self.dataset_path)
+
+    def test_rejects_personal_data_even_if_manifest_says_approved(self):
+        self._write_manifest(RightsStatus.APPROVED, personal=True)
+        with self.assertRaises(PermissionError):
+            prepare_training_dataset(self.manifest_path, self.dataset_path)
+
+    def test_rejects_tokenizer_vocabulary_larger_than_model(self):
+        with self.assertRaisesRegex(ValueError, "fit the configured model"):
+            prepare_training_dataset(
+                self.manifest_path, self.dataset_path, vocab_size=5000, model_vocab_size=4096
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
