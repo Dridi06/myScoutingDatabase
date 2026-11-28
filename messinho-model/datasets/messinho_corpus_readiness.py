@@ -90,6 +90,7 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
     task_counts: Counter[str] = Counter()
     language_counts: Counter[str] = Counter()
     category_counts: Counter[str] = Counter()
+    language_task_counts: Counter[tuple[str, str]] = Counter()
     record_errors: Counter[str] = Counter()
     seen: set[str] = set()
     duplicates = 0
@@ -100,9 +101,12 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
         content = record["text"]
         approximate_tokens += len(content.split())
         first_line = content.splitlines()[0] if content.splitlines() else ""
-        match = re.match(r"\s*TASK:\s*([a-zA-Z0-9_.-]+)", first_line)
+        match = re.match(r"\\s*TASK:\\s*([a-zA-Z0-9_.-]+)", first_line)
         if match:
-            task_counts[match.group(1)] += 1
+            task_label = match.group(1)
+            task_counts[task_label] += 1
+            if task_label.split(".", 1)[0] != record.get("task_category"):
+                record_errors["task_label_category_mismatch"] += 1
         else:
             missing_task_labels += 1
 
@@ -114,6 +118,8 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
         category = record.get("task_category")
         if category in TASK_CATEGORIES:
             category_counts[category] += 1
+            if profile in REQUIRED_LANGUAGES:
+                language_task_counts[(profile, category)] += 1
 
         for error in record_metadata_errors(record):
             record_errors[error] += 1
@@ -129,6 +135,14 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
     missing_task_categories = sorted(set(TASK_CATEGORIES) - set(category_counts))
     if missing_task_categories:
         failures.append("missing_task_categories:" + ",".join(missing_task_categories))
+    missing_language_task_pairs = [
+        f"{language}:{category}"
+        for language in REQUIRED_LANGUAGES
+        for category in TASK_CATEGORIES
+        if language_task_counts[(language, category)] == 0
+    ]
+    if missing_language_task_pairs:
+        failures.append("missing_language_task_pairs:" + ",".join(missing_language_task_pairs))
     for code, count in sorted(record_errors.items()):
         failures.append(f"record_validation:{code}:{count}")
 
@@ -156,6 +170,11 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
         "missing_observed_language_profiles": missing_observed_languages,
         "observed_task_category_counts": dict(sorted(category_counts.items())),
         "missing_task_categories": missing_task_categories,
+        "observed_language_task_counts": {
+            f"{language}:{category}": count
+            for (language, category), count in sorted(language_task_counts.items())
+        },
+        "missing_language_task_pairs": missing_language_task_pairs,
         "task_counts": dict(sorted(task_counts.items())),
         "record_validation_errors": dict(sorted(record_errors.items())),
         "duplicate_records": duplicates,
