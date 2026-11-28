@@ -450,3 +450,11 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - CI auf dem finalen Dokumentations-HEAD muss abgeschlossen und grün sein, bevor diese Stufe als verifiziert gilt.
 - Nächster Schritt: tatsächliche Laufzeitbeobachtungen des Continuity-Kontexts mit Evaluator verbinden und anschließend adversariale Mehrturn-Fälle ergänzen.
 - Kein Render-Deploy, keine Supabase- oder Production-Änderung.
+
+
+### Nachbesserung und Testlauf
+- Der erste CI-Lauf deckte zwei Fehler in den neu ergänzten Evaluationstests auf: Pflichtkontext wurde zunächst als exakte Array-Gleichheit statt als Textfundstelle geprüft; außerdem enthielt ein Testfixture einen englischen statt deutschen Begriff (`under 21` statt `unter 21`).
+- Korrektur: Pflichtkontext wird jetzt als Teilstring in den beobachteten Kontextfragmenten geprüft; das deutsche Topic-Reset-Fixture wurde sprachlich korrigiert.
+- Fix-Commits: `a73e9207bc0996b035aa910d527cce379e4a1c52` und `4ae9ef88cd133336d107bfac510181129a95a2dc`.
+- Auf dem korrigierten Stand waren beim Checkpoint Node-Testlauf `46202580510` und Backend-Syntax-/Testlauf `46202580482` erfolgreich.
+- Staging-CI und Sandbox-Lauf auf dem finalen Dokumentations-HEAD sind noch abzuwarten; frühere Fehlläufe werden nicht als Erfolg gezählt.
