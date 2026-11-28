@@ -8823,3 +8823,54 @@ Next: inspect Node/backend and Python model CI after the latest commits; correct
   - staging branch CI including regression suite, syntax checks and Vite build: success (push run `46175324046`, PR run `46175329345`).
 - The scorecard's 100% fixture result is only evidence that the current small reviewed fixture set passes; it is not a claim of general language competence. More independent examples are required before treating it as a release-quality gate.
 - **Deployment boundary unchanged:** no Render deploy, Supabase write, production/main modification, training run or checkpoint provisioning occurred.
+
+## 2026-11-28 — Six-point MESSINHO conversation/linguistic deduplication audit
+
+**Scope:** reviewed the current feature-branch request path and the conversation/linguistic modules it invokes. This is a focused integration audit, not a claim that every one of the 81 backend files has been exhaustively line-audited.
+
+### 1. Search existing functionality before adding anything
+- Reviewed the server's import and execution path plus the dialogue, clarification, conversation-continuity, pragmatic, intent, context, reasoning and response-planning modules.
+- Confirmed that the active chat route already constructs one `dialogueState` from the existing dialogue engine and passes bounded context into the same cognitive turn.
+- Confirmed the existing linguistic engine, grammar engine, sentence-structure engine and semantic-relation engine are already upstream of the scratch adapter. No replacement linguistic engine was added.
+
+### 2. Extend the existing implementation
+- Found overlapping option-answer matching in `messinho-dialogue-engine.js` and `messinho-clarification-continuity.js`.
+- Changed `messinho-clarification-continuity.js` to reuse the exported `classifyMessinhoClarificationReply()` from the dialogue engine for per-question option matching.
+- Kept clarification-continuity's distinct responsibilities: checking multiple questions, preventing ambiguous answers from being applied, carrying only the explicit prior scouting goal and grounded answers into the parser.
+- No new duplicate engine or generic abstraction was introduced.
+
+### 3. Check dependencies and actual execution order
+The authenticated chat route's relevant sequence is:
+1. Build the authoritative linguistic context from the current message and scoped history.
+2. Build the dialogue state using `buildMessinhoDialogueState()`.
+3. Build the conversation-relation context and resolve entity references.
+4. Build clarification continuity from the dialogue state and bounded history.
+5. Attach the clarification result to `dialogueState.continuity.clarification_continuity`.
+6. Build conversation memory, reasoning evidence, pragmatic cues, response composition, intent evidence, context intelligence, response intelligence and reasoning intelligence.
+7. Forward those contexts to the cognitive router; on router failure, the existing non-executing natural-conversation path may respond.
+- The clarification result is also checked before scouting/research actions are allowed to proceed. The refactor does not grant permissions or bypass route guards.
+
+### 4. Identify and classify overlaps
+- **Actual duplicate behavior corrected:** option matching for replies to an offered clarification question. The dialogue engine is now the single matching authority.
+- **Related but intentionally separate:** dialogue-state extraction vs. conversation relation (new topic/correction/follow-up); clarification lifecycle vs. long-term conversation memory; pragmatic act cues vs. semantic intent evidence; evidence indexing vs. reasoning plan; response composition vs. response sequencing.
+- These pairs have different input/output contracts and safety responsibilities. They were not merged merely because their names are similar.
+- No other module was deleted or renamed in this focused audit.
+
+### 5. Preserve common interfaces
+- Kept `dialogueState` as the shared per-turn conversation contract.
+- Kept `dialogueState.continuity.clarification_continuity` as the bounded hand-off for the clarification lifecycle.
+- The shared classifier is imported from the existing dialogue engine; no second option-matching API or new data store was added.
+- Original user text, permissions, player records and durable memory remain outside the classifier contract.
+
+### 6. Regression tests and verification
+- Added a regression test where a single reply matches options from two different questions; it must remain ambiguous, block parser execution and carry no task goal.
+- Existing clarification tests continue to cover offered options, multi-turn filter accumulation, negated yes/no, multilingual/Derja options, new-topic isolation and end-to-end parser hand-off.
+- Exact candidate: `6c4c88e401c532a20f0af53a21d05a66983d651c`.
+- GitHub Actions Node tests: run `46175941144` completed successfully; automated tests and backend syntax check steps succeeded.
+- Backend syntax workflow: run `46175941108` completed its syntax checks and `npm test` successfully; workflow cleanup was still finishing at the time of this record.
+- Staging branch CI / Vite build: run `46175941148` was still running at the time of this record. Do not mark the full staging CI gate as passed until its final conclusion is inspected.
+- Pull-request Node and syntax runs for the same candidate also completed their test/check steps successfully; final run conclusions are to be rechecked.
+- **Release boundary:** this is a branch commit and CI verification only. No Render deployment was triggered, staging auto-deploy remains disabled, and Production/main and Supabase were not modified.
+
+### Audit outcome and next gate
+The six requested audit steps have been executed for the conversation/linguistic integration path. The first concrete duplication has been removed by reusing the canonical dialogue classifier. The next safe step is to inspect the remaining conversation pipeline's runtime contracts and verify the full staging CI conclusion before considering any deployment. Do not merge or deploy as part of this audit.
