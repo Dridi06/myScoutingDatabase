@@ -8509,3 +8509,82 @@ Erstellt:
 **Grenze:** Rollenmarker sind derzeit normale Texttokens, keine dedizierten Embeddings. Der zufällig initialisierte Transformer versteht Rollen nicht zuverlässig. Gesprächsspeicherung, Safety, Streaming, Serving und Training mit freigegebenen Dialogdaten fehlen weiterhin.
 
 **Abnahme offen:** CI-Lauf für Chat-Protokoll muss erfolgreich sein.
+
+---
+
+## 2026-11-28 — Linguistics-to-scratch-model integration audit
+
+### Verified source interfaces
+
+The existing linguistic runtime exposes reusable, versioned interfaces:
+
+- `backend/messinho-linguistic-intelligence.js` v1.5.0:
+  - `analyzeMessinhoLanguage(input, options)`
+  - `buildMessinhoLinguisticContext(message, history)`
+  - `buildMessinhoLinguisticResponseMetadata(context)`
+  - `getMessinhoLanguageProfile(languageId)`
+  - Language profiles: `de`, `en`, `fr`, `ar`, `ar-tn`, `es`.
+  - Context includes language segments, response-language hint, grammar analysis, semantic frames/summary/relations and source-preservation policy.
+- `backend/messinho-grammar-engine.js` v0.2.0:
+  - `analyzeMessinhoGrammar(input, languageId)`
+  - `getMessinhoGrammarEngineSummary()`
+  - Bounded structural findings, not a complete grammar checker.
+- `backend/messinho-semantic-relations.js` v0.1.0:
+  - `buildMessinhoSemanticRelationAnalysis(inputFrames)`
+  - Emits auditable relation candidates; scope remains unresolved and confidence values are heuristic.
+- `backend/messinho-sentence-structure.js` v0.1.0:
+  - `analyzeMessinhoSentenceStructure(input, languageId)`
+  - `getMessinhoSentenceStructureSummary()`
+- `backend/messinho-input-correction.js`:
+  - `correctMessinhoInput(input, {language})`
+  - `inferMessinhoCorrectionLanguage(input, detectedLanguage)`
+  - Must remain a suggestion/analysis layer; never silently replace the source message.
+- `backend/messinho-language-knowledge.js`:
+  - `findMessinhoLanguageKnowledge(db, message, history)`
+  - `formatMessinhoLanguageKnowledge(context)`
+  - `getMessinhoLanguageKnowledgeSummary()`
+  - Database-backed knowledge retrieval is not part of the scratch model and must be permission-checked separately.
+- `backend/messinho-dialogue-engine.js` v1.2.0:
+  - `buildMessinhoDialogueState({message, history, userRole, linguisticContext})`
+  - `validateMessinhoDialogueState(value)`
+  - Provides bounded follow-up and pending-question signals; it explicitly does not prove facts or durable memory.
+- `backend/messinho-natural-conversation.js` v1.1.0:
+  - `buildMessinhoNaturalConversationMessages(...)`
+  - `generateMessinhoNaturalConversationReply(...)`
+  - Currently constructs a provider-oriented natural-language prompt. It is not the independent Python scratch-model runtime and must not become a hidden fallback.
+
+### Scratch-model gap confirmed
+
+- `messinho-model/inference/messinho_chat.py` currently serializes only `system`, `user`, and `assistant` role markers and their content.
+- It does not yet accept a typed linguistic context object or encode language, dialect, code-switch, semantic cues, grammar findings, or dialogue continuity as a separately bounded context payload.
+- The role markers are ordinary text; the randomly initialized model has not learned their meaning.
+- `messinho-model/evaluation/messinho_evaluation.py` measures token loss, perplexity and next-token accuracy only. It has no linguistic task-quality evaluation suite yet.
+- The existing JavaScript linguistic engine and Python scratch model are separate runtimes. No direct bridge was verified in this audit.
+
+### Approved integration approach — additive, no rewrite
+
+1. **Point 9 / chat protocol:** define a versioned, JSON-serializable linguistic context contract. Include only bounded fields: detected language and confidence, response-language hint, segment language/script metadata, semantic cue labels, grammar/sentence-structure finding codes, and dialogue follow-up state. Preserve the original user text separately. Validate shape, allowed values, lengths and item counts at the bridge boundary.
+2. **Point 7 / inference:** add an optional adapter that accepts the validated context and composes a compact, explicit context message before calling local `generate_chat`. If context is missing or invalid, retain the current plain-chat behavior; never call an external provider.
+3. **Point 6 / evaluation:** add a separate deterministic linguistic evaluation suite with reviewed fixtures for language/dialect recognition, script/code-switch handling, negation, uncertainty, contrast, preservation of names/numbers, and follow-up classification. Keep these metrics separate from token perplexity. Heuristic outputs are candidate labels and require reviewed expected results.
+4. **Point 3 / training:** only after fixtures and data provenance are reviewed, generate controlled synthetic examples from approved linguistic patterns. Do not treat all rule-engine outputs as gold labels and do not start corpus training without explicit data-rights approval.
+5. **Points 1, 4 and 5:** tokenizer already has UTF-8 byte fallback; do not duplicate Arabic/Arabizi normalization in tokenizer. Keep normalization as optional analysis metadata and preserve source text. Dataset manifests should record language/dialect/script/task tags. Checkpoints should record linguistic engine versions and fixture-suite versions for reproducibility.
+6. **Point 2 / architecture:** no architecture change is justified by this audit. Keep the agreed randomly initialized Transformer baseline unchanged.
+
+### Safety and quality constraints
+
+- Linguistic signals are evidence hints, not verified meaning, facts, permissions, or user intent.
+- Do not silently correct, translate, or normalize the original message.
+- Keep organization/user access checks outside the language adapter; never pass private knowledge records unless already authorized.
+- No new corpus download, scraping, external API, paid infrastructure, or training run is authorized by this integration plan.
+- Continue on `feature/messinho-conversation-engine` only. Do not deploy staging automatically or touch production.
+
+### Verification snapshot
+
+- GitHub Actions run: `46171811930`.
+- Jobs returned by the workflow-jobs endpoint: `dataset-governance-tests`, `architecture-tests`, and `tokenizer-tests`; all three were `completed/success` at inspection.
+- This is not a full acceptance result for Point 9: the workflow response exposed only those three jobs, so chat protocol acceptance remains pending until its dedicated tests and all required checks are confirmed.
+- Audit is source inspection and documentation only; no application code, database, model weights, training data, staging deployment, or production resource was changed.
+
+### Next implementation block
+
+Implement the versioned linguistic-context contract and adapter tests for Point 9 first. Then integrate the adapter into Point 7 and build the separate Point 6 linguistic evaluation suite. Keep each block independently tested and update this record with exact commits and CI outcomes.
