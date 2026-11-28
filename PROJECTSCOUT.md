@@ -9245,3 +9245,47 @@ Der Audit genehmigt keine Daten, lädt/scrapt keine Quellen und startet kein Tra
 3. Pro Batch Herkunft, Urheberschaft, Sprachprofil, TASK-Kategorie, Hash und Review dokumentieren. Manifest bleibt `pending`, bis die explizite Rechte-/Owner-Freigabe erfolgt.
 4. Erst bei ausreichender Datenmenge, Freigabe und festem Rechenbudget Tokenizer-Fit und reproduzierbares Training vorbereiten.
 5. Keine Aktivierung des Scratch-Modells im regulären Chat, bevor ein echter trainierter Checkpoint, unabhängige Benchmark-Ergebnisse und E2E-Roundtrip nachgewiesen sind.
+
+
+## 28. Eigenes Modell: skalierbare Pilotprofile und Ressourcenabschätzung — 2026-11-28
+
+### Ziel und Entscheidung
+Der gewählte Entwicklungsweg ist ein kleiner technischer Pilot auf einer von Anfang an skalierbaren eigenen Architektur. Der Pilot ist kein Wegwerfmodell: Tokenizer-, Checkpoint-, Trainings-, Inferenz- und Evaluationsverträge bleiben versioniert. Größere Profile werden erst nach Daten-, Qualitäts- und Hardwaremessungen ausgewählt.
+
+### Implementiert
+- Neu: `messinho-model/architecture/messinho_model_sizing.py` — exakte Parameterzählung für die aktuelle tied-embedding/bias-free Transformer-Architektur sowie transparente persistente Speicherabschätzung.
+- Neu: `messinho-model/architecture/test_messinho_model_sizing.py` — sechs Tests einschließlich Abgleich der Formel mit der tatsächlich instanziierten Modellparameterzahl.
+- Neu: `messinho-model/architecture/MODEL_SIZE_PROFILES.md` — dokumentierte Profile und Grenzen der Schätzwerte.
+- `messinho-model/architecture/README.md` und Model-CI erweitert.
+
+### Profile (Planung, noch keine Trainingsfreigabe)
+
+| Profil | Parameter | Kontext | FP32-Checkpoint-Gewichte | FP32 persistenter Trainingszustand* |
+|---|---:|---:|---:|---:|
+| pilot | 1.574.016 | 256 | ca. 6 MiB | ca. 24 MiB |
+| pilot_plus | 8.391.936 | 512 | ca. 32 MiB | ca. 128 MiB |
+| research_baseline | 41.755.136 | 1.024 | ca. 159,25 MiB | ca. 637,25 MiB |
+
+`pilot` entspricht exakt der bereits vorhandenen Modellkonfiguration. `pilot_plus` ist ein möglicher späterer Skalierungsschritt. `research_baseline` bleibt ein Forschungskandidat. Kein Profil wurde als endgültige Trainingsgröße festgelegt.
+
+* Die Trainingszustandsschätzung umfasst Parameter, Gradienten und zwei FP32-Adam-Momente. Sie schließt Aktivierungen, Attention-Workspaces, CUDA-/Framework-Overhead, Speicherfragmentierung, Daten-Batches und mögliche FP32-Mastergewichte aus. Sie ist ausdrücklich kein GPU-RAM-Bedarf und muss durch einen Hardware-Benchmark ergänzt werden.
+
+### Bedeutung des 5-Millionen-Token-Pilotziels
+Bei 5 Mio. Tokens ergeben sich rechnerisch etwa 3,18 Tokens/Parameter für `pilot`, 0,60 für `pilot_plus` und 0,12 für `research_baseline`. Diese Kennzahl ist nur beschreibend und keine Konvergenz- oder Qualitätsgarantie. Sie zeigt, warum wir nicht gleichzeitig Korpus, Modellgröße und Hardware beliebig hochskalieren sollten. Der erste kleine Pilot dient zunächst dem Nachweis eines reproduzierbaren Trainings- und Evaluationszyklus; echte Sprachkompetenz muss separat gemessen werden.
+
+### Sicherheits- und Betriebsgrenzen
+- Die Standardkonfiguration des Transformers wurde nicht verändert.
+- Kein Training, keine GPU-/Cloud-Ressource gebucht und keine Hardwareanforderung als erfüllt angenommen.
+- Kein OpenAI- oder anderer externer Modellprovider wurde eingebunden.
+- Kein Render-Deployment, keine Supabase-Änderung, keine Änderung an `main` oder Production.
+- Das bestehende 17-Beispiele-Curriculum bleibt `pending`; Benchmarkdaten bleiben Evaluation-only.
+
+### CI
+- Model-Sizing-Tests und Profilreport wurden in `.github/workflows/messinho-model-tests.yml` aufgenommen.
+- CI-Läufe für den aktuellen Commit werden nach dem Push geprüft; erst nach abgeschlossenem Ergebnis wird der Status ergänzt.
+
+### Nächster Schritt
+1. CI für die drei Modellprofile und die vollständige bestehende Model-Pipeline abwarten.
+2. Danach die tatsächliche Hardware-/Laufzeitgrenze ermitteln, ohne Ressourcen zu buchen.
+3. Den Trainingskorpus in kleinen, sprachlich geprüften und rechtlich dokumentierten Batches erweitern; keine Benchmarkantworten übernehmen.
+4. Erst mit freigegebenem Korpus und gemessener Hardware ein konkretes Pilot-Training konfigurieren.
