@@ -62,6 +62,9 @@ class ChatProtocolTests(unittest.TestCase):
                 "negation_scope_cues": [], "qualified_evaluation_cues": [],
                 "uncertainty_cues": [], "contrast_cues": []},
             "grammar_finding_codes": [],
+            "sentence_structure_codes": [],
+            "semantic_relation_types": [],
+            "action": {"mode": "answer", "explicit": False, "target_language": None, "requires_clarification": False},
             "dialogue": {"follow_up_signal": "none", "assistant_awaiting_answer": False},
         }
         output = generate_chat(self.model, self.tokenizer, messages,
