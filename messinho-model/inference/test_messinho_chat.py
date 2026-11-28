@@ -70,9 +70,9 @@ class ChatProtocolTests(unittest.TestCase):
         ids = _fit_context(self.tokenizer, messages, self.model.config.context_length)
         decoded = self.tokenizer.decode(ids, skip_special=True)
         self.assertIn("LATEST-TURN-ANCHOR", decoded)
-        self.assertTrue(decoded.startswith("<|user|>\\n"))
-        self.assertTrue(decoded.endswith("\\n<|assistant|>\\n"))
-        self.assertNotIn("\\\\n", decoded)
+        self.assertTrue(decoded.startswith("<|user|>\n"))
+        self.assertTrue(decoded.endswith("\n<|assistant|>\n"))
+        self.assertNotIn("\\n", decoded)
 
     def test_linguistic_context_is_optional_and_validated(self):
         messages = [{"role": "user", "content": "Hallo"}]
