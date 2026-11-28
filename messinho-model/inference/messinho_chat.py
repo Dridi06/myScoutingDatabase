@@ -35,7 +35,11 @@ def _fit_context(tokenizer, messages, context_length: int):
     """Keep the newest complete messages while preserving the newest user turn."""
     if context_length < 4:
         raise ValueError("context length is too small for chat formatting")
-    selected = list(messages)
+    last_user_index = max(i for i, message in enumerate(messages)
+                          if message["role"] == "user")
+    # Keep the latest user turn and any subsequent assistant context; older
+    # history is optional and is discarded first when the window is full.
+    selected = list(messages[last_user_index:])
     while selected:
         ids = tokenizer.encode(serialize_chat(selected), add_bos=True)
         if len(ids) <= context_length:
