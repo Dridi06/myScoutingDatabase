@@ -231,7 +231,7 @@ async function runModelBindingAudit(env,probeProvider,fetchImpl=fetch){
    'Inferenzdienst starten, Modellgewichte korrekt einhängen und den exakten served-model-name prüfen. Keine Fallback-Auswahl vornehmen.');
  const started=Date.now();
  const result=await requestMessinhoModelCompletion({model:config.model,apiKey:config.apiKey,baseUrl:config.baseUrl,fetchImpl,
-  timeoutMs:8000,temperature:0,maxTokens:64,responseFormat:{type:'json_object'},
+  timeoutMs:8000,temperature:0,maxTokens:64,maxTokensLimit:64,contextWindowTokens:config.contextWindowTokens,responseFormat:{type:'json_object'},
   messages:[{role:'system',content:'Return only a valid JSON object with exactly the keys status and minutes. No markdown.'},
    {role:'user',content:'Set status to VERSTANDEN. A train travels 42 km at 60 km/h. Return minutes as a number.'}]});
  const latencyMs=Date.now()-started;
