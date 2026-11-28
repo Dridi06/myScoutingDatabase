@@ -92,9 +92,10 @@ Use `messinho_review_queue.py` to export one or more JSONL draft datasets into a
 
 ```bash
 python messinho_review_queue.py \
+  --dataset synthetic_dialogue_v0_1.jsonl \
   --dataset authored_dialogue_draft_v0_1.jsonl \
   --dataset multilingual_dialogue_draft_v0_1.jsonl \
   --output review_queue.csv
 ```
 
-The exporter assigns a stable 16-character record ID from the source path, line number and content, plus a full SHA-256 hash of each record's text. The CSV includes the complete text, current review metadata, and blank reviewer-only fields for review date, result and notes. Existing CSV files are never overwritten unless `--overwrite` is explicitly supplied, protecting completed reviewer work. It is read-only with respect to source JSONL and manifests; it never approves records, invents reviewer evidence, changes rights status or starts training. Malformed input fails closed. Tests run in the from-scratch model CI workflow.
+The exporter assigns a stable 16-character record ID from the source path, line number and content, plus a full SHA-256 hash of each record's text. Include the legacy `synthetic_dialogue_v0_1.jsonl` batch as shown: its rows intentionally appear with missing metadata so reviewers can annotate or reject them; they are not silently upgraded or approved. The CSV includes the complete text, current review metadata, and blank reviewer-only fields for review date, result and notes. Existing CSV files are never overwritten unless `--overwrite` is explicitly supplied, protecting completed reviewer work. It is read-only with respect to source JSONL and manifests; it never approves records, invents reviewer evidence, changes rights status or starts training. Malformed input fails closed. Tests run in the from-scratch model CI workflow.
