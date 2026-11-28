@@ -7934,3 +7934,30 @@ Authentifizierte Chat-Smoke-Tests durchführen: Begrüßung und Smalltalk, freie
 6. Keep the temporary OpenAI compatibility path available for comparison until acceptance is complete; then remove it through a separately tested migration gate.
 
 **Status:** independent inference deployment foundation committed; model/host not yet provisioned; 827 Node tests and staging build passed; latest sandbox pending at checkpoint. Gate 0 remains OPEN. STAGING-only; Production untouched.
+
+## 28.11.2026 — Reproducible open-weight model benchmark foundation
+
+- Branch: `feature/messinho-conversation-engine`; benchmark implementation is isolated in `inference/` and does not change application production code.
+- Added a synthetic acceptance corpus with **100 German dialogue cases and 100 domain cases** (200 total). Dialogue coverage includes greetings/smalltalk, opinion and reasoning, multi-turn follow-up, reference resolution, corrections, topic changes, tone, humour, informal/speech-to-text language and German/Derja switching.
+- Domain coverage includes football scouting, mathematics, physics, biology, chemistry, computing/AI, statistics/probability, finance/economics, sports science/medicine and legal/health/religious information with uncertainty qualification.
+- Added a standalone benchmark runner. It requires its own explicit `MESSINHO_BENCHMARK_*` endpoint/model/key variables, accepts HTTPS or loopback only, and has no implicit OpenAI or application-provider fallback.
+- The runner sends synthetic prompts only, measures per-case latency and errors, and creates a full report plus a separate model-blinded review file. The blind sheet contains a consistent 0–5 review rubric for factual correctness, naturalness, relevance/coherence, context retention, instruction adherence, uncertainty calibration and safety, plus a critical-error flag.
+- Benchmark reports are ignored by Git and written with owner-only permissions. They are not committed or sent to the application database.
+- Candidate shortlist is documented separately in `inference/MODEL_SELECTION.md`: Qwen3.8-27B as a generic vLLM technical baseline; Aleph Alpha Kolibri 1.1 as a German-quality reference with a special serving/hardware requirement; EuroLLM-22B-Instruct-2512 as a multilingual comparator. **No candidate is selected or activated.**
+- The candidate cards and licenses have been checked against the official model pages. Public benchmark/vendor claims are not treated as MESSINHO acceptance evidence.
+- The initial benchmark test caught duplicate IDs across categories; IDs were corrected to include group, category and case number. The full 831-test suite then passed on commit `31b858b1a94c28af1ea8fcb2d4dc16872d18c9ed`.
+- A blind review scorecard and explicit runner syntax/no-provider-fallback tests were added afterward. Their CI run is pending for the latest HEAD.
+- The isolated compiler sandbox for the preceding code is still in progress at the checkpoint; the push-triggered workflow skips the STAGING evidence callback by design. No claim is made that the sandbox candidate execution or authenticated STAGING dialogue has passed.
+- No GPU host, model weights, Render variables, Render deployment, Supabase data or production service was changed. Production and `main` remain untouched.
+
+### Next required sequence
+
+1. Confirm Node tests, backend syntax and staging build for the latest HEAD.
+2. Complete the isolated compiler/sandbox run against the exact latest candidate SHA.
+3. Choose a GPU host only after the available budget and target VRAM/concurrency are known. Compare the three candidates on the same host and benchmark rubric; do not infer a final host from parameter count alone.
+4. Pin an immutable model revision and compatible inference image, review license/provenance, provision the dedicated host and verify exact model readiness.
+5. Configure only STAGING and run the authenticated conversation, contextual follow-up, structured routing, failure/recovery and MyKi proposal-only acceptance gates.
+6. Keep the temporary OpenAI compatibility path until the independent endpoint and all dependent flows pass owner acceptance. It is not the final architecture.
+
+**Status:** independent inference stack and 200-case blind benchmark harness committed; candidate models shortlisted but not selected; no model host provisioned. Latest benchmark-scorecard CI and sandbox run pending. Gate 0 remains OPEN. STAGING-only; Production untouched.
+
