@@ -19,7 +19,7 @@ Approved model files mounted read-only at ./models/active
 ```
 
 - vLLM is the first GPU inference adapter because it exposes an OpenAI-compatible interface while running model weights on infrastructure controlled by the project owner.
-- Caddy terminates HTTPS. The vLLM container is not published directly to the host.
+- Caddy terminates HTTPS. The vLLM container is not published directly to the host. Caddy allowlists only `GET /v1/models` and `POST /v1/chat/completions`; every other route returns 404.
 - The model name is an explicit served alias. The runtime readiness probe checks `GET /v1/models` and requires an exact match.
 - Model weights are not committed to Git and are not downloaded by Compose.
 - No credentials, weights, customer data or production configuration belong in this directory.
@@ -77,7 +77,7 @@ This benchmark deliberately does not pretend subjective conversation quality can
 ## Security and operations
 
 - Keep vLLM on the internal Docker network; Caddy is the only public service.
-- Use TLS, a unique high-entropy API key, host firewalling, SSH hardening, monitoring and rate limits at the edge.
+- vLLM's API key authenticates only documented API path prefixes; it does not protect every internal/operational endpoint. Caddy therefore allowlists only the two required exact routes and blocks all others. Keep port 8000 private, firewall the host, use TLS, a unique high-entropy API key, SSH hardening, monitoring and edge rate limits.
 - Rotate keys after suspected exposure. Never log Authorization headers, prompts containing personal data, raw model outputs containing secrets or environment variables.
 - Monitor GPU memory, utilization, queue depth, latency, context-window usage, restarts, disk space and inference errors.
 - Model output is untrusted input. Existing MESSINHO authorization, RLS, tool allowlists, proposal-only restrictions and confirmation gates remain authoritative.
