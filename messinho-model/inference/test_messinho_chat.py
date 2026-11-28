@@ -62,6 +62,18 @@ class ChatProtocolTests(unittest.TestCase):
         self.assertIn("<|user|>", decoded)
         self.assertIn("<|assistant|>", decoded)
 
+    def test_oversized_latest_user_turn_keeps_real_chat_delimiters(self):
+        messages = [{
+            "role": "user",
+            "content": "older words " * 80 + "LATEST-TURN-ANCHOR",
+        }]
+        ids = _fit_context(self.tokenizer, messages, self.model.config.context_length)
+        decoded = self.tokenizer.decode(ids, skip_special=True)
+        self.assertIn("LATEST-TURN-ANCHOR", decoded)
+        self.assertTrue(decoded.startswith("<|user|>\\n"))
+        self.assertTrue(decoded.endswith("\\n<|assistant|>\\n"))
+        self.assertNotIn("\\\\n", decoded)
+
     def test_linguistic_context_is_optional_and_validated(self):
         messages = [{"role": "user", "content": "Hallo"}]
         context = {
