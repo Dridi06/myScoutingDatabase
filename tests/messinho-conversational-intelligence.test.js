@@ -275,3 +275,64 @@ test('authenticated chat never injects implicit OpenAI endpoint/model defaults',
   assert.equal(server.includes("model:process.env.MESSINHO_MODEL_NAME||process.env.OPENAI_MODEL||'gpt-4.1-mini'"),false);
   assert.equal(server.includes("analysis:'OpenAI'"),false);
 });
+
+
+test('scratch cognitive mode validates local intent output without calling a model provider', async () => {
+  let workerPayload;
+  const result = await classifyMessinhoTurn({
+    message: 'Hallo, wie geht es dir?',
+    history: [{ role: 'assistant', text: 'Guten Abend!' }],
+    userRole: 'scout',
+    env: { MESSINHO_CONVERSATION_ENGINE: 'scratch' },
+    fetchImpl: async () => { throw new Error('provider transport must not be called'); },
+    scratchReplyImpl: async payload => {
+      workerPayload = payload;
+      return {
+        status: 'completed',
+        content: JSON.stringify({
+          intent: 'conversation',
+          confidence: 0.96,
+          reply: 'Danke, gut! Wie läuft dein Tag?',
+          clarification_question: '',
+          memory_items: []
+        })
+      };
+    }
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.decision.intent, 'conversation');
+  assert.equal(result.model_runtime, 'messinho-scratch');
+  assert.equal(result.provider_independent, true);
+  assert.equal(workerPayload.linguisticContext.version, 'messinho-linguistic-context-v2');
+  assert.equal(workerPayload.messages[0].role, 'system');
+});
+
+test('scratch cognitive mode rejects malformed local output and never falls back to a provider', async () => {
+  let providerCalled = false;
+  const result = await classifyMessinhoTurn({
+    message: 'Hallo',
+    env: { MESSINHO_CONVERSATION_ENGINE: 'scratch' },
+    fetchImpl: async () => { providerCalled = true; throw new Error('must not call provider'); },
+    scratchReplyImpl: async () => ({ status: 'completed', content: 'not valid JSON' })
+  });
+  assert.equal(result.status, 'invalid_output');
+  assert.equal(result.decision, null);
+  assert.equal(result.error_code, 'invalid_decision_json');
+  assert.equal(result.provider_independent, true);
+  assert.equal(providerCalled, false);
+});
+
+test('scratch cognitive mode preserves local worker unavailability without external fallback', async () => {
+  let providerCalled = false;
+  const result = await classifyMessinhoTurn({
+    message: 'Hallo',
+    env: { MESSINHO_CONVERSATION_ENGINE: 'scratch' },
+    fetchImpl: async () => { providerCalled = true; throw new Error('must not call provider'); },
+    scratchReplyImpl: async () => ({ status: 'unavailable', error_code: 'scratch_model_artifacts_missing' })
+  });
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.decision, null);
+  assert.equal(result.error_code, 'scratch_model_artifacts_missing');
+  assert.equal(result.provider_independent, true);
+  assert.equal(providerCalled, false);
+});
