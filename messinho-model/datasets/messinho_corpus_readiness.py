@@ -1,8 +1,8 @@
 """Read-only readiness audit for a MESSINHO training corpus.
 
 This tool never changes manifests, approves data, downloads sources, or starts training.
-It reports structural coverage and blocks trainability unless rights, hashes,
-language coverage, and the configured corpus-size gate are satisfied.
+It checks dataset-level rights/provenance and per-record language, task and human-review
+metadata before reporting a corpus as trainable.
 """
 from __future__ import annotations
 
@@ -16,7 +16,13 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-REQUIRED_LANGUAGES = ("de", "en", "fr", "es", "ar", "ar-tn")
+from messinho_dataset_schema import (
+    LANGUAGE_PROFILES,
+    TASK_CATEGORIES,
+    record_metadata_errors,
+)
+
+REQUIRED_LANGUAGES = LANGUAGE_PROFILES
 DEFAULT_MIN_TOKENS = 5_000_000
 
 
@@ -77,15 +83,19 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
         failures.append("missing_approval_reference")
 
     declared_languages = set(manifest.get("language_tags", []))
-    missing_languages = sorted(set(REQUIRED_LANGUAGES) - declared_languages)
-    if missing_languages:
-        failures.append("missing_language_profiles:" + ",".join(missing_languages))
+    missing_declared_languages = sorted(set(REQUIRED_LANGUAGES) - declared_languages)
+    if missing_declared_languages:
+        failures.append("missing_language_profiles:" + ",".join(missing_declared_languages))
 
     task_counts: Counter[str] = Counter()
+    language_counts: Counter[str] = Counter()
+    category_counts: Counter[str] = Counter()
+    record_errors: Counter[str] = Counter()
     seen: set[str] = set()
     duplicates = 0
     approximate_tokens = 0
     missing_task_labels = 0
+
     for record in records:
         content = record["text"]
         approximate_tokens += len(content.split())
@@ -95,10 +105,32 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
             task_counts[match.group(1)] += 1
         else:
             missing_task_labels += 1
+
+        profile = record.get("language_profile")
+        if profile in REQUIRED_LANGUAGES:
+            language_counts[profile] += 1
+            if profile not in declared_languages:
+                record_errors["record_language_not_declared"] += 1
+        category = record.get("task_category")
+        if category in TASK_CATEGORIES:
+            category_counts[category] += 1
+
+        for error in record_metadata_errors(record):
+            record_errors[error] += 1
+
         normalized = normalize_record(content)
         if normalized in seen:
             duplicates += 1
         seen.add(normalized)
+
+    missing_observed_languages = sorted(set(REQUIRED_LANGUAGES) - set(language_counts))
+    if missing_observed_languages:
+        failures.append("missing_observed_language_profiles:" + ",".join(missing_observed_languages))
+    missing_task_categories = sorted(set(TASK_CATEGORIES) - set(category_counts))
+    if missing_task_categories:
+        failures.append("missing_task_categories:" + ",".join(missing_task_categories))
+    for code, count in sorted(record_errors.items()):
+        failures.append(f"record_validation:{code}:{count}")
 
     if duplicates:
         failures.append(f"duplicate_records:{duplicates}")
@@ -119,8 +151,13 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
         "minimum_tokens": min_tokens,
         "content_sha256": actual_hash,
         "declared_language_profiles": sorted(declared_languages),
-        "missing_language_profiles": missing_languages,
+        "observed_language_counts": dict(sorted(language_counts.items())),
+        "missing_declared_language_profiles": missing_declared_languages,
+        "missing_observed_language_profiles": missing_observed_languages,
+        "observed_task_category_counts": dict(sorted(category_counts.items())),
+        "missing_task_categories": missing_task_categories,
         "task_counts": dict(sorted(task_counts.items())),
+        "record_validation_errors": dict(sorted(record_errors.items())),
         "duplicate_records": duplicates,
         "records_missing_task_labels": missing_task_labels,
         "trainable": not failures,
