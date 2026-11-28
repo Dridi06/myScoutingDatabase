@@ -41,12 +41,12 @@ test('evaluation checks correction acknowledgement and exact continuity relation
 });
 
 test('evaluation verifies old task constraints are excluded after a topic change', () => {
-  const item = {id:'topic-reset',expected:{continuity_relation:'new_topic',must_reset_topic:true,must_not_include_context:['under 21','Bundesliga']}};
+  const item = {id:'topic-reset',expected:{continuity_relation:'new_topic',must_reset_topic:true,must_not_include_context:['unter 21','Bundesliga']}};
   const pass = evaluateMessinhoConversationCase(item, {response:'Wir wechseln zum Thema Ernährung.',continuityRelation:'new_topic',previousTopicUsed:false,contextUsed:['neues Thema Ernährung']});
   const fail = evaluateMessinhoConversationCase(item, {response:'Hier sind Spieler unter 21.',continuityRelation:'follow_up',previousTopicUsed:true,contextUsed:['unter 21','Bundesliga']});
   assert.equal(pass.passed,true);
   assert.equal(fail.passed,false);
-  assert.deepEqual(fail.failures,['context_excluded:under 21','context_excluded:Bundesliga','continuity_relation_matches','topic_context_reset']);
+  assert.deepEqual(fail.failures,['context_excluded:unter 21','context_excluded:Bundesliga','continuity_relation_matches','topic_context_reset']);
 });
 
 test('evaluation summary reports recurring deterministic failures without subjective claims', () => {
