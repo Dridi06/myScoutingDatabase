@@ -8782,3 +8782,14 @@ Next: inspect Node/backend and Python model CI after the latest commits; correct
   - Validator: a9b6a91c64c8b4d7d85c56d0b81c8259dfcfa66a.
   - Validator tests: 3814ad1907514890d5d4e1ebbd977eb505c7d61b.
 - These are committed changes, not yet verified test results. Node and Python CI must be checked before accepting v2.
+
+
+#### Runtime-bridge integration hardening — 2026-11-28
+- Added a Node integration test that builds linguistic context with the existing backend adapter and verifies that the exact v2 object and original user message are serialized to the local Python worker without mutation.
+- Added a worker-rejection test to ensure invalid context remains a hard failure and does not trigger a hosted/provider fallback.
+- Updated the bridge to preserve the worker's bounded machine-readable error code on non-zero Python exit while keeping stderr/tracebacks out of the API response.
+- Relevant commits:
+  - Bridge error-code preservation: 5ab3267fd3da508d9233598dbec44f7d0fd28610.
+  - Bridge integration tests and follow-up assertion: 3619f96871bc31c117587548578ea1f25792eb9d, 35258addcd054adfb8d4238ab8380b21244b27b9, 0ad2d8951e349ba43a2476e38bfdfaa17d0461db.
+- **Verification state at documentation time:** GitHub Actions started Node tests, backend syntax and staging-branch CI for candidate 0ad2d8951e349ba43a2476e38bfdfaa17d0461db. Runs were still in progress; no pass is claimed. Python model tests for the exact candidate remain to be confirmed from workflow results.
+- **Deployment boundary unchanged:** no Render deploy was triggered; staging auto-deploy remains disabled; Production/main and Supabase were not modified.
