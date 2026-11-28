@@ -61,3 +61,40 @@ test('memory audit does not claim database persistence without an authenticated 
  assert.equal(memory.evidence.persistence.evidence.database_write,false);
  assert.equal(audit.scope.database_mutations,0);
 });
+
+
+test('live model audit requires exact inference readiness before sending a completion',async()=>{
+ const calls=[];
+ const audit=await runMessinhoFullStackIntelligenceAudit({
+  env:{MESSINHO_MODEL_BASE_URL:'https://inference.example/v1',MESSINHO_MODEL_API_KEY:'private-key',MESSINHO_MODEL_NAME:'messinho-staging'},
+  probeProvider:true,
+  fetchImpl:async(url,options)=>{
+   calls.push({url,method:options.method});
+   if(url.endsWith('/models'))return {ok:true,status:200,json:async()=>({data:[{id:'messinho-staging'}]})};
+   return {ok:true,status:200,json:async()=>({choices:[{message:{content:'{"status":"VERSTANDEN","minutes":42}'}}],usage:{total_tokens:32}})};
+  }
+ });
+ const model=audit.modules.find(item=>item.category==='LLM & Modellbindung');
+ assert.equal(model.ok,true,model.detail);
+ assert.equal(model.evidence.probe_executed,true);
+ assert.equal(calls.length,2);
+ assert.equal(calls[0].url,'https://inference.example/v1/models');
+ assert.equal(calls[1].url,'https://inference.example/v1/chat/completions');
+ assert.equal(JSON.stringify(model.evidence).includes('private-key'),false);
+});
+
+test('live model audit refuses to call chat when the expected model is not loaded',async()=>{
+ const calls=[];
+ const audit=await runMessinhoFullStackIntelligenceAudit({
+  env:{MESSINHO_MODEL_BASE_URL:'https://inference.example/v1',MESSINHO_MODEL_API_KEY:'private-key',MESSINHO_MODEL_NAME:'expected-model'},
+  probeProvider:true,
+  fetchImpl:async(url,options)=>{
+   calls.push({url,method:options.method});
+   return {ok:true,status:200,json:async()=>({data:[{id:'different-model'}]})};
+  }
+ });
+ const model=audit.modules.find(item=>item.category==='LLM & Modellbindung');
+ assert.equal(model.ok,false);
+ assert.equal(model.evidence.readiness_status,'model_mismatch');
+ assert.deepEqual(calls.map(call=>call.url),['https://inference.example/v1/models']);
+});
