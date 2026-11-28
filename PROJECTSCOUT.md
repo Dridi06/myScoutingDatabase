@@ -9631,3 +9631,54 @@ Der vollständige lokale Gesprächspfad ist jetzt im Code als expliziter Modus v
 - Code-Commit: `47244665d16a724efd2c43da9fd6877895a9bd69`.
 - Test ergänzt: `tests/messinho-conversational-intelligence.test.js` prüft, dass der lokale Worker den Schema-Vertrag erhält. Test-Commit: `fb942cfb9c615440b5230bbeaaa77d0c6f58beb6`.
 - Post-change CI ist weiterhin offen; keine Abnahme wird vorweggenommen.
+
+
+## 37. Rights-gated end-to-end training orchestration — 2026-11-28
+
+### Implementierung auf dem Feature-Branch
+- Neuer Einstiegspunkt: `messinho-model/training/messinho_train_run.py`.
+- Der Runner verbindet jetzt die bereits vorhandenen Teilmodule zu einem kontrollierten Ablauf:
+  1. Corpus-Readiness-Audit vor jeder Tokenizer- oder Modellinitialisierung.
+  2. Harte Sperre bei nicht genehmigten Rechten, fehlender Provenienz, fehlender menschlicher Prüfung, fehlenden Sprachprofilen/Aufgabenkategorien, Duplikaten oder zu kleinem Korpus.
+  3. Bestehende Manifest-/Hash-Prüfung und Dokument-Split vor dem Tokenizer-Fit.
+  4. Tokenizer-Fit ausschließlich auf dem Trainingssplit.
+  5. Eigenes Transformer-Training und Checkpoint-Erstellung mit passendem Tokenizer-Hash.
+  6. Separater Run-Report mit Dataset-Hash, Split-Größen, Quellen-/Lizenzangaben, Freigabe-Referenz, Modell-/Trainingskonfiguration, Trainingsmetriken und Checkpoint-Hash.
+- Standardgrenze: 5.000.000 approximierte Whitespace-Tokens. Diese Zählung ist ausdrücklich nicht identisch mit der tatsächlichen Tokenizer-Zählung und keine Garantie für Sprachqualität.
+- Bestehende Tokenizer-, Checkpoint- und Run-Report-Dateien werden nicht überschrieben.
+- Der Runner lädt keine Daten herunter, verwendet keinen externen Provider und startet nicht automatisch in CI.
+
+### Tests
+- Neue Tests in `messinho-model/training/test_messinho_train_run.py`:
+  - pending Rechte blockieren vor jeder Artefakterstellung;
+  - zu kleiner Korpus blockiert vor jeder Artefakterstellung;
+  - genehmigter synthetischer Testdatensatz durchläuft einen kleinen End-to-End-Lauf;
+  - Dataset-/Tokenizer-/Checkpoint-Hashes und Rechte-/Lizenz-Provenienz werden im Run-Report festgehalten;
+  - vorhandene Artefakte werden nicht überschrieben.
+- Der Modell-CI-Workflow führt den neuen Test explizit zusammen mit Training und Dataset-Pipeline aus.
+- Auf Commit `b0d80647ed60e1aa80c943f1532cd1d6baf562f4` war der vollständige Modelltest-Job erfolgreich; darin liefen 22 Training-/Dataset-/Orchestrierungstests erfolgreich.
+- Nachträgliche Ergänzung der vollständigen Rechte-/Lizenz-Provenienz im Run-Report: `a76f21c97d9c665a13559f6a21749d34c4e21f34`.
+- Zusätzliche Assertions der Provenienzfelder: `cc719ccdbbaf11fcc739af4fe30fdea4efa84b04`.
+- **CI für den aktuellen HEAD `cc719ccdbbaf11fcc739af4fe30fdea4efa84b04` muss noch abgeschlossen werden.** Die grünen Läufe auf `b0d8064` und `143ecd0` ersetzen diese letzte Prüfung nicht.
+
+### Aktueller Modell- und Datenstatus
+- Der vorhandene Projektkandidat enthält weiterhin nur 17 Datensätze mit ausstehendem Rechte-/Reviewstatus und unvollständiger Sprachabdeckung.
+- Die separaten 48 Dialogentwürfe bleiben `pending_review`; sie wurden nicht zusammengeführt und nicht trainiert.
+- Kein echter Trainingslauf wurde gestartet. Der neue Runner wurde nur mit temporären, synthetischen Testfixtures geprüft.
+- Kein trainierter, freigegebener Modellcheckpoint liegt im Repository. Kein Tokenizer-/Checkpoint-Artefakt wurde in Render hochgeladen.
+- Der neue Runner ist ein kontrollierter Weg für einen späteren Pilot, keine Freigabe, jetzt mit dem bestehenden Projektkorpus zu trainieren.
+
+### CI, Deployment und Grenzen
+- Commit `b0d80647ed60e1aa80c943f1532cd1d6baf562f4`: Node-Tests, Backend-Syntax, Staging-CI/Build und Modelltests erfolgreich.
+- Für die nachfolgenden Provenienzänderungen auf `a76f21c` und `cc719cc` ist die finale CI-Abnahme noch offen.
+- Ein isolierter Engineering-Sandbox-Workflow lief noch; er ist nicht mit einem Modelltraining oder Render-Deployment gleichzusetzen.
+- Render-Staging-Service `myscoutingdatabase-messinho-staging`: Branch `feature/messinho-conversation-engine`, Auto-Deploy weiterhin deaktiviert.
+- Letzter bestätigter Live-Staging-Deploy bleibt `dep-dc5f6hmi0phs73dhvbj0` auf Commit `63804884f7922a2d8fe8390801999b2ca819e114`.
+- Kein neuer Render-Deploy, keine Production-/main-/Supabase-Änderung.
+
+### Nächste Schritte
+1. CI für aktuellen Branch-HEAD `cc719cc` vollständig abwarten und eventuelle Fehler beheben.
+2. Danach die neuen Runner-Tests im CI-Log verifizieren; keine reale Korpusausführung starten.
+3. Rechte-/Reviewstatus der Trainingsdaten weiter qualifizieren; der bestehende Kandidat bleibt blockiert.
+4. Vor einem realen Pilot: Hardware-/Speicherbudget anhand der gewählten Modellgröße bestimmen, Korpusfreigabe dokumentieren, Trainings-/Validierungs-/Testtrennung unabhängig prüfen und Checkpoint-/Tokenizer-Hashes archivieren.
+5. Erst nach echter Trainings- und unabhängiger Benchmark-Auswertung kann ein Modellartefakt für einen lokalen Staging-Roundtrip freigegeben werden.
