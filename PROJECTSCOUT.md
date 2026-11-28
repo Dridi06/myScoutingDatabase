@@ -9031,3 +9031,9 @@ Das Curriculum v0.1 unabhängig fachlich prüfen und um weitere kontrollierte Be
 2. Danach die 25 Fälle unabhängig fachlich blind reviewen und die Rubriken schärfen; keine automatische Goldlabel-Übernahme.
 3. Den Benchmark kontrolliert erweitern (mehr Kontextwechsel, längere Gespräche, Arabizi/Derja, Sprachwechsel, Rechenvarianten, Unsicherheitskalibrierung und Rückfragen).
 4. Vor jeder Modellbewertung Mindestwerte und Fehlerklassen vorab festlegen. Erst mit einem späteren echten Checkpoint Modellantworten gegen einen unangetasteten Holdout testen.
+
+
+#### Benchmark-CI-Korrektur — 2026-11-28
+- Der erste Python-CI-Lauf für Benchmark v1 (`46179179641`) fand einen echten Fehler im Fail-closed-Pfad: fehlende Antworten enthielten keine Dimensionsangabe; dadurch brach die aggregierte Auswertung mit `KeyError` ab.
+- Korrigiert in `b91f3e9904efc80c34fdd83e6f3cb197d5ce8363`: auch fehlende/ungültige Antworten liefern jetzt Case-ID, Dimension, Fehlercode und Human-Review-Markierung.
+- Der korrigierte Python-Modellworkflow läuft erneut als `46179257350`; Node, Backend-Syntax und Staging-Branch-CI laufen ebenfalls erneut. Ergebnisse sind bis zur nächsten Prüfung offen.
