@@ -151,3 +151,22 @@
 ### Nächster Schritt
 - Sandbox-Lauf bis zu einem terminalen Status beobachten und bei einem Fehler gezielt die fehlgeschlagene Toolchain-Stufe analysieren.
 - Parallel die Trainingsdaten-Governance nicht umgehen: Erst echte Rechtefreigabe und dokumentierte menschliche Review ermöglichen einen neuen Readiness-Audit. Bis dahin lokale Engine, Tests und Evaluation weiterentwickeln, ohne einen nicht trainierten Worker als sprachlich kompetent auszugeben.
+
+
+
+## 44. Sandbox-CI: aktive Validierung nicht durch Folge-Commits abbrechen — 2026-11-28
+
+### Ursache und Korrektur
+- Die Sandbox-Prüfung für Commit `232a8b89cda4309c5e70c383cfbd82cb94c67ff5` wurde während des eigentlichen Containerlaufs abgebrochen. Der Compiler-Image-Build war erfolgreich; der Runner selbst lieferte deshalb keinen verwertbaren Baseline-/Kandidaten-Nachweis.
+- Die Workflow-Konfiguration verwendete `concurrency.cancel-in-progress: true`. Ein nachfolgender Dokumentations-/Folge-Commit auf derselben Branch konnte dadurch den noch laufenden Sandbox-Workflow beenden.
+- Korrektur in `.github/workflows/messinho-isolated-engineering.yml`: `cancel-in-progress: false`. Aktive Sandbox-Prüfungen werden nun nicht mehr allein durch einen weiteren Push auf dieselbe Branch abgebrochen; nachfolgende Läufe werden geordnet ausgeführt.
+- Workflow-Fix: Commit `26e153c2ee15a3d7bf1b8079fb78e34e5fb5c881`.
+
+### Verifikation / offene Punkte
+- Für den Dokumentationsstand `c7fe9cc5043e0dd5560c82b22432f8297b86e85b` wurde ein neuer Sandbox-Lauf gestartet, aber durch den unmittelbar folgenden Workflow-Fix-Push noch nicht als abgeschlossen gewertet.
+- Für den Workflow-Fix-Commit `26e153c2ee15a3d7bf1b8079fb78e34e5fb5c881` ist ein eigener Sandbox-Lauf eingeplant/queued. Erst dessen terminaler Status entscheidet über den Nachweis.
+- Es wurde keine Staging-Callback-Ausführung durch einen Push-Lauf ausgelöst; der Callback ist ausschließlich für `workflow_dispatch` vorgesehen.
+- Kein Render-Deploy, keine Änderung an Staging-Konfiguration, Supabase-Schema oder Production.
+
+### Nächster Schritt
+- Den Sandbox-Lauf auf dem aktuellen Branch-Head bis zum terminalen Ergebnis beobachten. Bei Fehlern ausschließlich die konkrete Runner-/Baseline-Ursache beheben und erneut testen.
