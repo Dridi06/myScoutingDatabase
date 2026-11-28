@@ -185,7 +185,7 @@ test('model readiness rejects insecure remote HTTP before sending credentials',a
   model:'remote',apiKey:'private-key',baseUrl:'http://inference.example/v1',
   fetchImpl:async()=>{called=true;}
  });
- assert.equal(result.error_code,'model_provider_disallowed');
+ assert.equal(result.error_code,'model_transport_must_use_https');
  assert.equal(called,false);
 });
 
@@ -272,6 +272,6 @@ test('OpenAI-hosted endpoints are rejected even when supplied through MESSINHO s
   messages:[{role:'user',content:'Hallo'}],fetchImpl:async()=>{called=true;}
  });
  assert.equal(result.status,'unavailable');
- assert.equal(result.error_code,'model_transport_must_use_https');
+ assert.equal(result.error_code,'model_provider_disallowed');
  assert.equal(called,false);
 });
