@@ -25,6 +25,7 @@ sys.path[:0] = [
 from messinho_tokenizer import MessinhoTokenizer
 from messinho_transformer import MessinhoTransformer, ModelConfig
 from messinho_checkpoints import save_checkpoint
+from messinho_scratch_worker import validate_model_config, validate_request
 
 WORKER = ROOT / "messinho-model" / "inference" / "messinho_scratch_worker.py"
 
@@ -52,6 +53,50 @@ def valid_linguistic_context():
             "follow_up_signal": "none", "assistant_awaiting_answer": False
         }
     }
+
+
+class ScratchWorkerValidationTests(unittest.TestCase):
+    def test_model_config_accepts_bounded_pilot_shape(self):
+        config = validate_model_config({
+            "vocab_size": 280, "context_length": 64, "n_layers": 1,
+            "d_model": 16, "n_heads": 2, "d_ff": 32, "dropout": 0.0
+        })
+        self.assertEqual(config.vocab_size, 280)
+
+    def test_model_config_rejects_resource_exhaustion_and_unknown_fields(self):
+        base = {
+            "vocab_size": 280, "context_length": 64, "n_layers": 1,
+            "d_model": 16, "n_heads": 2, "d_ff": 32, "dropout": 0.0
+        }
+        oversized = {**base, "n_layers": 1000000}
+        with self.assertRaises(ValueError):
+            validate_model_config(oversized)
+        with self.assertRaises(ValueError):
+            validate_model_config({**base, "unexpected": True})
+        with self.assertRaises(ValueError):
+            validate_model_config({**base, "dropout": float("nan")})
+
+    def test_request_validation_bounds_messages_and_generation(self):
+        messages, max_tokens, context = validate_request({
+            "messages": [{"role": "user", "content": "Hallo"}],
+            "max_new_tokens": 999
+        })
+        self.assertEqual(messages[0]["content"], "Hallo")
+        self.assertEqual(max_tokens, 256)
+        self.assertIsNone(context)
+
+    def test_request_validation_rejects_invalid_roles_and_unbounded_history(self):
+        with self.assertRaises(ValueError):
+            validate_request({"messages": [{"role": "tool", "content": "run"}]})
+        with self.assertRaises(ValueError):
+            validate_request({"messages": [
+                {"role": "user", "content": "Hallo"}
+            ] * 13})
+        with self.assertRaises(ValueError):
+            validate_request({
+                "messages": [{"role": "user", "content": "Hallo"}],
+                "max_new_tokens": True
+            })
 
 
 class ScratchWorkerIntegrationTests(unittest.TestCase):
