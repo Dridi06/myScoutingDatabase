@@ -1,0 +1,97 @@
+"""Export a deterministic, read-only human review queue for MESSINHO JSONL drafts.
+
+The exporter never edits source datasets, changes review metadata, approves rights, or
+starts training. It creates a CSV worksheet for qualified human reviewers.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+FIELDS = (
+    "record_id",
+    "source",
+    "line_number",
+    "language_profile",
+    "task_category",
+    "review_status",
+    "reviewed_by",
+    "review_reference",
+    "review_text",
+)
+
+
+def build_rows(dataset_paths: list[Path]) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for dataset_path in dataset_paths:
+        source = dataset_path.as_posix()
+        for line_number, raw_line in enumerate(
+            dataset_path.read_text(encoding="utf-8").splitlines(), 1
+        ):
+            if not raw_line.strip():
+                continue
+            try:
+                record = json.loads(raw_line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"invalid JSONL in {source} at line {line_number}: {exc}"
+                ) from exc
+            if not isinstance(record, dict):
+                raise ValueError(
+                    f"record in {source} at line {line_number} must be a JSON object"
+                )
+            text = record.get("text", "")
+            if not isinstance(text, str) or not text.strip():
+                raise ValueError(
+                    f"record in {source} at line {line_number} has no non-empty text"
+                )
+            identity = f"{source}\n{line_number}\n{text}".encode("utf-8")
+            record_id = hashlib.sha256(identity).hexdigest()[:16]
+            rows.append({
+                "record_id": record_id,
+                "source": source,
+                "line_number": line_number,
+                "language_profile": record.get("language_profile", ""),
+                "task_category": record.get("task_category", ""),
+                "review_status": record.get("review_status", "missing"),
+                "reviewed_by": record.get("reviewed_by", ""),
+                "review_reference": record.get("review_reference", ""),
+                "review_text": text,
+            })
+    return rows
+
+
+def write_csv(rows: list[dict[str, Any]], output: Path | None) -> None:
+    stream = output.open("w", encoding="utf-8", newline="") if output else sys.stdout
+    try:
+        writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+    finally:
+        if output:
+            stream.close()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset", type=Path, action="append", required=True,
+                        help="JSONL draft; repeat to combine multiple review queues")
+    parser.add_argument("--output", type=Path,
+                        help="optional CSV destination; defaults to standard output")
+    args = parser.parse_args()
+    try:
+        rows = build_rows(args.dataset)
+        write_csv(rows, args.output)
+    except (OSError, ValueError) as exc:
+        print(f"review queue export failed: {exc}", file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
