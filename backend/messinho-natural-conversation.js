@@ -139,7 +139,7 @@ export async function generateMessinhoNaturalConversationReply({
     }),
     model: config.model, apiKey: config.apiKey, baseUrl: config.baseUrl,
     fetchImpl, timeoutMs, temperature: 0.55,
-    maxTokens: config.maxCompletionTokens, maxTokensLimit: config.maxCompletionTokens
+    maxTokens: config.maxCompletionTokens, maxTokensLimit: config.maxCompletionTokens, contextWindowTokens: config.contextWindowTokens
   });
   if (result.status !== 'completed') return { status: result.status, reply: null, error_code: result.error_code || 'conversation_generation_unavailable' };
   const reply = safeReply(result.content, 5000);
