@@ -14,6 +14,7 @@ import tempfile
 from typing import Any
 
 from messinho_corpus_readiness import audit
+from messinho_dataset_manifest import load_manifest
 from messinho_dataset_pipeline import prepare_training_dataset
 from messinho_transformer import MessinhoTransformer, ModelConfig
 from messinho_training import TrainingConfig, train_model
@@ -74,6 +75,8 @@ def run_governed_training(
         reasons = "; ".join(readiness.get("blocking_reasons", []))
         raise PermissionError("MESSINHO corpus is not trainable: " + reasons)
 
+    approved_manifest = load_manifest(manifest)
+    approved_manifest.assert_trainable()
     config = model_config or ModelConfig()
     train_config = training_config or TrainingConfig()
     prepared = prepare_training_dataset(
@@ -114,6 +117,14 @@ def run_governed_training(
             "minimum_approximate_tokens": min_tokens,
             "rights_status": readiness["rights_status"],
             "personal_data": prepared.metadata["personal_data"],
+            "source_name": approved_manifest.source_name,
+            "source_uri": approved_manifest.source_uri,
+            "provenance": approved_manifest.provenance,
+            "license_name": approved_manifest.license_name,
+            "license_evidence_uri": approved_manifest.license_evidence_uri,
+            "approved_by": approved_manifest.approved_by,
+            "approval_reference": approved_manifest.approval_reference,
+            "language_tags": list(approved_manifest.language_tags),
         },
         "tokenizer": {
             "path": str(tokenizer_file),
@@ -122,6 +133,7 @@ def run_governed_training(
         },
         "model_config": config.__dict__,
         "training_config": train_config.__dict__,
+        "device": device,
         "training_result": result,
         "checkpoint": {
             "path": str(checkpoint_file),
