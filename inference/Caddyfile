@@ -1,0 +1,8 @@
+{
+  email {$MESSINHO_TLS_CONTACT_EMAIL}
+}
+
+{$MESSINHO_MODEL_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy vllm:8000
+}
