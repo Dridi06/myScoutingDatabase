@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { MESSINHO_SANDBOX_BRANCH } from '../backend/messinho-sandbox-dispatch.js';
 import {buildMessinhoSelfRepairGoal,getMessinhoEngineeringReviewSchedule,isMessinhoEngineeringAutoReviewEnabled,isMessinhoEngineeringStagingService,runMessinhoScheduledEngineeringReview} from '../backend/messinho-engineering-scheduler.js';
 
-const staging={MESSINHO_ENGINEERING_AUTOREVIEW_ENABLED:'true',RENDER:'true',RENDER_SERVICE_ID:'stage',MESSINHO_STAGING_RENDER_SERVICE_ID:'stage',OPENAI_API_KEY:'configured',SUPABASE_URL:'https://example.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'configured'};
+const staging={MESSINHO_ENGINEERING_AUTOREVIEW_ENABLED:'true',RENDER:'true',RENDER_SERVICE_ID:'stage',MESSINHO_STAGING_RENDER_SERVICE_ID:'stage',MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'configured',MESSINHO_MODEL_NAME:'test-model',SUPABASE_URL:'https://example.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'configured'};
 test('engineering review, sandbox dispatch and workflow use the active staging branch',async()=>{
  const workflow=await readFile(new URL('../.github/workflows/messinho-isolated-engineering.yml',import.meta.url),'utf8');
  assert.equal(MESSINHO_SANDBOX_BRANCH,'feature/messinho-conversation-engine');
@@ -15,7 +15,7 @@ test('daily review is strictly gated to the explicitly enabled staging service',
  assert.equal(isMessinhoEngineeringAutoReviewEnabled(staging),true);
  assert.equal(isMessinhoEngineeringAutoReviewEnabled({...staging,RENDER_SERVICE_ID:'production'}),false);
  assert.equal(isMessinhoEngineeringAutoReviewEnabled({...staging,MESSINHO_ENGINEERING_AUTOREVIEW_ENABLED:'false'}),false);
- assert.equal(isMessinhoEngineeringAutoReviewEnabled({...staging,OPENAI_API_KEY:''}),false);
+ assert.equal(isMessinhoEngineeringAutoReviewEnabled({...staging,MESSINHO_MODEL_API_KEY:''}),false);
 });
 test('review schedule enforces both Berlin work windows and rest periods',()=>{
  const morning=getMessinhoEngineeringReviewSchedule(new Date('2026-11-27T02:00:00Z'));
