@@ -423,3 +423,30 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 3. Danach den nächsten Dialog-Benchmark um sensible Kontextgrenzen, mehrsprachige Rückfragen, Korrekturen und Themenwechsel erweitern.
 4. Subjektive Gesprächsqualität weiterhin getrennt menschlich prüfen; deterministische Tests sind kein Nachweis natürlicher Sprachkompetenz.
 5. Kein Training, kein Render-Deploy, keine Supabase- oder Production-Änderung. Staging AutoDeploy bleibt deaktiviert.
+
+
+## 51. Gesprächsevaluation: Korrekturen und Themenwechsel — 2026-11-29
+
+### Umsetzung
+- Evaluation Engine erweitert: `backend/messinho-conversation-evaluation.js`.
+- Neue deterministische Prüfungen:
+  - erwartete Kontinuitätsrelation (`correction`, `new_topic`, `follow_up` etc.) muss exakt übereinstimmen;
+  - erforderliche Korrekturannahme wird explizit geprüft;
+  - verbotene alte Kontextfragmente müssen aus dem verwendeten Kontext ausgeschlossen sein;
+  - vorhandene Prüfung auf Themenreset bleibt erhalten.
+- Evaluations-Tests um erfolgreiche und absichtlich fehlschlagende Korrektur-/Themenwechsel-Szenarien ergänzt.
+- Fixture-Korpus von 6 auf 10 Fälle erweitert: Korrektur Deutsch/Englisch und Themenwechsel Deutsch/Englisch.
+- Die Fälle bleiben Evaluation und werden nicht als Trainingsdaten verwendet.
+
+### Prüfgrenzen
+- Die Engine prüft deterministische Vertragsbedingungen, nicht die natürliche Qualität oder semantische Richtigkeit einer Antwort.
+- Die Korrekturannahme und Kontextverwendung müssen vom tatsächlichen Laufzeitadapter als strukturierte Beobachtungen geliefert werden; ein bloßer Textvergleich ersetzt keine semantische Bewertung.
+- Subjektive Kriterien (Natürlichkeit, Relevanz, Kohärenz, Ton und Sprachfluss) bleiben menschlicher Prüfung vorbehalten.
+- Keine Modellgewichte trainiert oder verändert.
+
+### Verifikation / nächster Schritt
+- Code-/Test-Commits: `83d6a72460163cac90dbbbfeb024e6f80ff749b2`, `df2a7a62e8b552ddf3f2a4572d32c5c104b620aa`, `d49483dbef721e9df6354a9b913649363b2db85b`.
+- Aktueller Code-HEAD vor diesem Checkpoint: `d49483dbef721e9df6354a9b913649363b2db85b`.
+- CI auf dem finalen Dokumentations-HEAD muss abgeschlossen und grün sein, bevor diese Stufe als verifiziert gilt.
+- Nächster Schritt: tatsächliche Laufzeitbeobachtungen des Continuity-Kontexts mit Evaluator verbinden und anschließend adversariale Mehrturn-Fälle ergänzen.
+- Kein Render-Deploy, keine Supabase- oder Production-Änderung.
