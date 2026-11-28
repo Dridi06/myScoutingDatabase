@@ -8022,3 +8022,16 @@ Implement only Step 1: a feasibility specification and a small-model resource es
 
 **Status:** from-scratch target explicitly confirmed and recorded; model architecture, tokenizer, corpus and training code are not yet implemented. No pretrained checkpoint is approved. No model weights or GPU host exist. Current application CI status is recorded separately above. STAGING-only; Production untouched.
 
+## 28.11.2026 — Step 1 feasibility: iPhone-only development and free compute limits
+
+- Confirmed available user device: iPhone only; exact device model and hardware details are unknown.
+- Added `docs/MESSINHO_FROM_SCRATCH_FEASIBILITY.md` with realistic device limits, zero-cost development route, small-model proof-of-concept scope, training-memory estimates, dataset/legal requirements and reproducible acceptance criteria.
+- The iPhone is the control/review device, not the model-training machine. No on-device transformer training is planned.
+- A free hosted notebook such as Colab Free may be evaluated for the first tiny experiment, but GPU availability, session duration and quotas are variable and not guaranteed. No paid upgrade or cloud service is authorized.
+- Initial proof-of-concept target: approximately 1–5 million randomly initialized parameters, short context and a compact legally documented pilot corpus. This demonstrates that our own tokenizer/training/checkpoint pipeline works; it is not expected to be a useful conversational assistant.
+- No training run has started. No dataset was collected, no model weights were generated or downloaded, no external model is used as a base, and no paid infrastructure was provisioned.
+- The next step is **Step 2 — model blueprint only**: define and review the first decoder-only model dimensions, tokenizer interface, initialization, context length, training objective and deterministic tests before writing training code.
+- No Render variables, Supabase data, production service or `main` branch were changed.
+
+**Status:** feasibility specification committed; from-scratch objective preserved; iPhone-only limitations documented; no training or spending. STAGING-only; Production untouched.
+
