@@ -13,7 +13,7 @@ import { buildMessinhoReasoningIntelligence } from './messinho-reasoning-intelli
 import { appendMessinhoLongTermMemories, buildMessinhoCognitiveRouterMessages } from './messinho-conversational-intelligence.js';
 import { scoreMessinhoKnowledgeSimilarity } from './messinho-knowledge-memory.js';
 import { evaluateMessinhoConversationCase } from './messinho-conversation-evaluation.js';
-import { resolveMessinhoModelConfig, requestMessinhoModelCompletion } from './messinho-model-runtime.js';
+import { resolveMessinhoModelConfig, requestMessinhoModelCompletion, checkMessinhoModelReadiness } from './messinho-model-runtime.js';
 import { isMessinhoSandboxStagingAllowed } from './messinho-sandbox-dispatch.js';
 import { buildMessinhoDependencyGraph } from './messinho-project-audit.js';
 import { runMessinhoMemoryPersistenceAudit } from './messinho-memory-persistence-audit.js';
@@ -209,7 +209,7 @@ async function runSandboxAudit(root,env){
     sandbox_job_dispatched:false,production_access:false}},
   'Isolationsworkflow, Runner und Docker-Limits reparieren. Ressourcenwerte nur innerhalb des Containers messen; keine Hostwerte als Sandboxwerte ausgeben.');
 }
-async function runModelBindingAudit(env,probeProvider){
+async function runModelBindingAudit(env,probeProvider,fetchImpl=fetch){
  const config=resolveMessinhoModelConfig(env);
  const keyPresent=Boolean(config.apiKey),localEndpoint=/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/iu.test(config.baseUrl);
  const ready=Boolean(config.model&&config.baseUrl&&(!config.requiresApiKey||keyPresent));
@@ -241,12 +241,12 @@ async function runModelBindingAudit(env,probeProvider){
    response_format:'json_object',response_content_stored:false},
   'Providerverbindung, Modellkompatibilität, Timeout und Structured-Output-Unterstützung prüfen. Rohantworten und API-Schlüssel werden nicht gespeichert.');
 }
-export async function runMessinhoFullStackIntelligenceAudit({root=DEFAULT_ROOT,env=process.env,history=[],probeProvider=false,db=null,ownerId=null}={}){
+export async function runMessinhoFullStackIntelligenceAudit({root=DEFAULT_ROOT,env=process.env,history=[],probeProvider=false,db=null,ownerId=null,fetchImpl=fetch}={}){
  const started=Date.now(),checkedAt=new Date().toISOString();
  const files=await Promise.all(SOURCE_DIRS.map(dir=>countFiles(root,dir)));
  const modules=[
   await runCapabilityDiscovery(root),
-  await runModelBindingAudit(env,probeProvider),
+  await runModelBindingAudit(env,probeProvider,fetchImpl),
   runLinguisticSyntheticTests(),
   runCognitiveSafetyTests(),
   runToolParameterFuzzing(),
