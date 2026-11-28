@@ -67,6 +67,12 @@ def _validate_case(case: Any, line_number: int) -> None:
         raise ValueError(f"benchmark line {line_number} has invalid id")
     if case["dimension"] not in ALLOWED_DIMENSIONS:
         raise ValueError(f"benchmark line {line_number} has unknown dimension")
+    if not isinstance(case["language"], str) or not case["language"].strip():
+        raise ValueError(f"benchmark line {line_number} has invalid language")
+    if "context" in case and not isinstance(case["context"], str):
+        raise ValueError(f"benchmark line {line_number} has invalid context")
+    if "difficulty" in case and case["difficulty"] not in {"easy", "medium", "hard"}:
+        raise ValueError(f"benchmark line {line_number} has invalid difficulty")
     for field in ("prompt", "target_answer"):
         if not isinstance(case[field], str) or not case[field].strip() or len(case[field]) > MAX_TEXT_CHARS:
             raise ValueError(f"benchmark line {line_number} has invalid {field}")
