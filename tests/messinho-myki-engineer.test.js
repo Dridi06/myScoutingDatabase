@@ -191,7 +191,7 @@ test('classifies exhausted provider credits without retrying the request',async(
   if(url.includes('/chat/completions')){providerCalls++;return {ok:false,status:429,json:async()=>({error:{code:'credit_balance_exhausted'}})};}
   throw new Error('unexpected_url');
  };
- const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{MESSINHO_MODEL_API_KEY:'test-key'},fetchImpl});
+ const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{MESSINHO_MODEL_BASE_URL:'https://example.test/v1',MESSINHO_MODEL_API_KEY:'test-key',MESSINHO_MODEL_NAME:'test-model'},fetchImpl});
  assert.equal(result.ok,false);
  assert.equal(result.failure_reason,'provider_quota_exceeded');
  assert.equal(providerCalls,1);
