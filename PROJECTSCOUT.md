@@ -393,3 +393,33 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 5. Korpusumfang und Tokenizer-genaue Tokenzahl ermitteln. Kein Training vor erfolgreichem Readiness-Audit und geklärter Ressourcenfreigabe.
 6. Erst einen verifizierten echten Checkpoint mit passendem Tokenizer bereitstellen; danach den 100-Fälle-Live-Benchmark ausführen.
 7. Keine Production-Änderung, kein Render-Deploy und keine produktiven Supabase-Änderungen ohne ausdrückliche Freigabe.
+
+
+## 50. Datenschutz-Härtung der Gesprächskontinuität — 2026-11-29
+
+### Audit-Fund
+- Im bounded Dialogue-State-Builder wurden sensible historische Inhalte bereits aus dem älteren Kontextfenster gefiltert, konnten aber noch über `previous_user_message`, `previous_assistant_message`, `prior_user_goal_candidate` und `recent_user_focus` an nachgelagerte Gesprächssteuerung weitergegeben werden.
+- Dadurch war die Filterung nicht durchgängig: einzelne Kontextfelder konnten sensible historische Inhalte erneut exponieren.
+
+### Umsetzung
+- Code-Commit: `7920078a0ac368bef16f9f8e4d3669fcbd02e9d3`.
+- Regressionstest-Commit: `717c3fedd2d032cdd32700698c171fec164312b8`.
+- Die Engine behält historische Turn-Positionen für die Dialog-Lifecycle-Erkennung bei, gibt aber sensible historische Texte nicht mehr in Kontextfeldern aus.
+- Vorherige User-/Assistant-Nachrichten, Kandidaten für frühere User-Ziele, aktuelle Fokusliste und offene Assistant-Rückfragen werden nur noch aus nicht als sensibel markierten historischen Inhalten gebildet.
+- Zwei Regressionstests prüfen, dass sensible historische User-Inhalte in keinem Dialogue-State-Feld erscheinen und dass eine sensible frühere Assistant-Frage nicht als offene Rückfrage reaktiviert wird.
+- Aktuelle User-Eingaben werden weiterhin verarbeitet; die Änderung betrifft ausschließlich die erneute Bereitstellung historischer Inhalte.
+
+### CI-Status
+- Der aktuelle Code-/Test-HEAD ist `717c3fedd2d032cdd32700698c171fec164312b8`.
+- Node-Tests: Runs `46201986149` und `46201987680` beim letzten Abruf noch in Arbeit.
+- Backend-Syntax: Runs `46201986224` und `46201987659` beim letzten Abruf noch in Arbeit.
+- Staging-Regression/Build: Runs `46201986136` und `46201987703` beim letzten Abruf noch in Arbeit.
+- Isolierte Engineering-Sandbox: Run `46201986123` noch pending; kein Ergebnis vorwegnehmen.
+- Der vorherige Sandbox-Lauf `46201981530` wurde abgebrochen und zählt nicht als bestanden.
+
+### Grenzen und nächste Schritte
+1. Alle CI-Läufe auf dem aktuellen HEAD bis zu terminalen Ergebnissen prüfen; bei Fehlern nur die konkrete Ursache korrigieren.
+2. Isolierte Sandbox auf dem aktuellen HEAD abschließen lassen.
+3. Danach den nächsten Dialog-Benchmark um sensible Kontextgrenzen, mehrsprachige Rückfragen, Korrekturen und Themenwechsel erweitern.
+4. Subjektive Gesprächsqualität weiterhin getrennt menschlich prüfen; deterministische Tests sind kein Nachweis natürlicher Sprachkompetenz.
+5. Kein Training, kein Render-Deploy, keine Supabase- oder Production-Änderung. Staging AutoDeploy bleibt deaktiviert.
