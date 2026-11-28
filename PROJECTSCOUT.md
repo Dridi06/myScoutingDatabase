@@ -9566,3 +9566,61 @@ Beginne ohne Rückfrage mit dem Lesen der aktuellen `PROJECTSCOUT.md` auf `featu
 
 ### Ehrliche Gesamtbewertung zum Checkpoint
 MESSINHO hat inzwischen eine beachtliche Entwicklungsgrundlage für Benchmarking, Daten-Governance, Dialogkorpus-Verwaltung und priorisierte Selbstverbesserung. Es ist aber noch nicht belegt, dass ein eigenständiges trainiertes Sprachmodell den bisherigen Chat-Provider ersetzt, dass alle 100 Fähigkeiten vollständig und Ende-zu-Ende funktionieren oder dass autonome Selbstverbesserung produktiv läuft. Der nächste Fortschritt muss deshalb durch reale Staging-Verifikation, eigene Inferenz, geprüfte Daten und echte End-to-End-Tests entstehen — nicht durch weitere bloße Katalogeinträge.
+
+## 36. Local scratch model in cognitive routing and natural conversation — 2026-11-28
+
+### Ausgangsbefund
+- Die bisherige eigene Python-Scratch-Inferenz war bereits als fail-closed Fallback in einem Backend-Chatpfad vorhanden.
+- Der normale kognitive Intent-Router `classifyMessinhoTurn` und der freie Antwortgenerator `generateMessinhoNaturalConversationReply` verwendeten jedoch weiterhin den providerneutralen HTTP-Modelltransport.
+- Damit war der lokale Scratch-Worker zwar integriert, aber nicht der vollständige kognitive und sprachliche Gesprächspfad.
+- Der Runtime-Transport blockiert OpenAI- und Azure-OpenAI-Hosts, erlaubt aber weiterhin explizit konfigurierte kompatible Remote-Endpunkte. Das ist kein Nachweis eines eigenen lokalen Modells.
+
+### Implementierung auf dem Feature-Branch
+- `backend/messinho-conversational-intelligence.js`:
+  - Neuer expliziter Modus `MESSINHO_CONVERSATION_ENGINE=scratch`.
+  - Der kognitive Intent-Router nutzt in diesem Modus den bestehenden `generateMessinhoScratchReply`-Worker und den bestehenden `buildMessinhoScratchLinguisticContext`-Adapter.
+  - Die strukturierte Modellantwort wird weiterhin durch `validateMessinhoCognitiveDecision` und `validateMessinhoReasoning` geprüft.
+  - Fehlerhafte oder nicht verfügbare lokale Antworten bleiben fail-closed; kein Remote-Provider-Fallback.
+  - Modulversion auf 1.5.0 erhöht.
+- `backend/messinho-natural-conversation.js`:
+  - Derselbe explizite Scratch-Modus nutzt den lokalen Python-Worker für die natürliche Antwortgenerierung.
+  - Bestehender Dialog-/Linguistikkontext wird über den vorhandenen Adapter übergeben.
+  - JSON-/Codeblock-Ausgaben werden als ungültige freie Antwort abgewiesen.
+  - Lokale Workerfehler werden zurückgegeben; kein Remote-Provider-Fallback.
+  - Modulversion auf 1.2.0 erhöht.
+- Vorhandene Adapter und Worker wurden wiederverwendet; kein zweites Sprach-/Kontextsystem angelegt.
+- `MESSINHO_CONVERSATION_ENGINE=scratch` ist weiterhin eine explizite Opt-in-Konfiguration. Sie wurde nicht auf Render aktiviert.
+
+### Neue Tests
+- `tests/messinho-conversational-intelligence.test.js`: drei Tests für lokale strukturierte Intent-Antwort, ungültige JSON-Antwort und Worker-Ausfall; alle prüfen, dass kein Provider-Fetch aufgerufen wird.
+- `tests/messinho-natural-conversation.test.js`: zwei Tests für lokale freie Antwort und fail-closed Worker-Ausfall; beide prüfen den lokalen Linguistikvertrag und das Ausbleiben eines Provider-Aufrufs.
+
+### CI-Befund — Fehler transparent dokumentiert
+- Push-/PR-bezogene Läufe auf dem Zwischencommit `0df86347289ea6d35a021cb580902e4d4cb7f827`:
+  - Node tests Run `46194584485`: **failed**.
+  - Staging branch CI Run `46194584482`: **failed**.
+  - Backend syntax Run `46194584506`: **failed** (Syntaxprüfungen erfolgreich, `npm test` fehlgeschlagen).
+- Ursache: eine doppelt escapte Regex im lokalen Antwortformat-Guard verursachte beim Laden des Moduls einen JavaScript-`SyntaxError`. Das ist ein durch die neue Änderung eingeführter Fehler und wird nicht verschwiegen.
+- Korrektur: Regex durch eine einfachere Prüfung auf JSON-Objekt-/Codeblock-Ausgabe ersetzt. Fix-Commit: `079abae038c0d4efb5e55da2ac7078bec7a289fb`.
+- Danach wurden Modulversionen und Versionstest aktualisiert:
+  - Cognitive router: `5b2cc74019bcbf07bec0909f43a08bfb214905cf`.
+  - Natural conversation: `d124b18f0e98f4d91ae3cdfe77f9d37d7f83043d`.
+  - Versionstest: `40a1214b6f0b860b32c45e5bb8d311170adf9285`.
+- Für den letzten Fix-/Versionsstand wurde noch kein abgeschlossener CI-Lauf zurückgegeben. **Post-fix CI-Abnahme ist offen.** Die vorherigen fehlgeschlagenen Läufe dürfen nicht als grün gewertet werden.
+
+### Deployment- und Modellgrenzen
+- Render-Staging-Service: `myscoutingdatabase-messinho-staging`, Branch `feature/messinho-conversation-engine`, Auto-Deploy deaktiviert.
+- Letzter bestätigter Live-Staging-Deploy bleibt Commit `63804884f7922a2d8fe8390801999b2ca819e114`, Deployment `dep-dc5f6hmi0phs73dhvbj0`; kein neuer Deploy wurde ausgelöst.
+- Produktionsservice `main`, Production, Supabase und Live-Daten wurden nicht verändert.
+- Kein echtes trainiertes Modellcheckpoint und kein freigegebener Trainingskorpus sind nachgewiesen. Die lokalen Worker-Integrationstests verwenden temporäre synthetische Zufallsgewichte und belegen keine Sprachkompetenz.
+- Der Scratch-Modus darf nicht aktiviert oder als einsatzfähiger Assistent beworben werden, solange ein echter, integritätsgeprüfter Checkpoint/Tokenizer und unabhängige Sprach-/Dialogbenchmarks fehlen.
+
+### Nächste Schritte
+1. Aktuellen Feature-Branch-Stand prüfen und die vollständige Node-, Backend-Syntax- und Staging-CI nach dem Regex-Fix erneut erfolgreich ausführen.
+2. Falls CI weitere Fehler findet, zuerst beheben; keine Deploy-Aussage vor erfolgreicher Abnahme.
+3. Vor einer Staging-Aktivierung prüfen, ob Checkpoint und Tokenizer tatsächlich vorhanden, hash-konsistent und trainiert sind. Aktuell ist das nicht belegt; Scratch-Modus bleibt daher deaktiviert.
+4. Trainingskorpus-Governance und echte menschliche Sprachreviews fortsetzen. Keine Trainingsfreigabe aus den 48 pending Dialogentwürfen ableiten.
+5. Nach erfolgreicher CI und späterer Modellfreigabe einen authentifizierten Staging-Roundtrip durchführen: User-Nachricht → lokale Intent-Klassifikation → bestehender Agent-/Policy-Pfad → lokale Antwortgenerierung, jeweils mit Nachweis, dass kein externer LLM-Aufruf erfolgt.
+
+### Ehrlicher Status
+Der vollständige lokale Gesprächspfad ist jetzt im Code als expliziter Modus vorgesehen und mit gezielten Tests abgesichert. Die erste CI deckte einen echten Fehler auf; dieser wurde korrigiert, aber die korrigierte Fassung ist noch nicht durch einen nachfolgenden grünen CI-Lauf bestätigt. Der lokale Worker ist technisch vorhanden, doch ohne trainierte und freigegebene Modellartefakte ist MESSINHO noch nicht unabhängig sprachfähig.
