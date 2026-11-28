@@ -20,16 +20,16 @@ class DatasetPipelineTests(unittest.TestCase):
         self.manifest_path = self.root / "manifest.json"
         self.tokenizer_path = self.root / "tokenizer.json"
         self.documents = [
-            "Guten Morgen. Wie geht es dir heute?",
-            "Mir geht es gut, danke. Und dir?",
-            "Ich lerne Deutsch und Mathematik.",
-            "A football scout evaluates movement and decision making.",
-            "لاعب كرة القدم يحتاج إلى سرعة واتخاذ القرار.",
-            "Der Spieler ist nicht unbedingt langsam, aber seine Beschleunigung ist begrenzt.",
-            "What would you like to discuss today?",
-            "Heute regnet es, deshalb bleibe ich zu Hause.",
-            "La conversation doit rester claire et naturelle.",
-            "أهلاً وسهلاً، كيف حالك اليوم؟",
+            ("Guten Morgen. Wie geht es dir heute?", "de", "smalltalk"),
+            ("Mir geht es gut, danke. Und dir?", "de", "dialogue_context"),
+            ("Ich lerne Deutsch und Mathematik.", "de", "reasoning_math"),
+            ("A football scout evaluates movement and decision making.", "en", "football_scouting"),
+            ("لاعب كرة القدم يحتاج إلى سرعة واتخاذ القرار.", "ar", "football_scouting"),
+            ("Der Spieler ist nicht unbedingt langsam, aber seine Beschleunigung ist begrenzt.", "de", "uncertainty_safety"),
+            ("What would you like to discuss today?", "en", "smalltalk"),
+            ("Hoy llueve, así que me quedo en casa.", "es", "dialogue_context"),
+            ("La conversation doit rester claire et naturelle.", "fr", "translation_explanation"),
+            ("Labes, hamdoullah! W enti, labes?", "ar-tn", "smalltalk"),
         ]
         self._write_documents(self.documents)
         self._write_manifest(RightsStatus.APPROVED)
@@ -39,9 +39,19 @@ class DatasetPipelineTests(unittest.TestCase):
 
     def _write_documents(self, documents):
         self.documents = list(documents)
+        rows = []
+        for index, item in enumerate(documents):
+            text, language, category = item
+            rows.append({
+                "text": text,
+                "language_profile": language,
+                "task_category": category,
+                "review_status": "approved",
+                "reviewed_by": f"fixture-reviewer-{index}",
+                "review_reference": f"FIXTURE-{index:03d}",
+            })
         self.dataset_path.write_text(
-            "".join(json.dumps({"text": text}, ensure_ascii=False) + "\n"
-                    for text in documents),
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
             encoding="utf-8",
         )
 
@@ -58,7 +68,7 @@ class DatasetPipelineTests(unittest.TestCase):
             rights_status=status,
             content_sha256=hashlib.sha256(self.dataset_path.read_bytes()).hexdigest(),
             record_count=len(self.documents) if record_count is None else record_count,
-            language_tags=("de", "en", "fr", "ar", "ar-tn"),
+            language_tags=("de", "en", "fr", "es", "ar", "ar-tn"),
             contains_personal_data=personal,
             approved_by="project-owner-test-fixture",
             approval_reference="synthetic-fixture-only",
@@ -98,6 +108,28 @@ class DatasetPipelineTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             prepare_training_dataset(self.manifest_path, self.dataset_path)
         self.assertFalse(self.tokenizer_path.exists())
+
+    def test_rejects_unreviewed_record_before_tokenizer_creation(self):
+        rows = [json.loads(line) for line in self.dataset_path.read_text(encoding="utf-8").splitlines()]
+        rows[0]["review_status"] = "pending_review"
+        self.dataset_path.write_text(
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8"
+        )
+        self._write_manifest(RightsStatus.APPROVED)
+        with self.assertRaisesRegex(ValueError, "review_not_approved"):
+            prepare_training_dataset(self.manifest_path, self.dataset_path,
+                                     tokenizer_path=self.tokenizer_path)
+        self.assertFalse(self.tokenizer_path.exists())
+
+    def test_rejects_missing_record_language_metadata(self):
+        rows = [json.loads(line) for line in self.dataset_path.read_text(encoding="utf-8").splitlines()]
+        del rows[0]["language_profile"]
+        self.dataset_path.write_text(
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8"
+        )
+        self._write_manifest(RightsStatus.APPROVED)
+        with self.assertRaisesRegex(ValueError, "missing_field:language_profile"):
+            prepare_training_dataset(self.manifest_path, self.dataset_path)
 
     def test_rejects_content_hash_mismatch(self):
         self.dataset_path.write_text(self.dataset_path.read_text(encoding="utf-8") + "\n",
