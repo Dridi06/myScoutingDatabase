@@ -8361,3 +8361,21 @@ Damit ist die Trainingspipeline gegen die tatsächlichen Repository-Dateien auf 
 **Noch ausdrücklich nicht erfolgt:** kein rechtlich freigegebener Modellkorpus, kein echtes Korpus-Training, keine trainierten produktiven Gewichte, keine Sprachkompetenz-Abnahme. Kein GPU-/Cloud-Training.
 
 **Nächster Baustein — Punkt 4: datasets/**. Zuerst Dataset-Manifest, Provenienz-/Lizenzfelder, Freigabezustände, Hashes, Deduplizierungs- und Split-Isolation implementieren. Keine externe Datensammlung oder Übernahme von Chat-/Scout-/Spielerdaten. Ohne belegte Trainingsrechte bleiben Quellen gesperrt; Tests ausschließlich mit synthetischen Beispielen.
+
+
+## Punkt 4 — Dataset-Governance: Implementierung in Abnahme (28.11.2026)
+
+Erstellt:
+- `messinho-model/datasets/messinho_dataset_manifest.py`: strukturierte Dataset-Manifeste mit ID/Version, Quelle, Provenienz, Lizenzbezeichnung und Evidenz-URI, SHA-256, Datensatzgröße, Sprachen, personenbezogenen Daten und Freigabestatus.
+- `RightsStatus`: `pending`, `approved`, `rejected`; Standard bleibt pending. Training wird ohne explizite Freigabe, dokumentierte Approver-Identität und Freigabereferenz verweigert.
+- SHA-256-Dateiprüfung, Manifest Save/Load und Eindeutigkeitsprüfung.
+- Personenbezogene Datensätze bleiben durch diese Implementierung grundsätzlich gesperrt; eine allgemeine Approval-Markierung reicht nicht. Dafür wäre eine separate Datenschutz-/Rechtsprüfung erforderlich.
+- `messinho-model/datasets/test_messinho_dataset_manifest.py`: synthetische Tests für Rechte-Gate, fehlende Freigaben, Hash-/Metadatenvalidierung, Save/Load und doppelte IDs.
+- `messinho-model/datasets/README.md`: Regeln und Testanleitung.
+- GitHub-CI-Workflow um separaten Job `dataset-governance-tests` erweitert.
+
+**Abnahme offen:** Die GitHub-CI muss den neuen Dataset-Job noch erfolgreich ausführen. Bis dahin bleibt Punkt 4 IMPLEMENTIERT / IN ABNAHME.
+
+**Rechts- und Datenbegrenzung:** Es wurden keine externen Quellen gesammelt oder kontaktiert, keine Daten heruntergeladen und keine Trainingsrechte unterstellt. Alle Fixtures sind synthetisch. Öffentliche Zugänglichkeit oder eine Lizenzbezeichnung allein gelten nicht als Trainingsfreigabe. Keine Chat-, Scout-, Spieler- oder sonstigen personenbezogenen Daten.
+
+**Nächster Schritt:** GitHub-CI für Punkt 4 abwarten, Fehler beheben und erst nach Erfolg Punkt 4 schließen. Danach Punkt 5 `checkpoints/` implementieren und testen.
