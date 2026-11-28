@@ -177,6 +177,32 @@ test('model readiness reports missing endpoint and API key without making a requ
  assert.equal(called,false);
 });
 
+test('model readiness rejects insecure remote HTTP before sending credentials',async()=>{
+ let called=false;
+ const result=await checkMessinhoModelReadiness({
+  model:'remote',apiKey:'private-key',baseUrl:'http://inference.example/v1',
+  fetchImpl:async()=>{called=true;}
+ });
+ assert.equal(result.error_code,'model_transport_must_use_https');
+ assert.equal(called,false);
+});
+
+test('model completion normalizes trailing slashes and rejects insecure remote HTTP',async()=>{
+ let url=null;
+ const accepted=await requestMessinhoModelCompletion({
+  model:'test-model',apiKey:'private-key',baseUrl:'https://provider.example/v1/',
+  messages:[{role:'user',content:'hi'}],
+  fetchImpl:async(endpoint)=>{url=endpoint;return {ok:true,status:200,json:async()=>({choices:[{message:{content:'ok'}}]})};}
+ });
+ assert.equal(url,'https://provider.example/v1/chat/completions');
+ assert.equal(accepted.status,'completed');
+ const rejected=await requestMessinhoModelCompletion({
+  model:'test-model',apiKey:'private-key',baseUrl:'http://provider.example/v1',
+  messages:[{role:'user',content:'hi'}],fetchImpl:async()=>{throw new Error('must not fetch');}
+ });
+ assert.equal(rejected.error_code,'model_transport_must_use_https');
+});
+
 test('model readiness handles timeouts without leaking endpoint credentials',async()=>{
  const result=await checkMessinhoModelReadiness({
   model:'remote',apiKey:'private-key',baseUrl:'https://inference.example/v1',
