@@ -335,8 +335,8 @@ test('repository-wide provider inventory reports runtime dependencies without se
   provider_neutral_model_config_files:inventory.provider_neutral_model_config_files
  }));
  assert.ok(inventory.scanned_runtime_files>0);
- assert.ok(inventory.openai.reference_count>0);
- assert.ok(inventory.openai.files.includes('backend/server.js'));
+ assert.equal(inventory.openai.reference_count,0,'production runtime must not reference OpenAI');
+ assert.equal(inventory.openai.files.includes('backend/server.js'),false,'server must remain provider-independent');
  assert.equal(inventory.openai.http_url_call_sites,0,'all model requests must use the provider-neutral runtime');
  assert.ok(inventory.provider_neutral_model_config_files.includes('backend/messinho-model-runtime.js'));
 });
