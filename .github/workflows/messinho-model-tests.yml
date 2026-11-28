@@ -55,8 +55,8 @@ jobs:
       - name: Run synthetic training pipeline tests
         working-directory: messinho-model/training
         env:
-          PYTHONPATH: ../architecture
-        run: python -m unittest -v test_messinho_training.py
+          PYTHONPATH: ../architecture:../datasets:../tokenizer
+        run: python -m unittest -v test_messinho_training.py test_messinho_dataset_pipeline.py
       - name: Run checkpoint integrity tests
         working-directory: messinho-model/checkpoints
         env:
