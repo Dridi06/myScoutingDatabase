@@ -9714,3 +9714,7 @@ Der vollständige lokale Gesprächspfad ist jetzt im Code als expliziter Modus v
 1. CI für den neuen Roundtrip-Test abwarten und Fehler beheben.
 2. Anschließend den lokalen Engine-Pfad mit einem genehmigten Checkpoint in isolierter Staging-Umgebung durchtesten: Intent-Klassifikation → bestehender Policy-/Action-Pfad → natürliche Antwort; Netzwerk-/Provider-Aufrufe müssen ausgeschlossen und nachgewiesen sein.
 3. Erst nach echter Datenfreigabe, Hardware-/Kostenprüfung und Qualitätsbenchmark einen realen Trainingslauf erwägen.
+
+
+### Nachtrag Abschnitt 37 – Early-stopping-Checkpoint-Korrektur
+Bei der Prüfung des Trainingsablaufs wurde ein Randfall entdeckt: Wenn Early Stopping zwischen zwei regulären Checkpoint-Intervallen greift, konnte der letzte gespeicherte Checkpoint einen älteren Trainingsschritt enthalten als der Run-Report. Das ist jetzt behoben: `train_model` speichert nach dem Trainingsende bei Bedarf den tatsächlichen letzten Modell- und Optimizer-Zustand. Ein Regressionstest erzwingt Early Stopping nach Schritt 2 und prüft, dass der Checkpoint exakt Schritt 2 ausweist. Code-Commit `536d7a7c9a88e7e29613effd443018bdda734242`, Test-Commit `d0dee9f444cc003c8bca5ac04db8596811d6fe75`. CI für diese letzten Änderungen ist noch ausstehend.
