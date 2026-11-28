@@ -148,3 +148,39 @@ test('natural composer receives bounded verification feedback for one correction
  assert.equal(payload.answer_verification_feedback.instructions[0].expected,36);
  assert.match(messages[0].content,/one correction attempt only/i);
 });
+
+
+test('scratch conversation mode uses the local worker and never calls a model endpoint', async () => {
+  let workerPayload;
+  const result = await generateMessinhoNaturalConversationReply({
+    message: 'Hallo MESSINHO',
+    history: [{ role: 'assistant', text: 'Guten Abend!' }],
+    env: { MESSINHO_CONVERSATION_ENGINE: 'scratch' },
+    fetchImpl: async () => { throw new Error('provider transport must not be called'); },
+    scratchReplyImpl: async payload => {
+      workerPayload = payload;
+      return { status: 'completed', content: 'Hallo! Schön, dass du da bist.' };
+    }
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.model, 'messinho-scratch');
+  assert.equal(result.runtime, 'local-python');
+  assert.equal(result.provider_independent, true);
+  assert.equal(result.reply, 'Hallo! Schön, dass du da bist.');
+  assert.equal(workerPayload.linguisticContext.version, 'messinho-linguistic-context-v2');
+  assert.equal(workerPayload.messages[0].role, 'system');
+});
+
+test('scratch conversation mode fails closed without provider fallback', async () => {
+  let providerCalled = false;
+  const result = await generateMessinhoNaturalConversationReply({
+    message: 'Hallo',
+    env: { MESSINHO_CONVERSATION_ENGINE: 'scratch' },
+    fetchImpl: async () => { providerCalled = true; throw new Error('must not call provider'); },
+    scratchReplyImpl: async () => ({ status: 'unavailable', error_code: 'scratch_model_artifacts_missing' })
+  });
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.error_code, 'scratch_model_artifacts_missing');
+  assert.equal(result.provider_independent, true);
+  assert.equal(providerCalled, false);
+});
