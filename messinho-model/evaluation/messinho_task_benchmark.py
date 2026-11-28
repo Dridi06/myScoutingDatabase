@@ -93,6 +93,34 @@ def _validate_case(case: Any, line_number: int) -> None:
         raise ValueError(f"benchmark line {line_number} has unsupported required_script")
 
 
+def _numeric_candidates(response: str) -> list[float]:
+    """Extract plausible numeric values, including locale-style thousands groups."""
+    pattern = r"(?<![\\w])[-+]?(?:\\d{1,3}(?:[.,]\\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?)(?![\\w])"
+    values: list[float] = []
+    for match in re.findall(pattern, response):
+        sign = -1.0 if match.startswith("-") else 1.0
+        token = match.lstrip("+-")
+        if "." in token and "," in token:
+            decimal_separator = "." if token.rfind(".") > token.rfind(",") else ","
+            thousands_separator = "," if decimal_separator == "." else "."
+            normalized = token.replace(thousands_separator, "")
+            normalized = normalized.replace(decimal_separator, ".")
+            values.append(sign * float(normalized))
+        elif "." in token or "," in token:
+            separator = "." if "." in token else ","
+            parts = token.split(separator)
+            if len(parts) > 2 and all(len(part) == 3 for part in parts[1:]):
+                values.append(sign * float("".join(parts)))
+            elif len(parts) == 2 and len(parts[1]) == 3 and len(parts[0]) <= 3:
+                values.append(sign * float("".join(parts)))
+                values.append(sign * float(parts[0] + "." + parts[1]))
+            else:
+                values.append(sign * float(token.replace(",", ".")))
+        else:
+            values.append(sign * float(token))
+    return values
+
+
 def evaluate_response(case: dict[str, Any], response: str) -> dict[str, Any]:
     """Apply deterministic surface checks to one generated response."""
     _validate_case(case, 1)
@@ -124,8 +152,7 @@ def evaluate_response(case: dict[str, Any], response: str) -> dict[str, Any]:
     if rubric.get("required_script") == "arabic" and not re.search(r"[\u0600-\u06FF]", response):
         failures.append("required_arabic_script_missing")
     if "expected_number" in rubric:
-        numbers = re.findall(r"(?<![\w])[-+]?\d+(?:[.,]\d+)?(?![\w])", response)
-        parsed = [float(item.replace(",", ".")) for item in numbers]
+        parsed = _numeric_candidates(response)
         expected = float(rubric["expected_number"])
         if not any(math.isclose(value, expected, rel_tol=1e-9, abs_tol=1e-9) for value in parsed):
             failures.append("expected_numeric_result_missing")
