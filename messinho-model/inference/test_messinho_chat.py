@@ -68,7 +68,7 @@ class ChatProtocolTests(unittest.TestCase):
             {"role": "assistant", "content": "Du bist Sami."},
             {"role": "user", "content": "Name?"},
         ]
-        ids = _fit_context(self.tokenizer, messages, self.model.config.context_length)
+        ids = _fit_context(self.tokenizer, messages, 128)
         decoded = self.tokenizer.decode(ids, skip_special=True)
         self.assertIn("Ich bin Sami.", decoded)
         self.assertIn("Du bist Sami.", decoded)
