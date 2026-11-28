@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMessinhoScratchLinguisticContext } from '../backend/messinho-scratch-context-adapter.js';
+import { normalizeMessinhoArabizi } from '../backend/messinho-linguistic-intelligence.js';
 
 const fixtures = [
   {
@@ -50,6 +51,46 @@ test('linguistic evaluation never copies original names, numbers or source wordi
   assert.equal(serialized.includes('Mohamed Salah'), false);
   assert.equal(serialized.includes('2002'), false);
   assert.equal(serialized.includes(input), false);
+});
+
+test('linguistic evaluation covers explicit negation and qualification without flattening meaning', () => {
+  const cases = [
+    ['de', 'Der Spieler ist nicht unbedingt bereit.', 'not_necessarily'],
+    ['en', 'The player is not necessarily ready.', 'not_necessarily'],
+    ['fr', 'Le joueur n’est pas forcément prêt.', 'not_necessarily'],
+    ['es', 'El jugador no está necesariamente listo.', 'not_necessarily'],
+    ['ar', 'اللاعب ليس جاهزاً بالضرورة.', 'not_necessarily'],
+    ['ar-tn', 'el joueur mouch bel dharoura behi', 'not_necessarily']
+  ];
+  for (const [language, input, cue] of cases) {
+    const context = buildMessinhoScratchLinguisticContext(input);
+    assert.ok(context.language.primary_language === language || context.language.response_language === language,
+      `language profile: ${language}`);
+    assert.ok(context.semantic_cues.negation_scope_cues.includes(cue), `qualification cue: ${language}`);
+  }
+});
+
+test('mixed-language messages retain bounded per-segment metadata and source wording stays outside it', () => {
+  const input = 'Der Spieler ist vielleicht bereit. The player can improve.';
+  const context = buildMessinhoScratchLinguisticContext(input);
+  assert.ok(context.segments.length >= 1);
+  assert.ok(context.segments.length <= 4);
+  for (const segment of context.segments) {
+    assert.ok(['de', 'en', 'fr', 'es', 'ar', 'ar-tn', null].includes(segment.language));
+    assert.ok(['Latin', 'Arabic', 'unknown'].includes(segment.script));
+    assert.ok(segment.confidence >= 0 && segment.confidence <= 1);
+  }
+  assert.equal(JSON.stringify(context).includes(input), false);
+});
+
+test('Arabizi normalization does not reinterpret standalone digits, years or football age-group IDs', () => {
+  assert.equal(normalizeMessinhoArabizi('U19 2002 7'), 'U19 2002 7');
+});
+
+test('ambiguous short input is not assigned a fabricated language', () => {
+  const context = buildMessinhoScratchLinguisticContext('xyz qwerty');
+  assert.equal(context.language.primary_language, null);
+  assert.equal(context.language.confidence, 0);
 });
 
 test('dialogue evaluation distinguishes a pending answer from a fresh question', () => {
