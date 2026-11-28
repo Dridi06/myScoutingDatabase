@@ -71,3 +71,31 @@
 - Dies ist ein echter lokaler HTTP-Test der Express-Route, aber mit gemockter Supabase-Datenbank und absichtlich nicht verfügbarem Modellartefakt. Er beweist Authentifizierung, Route, Persistenzvertrag, Fail-closed-Verhalten und Zeitstempel – nicht die Antwortqualität eines trainierten Checkpoints.
 - Kein authentifizierter Test gegen den gehosteten Render-Staging-Dienst; kein Render-Deploy.
 - Nächster Schritt: nach Abschluss der Sandbox einen gesondert freigegebenen Staging-Testnutzer und einen isolierten Testdatensatz nutzen, sobald ein gültiges, rights-approved Checkpoint-/Tokenizer-Paar bereitsteht. Danach kontrollierten Staging-Deploy und HTTP-Smoke-Test ausführen. Production bleibt unangetastet.
+
+
+## 41. Modell-Readiness und verbindlicher nächster Freigabepunkt — 2026-11-28
+
+### Verifizierter Ist-Stand der Datenbasis
+- Der ursprüngliche synthetische Dialogkandidat enthält 17 Datensätze und deckt `de`, `en`, `ar` und `ar-tn` ab. Sein Manifeststatus ist weiterhin `pending`; außerdem entspricht der Altbestand noch nicht vollständig dem aktuellen Record-Metadatenschema.
+- `authored_dialogue_draft_v0_1.jsonl` enthält 24 weitere Originalentwürfe für Deutsch und Englisch. Alle Datensätze sind `pending_review`; Reviewer-Nachweise fehlen und der Manifest-Hash ist absichtlich noch nicht final.
+- `multilingual_dialogue_draft_v0_1.jsonl` enthält 24 Originalentwürfe für Französisch, Spanisch, Hocharabisch und tunesische Derja. Alle Datensätze sind `pending_review`; sprachkundige Prüfung und finale Hash-Erstellung stehen aus.
+- Damit existieren 65 Entwurfs-/Kandidatenbeispiele über diese drei Dateien hinweg, aber **null freigegebene Trainingsdatensätze**. Diese 65 Beispiele sind weder ein annähernd ausreichender Vortrainingskorpus noch ein Nachweis allgemeiner Sprachkompetenz.
+- Benchmark v2 mit 100 Fällen bleibt strikt Evaluation und darf nicht als Trainingsmaterial übernommen werden.
+
+### Konsequenz für das Training
+- Der Trainingsrunner, Tokenizer, Transformer, Checkpoint-Manager und lokale Worker sind technisch vorhanden und in synthetischen CI-Fixtures geprüft.
+- Der Runner muss vor Tokenizer-Fit und Modellinitialisierung blockieren, solange Rechtefreigabe, vollständige Record-Metadaten, menschliche Review, Sprach-/Aufgabenabdeckung und Mindestumfang nicht erfüllt sind.
+- Die drei vorhandenen Dateien dürfen nicht einfach durch Umdeklarieren ihrer Manifeste freigegeben werden. Für eine spätere Trainingsversion sind tatsächliche Review-Evidenz, dokumentierte Projekt-/Lizenzfreigabe, berechnete SHA-256-Hashes und ein versionierter, konsolidierter Korpus erforderlich.
+- Das 5-Millionen-Ziel ist eine ungefähre Pilot-Planungsgrenze auf Basis der Whitespace-Schätzung des Auditors. Es ist kein Tokenizer-exakter Wert und keine Qualitätsgarantie. Für ein ernsthaftes Baseline-Training muss die Datenmenge und Qualität nach unabhängiger Evaluation neu bewertet werden.
+
+### Nächster sicherer Entwicklungsschritt
+1. Die 48 neueren Entwürfe mit dem CSV-Review-Queue-Exporter zur sprachlichen und fachlichen Einzelprüfung bereitstellen.
+2. Für jede Sprache kompetente Reviewer und echte Review-Referenzen dokumentieren; ungeprüfte oder abgelehnte Datensätze bleiben ausgeschlossen.
+3. Projektinhaber-/Rechtefreigabe separat dokumentieren; diese technische Arbeit erteilt keine Rechtsfreigabe.
+4. Erst nach Review und Freigabe Datensätze finalisieren, Hashes erzeugen, Metadaten vervollständigen und den konsolidierten Korpus erneut durch den Readiness-Audit führen.
+5. Bis dahin nur Architektur, Inferenz, Tests und Evaluationswerkzeuge weiterentwickeln. Kein echtes Training, kein Checkpoint-Release und kein Staging-Deploy.
+
+### Sandbox-/CI-Grenze
+- Für den Dokumentationscommit `1930e48d93f110bf58dcc738426230a4032dcca5` sind Node-Tests, Backend-Syntax, Staging-Build/Regression und die drei From-scratch-Modelltest-Jobs erfolgreich.
+- Isolierte Engineering-Sandbox Run `46197905375` war bei der letzten Prüfung noch beim Aufbau des dedizierten Compiler-Images. Der Lauf ist offen und darf nicht als bestanden gewertet werden.
+- Es wurde kein Render-Deploy ausgelöst. Staging AutoDeploy bleibt deaktiviert; Production bleibt unangetastet.
