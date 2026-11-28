@@ -23,6 +23,9 @@ def sample_context():
             "contrast_cues": ["contrast"],
         },
         "grammar_finding_codes": ["de_subject_verb_pattern", "ar_tn_word_order_candidate"],
+        "sentence_structure_codes": ["clause_main_or_initial", "order_subject_before_verb_candidate"],
+        "semantic_relation_types": ["qualification_candidate"],
+        "action": {"mode": "answer", "explicit": False, "target_language": None, "requires_clarification": False},
         "dialogue": {
             "follow_up_signal": "pending_question_reply",
             "assistant_awaiting_answer": True,
@@ -79,13 +82,25 @@ class LinguisticContextContractTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate_linguistic_context(context)
 
-    def test_rejects_invalid_dialogue_and_grammar_identifiers(self):
+    def test_rejects_invalid_dialogue_grammar_structure_relation_and_action(self):
         context = sample_context()
         context["dialogue"]["assistant_awaiting_answer"] = "yes"
         with self.assertRaises(ValueError):
             validate_linguistic_context(context)
         context = sample_context()
         context["grammar_finding_codes"] = ["<script>"]
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+        context = sample_context()
+        context["sentence_structure_codes"] = ["invented_parse"]
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+        context = sample_context()
+        context["semantic_relation_types"] = ["causes"]
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+        context = sample_context()
+        context["action"]["mode"] = "execute_sql"
         with self.assertRaises(ValueError):
             validate_linguistic_context(context)
 
