@@ -66,6 +66,7 @@ Jeder Datensatz braucht Herkunft, Lizenz, Lizenzbeleg, Hash, Versionsnummer, Spr
 - Deduplizierung exakt und semantisch; Near-Duplicate-Berichte aufbewahren.
 - Train/Validation/Test-Split auf Dokument- bzw. Gesprächsebene vor Tokenizer-Fit; keine Gesprächsteile über Splits verteilen.
 - Testdaten und Benchmark v1/v2 strikt vom Training getrennt halten.
+- Für jede der sechs Sprachprofile müssen alle sechs Aufgabenbereiche vertreten sein (36 Sprach-/Aufgaben-Kombinationen); fehlende Kombinationen blockieren die Trainingsfreigabe.
 - Native-/Fachprüfung für Französisch, Spanisch, Hocharabisch und insbesondere tunesische Derja/Arabizi einplanen.
 - Für jede Sprache: Orthografie, Morphologie, Satzbau, Pragmatik, Dialektvarianten, Code-Switching, Verneinung, Modalität und Mehrdeutigkeit abdecken.
 - Zahlen, Datumsangaben, Spieler-IDs, Vereinsnamen, Abkürzungen und Fußballstatistiken mit speziellen Regressionstests schützen.
