@@ -59,7 +59,7 @@ test('classifier forwards pragmatic context into the real provider request',asyn
   const pragmaticContext=buildMessinhoPragmaticContext({message:'Da bin ich anderer Meinung.'});
   const result=await classifyMessinhoTurn({
     message:'Da bin ich anderer Meinung.',
-    pragmaticContext,apiKey:'test',baseUrl:'https://example.test/v1',
+    pragmaticContext,apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',
     fetchImpl:async(_url,options)=>{
       const body=JSON.parse(options.body);
       const payload=JSON.parse(body.messages[1].content);
