@@ -1,15 +1,16 @@
 /**
  * MESSINHO provider-neutral model runtime.
- * Supports OpenAI-compatible chat-completions endpoints, including hosted and self-hosted models.
- * Provider errors are returned as bounded diagnostics; secrets and response bodies are never logged.
+ * Provider-neutral transport for explicitly configured MESSINHO-owned endpoints.
+ * OpenAI environment variables are never read as credentials or fallback configuration.
  */
-export const MESSINHO_MODEL_RUNTIME_VERSION='1.1.1';
+export const MESSINHO_MODEL_RUNTIME_VERSION='1.2.0';
 
 export function resolveMessinhoModelConfig(env=process.env){
-  const hasLegacyConfig=Boolean(env.OPENAI_BASE_URL||env.OPENAI_API_KEY||env.OPENAI_MODEL);
-  const baseUrl=normalizeBaseUrl(env.MESSINHO_MODEL_BASE_URL||(hasLegacyConfig?(env.OPENAI_BASE_URL||'https://api.openai.com/v1'):''));
-  const apiKey=String(env.MESSINHO_MODEL_API_KEY||env.OPENAI_API_KEY||'').trim();
-  const model=String(env.MESSINHO_MODEL_NAME||(hasLegacyConfig?(env.OPENAI_MODEL||'gpt-4.1-mini'):'')).trim();
+  // OpenAI credentials are deliberately ignored. Only an explicitly configured
+  // MESSINHO-owned endpoint may be used; the default conversational path is local.
+  const baseUrl=normalizeBaseUrl(env.MESSINHO_MODEL_BASE_URL||'');
+  const apiKey=String(env.MESSINHO_MODEL_API_KEY||'').trim();
+  const model=String(env.MESSINHO_MODEL_NAME||'').trim();
   const contextWindowTokens=boundedInteger(env.MESSINHO_MODEL_CONTEXT_WINDOW,8192,512,262144);
   const maxCompletionTokens=boundedInteger(env.MESSINHO_MODEL_MAX_COMPLETION_TOKENS,2048,1,contextWindowTokens);
   return {baseUrl,apiKey,model,contextWindowTokens,maxCompletionTokens,requiresApiKey:!isLoopbackUrl(baseUrl)};
