@@ -7,7 +7,7 @@ This module trains the project-owned randomly initialized Transformer using caus
 Run from this directory:
 
 ```bash
-PYTHONPATH=../architecture python -m unittest -v test_messinho_training.py
+PYTHONPATH=../architecture:../checkpoints python -m unittest -v test_messinho_training.py
 ```
 
 The tests use synthetic token sequences only. They validate shifted targets, isolated document splitting, deterministic training, finite loss, scheduler behavior, and checkpoint round-trip.
