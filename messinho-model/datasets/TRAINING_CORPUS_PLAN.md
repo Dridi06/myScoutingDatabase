@@ -1,0 +1,96 @@
+# MESSINHO – eigener Sprachmodell-Trainingskorpus
+
+Stand: 2026-11-28  
+Status: Planungsgrundlage, **keine Datenfreigabe und kein Trainingsauftrag**
+
+## 1. Ziel
+
+Ein eigenständiges, von Grund auf trainiertes MESSINHO-Sprachmodell für natürliche Gespräche, mehrsprachiges Verstehen, Dialogkontinuität, Erklärungen, Übersetzungen, logisches Rechnen und anschließend Scouting-Aufgaben.
+
+Das Modell soll nicht nur vorgefertigte Antwortmuster reproduzieren. Dafür braucht es zuerst ein breites Sprachgrundlagen-Corpus und anschließend ein klar getrenntes, qualitativ geprüftes Dialog-/Instruction-Curriculum.
+
+## 2. Sprachabdeckung
+
+Die Profile bleiben getrennt und dürfen bei Training, Evaluation und Fehleranalyse nicht zusammengelegt werden:
+
+| Profil | Sprachumfang | Planungsanteil im ersten ausgewogenen Corpus |
+|---|---|---:|
+| de | Deutsch, Standard- und Alltagssprache | 20 % |
+| en | Englisch, Standard- und Alltagssprache | 20 % |
+| fr | Französisch, Standard- und Alltagssprache | 15 % |
+| es | Spanisch, Standard- und Alltagssprache | 15 % |
+| ar | Hocharabisch / Modern Standard Arabic | 15 % |
+| ar-tn | Tunesische Derja, arabische Schrift und Arabizi | 15 % |
+
+Die Anteile sind ein Startvorschlag. Sie müssen anhand von Datenverfügbarkeit, Fehlerquoten und unabhängiger Sprachprüfung angepasst werden. Arabizi-Ziffern, Namen, IDs, Spielstände und Statistiken sind gesondert zu behandeln.
+
+## 3. Aufgabenverteilung im Dialog-/Instruction-Curriculum
+
+| Bereich | Zielanteil |
+|---|---:|
+| Smalltalk, Begrüßungen, Meinungen, Dank, natürliche Alltagsgespräche | 30 % |
+| Gesprächskontext, Mehrturn-Dialoge, Rückfragen, Korrekturen und Themenwechsel | 20 % |
+| Logik, Prozentrechnung, Dreisatz, Einheiten und nachvollziehbare Rechenwege | 15 % |
+| Übersetzen, Erklären, Korrigieren und Umformulieren | 15 % |
+| Unsicherheit, Quellen-/Faktenzurückhaltung und sichere Grenzen | 10 % |
+| Fußball-/Scouting-Fachsprache und evidenzgebundene Analyse | 10 % |
+
+Das allgemeine Sprachgrundlagen-Corpus und das Dialog-/Instruction-Curriculum bleiben als getrennte Datenquellen versioniert. Die Verteilung oben gilt für das Dialog-/Instruction-Curriculum, nicht für jedes Token des gesamten Vortrainingskorpus.
+
+## 4. Umfang – Pilotziele, keine Kompetenzgarantie
+
+- **Pilotkorpus:** 5 Millionen deduplizierte Tokens als erste experimentelle Größenordnung, mit ausgewogener Sprach- und Aufgabenabdeckung.
+- **Erste ernsthafte Baseline:** 20 Millionen oder mehr rechtlich freigegebene Tokens, sofern Qualität, Sprachverteilung und Rechenbudget dies tragen.
+- **Skalierung:** erst nach Evaluierung der Baseline; weitere Daten werden gezielt nach dokumentierten Fehlern ergänzt.
+
+Diese Größenordnungen sind technische Planungswerte, keine wissenschaftlich garantierten Mindestmengen und kein Versprechen, dass ein kleines Transformer-Modell damit bereits frei und zuverlässig sprechen kann. Das Modell muss nach jedem Trainingslauf auf unabhängigen, nicht zum Training verwendeten Daten evaluiert werden.
+
+## 5. Zulässige Datenquellen und Rechte
+
+Priorität:
+1. Original von MESSINHO-Projektteam verfasste synthetische Dialoge und Fachbeispiele.
+2. Gemeinfreie Texte mit dokumentierter Gemeinfreiheit und Herkunft.
+3. CC0- oder andere explizit passende Lizenzen, wenn die konkrete Lizenz die geplante Modellnutzung erlaubt.
+4. Eigene, schriftlich lizenzierte oder vertraglich freigegebene Daten.
+
+Nicht automatisch zulässig:
+- öffentlich erreichbare Webseiten oder frei lesbare Wörterbücher ohne nachgewiesene Trainingsrechte;
+- Chatverläufe, private Nutzerinhalte, Scout-Berichte, Spielerprofile oder Datenbankexporte;
+- Daten mit personenbezogenen oder besonderen Kategorien personenbezogener Daten ohne gesonderte Rechts-/Datenschutzprüfung;
+- Benchmark-Antworten, die nur für Evaluation erstellt wurden.
+
+Jeder Datensatz braucht Herkunft, Lizenz, Lizenzbeleg, Hash, Versionsnummer, Sprache, Umfang, Datenschutzstatus und Freigabe. Der bestehende Manifest-Gate bleibt verbindlich. `pending` bedeutet nicht trainierbar.
+
+## 6. Qualitätssicherung
+
+- Deduplizierung exakt und semantisch; Near-Duplicate-Berichte aufbewahren.
+- Train/Validation/Test-Split auf Dokument- bzw. Gesprächsebene vor Tokenizer-Fit; keine Gesprächsteile über Splits verteilen.
+- Testdaten und Benchmark v1/v2 strikt vom Training getrennt halten.
+- Native-/Fachprüfung für Französisch, Spanisch, Hocharabisch und insbesondere tunesische Derja/Arabizi einplanen.
+- Für jede Sprache: Orthografie, Morphologie, Satzbau, Pragmatik, Dialektvarianten, Code-Switching, Verneinung, Modalität und Mehrdeutigkeit abdecken.
+- Zahlen, Datumsangaben, Spieler-IDs, Vereinsnamen, Abkürzungen und Fußballstatistiken mit speziellen Regressionstests schützen.
+- Lizenz- und Herkunftsnachweise vor Training automatisiert prüfen und vor jedem Trainingslauf erneut hashen.
+
+## 7. Trainingsphasen
+
+1. **Dateninventar:** vorhandene 17 synthetische Dialogbeispiele und weitere projektgeschriebene Inhalte erfassen; keine automatische Übernahme von Benchmarks.
+2. **Korpusaufbau:** pro Sprachprofil und Aufgabenbereich unabhängige Beispiele erstellen oder zulässige Quellen erschließen.
+3. **Rechteprüfung:** Manifeststatus und Belege vervollständigen; Eigentümer-/Rechtsfreigabe dokumentieren.
+4. **Datenprüfung:** Struktur, Sprache, Duplikate, Datenschutz, Lizenz, Verteilung und menschliche Review.
+5. **Tokenizer-Fit:** nur auf Trainingssplit; Vokabular und Hash einfrieren.
+6. **Erstes Training:** reproduzierbare Konfiguration, feste Seeds, Validation, Checkpoints und vollständige Laufmetadaten.
+7. **Evaluation:** Benchmark-Antworten nicht trainieren; Modellantworten blind prüfen, Ergebnisse pro Sprache und Fähigkeit ausweisen.
+8. **Freigabe:** nur nach Qualitäts-, Sicherheits-, Lizenz- und Ressourcenprüfung wird ein Checkpoint für den lokalen Worker freigegeben.
+
+## 8. Aktueller Ist-Stand
+
+- Eigenes Decoder-only Transformer-Modell, eigene Byte-BPE-Tokenizer-Implementierung, Training, Evaluation und Checkpoint-Manager sind vorhanden.
+- Ein synthetischer Dialogkandidat mit 17 Beispielen existiert; Manifeststatus bleibt `pending`.
+- Benchmark v2 mit 100 Fällen ist Evaluation und bleibt vom Trainingskorpus getrennt.
+- Kein echter Trainingslauf auf einem freigegebenen Sprachkorpus wurde begonnen.
+- Kein produktiver Modell-Checkpoint und keine trainierten Modellgewichte sind freigegeben.
+- Der lokale Python-Worker ist mit temporären Zufallsgewichten technisch getestet. Das beweist nur Laden und Inferenz, keine brauchbare Sprachfähigkeit.
+
+## 9. Freigabepunkt
+
+Vor einem echten Trainingslauf müssen Datensatzumfang, Quellen, Lizenzbelege, Manifestfreigabe und Rechenbudget feststehen. Eine technische CI-Freigabe ersetzt keine Datenrechtsfreigabe. Ein zufällig initialisiertes oder auf 17 Beispielen trainiertes Modell darf nicht als fertiges MESSINHO-Sprachmodell eingesetzt oder beworben werden.
