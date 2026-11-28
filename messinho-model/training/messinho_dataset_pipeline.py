@@ -42,9 +42,13 @@ def _read_jsonl_documents(path: Path) -> list[str]:
                 record = json.loads(line)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"invalid JSONL record at line {line_number}") from exc
-            if not isinstance(record, dict) or set(record) != ALLOWED_RECORD_FIELDS:
+            if not isinstance(record, dict):
+                raise ValueError(f"record at line {line_number} must be a JSON object")
+            unexpected = set(record) - ALLOWED_RECORD_FIELDS
+            if unexpected:
                 raise ValueError(
-                    f"record at line {line_number} must contain exactly the governed training fields"
+                    f"record at line {line_number} contains unsupported fields: "
+                    + ",".join(sorted(unexpected))
                 )
             errors = record_metadata_errors(record)
             if errors:
