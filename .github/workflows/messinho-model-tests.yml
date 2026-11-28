@@ -19,6 +19,16 @@ permissions:
   contents: read
 
 jobs:
+  dataset-governance-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run dataset governance tests
+        working-directory: messinho-model/datasets
+        run: python -m unittest -v test_messinho_dataset_manifest.py
   tokenizer-tests:
     runs-on: ubuntu-latest
     steps:
