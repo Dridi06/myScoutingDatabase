@@ -7902,3 +7902,35 @@ Authentifizierte Chat-Smoke-Tests durchführen: Begrüßung und Smalltalk, freie
 5. Keep external OpenAI fallback available only during the approved migration window. Do not remove it until the own model endpoint and all dependent flows have passed acceptance.
 
 **Status:** provider selection hardening implemented; CI verification pending; independent model inference service not yet provisioned. Gate 0 remains OPEN. STAGING-only; Production untouched.
+
+
+## 28.11.2026 — Independent inference service foundation and readiness gate
+
+- Branch: `feature/messinho-conversation-engine`; current implementation commit at time of this checkpoint: `e49a2d6c7743c896695e769beee649f563da953d`.
+- MESSINHO model runtime advanced to `1.1.1`.
+- Added strict remote transport rules: remote model endpoints must use HTTPS; plain HTTP is accepted only for loopback development endpoints. API keys are never sent to a remote HTTP endpoint.
+- Added exact inference readiness verification through `GET /v1/models`. A reachable URL alone is insufficient: the configured served model alias must be present in the model list.
+- Added bounded model context-window and completion-token configuration. The natural-language reply generator receives the configured completion budget; the cognitive router uses a smaller bounded budget.
+- Integrated exact model readiness into the optional live full-stack audit. The completion probe is not sent until the expected model is confirmed as loaded. This is a diagnostic gate, not evidence that a production model server is already running.
+- Added a separate `inference/` deployment foundation:
+  - vLLM self-hosted GPU inference container with an explicitly mounted, read-only model directory.
+  - Caddy HTTPS reverse proxy; the vLLM port is private to the Docker network.
+  - API-key protection, request-body logging disabled at the inference server, explicit context and GPU-memory settings.
+  - Host-specific images must be pinned explicitly; no floating `latest` tags are selected by the repository.
+  - `inference/.env.inference.example` and an operational deployment/security runbook.
+- `.gitignore` now excludes inference secrets and all model weight directories. Model files are not stored in Git and Compose does not download weights automatically.
+- No model architecture/weights were selected or downloaded. No VPS/GPU host was booked or provisioned. No Render environment variables were changed and no inference service was deployed.
+- Latest verified Node test run: 827 tests passed, 0 failed. Backend syntax checks and the staging branch build (tests + syntax + Vite build) passed.
+- The isolated engineering sandbox run for this latest code was still in progress at the time of this checkpoint. The push-triggered workflow skips the STAGING evidence callback by design; this is not an authenticated chat or MyKi end-to-end acceptance.
+- No Production/ `main` / Production Render / Production Supabase changes.
+
+### Next required sequence
+
+1. Confirm the latest isolated sandbox run completes successfully.
+2. Select a dedicated GPU host and benchmark candidate open-weight models against license, provenance, German conversation, context length, tool/JSON adherence, VRAM and latency. Do not select weights by name alone.
+3. Place only the approved model revision on the dedicated host and start the vLLM/Caddy stack.
+4. Configure the self-hosted endpoint only on STAGING and pass the exact-model readiness probe.
+5. Run authenticated German greeting, ordinary smalltalk, contextual follow-up, structured cognitive routing, timeout/recovery, and MyKi proposal-only tests.
+6. Keep the temporary OpenAI compatibility path available for comparison until acceptance is complete; then remove it through a separately tested migration gate.
+
+**Status:** independent inference deployment foundation committed; model/host not yet provisioned; 827 Node tests and staging build passed; latest sandbox pending at checkpoint. Gate 0 remains OPEN. STAGING-only; Production untouched.
