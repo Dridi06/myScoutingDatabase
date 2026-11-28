@@ -94,7 +94,7 @@ test('natural reply rejects JSON-shaped model output', async () => {
 });
 
 test('natural conversation module exposes an explicit version', () => {
-  assert.equal(MESSINHO_NATURAL_CONVERSATION_VERSION, '1.1.0');
+  assert.equal(MESSINHO_NATURAL_CONVERSATION_VERSION, '1.2.0');
 });
 
 test('natural replies preserve paragraph breaks and readable multiline formatting', async () => {
