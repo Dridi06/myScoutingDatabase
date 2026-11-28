@@ -35,10 +35,10 @@ test('generates a validated proposal from pinned source revision without applyin
   calls.push(url);
   if(url.includes('/commits/'))return response({sha});
   if(url.includes('raw.githubusercontent.com'))return {ok:true,text:async()=>sourceFor(url)};
-  if(url.includes('api.openai.com'))return response({choices:[{message:{content:JSON.stringify({proposal:candidate})}}]});
+  if(url.endsWith('/chat/completions'))return response({choices:[{message:{content:JSON.stringify({proposal:candidate})}}]});
   throw new Error('unexpected_url');
  };
- const r=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
+ const r=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'test-key',MESSINHO_MODEL_NAME:'test-model',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
  assert.equal(r.ok,true);
  assert.equal(r.proposal.benchmark_id,'feature/messinho-conversation-engine@'+sha);
  assert.equal(r.tests_executed,false);
@@ -54,7 +54,7 @@ test('returns no proposal when the reviewer cannot prove an improvement',async()
   if(url.includes('raw.githubusercontent.com'))return {ok:true,text:async()=>sourceFor(url)};
   return response({choices:[{message:{content:'{"proposal":null}'}}]});
  };
- const r=await generateMessinhoEngineeringProposal({goal:'Bitte prüfe das System auf Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
+ const r=await generateMessinhoEngineeringProposal({goal:'Bitte prüfe das System auf Verbesserungen',env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'test-key',MESSINHO_MODEL_NAME:'test-model',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
  assert.equal(r.ok,true);
  assert.equal(r.proposal,null);
  assert.equal(r.reason,'no_reliable_improvement');
@@ -63,9 +63,9 @@ test('returns no proposal when the reviewer cannot prove an improvement',async()
 test('fails closed when provider, source or patch validation is unavailable',async()=>{
  const noKey=await generateMessinhoEngineeringProposal({goal:'System verbessern',env:{}});
  assert.equal(noKey.ok,false);
- const badSource=await generateMessinhoEngineeringProposal({goal:'System verbessern',env:{OPENAI_API_KEY:'x'},fetchImpl:async()=>({ok:false})});
+ const badSource=await generateMessinhoEngineeringProposal({goal:'System verbessern',env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'x',MESSINHO_MODEL_NAME:'test-model'},fetchImpl:async()=>({ok:false})});
  assert.equal(badSource.ok,false);
- const unsafe=await generateMessinhoEngineeringProposal({goal:'System verbessern',env:{OPENAI_API_KEY:'x'},fetchImpl:async url=>{
+ const unsafe=await generateMessinhoEngineeringProposal({goal:'System verbessern',env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'x',MESSINHO_MODEL_NAME:'test-model'},fetchImpl:async url=>{
   if(url.includes('/commits/'))return response({sha});
   if(url.includes('raw.githubusercontent.com'))return {ok:true,text:async()=>sourceFor(url)};
   return response({choices:[{message:{content:JSON.stringify({proposal:{...candidate,patch:patch.replace('const value = 2;','process.env.SECRET')}})}}]});
@@ -79,10 +79,10 @@ test('accepts a real allowlisted source file larger than the former 16k limit',a
   if(url.includes('/commits/'))return response({sha});
   if(url.endsWith('/backend/messinho-development.js'))return {ok:true,text:async()=>'x'.repeat(24000)};
   if(url.includes('raw.githubusercontent.com'))return {ok:true,text:async()=>sourceFor(url)};
-  if(url.includes('api.openai.com'))return response({choices:[{message:{content:JSON.stringify({proposal:candidate})}}]});
+  if(url.endsWith('/chat/completions'))return response({choices:[{message:{content:JSON.stringify({proposal:candidate})}}]});
   throw new Error('unexpected_url');
  };
- const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
+ const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'test-key',MESSINHO_MODEL_NAME:'test-model',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
  assert.equal(result.ok,true);
  assert.equal(result.proposal.title,candidate.title);
  assert.equal(result.execution_mode,'proposal_only');
@@ -95,7 +95,7 @@ test('reports an oversized source file with a safe file-specific reason',async()
   if(url.includes('raw.githubusercontent.com'))return {ok:true,text:async()=>sourceFor(url)};
   throw new Error('unexpected_url');
  };
- const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
+ const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'test-key',MESSINHO_MODEL_NAME:'test-model',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
  assert.equal(result.ok,false);
  assert.equal(result.code,'MYKI_ENGINEERING_SOURCE_SIZE_LIMIT');
  assert.equal(result.failure_reason,'source_size_limit_exceeded:backend/messinho-development.js');
@@ -137,10 +137,10 @@ test('retries transient GitHub and provider failures before giving up',async()=>
  const fetchImpl=async url=>{
   if(url.includes('/commits/')){githubCalls++;return githubCalls===1?{ok:false,status:503}:response({sha});}
   if(url.includes('raw.githubusercontent.com'))return {ok:true,text:async()=>sourceFor(url)};
-  if(url.includes('api.openai.com')){providerCalls++;return providerCalls===1?{ok:false,status:429}:response({choices:[{message:{content:JSON.stringify({proposal:null})}}]});}
+  if(url.endsWith('/chat/completions')){providerCalls++;return providerCalls===1?{ok:false,status:429}:response({choices:[{message:{content:JSON.stringify({proposal:null})}}]});}
   throw new Error('unexpected_url');
  };
- const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
+ const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'test-key',MESSINHO_MODEL_NAME:'test-model',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
  assert.equal(result.ok,true);
  assert.equal(result.proposal,null);
  assert.equal(githubCalls,2);
@@ -152,10 +152,10 @@ test('does not retry provider quota exhaustion as a transient rate limit',async(
  const fetchImpl=async url=>{
   if(url.includes('/commits/'))return response({sha});
   if(url.includes('raw.githubusercontent.com'))return {ok:true,text:async()=>sourceFor(url)};
-  if(url.includes('api.openai.com')){providerCalls++;return {ok:false,status:429,json:async()=>({error:{code:'insufficient_quota'}})};}
+  if(url.endsWith('/chat/completions')){providerCalls++;return {ok:false,status:429,json:async()=>({error:{code:'insufficient_quota'}})};}
   throw new Error('unexpected_url');
  };
- const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
+ const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'test-key',MESSINHO_MODEL_NAME:'test-model',MESSINHO_MODEL_CONTEXT_WINDOW:'262144'},fetchImpl});
  assert.equal(result.ok,false);
  assert.equal(result.failure_reason,'provider_quota_exceeded');
  assert.equal(providerCalls,1);
