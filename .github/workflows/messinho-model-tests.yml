@@ -6,6 +6,7 @@ on:
       - feature/messinho-conversation-engine
     paths:
       - "messinho-model/**"
+      - "PROJECTSCOUT.md"
       - ".github/workflows/messinho-model-tests.yml"
   pull_request:
     branches:
