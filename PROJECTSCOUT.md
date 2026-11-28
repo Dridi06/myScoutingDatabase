@@ -358,3 +358,38 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 5. Korpusumfang und Tokenizer-genaue Tokenzahl prüfen; erst nach bestandener Readiness und Ressourcenfreigabe einen echten Trainingslauf starten.
 6. Den resultierenden Checkpoint samt Tokenizer-Hash verifizieren und erst danach den 100-Fälle-Live-Benchmark ausführen.
 7. Keine Production-Änderung, kein Render-Deploy und keine produktiven Supabase-Änderungen ohne ausdrückliche Freigabe.
+
+
+## 49. Human-Review-Queue-Härtung — 2026-11-29
+
+### Umsetzung
+- Der read-only CSV-Exporter `messinho-model/datasets/messinho_review_queue.py` enthält jetzt zusätzlich einen vollständigen SHA-256-Hash des jeweiligen Textinhalts. Die kurze Queue-ID bleibt als handliche Referenz bestehen.
+- Die Exportdatei enthält eigene, zunächst leere Felder für Review-Datum, Review-Ergebnis und Review-Notizen. Diese Felder sind Arbeitsfelder für qualifizierte menschliche Prüfer und werden nicht automatisch in Trainingsdaten übernommen.
+- Bereits vorhandene Review-CSV-Dateien werden standardmäßig nicht überschrieben. Ein Überschreiben erfordert die explizite Option `--overwrite`; damit werden abgeschlossene menschliche Review-Arbeiten vor versehentlichem Verlust geschützt.
+- Regressionstests decken Hash-Felder, leere Review-Arbeitsfelder, CSV-Roundtrip und den Schutz vorhandener Dateien ab.
+- Dataset-README wurde aktualisiert. Der Exporter bleibt read-only gegenüber Quelldatensätzen und Manifesten; er kann weder Freigaben erteilen noch Training starten.
+
+### CI auf dem Code-HEAD `894c0c43d22aa2c2779598193bca748d88a62d69`
+- Dataset-Governance-Job im From-scratch-Modellworkflow Run `46201692144`: erfolgreich, einschließlich Review-Queue-Tests.
+- Tokenizer-Job Run `46201692144`: erfolgreich.
+- Architektur-/Trainings-/Inferenzjob Run `46201692144`: noch in Arbeit (zuletzt Installation von CPU-PyTorch).
+- Node-Tests Run `46201692136`: noch in Arbeit.
+- Staging-Regression/Build Run `46201692136`: noch in Arbeit.
+- Isolierte Sandbox Run `46201692020`: pending; noch kein Jobresultat.
+- Der vorherige Sandbox-Lauf `46201351050` war auf dem älteren HEAD `cc64ef257fca159f423d5a0f08849bbba7090552` erfolgreich. Er ersetzt nicht die Prüfung des aktuellen HEAD.
+
+### Daten- und Modellgrenzen
+- Die Review-Queue ist vorbereitet, aber die 48 neueren Entwürfe benötigen weiterhin qualifizierte menschliche Sprach-/Fachprüfung; die 17 älteren Beispiele benötigen zusätzlich Schema-Annotation und Review.
+- Kein Datensatz wurde automatisch genehmigt. Die Manifest-Rechtefreigaben bleiben pending.
+- Der Repository-Baum enthält weiterhin nur Checkpoint-Verwaltungscode, Tests und README, aber keinen trainierten Modellcheckpoint.
+- Kein echtes Korpus-Training und kein 100-Fälle-Live-Benchmark ausgeführt.
+- Der 100-Fälle-Benchmark bleibt Evaluation-only. Kein Benchmark-Fall darf in Trainingsdaten übernommen werden.
+
+### Nächste Schritte
+1. CI und Sandbox für den aktuellen HEAD bis zu terminalen Ergebnissen beobachten und bei Fehlern gezielt korrigieren.
+2. Die Review-Queue aus allen drei vorhandenen JSONL-Dateien exportieren; die 17 älteren Datensätze ausdrücklich als Metadaten-lückenhaft kennzeichnen.
+3. Jede der 48 neuen Draft-Zeilen von kompetenten Sprach-/Fachprüfern prüfen lassen; besonders tunesische Derja benötigt einen entsprechend kompetenten Reviewer.
+4. Erst nach echten Reviews, Korrekturen und ausdrücklicher Rechtefreigabe einen neuen versionierten Gesamtdatensatz mit neuem Hash/Manifest erstellen.
+5. Korpusumfang und Tokenizer-genaue Tokenzahl ermitteln. Kein Training vor erfolgreichem Readiness-Audit und geklärter Ressourcenfreigabe.
+6. Erst einen verifizierten echten Checkpoint mit passendem Tokenizer bereitstellen; danach den 100-Fälle-Live-Benchmark ausführen.
+7. Keine Production-Änderung, kein Render-Deploy und keine produktiven Supabase-Änderungen ohne ausdrückliche Freigabe.
