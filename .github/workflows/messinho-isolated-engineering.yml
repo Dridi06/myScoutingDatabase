@@ -15,7 +15,8 @@ permissions:
   id-token: write
 concurrency:
   group: messinho-sandbox-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve an active sandbox run when documentation or follow-up commits are pushed.
+  cancel-in-progress: false
 jobs:
   isolated-engineering:
     name: Isolated toolchain and project validation
