@@ -70,6 +70,9 @@ jobs:
       - name: Run independent dialogue task benchmark tests
         working-directory: messinho-model/evaluation
         run: python -m unittest -v test_messinho_task_benchmark.py
+      - name: Run 100-case dialogue task benchmark v2 tests
+        working-directory: messinho-model/evaluation
+        run: python -m unittest -v test_messinho_task_benchmark_v2.py
       - name: Run inference tests
         working-directory: messinho-model/inference
         env:
