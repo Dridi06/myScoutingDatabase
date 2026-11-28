@@ -89,7 +89,7 @@ def validate_request(request: object) -> tuple[list[dict], int, object]:
         if not isinstance(message, dict) or set(message) != {"role", "content"}:
             raise ValueError("invalid_chat_messages")
         role, content = message["role"], message["content"]
-        if role not in {"system", "user", "assistant"}:
+        if not isinstance(role, str) or role not in {"system", "user", "assistant"}:
             raise ValueError("invalid_chat_messages")
         if not isinstance(content, str) or not content.strip() or len(content) > 6000:
             raise ValueError("invalid_chat_messages")
