@@ -137,6 +137,12 @@ def validate_linguistic_context(value: Any) -> dict:
         raise ValueError("action flags must be boolean")
     if target is not None:
         _bounded_string(target, LANGUAGES, "target language")
+    if explicit != (mode != "answer"):
+        raise ValueError("explicit action flag does not match action mode")
+    if clarification and not (mode == "translate" and target is None):
+        raise ValueError("clarification is only valid for translation without a target")
+    if mode == "translate" and target is None and not clarification:
+        raise ValueError("translation without a target requires clarification")
 
     dialogue = value["dialogue"]
     if not isinstance(dialogue, dict) or set(dialogue) != {
