@@ -75,14 +75,16 @@ test('provider-neutral model configuration prefers MESSINHO settings over legacy
  assert.equal(JSON.stringify(config).includes('legacy-key'),false);
 });
 
-test('legacy OpenAI configuration remains a temporary compatibility fallback',()=>{
+test('OpenAI environment variables are ignored and cannot configure MESSINHO',()=>{
  const config=resolveMessinhoModelConfig({
+  OPENAI_BASE_URL:'https://api.openai.com/v1',
   OPENAI_API_KEY:'temporary-key',
   OPENAI_MODEL:'gpt-4.1-mini'
  });
- assert.equal(config.baseUrl,'https://api.openai.com/v1');
- assert.equal(config.apiKey,'temporary-key');
- assert.equal(config.model,'gpt-4.1-mini');
+ assert.equal(config.baseUrl,'');
+ assert.equal(config.apiKey,'');
+ assert.equal(config.model,'');
+ assert.equal(config.requiresApiKey,true);
 });
 
 test('provider-neutral chat runtime reports exhausted provider quota without exposing credentials',async()=>{
