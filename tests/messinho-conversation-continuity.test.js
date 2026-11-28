@@ -81,3 +81,41 @@ test('ordinary German articles do not create false follow-up references',()=>{
  assert.equal(context.relation,'standalone');
  assert.equal(context.referential_expression_detected,false);
 });
+
+const multilingualSignals = [
+ {language:'de',correction:'Nein, ich meinte die Saison 2024/25, nicht 2023/24.',topic:'Unabhängig davon: Erkläre Photosynthese.',followUp:'Und was ist damit?'},
+ {language:'en',correction:'I meant the 2024/25 season, not 2023/24.',topic:'New topic: explain photosynthesis.',followUp:'And what about it?'},
+ {language:'fr',correction:'Je voulais dire la saison 2024/25, pas 2023/24.',topic:'Autre sujet : explique la photosynthèse.',followUp:'Et qu’en est-il de cela ?'},
+ {language:'es',correction:'No quise decir 2023/24, sino la temporada 2024/25.',topic:'Por cierto: explica la fotosíntesis.',followUp:'Y qué pasa con eso?'},
+ {language:'ar',correction:'لا، أقصد موسم 2024/25 وليس 2023/24.',topic:'موضوع آخر: اشرح البناء الضوئي.',followUp:'وماذا عن هذا؟'},
+ {language:'ar-tn',correction:'موش هكا، نقصد موسم 2024/25 موش 2023/24.',topic:'سؤال آخر: فسرلي البناء الضوئي.',followUp:'وزيد؟'}
+];
+
+test('adversarial correction, topic-change and follow-up signals work across all six language profiles',()=>{
+ for(const item of multilingualSignals){
+  const history=[{role:'user',text:'Previous task with two possible interpretations.'},{role:'assistant',text:'Did you mean option one or option two?'}];
+  const correction=buildMessinhoConversationContinuityContext({message:item.correction,history});
+  const topic=buildMessinhoConversationContinuityContext({message:item.topic,history});
+  const followUp=buildMessinhoConversationContinuityContext({message:item.followUp,history});
+  assert.equal(correction.relation,'correction',item.language+' correction');
+  assert.equal(topic.relation,'new_topic',item.language+' topic change');
+  assert.equal(topic.active_topic_candidate,null,item.language+' topic context reset');
+  assert.equal(followUp.relation,'follow_up',item.language+' follow-up');
+  assert.equal(followUp.referent_candidates.length,2,item.language+' ambiguous referents retained as candidates');
+  assert.match(followUp.resolution_policy,/ask one focused clarification/,item.language+' clarification policy');
+ }
+});
+
+test('sensitive historical material is excluded for every supported language profile',()=>{
+ for(const item of multilingualSignals){
+  const context=buildMessinhoConversationContinuityContext({
+   message:item.followUp,
+   history:[
+    {role:'user',text:'Ordinary previous discussion about the project.'},
+    {role:'assistant',text:'API key: TOP_SECRET_MARKER_74291'}
+   ]
+  });
+  assert.equal(JSON.stringify(context).includes('TOP_SECRET_MARKER_74291'),false,item.language+' secret must not leak');
+ }
+});
+
