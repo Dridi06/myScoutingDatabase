@@ -106,6 +106,7 @@ export async function checkMessinhoModelReadiness({
 }={}){
   const endpoint=endpointFor(baseUrl,'/models');
   if(!endpoint||typeof fetchImpl!=='function')return {status:'unavailable',ready:false,error_code:'model_endpoint_unavailable'};
+  if(isDisallowedProviderUrl(baseUrl))return {status:'unavailable',ready:false,error_code:'model_provider_disallowed'};
   if(!isAllowedTransport(baseUrl))return {status:'unavailable',ready:false,error_code:'model_transport_must_use_https'};
   if(!apiKey&&!isLoopbackUrl(baseUrl))return {status:'unavailable',ready:false,error_code:'model_api_key_missing'};
   const expected=String(model||'').trim();
@@ -136,6 +137,7 @@ export async function requestMessinhoModelCompletion({
 }={}){
   const endpoint=endpointFor(baseUrl);
   if(!endpoint||typeof fetchImpl!=='function')return {status:'unavailable',content:null,error_code:'model_endpoint_unavailable'};
+  if(isDisallowedProviderUrl(baseUrl))return {status:'unavailable',content:null,error_code:'model_provider_disallowed'};
   if(!isAllowedTransport(baseUrl))return {status:'unavailable',content:null,error_code:'model_transport_must_use_https'};
   if(!apiKey&&!isLoopbackUrl(baseUrl)){
     return {status:'unavailable',content:null,error_code:'model_api_key_missing'};
