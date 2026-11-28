@@ -57,3 +57,8 @@ jobs:
         env:
           PYTHONPATH: ../architecture
         run: python -m unittest -v test_messinho_training.py
+      - name: Run checkpoint integrity tests
+        working-directory: messinho-model/checkpoints
+        env:
+          PYTHONPATH: ../architecture
+        run: python -m unittest -v test_messinho_checkpoints.py
