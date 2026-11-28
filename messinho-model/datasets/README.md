@@ -24,9 +24,12 @@ python -m unittest -v test_messinho_dataset_manifest.py
 
 All test fixtures are synthetic and internal. No external data source is contacted.
 
-
 ## Authored synthetic dialogue curriculum candidate
 
-`synthetic_dialogue_v0_1.jsonl` contains 17 original, manually authored examples across German, English, Arabic and Tunisian Derja. It covers greetings, small talk, correction, clarification, topic changes, arithmetic, translation, dialogue continuity, scouting evidence boundaries, negation/qualification and uncertainty.
+`synthetic_dialogue_v0_1.jsonl` contains 17 original, manually authored examples across German, English, Arabic and Tunisian Derja. Each record includes an explicit `TASK` label, language tag, a concise quality check, and a complete system/user/assistant training sequence. Target responses were authored as reference answers rather than copied from heuristic-engine output.
 
-Its companion manifest is deliberately `pending`. The data is not trainable until the project owner/reviewer records an explicit approval and approval reference. The candidate contains no user conversations, player records, third-party corpus text or personal data. Its examples are an initial format/behavior seed only, not a representative language corpus and not evidence of general intelligence.
+Coverage includes greetings and small talk, thanks, correction, ambiguity, topic changes, follow-up continuity, arithmetic, translation, Arabic/Derja conversation, negation and qualification, uncertainty, scouting evidence boundaries, position knowledge, safe handling of medical/financial uncertainty, instruction following, fact extraction and refusal to fabricate sources.
+
+The companion manifest is deliberately `pending`. The data is not trainable until the project owner/reviewer records an explicit approval and approval reference. The candidate contains no user conversations, player records, third-party corpus text or personal data. It is an initial behavior seed, not a representative language corpus and not evidence of general intelligence.
+
+The training-pipeline regression test checks that all 17 records have unique task labels, explicit user and assistant turns, a quality-check annotation and a non-empty target answer. A separate test confirms that the pending manifest blocks tokenizer creation and training preparation.
