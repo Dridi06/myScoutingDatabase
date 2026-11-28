@@ -44,3 +44,22 @@ PYTHONPATH=../architecture:../datasets:../tokenizer python -m unittest -v test_m
 ## Training-to-inference checkpoint compatibility
 
 Training checkpoints are written through `messinho_checkpoints.save_checkpoint`, including the SHA-256 sidecar manifest used by the local Python inference worker. Pass `tokenizer_sha256` to `train_model(...)` (from `PreparedDataset.metadata`) so the worker can verify that the checkpoint and tokenizer belong together. This avoids a second, incompatible training-only checkpoint format.
+
+
+## Rights-gated end-to-end training runner
+
+`messinho_train_run.py` is the explicit orchestration entry point for a real project-owned training run. Before tokenizer fitting or model initialization it runs the corpus readiness audit (rights approval, provenance, human review, all six language profiles, task coverage, duplicate checks, and the configured approximate-token floor). It then uses the existing rights-gated dataset pipeline, fits the tokenizer on the training split only, trains the project-owned Transformer, verifies the checkpoint/tokenizer hash pair, and writes a separate immutable-by-default run report with dataset hash, split counts, configuration, metrics, and checkpoint hash.
+
+The default floor is 5,000,000 approximate whitespace tokens. This is a conservative planning gate, not an exact tokenizer count or a guarantee of model quality. Tests may pass a smaller threshold only for temporary synthetic fixtures. The runner refuses to overwrite an existing tokenizer, checkpoint, or run report. It does not download data, call a remote provider, or start automatically in CI.
+
+Run explicitly after corpus and resource approval:
+
+```bash
+PYTHONPATH=../architecture:../datasets:../tokenizer:../checkpoints python messinho_train_run.py \\
+  --dataset /path/to/approved.jsonl \\
+  --manifest /path/to/approved.manifest.json \\
+  --tokenizer /path/to/output/tokenizer.json \\
+  --checkpoint /path/to/output/messinho.pt
+```
+
+The CI test uses only temporary, original synthetic fixtures and verifies that pending rights and insufficient corpus size block before artifacts are created, while an approved fixture completes a tiny end-to-end run with provenance reporting. It does not train on the project's pending dialogue drafts.
