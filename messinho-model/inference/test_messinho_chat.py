@@ -2,7 +2,7 @@ import unittest
 
 from messinho_transformer import MessinhoTransformer, ModelConfig
 from messinho_tokenizer import MessinhoTokenizer
-from messinho_chat import format_message, serialize_chat, generate_chat
+from messinho_chat import format_message, serialize_chat, generate_chat, _fit_context
 from messinho_linguistic_context import CONTRACT_VERSION
 
 
@@ -50,6 +50,17 @@ class ChatProtocolTests(unittest.TestCase):
         result = generate_chat(self.model, self.tokenizer, long_messages,
                                max_new_tokens=2)
         self.assertIsInstance(result, str)
+
+    def test_context_fitting_never_discards_latest_user_turn(self):
+        messages = [
+            {"role": "user", "content": "ANCHOR-QUESTION"},
+            {"role": "assistant", "content": "trailing context " * 100},
+        ]
+        ids = _fit_context(self.tokenizer, messages, self.model.config.context_length)
+        decoded = self.tokenizer.decode(ids, skip_special=False)
+        self.assertIn("ANCHOR-QUESTION", decoded)
+        self.assertIn("<|user|>", decoded)
+        self.assertIn("<|assistant|>", decoded)
 
     def test_linguistic_context_is_optional_and_validated(self):
         messages = [{"role": "user", "content": "Hallo"}]
