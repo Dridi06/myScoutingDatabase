@@ -183,7 +183,7 @@ def main() -> int:
         "report_version": "messinho-live-dialogue-benchmark-v1",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "benchmark": {
-            "version": "messinho-dialogue-task-benchmark-v1",
+            "version": "messinho-dialogue-task-benchmark-v2",
             "path": str(args.benchmark),
             "sha256": sha256_file(args.benchmark),
             "case_count": len(cases),
