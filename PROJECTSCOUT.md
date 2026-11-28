@@ -8451,3 +8451,17 @@ Evaluation bleibt auf explizit übergebene synthetische Sequenzen beschränkt. K
 ## Punkt 7 — Inferenz-Engine: Implementierung beginnt
 
 Ziel: eigenständige autoregressive Textgenerierung direkt mit den projekt-eigenen Modellgewichten. Keine Provider-Fallbacks, keine Downloads, keine versteckten externen LLM-Aufrufe. Sampling muss deterministisch reproduzierbar sein, Kontextgrenzen respektieren und EOS/Stop-Tokens beachten.
+
+## Punkt 7 — Inferenz-Engine: Implementierung in Abnahme (28.11.2026)
+
+Erstellt:
+- `messinho-model/inference/messinho_inference.py`: autoregressive Token-Generierung mit Greedy-Decoding (temperature=0) oder seeded Sampling, optionalem top-k, Kontextfensterbegrenzung und EOS-Abbruch.
+- Kein Provider-Aufruf, kein Download und kein Fallback auf externe LLMs.
+- Der vorherige Trainings-/Evaluationsmodus wird wiederhergestellt.
+- `messinho-model/inference/test_messinho_inference.py`: synthetische Tests für Reproduzierbarkeit, Sampling-Seed, EOS-Verhalten, Moduswiederherstellung, Eingabevalidierung und Null-Token-Limit.
+- `messinho-model/inference/README.md`: beschreibt API und Einschränkungen.
+- GitHub-CI um Inferenztests erweitert.
+
+**Wichtige Grenze:** Dies ist bislang eine Token-Generierungs-API, noch kein Chat-System. Es fehlen ein integrierter Tokenizer-Adapter, ein Chat-/Prompt-Format, trainierte Gewichte und eine Serving-Integration. Zufallsgewichte erzeugen keine sinnvollen Gesprächsantworten.
+
+**Abnahme offen:** Inferenztests müssen in GitHub-CI erfolgreich sein. Keine echten Trainingsdaten, kein Modelltraining, keine Änderung an Production.
