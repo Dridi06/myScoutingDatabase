@@ -9683,3 +9683,34 @@ Der vollständige lokale Gesprächspfad ist jetzt im Code als expliziter Modus v
 3. Rechte-/Reviewstatus der Trainingsdaten weiter qualifizieren; der bestehende Kandidat bleibt blockiert.
 4. Vor einem realen Pilot: Hardware-/Speicherbudget anhand der gewählten Modellgröße bestimmen, Korpusfreigabe dokumentieren, Trainings-/Validierungs-/Testtrennung unabhängig prüfen und Checkpoint-/Tokenizer-Hashes archivieren.
 5. Erst nach echter Trainings- und unabhängiger Benchmark-Auswertung kann ein Modellartefakt für einen lokalen Staging-Roundtrip freigegeben werden.
+
+
+## Abschnitt 37 – Rechtegeprüfter Trainingslauf und Inferenz-Roundtrip
+
+**Stand: 28.11.2026 – Feature-Branch `feature/messinho-conversation-engine`**
+
+### Implementiert
+- Neuer expliziter Orchestrator `messinho-model/training/messinho_train_run.py`.
+- Vor jedem Tokenizer-Fit und Modelltraining wird der Read-only-Korpus-Audit ausgeführt: Rechtefreigabe, Herkunft/Lizenzmetadaten, Hash, menschliche Datensatzprüfung, Sprachprofile, Aufgabenabdeckung, Duplikate und Mindestumfang.
+- Standard-Mindestumfang: 5.000.000 approximierte Whitespace-Tokens. Diese Kennzahl ist eine dokumentierte Vorprüfung, keine exakte Tokenizer-Zählung und keine Kompetenzgarantie.
+- Bei nicht freigegebenen Rechten oder unzureichendem Korpus wird vor Erstellung von Tokenizer/Checkpoint abgebrochen.
+- Bestehende Artefakte werden nicht überschrieben.
+- Bei Erfolg werden Tokenizer (nur auf Trainingssplit gefittet), eigener Transformer-Checkpoint, SHA-256-Verknüpfung und ein separater Run-Report erzeugt.
+- Der Orchestrator lädt keine Daten herunter und ruft keinen externen Modellanbieter auf.
+- CI wurde um Tests für den Orchestrator erweitert. Ein weiterer Test trainiert mit einer temporären, ausdrücklich synthetischen Test-Fixture und führt den resultierenden Checkpoint anschließend durch den echten lokalen Python-Inferenzworker.
+
+### CI-Ergebnis
+- Letzter bestätigter erfolgreicher CI-Satz vor dem jüngsten Roundtrip-Test: Commit `ec3244c7111f34f54a3915f8af03e55109d1b3f6`; Node-Tests, Backend-Syntax, Staging-CI, Modelltests und isolierter Engineering-Sandbox-Workflow erfolgreich.
+- Der zusätzliche Checkpoint→Worker-Roundtrip-Test liegt in Commit `26ccdcda07bb3f14014f0ce9b41a7f35f31c36cc`; dessen CI-Ergebnis ist zum Zeitpunkt dieses Eintrags noch offen und muss vor einer Freigabe geprüft werden.
+
+### Grenzen und Freigabestatus
+- Der aktuelle Projektkorpus bleibt nicht freigegeben; keine produktive Trainingsausführung wurde gestartet.
+- Die kleinen synthetischen CI-Fixtures beweisen nur den technischen End-to-End-Pfad, nicht Sprachqualität oder fachliche Kompetenz.
+- Es gibt weiterhin keinen freigegebenen trainierten Modellcheckpoint für Staging/Produktion.
+- Der lokale Gesprächsmodus bleibt opt-in und muss mit einem echten, rechtlich freigegebenen Korpus trainierten Checkpoint getestet werden.
+- Staging bleibt unverändert; kein Render-Deploy, keine Änderung an Production oder produktiven Supabase-Daten.
+
+### Nächster Schritt
+1. CI für den neuen Roundtrip-Test abwarten und Fehler beheben.
+2. Anschließend den lokalen Engine-Pfad mit einem genehmigten Checkpoint in isolierter Staging-Umgebung durchtesten: Intent-Klassifikation → bestehender Policy-/Action-Pfad → natürliche Antwort; Netzwerk-/Provider-Aufrufe müssen ausgeschlossen und nachgewiesen sein.
+3. Erst nach echter Datenfreigabe, Hardware-/Kostenprüfung und Qualitätsbenchmark einen realen Trainingslauf erwägen.
