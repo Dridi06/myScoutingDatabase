@@ -1,4 +1,6 @@
 import { requestMessinhoModelCompletion, resolveMessinhoModelConfig } from './messinho-model-runtime.js';
+import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
+import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { validateMessinhoReasoning } from './messinho-reasoning-validation.js';
 
 export const MESSINHO_COGNITIVE_ROUTER_VERSION='1.4.0';
@@ -114,7 +116,26 @@ export function appendMessinhoLongTermMemories(preferences,candidates,createdAt=
   return next;
 }
 
-export async function classifyMessinhoTurn({message,history=[],memory={},linguisticContext=null,linguisticKnowledgeContext=[],conversationMemoryContext=null,reasoningContext=null,pragmaticContext=null,responseCompositionContext=null,conversationContinuityContext=null,intentEvidenceContext=null,contextIntelligenceContext=null,responseIntelligenceContext=null,reasoningIntelligenceContext=null,dialogueAdaptationContext=null,userRole='scout',apiKey,baseUrl,model,fetchImpl=fetch,timeoutMs=18000}={}){
+export async function classifyMessinhoTurn({message,history=[],memory={},linguisticContext=null,linguisticKnowledgeContext=[],conversationMemoryContext=null,reasoningContext=null,pragmaticContext=null,responseCompositionContext=null,conversationContinuityContext=null,intentEvidenceContext=null,contextIntelligenceContext=null,responseIntelligenceContext=null,reasoningIntelligenceContext=null,dialogueAdaptationContext=null,userRole='scout',apiKey,baseUrl,model,fetchImpl=fetch,timeoutMs=18000,scratchReplyImpl=generateMessinhoScratchReply,env=process.env}={}){
+  if(env.MESSINHO_CONVERSATION_ENGINE==='scratch'){
+    const local=await scratchReplyImpl({
+      messages:buildMessinhoCognitiveRouterMessages({message,history,memory,linguisticContext,linguisticKnowledgeContext,conversationMemoryContext,reasoningContext,pragmaticContext,responseCompositionContext,conversationContinuityContext,intentEvidenceContext,contextIntelligenceContext,responseIntelligenceContext,reasoningIntelligenceContext,dialogueAdaptationContext,userRole}),
+      linguisticContext:buildMessinhoScratchLinguisticContext(message,history,userRole),
+      maxNewTokens:256,timeoutMs,env
+    });
+    if(local.status!=='completed')return {...local,decision:null,provider_independent:true};
+    try{
+      const decision=validateMessinhoCognitiveDecision(JSON.parse(local.content));
+      if(!decision)return {status:'invalid_output',decision:null,error_code:'invalid_decision_schema',provider_independent:true};
+      const reasoningValidation=validateMessinhoReasoning({intent:decision.intent,reply:decision.reply,userMessage:message,reasoningContext});
+      if(!reasoningValidation.ok){
+        return {status:'completed',decision:{...decision,reply:reasoningValidation.reply,memory_items:[]},reasoning_validation:{status:'guarded',code:reasoningValidation.code},model_runtime:'messinho-scratch',provider_independent:true};
+      }
+      return {status:'completed',decision,reasoning_validation:{status:'accepted',code:reasoningValidation.code},model_runtime:'messinho-scratch',provider_independent:true};
+    }catch{
+      return {status:'invalid_output',decision:null,error_code:'invalid_decision_json',provider_independent:true};
+    }
+  }
   const config=resolveMessinhoModelConfig({
     ...process.env,
     ...(apiKey!==undefined?{MESSINHO_MODEL_API_KEY:apiKey}:{}),
