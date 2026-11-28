@@ -2,6 +2,9 @@ services:
   vllm:
     image: ${MESSINHO_VLLM_IMAGE:?Set a tested, pinned vLLM image tag}
     restart: unless-stopped
+    environment:
+      VLLM_LOGGING_LEVEL: INFO
+      VLLM_REQUEST_BODY_LOG_LEVEL: WARNING
     command:
       - --model
       - /models/active
@@ -21,7 +24,6 @@ services:
       - ${MESSINHO_GPU_MEMORY_UTILIZATION:-0.90}
       - --dtype
       - auto
-      - --disable-log-requests
     volumes:
       - ./models/active:/models/active:ro
       - vllm-cache:/root/.cache
