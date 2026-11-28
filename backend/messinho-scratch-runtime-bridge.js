@@ -1,0 +1,149 @@
+/**
+ * Local-only bridge from the Node backend to the project-owned Python scratch model.
+ * It fails closed unless an explicit, integrity-checked checkpoint and tokenizer exist.
+ */
+import { spawn as nodeSpawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+export const MESSINHO_SCRATCH_BRIDGE_VERSION = '0.1.0';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const WORKER = path.join(ROOT, 'messinho-model', 'inference', 'messinho_scratch_worker.py');
+const MAX_INPUT_BYTES = 48 * 1024;
+const MAX_OUTPUT_BYTES = 16 * 1024;
+const MAX_TURNS = 12;
+
+function boundedText(value, max = 4000) {
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
+
+function validateMessages(messages) {
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > MAX_TURNS) {
+    throw new TypeError('messages must contain between one and twelve turns');
+  }
+  const clean = messages.map(message => {
+    if (!message || !['system', 'user', 'assistant'].includes(message.role)) {
+      throw new TypeError('unsupported message role');
+    }
+    const content = boundedText(message.content, 6000);
+    if (!content.trim()) throw new TypeError('message content is empty');
+    return { role: message.role, content };
+  });
+  if (!clean.some(message => message.role === 'user')) {
+    throw new TypeError('at least one user message is required');
+  }
+  return clean;
+}
+
+/**
+ * Calls one isolated local Python worker per request. No URL, provider, or
+ * network transport is accepted. A missing model returns unavailable.
+ */
+export async function generateMessinhoScratchReply({
+  messages,
+  linguisticContext = null,
+  maxNewTokens = 96,
+  timeoutMs = 20000,
+  pythonExecutable = process.env.MESSINHO_PYTHON_EXECUTABLE || 'python3',
+  env = process.env,
+  spawnImpl = nodeSpawn
+} = {}) {
+  const checkpoint = boundedText(env.MESSINHO_SCRATCH_CHECKPOINT, 1000);
+  const tokenizer = boundedText(env.MESSINHO_SCRATCH_TOKENIZER, 1000);
+  if (!checkpoint || !tokenizer) {
+    return { status: 'unavailable', error_code: 'scratch_model_artifacts_not_configured' };
+  }
+  if (typeof pythonExecutable !== 'string' || !pythonExecutable.trim()) {
+    return { status: 'unavailable', error_code: 'scratch_python_runtime_not_configured' };
+  }
+
+  let cleanMessages;
+  try {
+    cleanMessages = validateMessages(messages);
+  } catch (error) {
+    return { status: 'invalid_request', error_code: 'invalid_chat_messages' };
+  }
+
+  const payload = {
+    messages: cleanMessages,
+    linguistic_context: linguisticContext,
+    max_new_tokens: Math.max(1, Math.min(256, Math.floor(Number(maxNewTokens) || 96)))
+  };
+  const input = JSON.stringify(payload);
+  if (Buffer.byteLength(input, 'utf8') > MAX_INPUT_BYTES) {
+    return { status: 'invalid_request', error_code: 'scratch_request_too_large' };
+  }
+
+  return new Promise(resolve => {
+    let child;
+    try {
+      child = spawnImpl(pythonExecutable, ['-u', WORKER], {
+        cwd: ROOT,
+        env: {
+          ...env,
+          MESSINHO_SCRATCH_CHECKPOINT: checkpoint,
+          MESSINHO_SCRATCH_TOKENIZER: tokenizer,
+          PYTHONUNBUFFERED: '1'
+        },
+        stdio: ['pipe', 'pipe', 'pipe'],
+        windowsHide: true
+      });
+    } catch {
+      resolve({ status: 'unavailable', error_code: 'scratch_worker_start_failed' });
+      return;
+    }
+
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    const finish = result => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(result);
+    };
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL');
+      finish({ status: 'error', error_code: 'scratch_worker_timeout' });
+    }, Math.max(1000, Math.min(60000, Number(timeoutMs) || 20000)));
+
+    child.stdout?.on('data', chunk => {
+      stdout += chunk.toString('utf8');
+      if (Buffer.byteLength(stdout, 'utf8') > MAX_OUTPUT_BYTES) {
+        child.kill('SIGKILL');
+        finish({ status: 'error', error_code: 'scratch_worker_output_too_large' });
+      }
+    });
+    child.stderr?.on('data', chunk => {
+      stderr = (stderr + chunk.toString('utf8')).slice(-2000);
+    });
+    child.on('error', () => finish({ status: 'unavailable', error_code: 'scratch_worker_start_failed' }));
+    child.on('close', code => {
+      if (settled) return;
+      let result;
+      try {
+        result = JSON.parse(stdout.trim());
+      } catch {
+        finish({ status: 'error', error_code: code === 0 ? 'scratch_worker_invalid_response' : 'scratch_worker_failed' });
+        return;
+      }
+      if (code !== 0 || !result || typeof result !== 'object') {
+        finish({ status: 'error', error_code: 'scratch_worker_failed' });
+        return;
+      }
+      if (result.status !== 'completed' || typeof result.content !== 'string') {
+        finish({ status: result.status === 'unavailable' ? 'unavailable' : 'error',
+          error_code: boundedText(result.error_code, 100) || 'scratch_worker_failed' });
+        return;
+      }
+      finish({ status: 'completed', content: result.content.slice(0, 5000),
+        model: 'messinho-scratch', runtime: 'local-python' });
+    });
+    try {
+      child.stdin.end(input);
+    } catch {
+      child.kill('SIGKILL');
+      finish({ status: 'error', error_code: 'scratch_worker_input_failed' });
+    }
+  });
+}
