@@ -9289,3 +9289,15 @@ Bei 5 Mio. Tokens ergeben sich rechnerisch etwa 3,18 Tokens/Parameter für `pilo
 2. Danach die tatsächliche Hardware-/Laufzeitgrenze ermitteln, ohne Ressourcen zu buchen.
 3. Den Trainingskorpus in kleinen, sprachlich geprüften und rechtlich dokumentierten Batches erweitern; keine Benchmarkantworten übernehmen.
 4. Erst mit freigegebenem Korpus und gemessener Hardware ein konkretes Pilot-Training konfigurieren.
+
+
+### Nachlaufende CI-Verifikation — 2026-11-28
+- Model-Workflow Run `46181625743` auf Commit `a40ff32ea215f9cee51814ec5c196c252ccdd737`: **alle drei Jobs erfolgreich**.
+- Der neue Test `test_messinho_model_sizing.py` und die Ausgabe aller drei Ressourcenprofile liefen erfolgreich.
+- Ebenfalls erfolgreich: synthetische Trainingspipeline, Checkpoint-Integrität, Evaluationsmetriken, Benchmark v1/v2, Inferenz, Linguistic-Context-Tests und echter lokaler Scratch-Worker-Subprozess.
+- Dataset-Governance und Tokenizer-Tests: erfolgreich.
+- Backend-Syntax Run `46181631288`: erfolgreich.
+- Node-Tests Run `46181631229`: erfolgreich.
+- Staging-Branch-CI Run `46181631227`: erfolgreich.
+- Isolated engineering sandbox Run `46181625852`: zum Zeitpunkt dieser Ergänzung noch in Bearbeitung; nicht als erfolgreich gewertet.
+- CI bestätigt technische Tests, nicht trainierte Sprachkompetenz. Keine echte Korpusfreigabe, kein Training, keine Bereitstellung.
