@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { requestMessinhoModelCompletion, resolveMessinhoModelConfig } from '../backend/messinho-model-runtime.js';
+import {
+ requestMessinhoModelCompletion,resolveMessinhoModelConfig,checkMessinhoModelReadiness
+} from '../backend/messinho-model-runtime.js';
 
 test('model runtime sends a bounded completion token budget and preserves JSON response format',async()=>{
  let captured=null;
@@ -58,6 +60,8 @@ test('provider-neutral model configuration prefers MESSINHO settings over legacy
   MESSINHO_MODEL_BASE_URL:'https://self-hosted.example/v1',
   MESSINHO_MODEL_API_KEY:'messinho-key',
   MESSINHO_MODEL_NAME:'self-hosted-chat',
+  MESSINHO_MODEL_CONTEXT_WINDOW:'16384',
+  MESSINHO_MODEL_MAX_COMPLETION_TOKENS:'4096',
   OPENAI_BASE_URL:'https://api.openai.com/v1',
   OPENAI_API_KEY:'legacy-key',
   OPENAI_MODEL:'gpt-4.1-mini'
@@ -65,6 +69,8 @@ test('provider-neutral model configuration prefers MESSINHO settings over legacy
  assert.equal(config.baseUrl,'https://self-hosted.example/v1');
  assert.equal(config.apiKey,'messinho-key');
  assert.equal(config.model,'self-hosted-chat');
+ assert.equal(config.contextWindowTokens,16384);
+ assert.equal(config.maxCompletionTokens,4096);
  assert.equal(config.requiresApiKey,true);
  assert.equal(JSON.stringify(config).includes('legacy-key'),false);
 });
@@ -127,4 +133,56 @@ test('model runtime never defaults a request to the OpenAI endpoint',async()=>{
  });
  assert.equal(result.status,'unavailable');
  assert.equal(result.error_code,'model_endpoint_unavailable');
+});
+
+test('model readiness requires a reachable endpoint and the exact configured served model',async()=>{
+ let url=null,method=null,auth=null;
+ const result=await checkMessinhoModelReadiness({
+  model:'messinho-local-8b',apiKey:'private-key',baseUrl:'https://inference.example/v1',
+  fetchImpl:async(endpoint,options)=>{
+   url=endpoint;method=options.method;auth=options.headers.Authorization;
+   return {ok:true,status:200,json:async()=>({data:[{id:'messinho-local-8b'},{id:'embedding-model'}]})};
+  }
+ });
+ assert.equal(url,'https://inference.example/v1/models');
+ assert.equal(method,'GET');
+ assert.equal(auth,'Bearer private-key');
+ assert.equal(result.status,'ready');
+ assert.equal(result.ready,true);
+ assert.equal(result.model,'messinho-local-8b');
+ assert.equal(JSON.stringify(result).includes('private-key'),false);
+});
+
+test('model readiness rejects a healthy endpoint that serves the wrong model',async()=>{
+ const result=await checkMessinhoModelReadiness({
+  model:'messinho-expected',apiKey:'private-key',baseUrl:'https://inference.example/v1',
+  fetchImpl:async()=>({ok:true,status:200,json:async()=>({data:[{id:'different-model'}]})})
+ });
+ assert.equal(result.status,'model_mismatch');
+ assert.equal(result.ready,false);
+ assert.equal(result.error_code,'configured_model_not_loaded');
+ assert.deepEqual(result.available_models,['different-model']);
+});
+
+test('model readiness reports missing endpoint and API key without making a request',async()=>{
+ let called=false;
+ const missing=await checkMessinhoModelReadiness({model:'local',fetchImpl:async()=>{called=true;}});
+ assert.equal(missing.status,'unavailable');
+ assert.equal(missing.error_code,'model_endpoint_unavailable');
+ const noKey=await checkMessinhoModelReadiness({
+  model:'remote',baseUrl:'https://inference.example/v1',
+  fetchImpl:async()=>{called=true;}
+ });
+ assert.equal(noKey.error_code,'model_api_key_missing');
+ assert.equal(called,false);
+});
+
+test('model readiness handles timeouts without leaking endpoint credentials',async()=>{
+ const result=await checkMessinhoModelReadiness({
+  model:'remote',apiKey:'private-key',baseUrl:'https://inference.example/v1',
+  fetchImpl:async()=>{const error=new Error('timeout');error.name='TimeoutError';throw error;}
+ });
+ assert.equal(result.status,'error');
+ assert.equal(result.error_code,'model_readiness_timeout');
+ assert.equal(JSON.stringify(result).includes('private-key'),false);
 });
