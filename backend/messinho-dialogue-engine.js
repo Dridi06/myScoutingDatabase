@@ -137,17 +137,22 @@ export function buildMessinhoDialogueState({message,history=[],userRole='scout',
   const turns = allTurns.slice(-MAX_TURNS);
   const olderTurns = allTurns.slice(0, -MAX_TURNS);
   const last = turns.at(-1) || null;
-  const previousUser = [...turns].reverse().find(item => item.role === 'user') || null;
-  const previousAssistant = [...turns].reverse().find(item => item.role === 'assistant') || null;
-  const questionText = last?.role === 'assistant' ? extractQuestionText(last.text) : null;
+  // Historical sensitive content must not be re-emitted into dialogue-state context.
+  // Keep turn positions intact for lifecycle detection, but exclude sensitive text
+  // from every historical context field consumed by downstream routing.
+  const safeHistoricalText = item => item && !SENSITIVE_CONTEXT_PATTERN.test(item.text);
+  const previousUser = [...turns].reverse().find(item => item.role === 'user' && safeHistoricalText(item)) || null;
+  const previousAssistant = [...turns].reverse().find(item => item.role === 'assistant' && safeHistoricalText(item)) || null;
+  const safeLastAssistant = last?.role === 'assistant' && safeHistoricalText(last) ? last : null;
+  const questionText = safeLastAssistant ? extractQuestionText(safeLastAssistant.text) : null;
   const assistantAskedQuestion = Boolean(questionText);
   const pendingQuestion = assistantAskedQuestion ? buildPendingQuestion(questionText) : null;
   const clarificationReply = classifyMessinhoClarificationReply(currentMessage, pendingQuestion);
-  const priorUserGoal = [...turns].reverse().find(item => item.role === 'user' && wordCount(item.text) >= 4) || null;
+  const priorUserGoal = [...turns].reverse().find(item => item.role === 'user' && wordCount(item.text) >= 4 && safeHistoricalText(item)) || null;
   const followUpSignal = classifyMessinhoFollowUp(currentMessage, {assistantAwaitingAnswer: assistantAskedQuestion});
   const olderUserGoals = olderTurns.filter(item => item.role === 'user' && wordCount(item.text) >= 4 && !SENSITIVE_CONTEXT_PATTERN.test(item.text)).slice(-3).map(item => item.text.slice(0, 360));
   const olderAssistantQuestions = olderTurns.filter(item => item.role === 'assistant' && extractQuestionText(item.text) && !SENSITIVE_CONTEXT_PATTERN.test(item.text)).slice(-2).map(item => extractQuestionText(item.text).slice(0, 240));
-  const recentFocus = turns.filter(item => item.role === 'user').slice(-MAX_FOCUS).map(item => item.text);
+  const recentFocus = turns.filter(item => item.role === 'user' && safeHistoricalText(item)).slice(-MAX_FOCUS).map(item => item.text);
   const language = linguisticContext?.response_language || linguisticContext?.primary_language || null;
   return {
     version: MESSINHO_DIALOGUE_ENGINE_VERSION,
