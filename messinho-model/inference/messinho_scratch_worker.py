@@ -47,11 +47,11 @@ def validate_model_config(config_data: object):
         raise ValueError("invalid_model_config_shape")
     integer_bounds = {
         "vocab_size": (259, 65536),
-        "context_length": (2, 4096),
-        "n_layers": (1, 32),
-        "d_model": (8, 2048),
-        "n_heads": (1, 32),
-        "d_ff": (8, 8192),
+        "context_length": (2, 2048),
+        "n_layers": (1, 16),
+        "d_model": (8, 1024),
+        "n_heads": (1, 16),
+        "d_ff": (8, 4096),
     }
     clean = {}
     for key, (minimum, maximum) in integer_bounds.items():
@@ -71,7 +71,7 @@ def validate_model_config(config_data: object):
                   + config.n_layers * (4 * width * width
                                        + 3 * width * config.d_ff + 2 * width)
                   + width)
-    if parameters > 50_000_000:
+    if parameters > 12_000_000:
         raise ValueError("model_config_parameter_limit")
     return config
 
@@ -113,7 +113,7 @@ def main() -> None:
     tokenizer_path = Path(tokenizer_value).expanduser().resolve()
     if not checkpoint.is_file() or not tokenizer_path.is_file():
         emit({"status": "unavailable", "error_code": "scratch_model_artifacts_missing"})
-    if checkpoint.stat().st_size > 512 * 1024 * 1024 or tokenizer_path.stat().st_size > 8 * 1024 * 1024:
+    if checkpoint.stat().st_size > 128 * 1024 * 1024 or tokenizer_path.stat().st_size > 8 * 1024 * 1024:
         emit({"status": "unavailable", "error_code": "scratch_model_artifact_size_limit"})
 
     raw = sys.stdin.read(48 * 1024 + 1)
@@ -126,10 +126,13 @@ def main() -> None:
         emit({"status": "error", "error_code": "invalid_chat_request"}, 2)
 
     from messinho_tokenizer import MessinhoTokenizer
-    from messinho_transformer import MessinhoTransformer, ModelConfig
+    from messinho_transformer import MessinhoTransformer
     from messinho_checkpoints import load_checkpoint, verify_checkpoint
     from messinho_chat import generate_chat
     from messinho_linguistic_context import validate_linguistic_context
+
+    if linguistic_context is not None:
+        linguistic_context = validate_linguistic_context(linguistic_context)
 
     manifest = verify_checkpoint(checkpoint)
     tokenizer_hash = sha256_file(tokenizer_path)
@@ -147,8 +150,6 @@ def main() -> None:
     model = MessinhoTransformer(config)
     load_checkpoint(checkpoint, model, map_location="cpu")
     model.eval()
-    if linguistic_context is not None:
-        linguistic_context = validate_linguistic_context(linguistic_context)
     reply = generate_chat(
         model, tokenizer, messages,
         max_new_tokens=max_new_tokens,
