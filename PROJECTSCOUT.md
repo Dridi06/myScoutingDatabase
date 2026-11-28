@@ -8323,3 +8323,22 @@ Verbindlicher Umfang:
 **Daten- und Kostenregel:** Keine Datenbeschaffung, kein Scraping, keine kostenpflichtige GPU/Cloud-Ressource und kein echter Trainingslauf ohne rechtlich dokumentierte Datenfreigabe bzw. erforderliche ausdrückliche Zustimmung. CPU-Smoke-Tests auf synthetischen Daten sind zulässig.
 
 **Schutz:** Nur Branch `feature/messinho-conversation-engine`; `main`, Production, produktive Render-Dienste und Produktionsdaten unangetastet.
+
+
+## Punkt 3 — Trainingspipeline: Implementierung in Abnahme (28.11.2026)
+
+Erstellt auf dem Feature-Branch:
+- `messinho-model/training/messinho_training.py`: validierte Trainingskonfiguration, reproduzierbarer document-level Train/Validation-Split, shifted next-token batches mit Ignore-Index für Padding, AdamW, Warmup/Cosine-Lernratenplan, Gradient Accumulation und Clipping, Validation-Loss, Early-Stopping sowie speicher-/ladbarer Trainingszustand.
+- `messinho-model/training/test_messinho_training.py`: Tests für disjunkte/reproduzierbare Splits, Shift-Targets, Scheduler, synthetischen CPU-Smoke-Trainingslauf, Determinismus, Checkpoint-Roundtrip und ungültige Konfigurationen.
+- `messinho-model/training/README.md`: Aufruf, API und Daten-/Ressourcengrenzen.
+- GitHub Actions Workflow erweitert: Nach Architekturtests werden nun auch die synthetischen Trainingstests mit derselben CPU-only-PyTorch-Umgebung ausgeführt.
+
+Commits der Implementierung:
+- `09012d63bff21aedc4cb2f7e5b82894dae4990e9` — Trainingsmodul
+- `b98711bad432702c1fbbba9ed5b0fcbb67fd2830` — Tests
+- `9fcf91e60641b6cc5c7f0b09bf8befa43bff7388` — README
+- `70b98de2bc65b69805743ce5f8391bab63d2e335` — CI-Erweiterung
+
+**Abnahme noch offen:** GitHub Actions Run `46171075649` hat den Tokenizer-Test bestanden. Die CPU-PyTorch-Installation läuft noch; Architektur- und Trainingspipeline-Testschritte stehen aus. Punkt 3 bleibt daher IMPLEMENTIERT / IN ABNAHME und wird nicht als erledigt markiert, bevor alle Tests grün sind.
+
+**Grenze:** Es wurden ausschließlich synthetische Tokenfolgen für den Test vorgesehen. Kein realer Korpus wurde gesammelt, heruntergeladen, gescrapt oder trainiert. Keine Trainingsrechte werden unterstellt. Kein GPU-/Cloud-Training und keine kostenpflichtigen Ressourcen.
