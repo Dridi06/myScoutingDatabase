@@ -38,3 +38,26 @@ test('filters all adapter fields to the strict contract allow-list', () => {
     'contrast_cues', 'negation_scope_cues', 'qualified_evaluation_cues', 'uncertainty_cues'
   ]);
 });
+
+
+test('reuses sentence structure, semantic relations and explicit language action intent', () => {
+  const context = buildMessinhoScratchLinguisticContext(
+    'Bitte übersetze den Spielerbericht ins Englische. Der Spieler ist vielleicht bereit, aber er kann sich entwickeln.'
+  );
+  assert.equal(context.version, 'messinho-linguistic-context-v2');
+  assert.equal(context.action.mode, 'translate');
+  assert.equal(context.action.explicit, true);
+  assert.equal(context.action.target_language, 'en');
+  assert.equal(context.action.requires_clarification, false);
+  assert.ok(context.sentence_structure_codes.length <= 24);
+  assert.ok(context.sentence_structure_codes.every(code => /^[a-z_]+$/u.test(code)));
+  assert.ok(context.semantic_relation_types.every(type =>
+    ['qualification_candidate', 'contrast_candidate', 'concept_recurrence_candidate'].includes(type)));
+});
+
+test('translation without a target remains a clarification request, not an invented target', () => {
+  const context = buildMessinhoScratchLinguisticContext('Bitte übersetze diesen Satz.');
+  assert.equal(context.action.mode, 'translate');
+  assert.equal(context.action.target_language, null);
+  assert.equal(context.action.requires_clarification, true);
+});
