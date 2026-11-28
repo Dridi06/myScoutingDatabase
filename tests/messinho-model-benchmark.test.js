@@ -32,7 +32,7 @@ test('dialogue benchmark covers greetings, continuity, correction, topic change 
 
 test('domain benchmark covers scouting, STEM, computing, statistics, finance and sports science', () => {
   const categories = new Set(MESSINHO_BENCHMARK_CASES.filter(item => item.group === 'domain').map(item => item.category));
-  for (const category of ['football_scouting','mathematics','physics','biology','chemistry','computer_science_ai','statistics_probability','finance_economics','sports_science_medicine']) {
+  for (const category of ['football_scouting','mathematics','physics','biology','chemistry','computer_science_ai','statistics_probability','finance_economics','sports_science_medicine','law_health_religion']) {
     assert.ok(categories.has(category), category);
   }
 });
