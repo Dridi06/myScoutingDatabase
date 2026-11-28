@@ -9047,3 +9047,43 @@ Das Curriculum v0.1 unabhängig fachlich prüfen und um weitere kontrollierte Be
 - Staging-Branch-CI/Vite-Build Push-Run `46179295369` für den nachfolgenden Dokumentations-HEAD war beim letzten Abruf noch in Arbeit; kein Pass wird behauptet.
 - Die erste Benchmark-CI-Fehlermeldung wurde durch `b91f3e9...` behoben und der vollständige Python-Modellworkflow danach erfolgreich abgeschlossen.
 - Ergebnis: Benchmark v1 ist technisch getestet und in CI eingebunden. Die fachliche Blindprüfung der Referenzantworten und die Abnahme echter Modellantworten bleiben offen. Kein Modelltraining, keine Manifestfreigabe, kein Checkpoint-Artefakt und kein Deployment.
+
+
+## 2026-11-28 — Unabhängiger Dialogbenchmark v2 (100 Fälle)
+
+### Umfang und Aufbau
+- Neu: `messinho-model/evaluation/benchmarks/dialogue_task_benchmark_v2.jsonl` mit genau 100 Fällen, 20 pro Dimension.
+- Dimensionen: Gesprächsverständnis/Kontextfortführung, Mehrsprachigkeit, logisches Rechnen, Unsicherheit/Faktenvorsicht und gezielte Rückfragen.
+- Schwierigkeitsstufen: 35 easy, 35 medium, 30 hard.
+- Sprachabdeckung: Deutsch, Englisch, Französisch, Arabisch (arabische Schrift), tunesische Derja/Arabizi sowie Sprachmischungen.
+- Die Referenzantworten sind getrenntes Evaluationsmaterial unter `evaluation/benchmarks/`; sie werden nicht in `datasets/` abgelegt und nicht automatisch als Trainingslabels verwendet.
+
+### Evaluator- und Testhärtung
+- Locale-sensitiver Zahlenparser ergänzt: Tausendergruppen wie `1.560` / `5.820` und Dezimalkommas wie `82,8` werden erkannt; bei mehrdeutiger Trennzeichennutzung werden plausible Interpretationen geprüft, statt eine Locale stillschweigend zu unterstellen.
+- Eingabevalidierung erweitert: Sprache, optionaler Kontext und optionale Schwierigkeitsstufe werden geprüft.
+- Neu: `test_messinho_task_benchmark_v2.py` prüft 100 eindeutige Fälle, 20 Fälle je Dimension, Schwierigkeitsstufen, Sprachabdeckung, Rubrik-/Referenzantwort-Konsistenz und Zahlenformatierung.
+- Alle 100 Referenzantworten wurden vor dem CI-Lauf gegen die deterministischen Rubriken geprüft: 100/100 Fixture-Konsistenzchecks bestanden. Das ist ausdrücklich kein Modell-Leistungsergebnis.
+- Python-Modellworkflow ergänzt um den separaten v2-Testschritt.
+
+### Commitfolge
+- v2-Benchmark-Fixtures: `0fa52a0c24edae748b068373732ffde30a5faa19`.
+- Sprach-/Zahlen-Rubrik-Korrektur: `3876d00a4cb97170d29cc6ade08124028c6c300e`.
+- Zahlenparser: `7b550d5559fb6d146c81519567c4d7020e901ae6`.
+- Regex-Korrektur: `07effa3b4b5f69967045b697a07e533dc3b1cd7b`.
+- v2-Tests: `1ef5af1eff8288128fa5f1966f877c527dcebb29`.
+- Evaluator-Validierung: `b1d91b737240806700df5eba23245bec99813e16`.
+- CI-Schritt: `660c9cede257a9514e35222509ad82ff5afedf13`.
+- Dokumentation: `6df2662bf29448f9c29bb0386a08c71d48a2012f`.
+
+### Abnahmegrenzen
+- Status vor CI: IMPLEMENTIERT / CI-ABNAHME OFFEN.
+- Fixture-Konsistenz prüft nur, ob die selbst geschriebenen Referenzantworten ihre eigenen formalen Rubriken erfüllen. Sie misst keine Sprachfähigkeit des Modells.
+- Fachliche Blindprüfung der 100 Fälle und echte Modellantwort-Bewertung bleiben offen.
+- Kein Korpus-Training, keine Manifestfreigabe, kein trainiertes Modellartefakt und kein Deployment.
+- Änderungen ausschließlich im Feature-Branch `feature/messinho-conversation-engine`; `main`, Production, Supabase und Render bleiben unangetastet.
+
+### Nächster Gate
+1. CI für Benchmark v2 vollständig erfolgreich abschließen.
+2. Danach die 100 Fälle fachlich blind reviewen und unklare oder zu enge Rubriken korrigieren.
+3. Einen getrennten, nicht zur Rubrikentwicklung verwendeten Holdout-Satz aufbauen.
+4. Erst mit echten Antworten eines später trainierten Checkpoints Modellqualität bewerten; keine Freigabe auf Basis von Fixture-Tests allein.
