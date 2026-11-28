@@ -31,6 +31,32 @@ function isLoopbackUrl(value){
   }catch{return false;}
 }
 
+
+function estimateMessageTokens(message){
+  const content=typeof message?.content==='string'?message.content:JSON.stringify(message?.content??'');
+  return Math.ceil(Buffer.byteLength(content,'utf8')/2)+8;
+}
+
+function fitMessagesToContext(messages,contextWindowTokens,completionTokens){
+  if(!Array.isArray(messages))return {ok:false,error_code:'invalid_messages'};
+  const window=boundedInteger(contextWindowTokens,8192,512,262144);
+  const completionReserve=Math.max(1,Math.min(window-64,Math.floor(Number(completionTokens)||128)));
+  const safetyReserve=Math.max(32,Math.ceil(window*0.1));
+  const inputBudget=Math.max(0,window-completionReserve-safetyReserve);
+  const kept=messages.map(message=>message&&typeof message==='object'?{...message}:message);
+  const estimate=()=>kept.reduce((sum,message)=>sum+estimateMessageTokens(message),0);
+  let estimated=estimate(),dropped=0;
+  while(estimated>inputBudget){
+    const latestUser=kept.reduce((found,message,index)=>message?.role==='user'?index:found,-1);
+    const removable=kept.findIndex((message,index)=>index!==latestUser&&!['system','developer'].includes(message?.role));
+    if(removable<0)return {ok:false,error_code:'context_window_exceeded',context:{window_tokens:window,input_budget_tokens:inputBudget,estimated_input_tokens:estimated,dropped_messages:dropped}};
+    kept.splice(removable,1);
+    dropped+=1;
+    estimated=estimate();
+  }
+  return {ok:true,messages:kept,context:{window_tokens:window,input_budget_tokens:inputBudget,estimated_input_tokens:estimated,dropped_messages:dropped}};
+}
+
 function isAllowedTransport(value){
   try{
     const url=new URL(String(value||''));
@@ -96,7 +122,7 @@ export async function checkMessinhoModelReadiness({
 
 export async function requestMessinhoModelCompletion({
   messages,model,apiKey,baseUrl='',fetchImpl=fetch,timeoutMs=18000,
-  temperature=0.2,responseFormat=null,maxTokens=null,maxTokensLimit=128
+  temperature=0.2,responseFormat=null,maxTokens=null,maxTokensLimit=128,contextWindowTokens=8192
 }={}){
   const endpoint=endpointFor(baseUrl);
   if(!endpoint||typeof fetchImpl!=='function')return {status:'unavailable',content:null,error_code:'model_endpoint_unavailable'};
@@ -104,9 +130,12 @@ export async function requestMessinhoModelCompletion({
   if(!apiKey&&!isLoopbackUrl(baseUrl)){
     return {status:'unavailable',content:null,error_code:'model_api_key_missing'};
   }
-  const tokenCap=Math.max(1,Math.min(8192,Math.floor(Number(maxTokensLimit)||128)));
+  const contextWindow=boundedInteger(contextWindowTokens,8192,512,262144);
+  const tokenCap=Math.max(1,Math.min(8192,contextWindow-64,Math.floor(Number(maxTokensLimit)||128)));
   const tokenLimit=maxTokens===null||maxTokens===undefined?null:Math.max(1,Math.min(tokenCap,Math.floor(Number(maxTokens)||64)));
-  const baseBody={model:String(model||'').trim(),messages,temperature,...(tokenLimit===null?{}:{max_tokens:tokenLimit})};
+  const contextFit=fitMessagesToContext(messages,contextWindow,tokenLimit||128);
+  if(!contextFit.ok)return {status:'unavailable',content:null,error_code:contextFit.error_code,context:contextFit.context||null};
+  const baseBody={model:String(model||'').trim(),messages:contextFit.messages,temperature,...(tokenLimit===null?{}:{max_tokens:tokenLimit})};
   if(!baseBody.model)return {status:'unavailable',content:null,error_code:'model_name_missing'};
   const perform=async(format)=>{
     try{
@@ -120,7 +149,7 @@ export async function requestMessinhoModelCompletion({
       if(!response.ok)return extractProviderError(payload,response.status,response.headers);
       const content=payload?.choices?.[0]?.message?.content;
       if(typeof content!=='string'||!content.trim())return {status:'invalid_output',content:null,error_code:'empty_model_response'};
-      return {status:'completed',content:content.trim(),usage:payload.usage||null,model:payload.model||baseBody.model};
+      return {status:'completed',content:content.trim(),usage:payload.usage||null,model:payload.model||baseBody.model,context:contextFit.context};
     }catch(error){
       return {status:'error',content:null,error_code:error?.name==='TimeoutError'?'timeout':'provider_request_failed'};
     }
