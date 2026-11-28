@@ -8,12 +8,14 @@ export const MESSINHO_MODEL_RUNTIME_VERSION='1.2.0';
 export function resolveMessinhoModelConfig(env=process.env){
   // OpenAI credentials are deliberately ignored. Only an explicitly configured
   // MESSINHO-owned endpoint may be used; the default conversational path is local.
-  const baseUrl=normalizeBaseUrl(env.MESSINHO_MODEL_BASE_URL||'');
+  const configuredBaseUrl=normalizeBaseUrl(env.MESSINHO_MODEL_BASE_URL||'');
+  const providerBlocked=isDisallowedProviderUrl(configuredBaseUrl);
+  const baseUrl=providerBlocked?'':configuredBaseUrl;
   const apiKey=String(env.MESSINHO_MODEL_API_KEY||'').trim();
   const model=String(env.MESSINHO_MODEL_NAME||'').trim();
   const contextWindowTokens=boundedInteger(env.MESSINHO_MODEL_CONTEXT_WINDOW,8192,512,262144);
   const maxCompletionTokens=boundedInteger(env.MESSINHO_MODEL_MAX_COMPLETION_TOKENS,2048,1,contextWindowTokens);
-  return {baseUrl,apiKey,model,contextWindowTokens,maxCompletionTokens,requiresApiKey:!isLoopbackUrl(baseUrl)};
+  return {baseUrl,apiKey,model,contextWindowTokens,maxCompletionTokens,requiresApiKey:!isLoopbackUrl(baseUrl),providerBlocked};
 }
 
 function normalizeBaseUrl(value){
@@ -58,10 +60,17 @@ function fitMessagesToContext(messages,contextWindowTokens,completionTokens){
   return {ok:true,messages:kept,context:{window_tokens:window,input_budget_tokens:inputBudget,estimated_input_tokens:estimated,dropped_messages:dropped}};
 }
 
+function isDisallowedProviderUrl(value){
+  try{
+    const host=new URL(String(value||'')).hostname.toLowerCase();
+    return host==='openai.com'||host.endsWith('.openai.com')||host==='openai.azure.com'||host.endsWith('.openai.azure.com');
+  }catch{return false;}
+}
+
 function isAllowedTransport(value){
   try{
     const url=new URL(String(value||''));
-    return url.protocol==='https:'||(url.protocol==='http:'&&isLoopbackUrl(value));
+    return !isDisallowedProviderUrl(value)&&(url.protocol==='https:'||(url.protocol==='http:'&&isLoopbackUrl(value)));
   }catch{return false;}
 }
 
