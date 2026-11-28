@@ -7878,3 +7878,27 @@ Authentifizierte Chat-Smoke-Tests durchführen: Begrüßung und Smalltalk, freie
 | Date | Request / decision | Status | Notes |
 |---|---|---|---|
 | 2026-11-28 | Restore and preserve the original staged path: temporary OpenAI transition/comparison only; build the independent MESSINHO conversation and intelligence engine in parallel; ultimately operate on own model infrastructure. | Fixed target — do not silently change | This clarification supersedes any ambiguous interpretation of provider-neutral migration as a permanent external-LLM architecture. |
+
+
+## 28.11.2026 — Explicit provider selection hardening for independent MESSINHO
+
+- Branch: `feature/messinho-conversation-engine`.
+- `backend/messinho-model-runtime.js` advanced to version 1.0.1.
+- The model runtime no longer silently selects `https://api.openai.com/v1` or `gpt-4.1-mini` when no provider is configured. An endpoint and model must now be selected explicitly.
+- `MESSINHO_MODEL_BASE_URL`, `MESSINHO_MODEL_API_KEY`, and `MESSINHO_MODEL_NAME` remain the primary configuration. Legacy `OPENAI_*` values are accepted only when explicitly supplied, as a temporary compatibility path.
+- Direct model completion calls also have no implicit OpenAI endpoint default.
+- `.env.example` now documents the independent MESSINHO configuration first and clearly marks legacy OpenAI settings as transitional. Tavily remains separate as a research provider.
+- Regression tests now provide explicit fake endpoints where a model provider is intentionally simulated. This prevents tests from relying on a hidden default provider.
+- Initial CI correctly exposed ten fixtures that depended on the old implicit OpenAI endpoint. Those fixtures were updated to declare their test endpoint/model explicitly. Final CI for the latest HEAD is pending and must be checked before this block is accepted.
+- The isolated compiler/sandbox workflow from the preceding validation run completed successfully; its push event skipped the STAGING evidence callback as designed. This is not a MyKi end-to-end acceptance result.
+- No Render environment variables, model server, model weights, Supabase data, migrations, or deployments were changed. Production and `main` remain untouched.
+
+### Next required implementation block — independent inference infrastructure
+
+1. Confirm all CI workflows on the latest branch HEAD.
+2. Build and document a dedicated self-hosted inference service that can serve an explicitly selected open-weight model through the MESSINHO runtime. Keep model weights outside Git and require an explicit mounted model path; do not silently download or activate weights.
+3. Add model readiness, health, timeout, context-window, token-budget and graceful-unavailable checks to the MESSINHO runtime and diagnostics.
+4. Verify the self-hosted endpoint with authenticated STAGING chat and MyKi proposal-only tests before considering any legacy-provider deactivation.
+5. Keep external OpenAI fallback available only during the approved migration window. Do not remove it until the own model endpoint and all dependent flows have passed acceptance.
+
+**Status:** provider selection hardening implemented; CI verification pending; independent model inference service not yet provisioned. Gate 0 remains OPEN. STAGING-only; Production untouched.
