@@ -23,3 +23,10 @@ python -m unittest -v test_messinho_dataset_manifest.py
 ```
 
 All test fixtures are synthetic and internal. No external data source is contacted.
+
+
+## Authored synthetic dialogue curriculum candidate
+
+`synthetic_dialogue_v0_1.jsonl` contains 17 original, manually authored examples across German, English, Arabic and Tunisian Derja. It covers greetings, small talk, correction, clarification, topic changes, arithmetic, translation, dialogue continuity, scouting evidence boundaries, negation/qualification and uncertainty.
+
+Its companion manifest is deliberately `pending`. The data is not trainable until the project owner/reviewer records an explicit approval and approval reference. The candidate contains no user conversations, player records, third-party corpus text or personal data. Its examples are an initial format/behavior seed only, not a representative language corpus and not evidence of general intelligence.
