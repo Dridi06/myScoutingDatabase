@@ -8603,3 +8603,43 @@ Implement the versioned linguistic-context contract and adapter tests for Point 
 - No corpus, training, model weights, database, external provider, staging deployment or production resource was changed.
 
 Next: verify the triggered model CI. Fix any failures before wiring the context contract into local inference (Point 7).
+
+
+### Point 9 / Point 7 integration checkpoint — 2026-11-28
+
+**Implemented on `feature/messinho-conversation-engine`; CI and runtime integration remain subject to verification.**
+
+#### Existing-engine adapter
+- Added `backend/messinho-scratch-context-adapter.js`.
+- Reuses the existing `buildMessinhoLinguisticContext()` and `buildMessinhoDialogueState()`; no replacement or duplicate linguistic engine was created.
+- Maps only the versioned allow-listed metadata contract: language and response-language hints, confidence, bounded script/segment metadata, semantic cue labels, grammar finding codes, and follow-up/pending-question state.
+- Does not serialize original message text, conversation excerpts, player data, permissions, or arbitrary free-form instructions into the model metadata.
+- Added `tests/messinho-scratch-context-adapter.test.js` for mapping, safe ambiguous language state, bounded fields, and source-text exclusion.
+- Adapter commit: `6aeaa17684e17c472d8265afb8b228ad7fa08601`.
+- Adapter test commit: `3b5767e66681dfb30d00b4e1062835f9e73aa345`.
+
+#### Local scratch-chat integration
+- Updated `messinho-model/inference/messinho_chat.py`:
+  - Optional `linguistic_context` parameter.
+  - Validates metadata through `format_linguistic_context()` before use.
+  - Adds it as a disposable system hint; original user text remains a separate user message.
+  - Context fitting keeps the latest user turn and discards optional system metadata first when the token window is constrained.
+  - No external provider or fallback was added.
+- Updated `messinho-model/inference/test_messinho_chat.py` with valid-context and unknown-field rejection coverage.
+- Python integration commit: `855f7be42331c753746f36ff4463e48aa1434c07`.
+- Python test commit: `c112b8390d1a13d1542f62462f77c156ad1b2553`.
+
+#### Verification and limitations
+- Files were re-fetched from the feature branch after the commits and the saved contents were inspected.
+- The Node workflow already runs `npm test` on pushes to `feature/messinho-conversation-engine`; the new adapter test is included by the existing `tests/*.test.js` glob.
+- The Python workflow includes the combined role-aware chat and linguistic-context test step.
+- **CI result: not yet verified in this checkpoint.** Do not mark the adapter or Python chat integration as CI-passed until the corresponding GitHub Actions run and all required jobs are inspected.
+- No local test runner was available through the repository connector in this step; tests are committed but not claimed as executed.
+- No Render deployment, staging change, production change, Supabase migration, data write, model training, corpus ingestion, or model-weight update was performed.
+- The scratch Transformer remains randomly initialized until a separately approved and legally governed training phase. Linguistic metadata integration does not make it conversationally competent by itself.
+
+#### Next actions
+1. Verify GitHub Actions for the latest feature-branch commits, including Node adapter tests and Python chat/context tests; fix failures before proceeding.
+2. Add a tested backend orchestration call that passes the adapter's typed context to the local scratch runtime. Do not claim a live JS-to-Python transport until an actual transport and integration test exist.
+3. Add Point 6 linguistic evaluation fixtures for language/dialect, code-switch, negation, uncertainty, contrast, preservation, and dialogue continuity.
+4. Keep OpenAI optional and do not add a fallback path.
