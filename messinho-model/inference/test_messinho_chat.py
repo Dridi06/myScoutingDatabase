@@ -57,7 +57,7 @@ class ChatProtocolTests(unittest.TestCase):
             {"role": "assistant", "content": "trailing context " * 100},
         ]
         ids = _fit_context(self.tokenizer, messages, self.model.config.context_length)
-        decoded = self.tokenizer.decode(ids, skip_special=False)
+        decoded = self.tokenizer.decode(ids, skip_special=True)
         self.assertIn("ANCHOR-QUESTION", decoded)
         self.assertIn("<|user|>", decoded)
         self.assertIn("<|assistant|>", decoded)
