@@ -76,3 +76,24 @@ python messinho_improvement_plan.py --report benchmark_report.json --output impr
 ```
 
 The planner consumes only supplied evaluation results; it does not call a model or generate predictions. Benchmark prompts and target answers remain evaluation-only. Identified gaps should lead to separate, original curriculum examples and competent human review—not copying held-out benchmark cases into training. The planner changes no data, manifests or model weights and does not start training.
+
+## Live local-checkpoint dialogue benchmark
+
+`messinho_live_benchmark.py` connects the held-out v2 benchmark to the actual local MESSINHO scratch inference path. It requires explicit checkpoint and tokenizer paths, verifies their integrity and tokenizer pairing, loads the project-owned model once, and generates a response for each case. The reference answer and rubric are passed only to the evaluator, never to the model prompt. Reports include checkpoint/tokenizer hashes, per-dimension surface pass rates, raw responses, and a mandatory human-review flag. Existing reports are never overwritten.
+
+Run from the repository root:
+
+```bash
+python messinho-model/evaluation/messinho_live_benchmark.py \\
+  --checkpoint /path/to/approved-checkpoint.pt \\
+  --tokenizer /path/to/approved-tokenizer.json \\
+  --output /path/to/reports/messinho-v2-run.json
+```
+
+Run the harness tests:
+
+```bash
+PYTHONPATH=messinho-model/evaluation python -m unittest -v test_messinho_live_benchmark.py
+```
+
+The runner is intentionally fail-closed: absent, oversized, mismatched, or invalid artifacts stop evaluation. It performs local CPU inference only and has no provider, download, or network fallback. A deterministic rubric pass rate is not a semantic-quality score; every response remains subject to blind human review. Do not run it against held-out cases used for model tuning.
