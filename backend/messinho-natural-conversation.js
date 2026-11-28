@@ -143,7 +143,7 @@ export async function generateMessinhoNaturalConversationReply({
       return { status: local.status, reply: null, error_code: local.error_code || 'scratch_conversation_unavailable', provider_independent: true };
     }
     const reply = safeReply(local.content, 5000);
-    if (!reply || /^\\s*(?:\\{[\\s\\S]*\\}|```(?:json)?)/iu.test(reply)) {
+    if (!reply || reply.trimStart().startsWith('{') || /^```(?:json)?/iu.test(reply.trimStart())) {
       return { status: 'invalid_output', reply: null, error_code: 'invalid_conversation_reply', provider_independent: true };
     }
     return { status: 'completed', reply, model: 'messinho-scratch', runtime: 'local-python', provider_independent: true };
