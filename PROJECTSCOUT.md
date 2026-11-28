@@ -8395,3 +8395,16 @@ Abgeschlossen ist ausschließlich die technische Governance-Implementierung und 
 ## Punkt 5 — Checkpoint-System: Implementierung beginnt
 
 Ziel: versionierte, atomar geschriebene und integritätsgeprüfte Modellstände mit reproduzierbaren Metadaten, sicherem Laden und kontrollierter Aufbewahrung. Keine echten Trainingsgewichte oder Daten werden hiermit erzeugt.
+
+## Punkt 5 — Checkpoints: Implementierung in Abnahme (28.11.2026)
+
+Erstellt:
+- `messinho-model/checkpoints/messinho_checkpoints.py`: atomare Checkpoint-Schreibvorgänge, JSON-Sidecar-Manifest, SHA-256- und Größenprüfung vor Deserialisierung, Modellkonfigurationsprüfung, Wiederherstellung von Modell-/Optimizer-/Scheduler-Zustand und CPU-RNG-Zustand.
+- Metadaten: Formatversion, Schritt, UTC-Zeitstempel, Modellkonfiguration, Trainingskonfiguration, Tokenizer-Hash und optionale Zusatzmetadaten.
+- `messinho-model/checkpoints/test_messinho_checkpoints.py`: synthetische Tests für Save/Verify/Restore, Manipulationserkennung, fehlende Manifeste, Konfigurationsabweichungen und ungültige Parameter.
+- `messinho-model/checkpoints/README.md`: API, Testaufruf und Sicherheitsgrenzen.
+- GitHub-CI um Checkpoint-Integritätstests erweitert.
+
+**Sicherheitsgrenze:** Nur vertrauenswürdige, projektseitig erzeugte Checkpoints laden. PyTorch-Deserialisierung nutzt Pickle; SHA-256 schützt die Integrität gegenüber dem Manifest, macht fremde Dateien aber nicht vertrauenswürdig. Keine automatischen Downloads und keine automatische Löschung älterer Checkpoints.
+
+**Abnahme offen:** GitHub-CI muss die neuen Checkpointtests erfolgreich ausführen. Punkt 5 bleibt IMPLEMENTIERT / IN ABNAHME.
