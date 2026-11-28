@@ -8793,3 +8793,19 @@ Next: inspect Node/backend and Python model CI after the latest commits; correct
   - Bridge integration tests and follow-up assertion: 3619f96871bc31c117587548578ea1f25792eb9d, 35258addcd054adfb8d4238ab8380b21244b27b9, 0ad2d8951e349ba43a2476e38bfdfaa17d0461db.
 - **Verification state at documentation time:** GitHub Actions started Node tests, backend syntax and staging-branch CI for candidate 0ad2d8951e349ba43a2476e38bfdfaa17d0461db. Runs were still in progress; no pass is claimed. Python model tests for the exact candidate remain to be confirmed from workflow results.
 - **Deployment boundary unchanged:** no Render deploy was triggered; staging auto-deploy remains disabled; Production/main and Supabase were not modified.
+
+
+#### Linguistic regression fixes and CI verification — 2026-11-28
+- Fixed Arabic qualification detection for constructions such as **ليس جاهزاً بالضرورة** by recognizing a bounded phrase span between negation and **بالضرورة**.
+- Corrected confidence semantics: when no primary language is accepted, the public language-confidence value is exactly 0 rather than exposing a small residual lexical score. The language remains ambiguous; no fallback language is invented.
+- Regression tests were already present and now pass:
+  - Arabic qualification cue coverage;
+  - ambiguous short input returns no language and confidence zero.
+- Verified GitHub Actions for code commit e34f793e39b32b59814a57a3ada39264f6c56c4f:
+  - MESSINHO Node tests: success (push run 46175079075);
+  - MESSINHO backend syntax: success (push run 46175079089, PR run 46175082585);
+  - MESSINHO staging branch CI — regression suite, backend syntax and Vite production build: success (push run 46175079114);
+  - Python model/linguistic contract tests: success on preceding Python-only contract commit 3814ad1907514890d5d4e1ebbd977eb505c7d61b (run 46174787707).
+- The separate PR Node and staging CI runs for e34f793... were still running when this entry was prepared; the completed push runs above are the verified results.
+- The CI failures on earlier candidate commits 0ad2d895... and e1d3e57... were traced to the two linguistic regressions above; they were corrected in e34f793....
+- **Deployment boundary unchanged:** no Render deployment was triggered. Staging auto-deploy remains disabled, Production/main and Supabase remain untouched. The scratch model remains unavailable until a trusted trained checkpoint and matching tokenizer are provisioned.
