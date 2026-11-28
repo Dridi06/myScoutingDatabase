@@ -21,8 +21,10 @@ class ImprovementPlanTests(unittest.TestCase):
             ],
         }
         plan = build_improvement_plan(report)
-        self.assertEqual(plan["priorities"][0]["dimension"], "multilingualism")
-        arithmetic = plan["priorities"][1]
+        self.assertEqual(plan["priorities"][0]["dimension"], "logical_arithmetic")
+        arithmetic = plan["priorities"][0]
+        multilingual = plan["priorities"][1]
+        self.assertEqual(multilingual["pass_rate"], 1 / 2)
         self.assertEqual(arithmetic["pass_rate"], 1 / 3)
         self.assertEqual(arithmetic["failure_counts"]["expected_numeric_result_missing"], 2)
         self.assertTrue(plan["human_review_required"])
