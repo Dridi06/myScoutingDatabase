@@ -8247,3 +8247,25 @@ Prüfung:
 
 **Nächster Fokus — Punkt 2: `messinho-model/architecture/`.** Den in `docs/MESSINHO_MODEL_BLUEPRINT_V0.md` festgelegten Decoder-only Transformer implementieren; Parameterzahl, RMSNorm, RoPE, kausale Attention, SwiGLU, Logit-Dimensionen, Loss und Gradienten testen. Keine vortrainierten Gewichte. Danach PROJECTSCOUT aktualisieren und Punkt 2 erst nach bestandenen Tests als erledigt markieren.
 
+## Sprach-Engine Fortschrittsprotokoll — Punkt 2 implementiert, Abnahme offen
+
+**Baustein:** `messinho-model/architecture/`  
+**Status:** IMPLEMENTIERT — fokussierte Tests erstellt, Ausführung/Abnahme noch offen.
+
+Erstellt:
+- `messinho-model/architecture/messinho_transformer.py` — eigener Decoder-only Transformer mit RMSNorm, RoPE, kausaler Self-Attention, SwiGLU, Pre-Norm, 4 Blöcken, Width 128, 4 Heads, FFN 512, Kontext 256, Vokabular 4.096 und geteilten Embeddings.
+- `messinho-model/architecture/test_messinho_transformer.py` — Tests für Blueprint-Parameterzahl (1.574.016), Logit-Form, Weight Tying, kausale Isolation, endlichen Loss/Gradienten, reproduzierbare Zufallsinitialisierung und ungültige Eingaben.
+- `messinho-model/architecture/README.md`.
+
+Technische Leitplanken:
+- Das Modell lädt keine vortrainierten Checkpoints und besitzt keinen Provider-Aufruf.
+- Gewichte werden im Konstruktor zufällig initialisiert; ein optionaler Seed dient reproduzierbaren Tests.
+- Die Implementierung ist ein kleiner technischer Modellkern und kein Nachweis nutzbarer Sprachkompetenz.
+- PyTorch ist für den Modellkern erforderlich; Installation/Pinning und tatsächliche Testausführung sind noch offen.
+- Der Testlauf der tatsächlichen Repository-Dateien ist noch nicht erfolgt. Punkt 2 wird deshalb NICHT als erledigt markiert.
+
+**Punkt 1 — TOKENIZER: ERLEDIGT (Implementierung + isolierter Verhaltenstest; GitHub-CI-Nachweis offen).**  
+**Punkt 2 — ARCHITECTURE: IMPLEMENTIERT / IN ABNAHME (Tests geschrieben, Ausführung offen).**
+
+**Nächster unmittelbarer Schritt:** PyTorch-Abhängigkeit und ausführbare Python-Testumgebung für die Sprach-Engine festlegen, anschließend die tatsächlichen Architekturtests ausführen und Fehler beheben. Erst nach bestandenen Tests Punkt 2 als ERLEDIGT markieren. Danach Punkt 3 — `training/` — beginnen.
+
