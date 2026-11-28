@@ -1,0 +1,130 @@
+import hashlib
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from messinho_dataset_manifest import DatasetManifest, RightsStatus, save_manifest
+from messinho_transformer import ModelConfig
+from messinho_training import TrainingConfig
+from messinho_train_run import run_governed_training
+
+
+class GovernedTrainingRunTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.dataset = self.root / "approved.jsonl"
+        self.manifest = self.root / "approved.manifest.json"
+        self.tokenizer = self.root / "tokenizer.json"
+        self.checkpoint = self.root / "messinho.pt"
+        languages = ["de", "en", "fr", "es", "ar", "ar-tn"]
+        categories = [
+            "smalltalk", "dialogue_context", "reasoning_math",
+            "translation_explanation", "uncertainty_safety", "football_scouting",
+        ]
+        rows = []
+        for index, (language, category) in enumerate(zip(languages, categories)):
+            rows.append({
+                "text": f"TASK: {category}\nExample {index}: MESSINHO learns a short original sentence.",
+                "language_profile": language,
+                "task_category": category,
+                "review_status": "approved",
+                "reviewed_by": f"fixture-reviewer-{index}",
+                "review_reference": f"FIXTURE-{index:03d}",
+            })
+        self.dataset.write_text(
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+            encoding="utf-8",
+        )
+        self._write_manifest(RightsStatus.APPROVED)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _write_manifest(self, status):
+        manifest = DatasetManifest(
+            dataset_id="messinho-governed-fixture",
+            version="1.0.0",
+            description="Tiny synthetic test fixture for orchestration gates",
+            source_name="MESSINHO test fixture",
+            source_uri="https://example.invalid/messinho-fixture",
+            provenance="Original synthetic test sentences",
+            license_name="Project-authored test fixture",
+            license_evidence_uri="https://example.invalid/fixture-rights",
+            rights_status=status,
+            content_sha256=hashlib.sha256(self.dataset.read_bytes()).hexdigest(),
+            record_count=6,
+            language_tags=("de", "en", "fr", "es", "ar", "ar-tn"),
+            contains_personal_data=False,
+            approved_by="test-fixture-reviewer" if status == RightsStatus.APPROVED else "",
+            approval_reference="TEST-FIXTURE-APPROVAL" if status == RightsStatus.APPROVED else "",
+        )
+        save_manifest(manifest, self.manifest)
+
+    def _configs(self):
+        return (
+            ModelConfig(vocab_size=300, context_length=16, n_layers=1,
+                        d_model=16, n_heads=2, d_ff=32, dropout=0.0),
+            TrainingConfig(seed=5, batch_size=1, max_steps=2,
+                           validation_interval=1, checkpoint_interval=1,
+                           warmup_steps=1, patience=2, learning_rate=0.01),
+        )
+
+    def test_pending_rights_block_before_tokenizer_or_checkpoint_creation(self):
+        self._write_manifest(RightsStatus.PENDING)
+        model_config, training_config = self._configs()
+        with self.assertRaises(PermissionError):
+            run_governed_training(
+                self.dataset, self.manifest, self.tokenizer, self.checkpoint,
+                min_tokens=1, model_config=model_config,
+                training_config=training_config,
+            )
+        self.assertFalse(self.tokenizer.exists())
+        self.assertFalse(self.checkpoint.exists())
+
+    def test_minimum_corpus_gate_blocks_before_tokenizer_or_checkpoint_creation(self):
+        model_config, training_config = self._configs()
+        with self.assertRaisesRegex(PermissionError, "below_minimum_tokens"):
+            run_governed_training(
+                self.dataset, self.manifest, self.tokenizer, self.checkpoint,
+                min_tokens=10_000, model_config=model_config,
+                training_config=training_config,
+            )
+        self.assertFalse(self.tokenizer.exists())
+        self.assertFalse(self.checkpoint.exists())
+
+    def test_approved_fixture_runs_end_to_end_and_writes_provenance(self):
+        model_config, training_config = self._configs()
+        report = run_governed_training(
+            self.dataset, self.manifest, self.tokenizer, self.checkpoint,
+            min_tokens=1, validation_fraction=1 / 6,
+            model_config=model_config, training_config=training_config,
+        )
+        self.assertEqual(report["status"], "completed")
+        self.assertTrue(report["provider_independent"])
+        self.assertEqual(report["external_provider_calls"], 0)
+        self.assertEqual(report["dataset"]["rights_status"], "approved")
+        self.assertEqual(report["dataset"]["record_count"], 6)
+        self.assertTrue(report["dataset"]["split_before_tokenization"])
+        self.assertEqual(report["checkpoint"]["tokenizer_sha256"], report["tokenizer"]["sha256"])
+        self.assertTrue(Path(report["run_report_path"]).is_file())
+        saved = json.loads(Path(report["run_report_path"]).read_text(encoding="utf-8"))
+        self.assertEqual(saved["dataset"]["sha256"], report["dataset"]["sha256"])
+        self.assertTrue(self.checkpoint.is_file())
+        self.assertTrue(self.tokenizer.is_file())
+
+    def test_existing_artifacts_are_never_overwritten(self):
+        self.tokenizer.write_text("existing", encoding="utf-8")
+        model_config, training_config = self._configs()
+        with self.assertRaises(FileExistsError):
+            run_governed_training(
+                self.dataset, self.manifest, self.tokenizer, self.checkpoint,
+                min_tokens=1, model_config=model_config,
+                training_config=training_config,
+            )
+        self.assertEqual(self.tokenizer.read_text(encoding="utf-8"), "existing")
+
+
+if __name__ == "__main__":
+    unittest.main()
