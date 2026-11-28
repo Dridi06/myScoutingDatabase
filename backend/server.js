@@ -1270,7 +1270,7 @@ Antworte ausschließlich als JSON-Objekt {"players":[{ "name":"", "birth_year":n
       res.set('Cache-Control','no-store');
       return res.json({mode:'discover',requested:{ageMin,ageMax,birthYearFrom,birthYearTo,position,nationality,region,targetLevel,limit:Math.max(1,Math.min(15,Number(filters.limit)||15))},candidates:returnedCandidates,
         source_count:discoverySources.length,sources:discoverySources.map(({content,...s})=>s),
-        saved_count:savedRows.length,duplicate_count:duplicateCount,provider:{search:'Tavily multi-query',analysis:'OpenAI',model},
+        saved_count:savedRows.length,duplicate_count:duplicateCount,provider:{search:'Tavily multi-query',analysis:'MESSINHO provider-neutral model runtime',model},
         selection_notes:discovery.selection_notes||[],limitations:discovery.limitations||[],
         underfilled:returnedCandidates.length<Math.max(1,Math.min(15,Number(filters.limit)||15)),researched_at:new Date().toISOString(),health_data_status:'not_enabled_pending_legal_review'});
     }
@@ -2439,8 +2439,8 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       userRole:profile.role,
       dialogueAdaptationContext,
       apiKey:process.env.MESSINHO_MODEL_API_KEY||process.env.OPENAI_API_KEY,
-      baseUrl:process.env.MESSINHO_MODEL_BASE_URL||process.env.OPENAI_BASE_URL||'https://api.openai.com/v1',
-      model:process.env.MESSINHO_MODEL_NAME||process.env.OPENAI_MODEL||'gpt-4.1-mini'
+      
+      
     });
     if(cognitiveResult.status!=='completed'||!cognitiveResult.decision){
       console.warn('MESSINHO cognitive router unavailable:',cognitiveResult.status,'http_status='+String(cognitiveResult.http_status||'n/a'),'error_code='+String(cognitiveResult.error_code||'unknown'));
@@ -2454,8 +2454,8 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
         responseCompositionContext,responseIntelligenceContext,reasoningIntelligenceContext,
         conversationContinuityContext,userRole:profile.role,dialogueAdaptationContext,
         apiKey:process.env.MESSINHO_MODEL_API_KEY||process.env.OPENAI_API_KEY,
-        baseUrl:process.env.MESSINHO_MODEL_BASE_URL||process.env.OPENAI_BASE_URL||'https://api.openai.com/v1',
-        model:process.env.MESSINHO_MODEL_NAME||process.env.OPENAI_MODEL||'gpt-4.1-mini'
+        
+        
       });
       if(conversationalFallback.status==='completed'){
         return respond({
@@ -2531,8 +2531,8 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
         userRole:profile.role,
         dialogueAdaptationContext,
         apiKey:process.env.MESSINHO_MODEL_API_KEY||process.env.OPENAI_API_KEY,
-        baseUrl:process.env.MESSINHO_MODEL_BASE_URL||process.env.OPENAI_BASE_URL||'https://api.openai.com/v1',
-        model:process.env.MESSINHO_MODEL_NAME||process.env.OPENAI_MODEL||'gpt-4.1-mini'
+        
+        
       });
       let finalReply=naturalReply.status==='completed'?naturalReply.reply:cognitive.reply;
       let answerVerification=buildMessinhoAnswerVerification({message:interpretedMessage,reply:finalReply,reasoningContext,reasoningIntelligenceContext,contextIntelligenceContext,intent:'conversation'});
@@ -2549,8 +2549,8 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
           verificationFeedback:{draft_reply:finalReply,findings:answerVerification.findings,correction:answerVerification.correction},
           conversationContinuityContext,userRole:profile.role,
           apiKey:process.env.MESSINHO_MODEL_API_KEY||process.env.OPENAI_API_KEY,
-          baseUrl:process.env.MESSINHO_MODEL_BASE_URL||process.env.OPENAI_BASE_URL||'https://api.openai.com/v1',
-          model:process.env.MESSINHO_MODEL_NAME||process.env.OPENAI_MODEL||'gpt-4.1-mini'
+          
+          
         });
         if(revisedReply.status==='completed'){
           const revisedAudit=buildMessinhoAnswerVerification({message:interpretedMessage,reply:revisedReply.reply,reasoningContext,reasoningIntelligenceContext,contextIntelligenceContext,intent:'conversation'});
