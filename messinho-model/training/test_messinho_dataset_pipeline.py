@@ -110,10 +110,9 @@ class DatasetPipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "record count"):
             prepare_training_dataset(self.manifest_path, self.dataset_path)
 
-    def test_rejects_personal_data_even_if_manifest_says_approved(self):
-        self._write_manifest(RightsStatus.APPROVED, personal=True)
-        with self.assertRaises(PermissionError):
-            prepare_training_dataset(self.manifest_path, self.dataset_path)
+    def test_manifest_rejects_personal_data_marked_approved(self):
+        with self.assertRaises(ValueError):
+            self._write_manifest(RightsStatus.APPROVED, personal=True)
 
     def test_rejects_tokenizer_vocabulary_larger_than_model(self):
         with self.assertRaisesRegex(ValueError, "fit the configured model"):
