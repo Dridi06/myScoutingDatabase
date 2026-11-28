@@ -8035,3 +8035,17 @@ Implement only Step 1: a feasibility specification and a small-model resource es
 
 **Status:** feasibility specification committed; from-scratch objective preserved; iPhone-only limitations documented; no training or spending. STAGING-only; Production untouched.
 
+## 28.11.2026 — Step 2 model blueprint v0
+
+- Added `docs/MESSINHO_MODEL_BLUEPRINT_V0.md` as a proposed first from-scratch model design.
+- Initial proof model: decoder-only causal Transformer, approximately 1.57M parameters, 4 blocks, width 128, 4 attention heads, 512-wide SwiGLU, pre-norm RMSNorm, RoPE, 256-token context, 4,096-token project-owned byte-level BPE tokenizer with byte fallback, tied token embeddings and next-token cross-entropy.
+- All trainable weights must be initialized randomly. No pretrained checkpoint or external model weights are permitted.
+- Added deterministic acceptance tests to the design: Unicode/tokenizer coverage, causal masking, logits dimensions, shifted targets, finite loss/gradients, synthetic overfit proof, checkpoint reload/resume and held-out split isolation.
+- This is a tiny pipeline proof, not a capable assistant. The parameter estimate must be confirmed by the actual instantiated implementation.
+- No training code, tokenizer, corpus or model weights were created in this step. No training job or paid compute was started.
+- CI for the previous feasibility documentation commit had passed Node tests, backend syntax and staging build. The isolated sandbox job was still in progress at the last poll; its result must not be inferred from the other green jobs.
+- Next implementation block: tokenizer interface/prototype and focused unit tests only, followed by the small Transformer module and its parameter-count/causal-mask tests. No corpus training until data rights and compute are reviewed.
+- No Render, Supabase, production or `main` changes.
+
+**Status:** feasibility specification and proposed model blueprint committed; architecture not yet implemented; no training run. STAGING-only; Production untouched.
+
