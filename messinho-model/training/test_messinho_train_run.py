@@ -27,15 +27,18 @@ class GovernedTrainingRunTests(unittest.TestCase):
             "translation_explanation", "uncertainty_safety", "football_scouting",
         ]
         rows = []
-        for index, (language, category) in enumerate(zip(languages, categories)):
-            rows.append({
-                "text": f"TASK: {category}\nExample {index}: MESSINHO learns a short original sentence.",
-                "language_profile": language,
-                "task_category": category,
-                "review_status": "approved",
-                "reviewed_by": f"fixture-reviewer-{index}",
-                "review_reference": f"FIXTURE-{index:03d}",
-            })
+        index = 0
+        for language in languages:
+            for category in categories:
+                rows.append({
+                    "text": f"TASK: {category}.fixture\\nExample {index}: MESSINHO learns a short original sentence.",
+                    "language_profile": language,
+                    "task_category": category,
+                    "review_status": "approved",
+                    "reviewed_by": f"fixture-reviewer-{index}",
+                    "review_reference": f"FIXTURE-{index:03d}",
+                })
+                index += 1
         self.dataset.write_text(
             "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
             encoding="utf-8",
@@ -57,7 +60,7 @@ class GovernedTrainingRunTests(unittest.TestCase):
             license_evidence_uri="https://example.invalid/fixture-rights",
             rights_status=status,
             content_sha256=hashlib.sha256(self.dataset.read_bytes()).hexdigest(),
-            record_count=6,
+            record_count=len(rows),
             language_tags=("de", "en", "fr", "es", "ar", "ar-tn"),
             contains_personal_data=False,
             approved_by="test-fixture-reviewer" if status == RightsStatus.APPROVED else "",
@@ -110,7 +113,7 @@ class GovernedTrainingRunTests(unittest.TestCase):
         self.assertEqual(report["dataset"]["rights_status"], "approved")
         self.assertEqual(report["dataset"]["approved_by"], "test-fixture-reviewer")
         self.assertEqual(report["dataset"]["license_name"], "Project-authored test fixture")
-        self.assertEqual(report["dataset"]["record_count"], 6)
+        self.assertEqual(report["dataset"]["record_count"], 36)
         self.assertTrue(report["dataset"]["split_before_tokenization"])
         self.assertEqual(report["checkpoint"]["tokenizer_sha256"], report["tokenizer"]["sha256"])
         self.assertTrue(Path(report["run_report_path"]).is_file())
