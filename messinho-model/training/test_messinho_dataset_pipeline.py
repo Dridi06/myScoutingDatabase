@@ -155,5 +155,17 @@ class DatasetPipelineTests(unittest.TestCase):
         ))
 
 
+    def test_project_curriculum_candidate_is_rejected_until_owner_approval(self):
+        datasets = Path(__file__).resolve().parents[1] / "datasets"
+        candidate_tokenizer = self.root / "must-not-be-created.json"
+        with self.assertRaises(PermissionError):
+            prepare_training_dataset(
+                datasets / "synthetic_dialogue_v0_1.manifest.json",
+                datasets / "synthetic_dialogue_v0_1.jsonl",
+                tokenizer_path=candidate_tokenizer,
+            )
+        self.assertFalse(candidate_tokenizer.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
