@@ -1,6 +1,9 @@
 import hashlib
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -115,6 +118,32 @@ class GovernedTrainingRunTests(unittest.TestCase):
         self.assertEqual(saved["dataset"]["sha256"], report["dataset"]["sha256"])
         self.assertTrue(self.checkpoint.is_file())
         self.assertTrue(self.tokenizer.is_file())
+
+    def test_trained_checkpoint_runs_through_the_real_local_inference_worker(self):
+        model_config, training_config = self._configs()
+        run_governed_training(
+            self.dataset, self.manifest, self.tokenizer, self.checkpoint,
+            min_tokens=1, validation_fraction=1 / 6,
+            model_config=model_config, training_config=training_config,
+        )
+        worker = Path(__file__).resolve().parents[2] / "messinho-model" / "inference" / "messinho_scratch_worker.py"
+        env = os.environ.copy()
+        env["MESSINHO_SCRATCH_CHECKPOINT"] = str(self.checkpoint)
+        env["MESSINHO_SCRATCH_TOKENIZER"] = str(self.tokenizer)
+        request = {
+            "messages": [{"role": "user", "content": "Hallo MESSINHO."}],
+            "max_new_tokens": 4,
+        }
+        process = subprocess.run(
+            [sys.executable, "-u", str(worker)],
+            input=json.dumps(request, ensure_ascii=False),
+            text=True, capture_output=True, timeout=30,
+            cwd=worker.parents[2], env=env, check=False,
+        )
+        self.assertEqual(process.returncode, 0, msg=process.stderr[-2000:])
+        result = json.loads(process.stdout.strip())
+        self.assertEqual(result.get("status"), "completed")
+        self.assertIsInstance(result.get("content"), str)
 
     def test_existing_artifacts_are_never_overwritten(self):
         self.tokenizer.write_text("existing", encoding="utf-8")
