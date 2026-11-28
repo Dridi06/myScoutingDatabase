@@ -8923,3 +8923,13 @@ The six requested audit steps have been executed for the conversation/linguistic
 3. Die bestehende Python-Modellpipeline (Tokenizer, Transformer, Training, Checkpoints, Evaluation) als eine zusammenhängende reproduzierbare Pipeline testen; keine zweite Trainings- oder Tokenizer-Implementierung anlegen.
 4. Zunächst nur synthetische, unabhängig geprüfte Entwicklungsfixtures verwenden. Ein echtes Korpus-Training beginnt erst nach dokumentierter Rechte-/Lizenzprüfung und ausdrücklicher Ressourcenfreigabe.
 5. Danach Modellkompetenz mit getrennten Sprach-, Dialog-, Wissens- und Aufgabenbenchmarks evaluieren. Zufallsgewichte oder ein bestandener Unit-Test gelten nicht als Sprachkompetenz.
+
+
+#### Korrektur der ersten Entkopplungs-CI — 28.11.2026
+- Die erste Entkopplungsfassung schlug in 12 Tests fehl. Ursachen waren nicht nur Produktcode, sondern veraltete Test-Fixtures, die ausschließlich `OPENAI_API_KEY` setzten, sowie zwei vertauschte Diagnoseerwartungen und eine Scheduler-Fixture mit geerbten MESSINHO-Variablen.
+- Test-Fixtures für allgemeine Recherche, Qualitätsprüfung, Engineering-Scheduler und myKI-Engineering wurden auf explizite `MESSINHO_MODEL_*`-Werte umgestellt. Die Provider-Inventur erwartet für Runtime-Code keine OpenAI-Referenzen mehr.
+- Die Diagnose für unverschlüsseltes Remote-HTTP bleibt separat (`model_transport_must_use_https`); OpenAI-Hosts liefern `model_provider_disallowed`.
+- Korrigierter Code-Commit: `239efe76388c51ba16fe382f34ed4da97d47304c`.
+- Für diesen Commit erfolgreich: Node-Tests `46177869589`, Backend-Syntax `46177869516`, Staging-Branch-CI/Vite-Build `46177869446`. Zweite Push-Runs ebenfalls erfolgreich: `46177863108`, `46177863149`, `46177863189`.
+- Die isolierte Engineering-Sandbox `46177863138` blieb bei der letzten Prüfung in Arbeit und ist nicht Teil der Erfolgsbehauptung.
+- Kein Deployment; nur Feature-Branch. Produktionsbranch, Render-Services und Supabase unverändert.
