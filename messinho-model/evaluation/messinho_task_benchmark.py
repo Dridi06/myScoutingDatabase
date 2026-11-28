@@ -95,7 +95,7 @@ def _validate_case(case: Any, line_number: int) -> None:
 
 def _numeric_candidates(response: str) -> list[float]:
     """Extract plausible numeric values, including locale-style thousands groups."""
-    pattern = r"(?<![\\w])[-+]?(?:\\d{1,3}(?:[.,]\\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?)(?![\\w])"
+    pattern = r"(?<![\w])[-+]?(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?![\w])"
     values: list[float] = []
     for match in re.findall(pattern, response):
         sign = -1.0 if match.startswith("-") else 1.0
