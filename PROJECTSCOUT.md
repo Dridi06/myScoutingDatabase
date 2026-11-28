@@ -99,3 +99,27 @@
 - Für den Dokumentationscommit `1930e48d93f110bf58dcc738426230a4032dcca5` sind Node-Tests, Backend-Syntax, Staging-Build/Regression und die drei From-scratch-Modelltest-Jobs erfolgreich.
 - Isolierte Engineering-Sandbox Run `46197905375` war bei der letzten Prüfung noch beim Aufbau des dedizierten Compiler-Images. Der Lauf ist offen und darf nicht als bestanden gewertet werden.
 - Es wurde kein Render-Deploy ausgelöst. Staging AutoDeploy bleibt deaktiviert; Production bleibt unangetastet.
+
+
+## 42. Lokaler Worker: Request- und Ressourcen-Grenzen vor Modellallokation — 2026-11-28
+
+### Änderung
+- Worker-Härtung: Commit `c52480ff72713621414f96f80b0adfe868f95999`.
+- CPU-Ressourcenobergrenzen und frühere Kontextvalidierung: Commit `220723540c7d07f1d2243b3b3b672f4c6751f393`.
+- Zusätzliche Tests für Request- und Modellkonfigurationsgrenzen: Commit `b20cbcb31ca8fb9486acae2df6a4c15e6a20e391`.
+- Der lokale Python-Worker validiert Chat-Requests jetzt vor dem Laden von Checkpoint und Modell:
+  - maximal 12 Nachrichten,
+  - nur Rollen `system`, `user`, `assistant`,
+  - genau die Felder `role` und `content`,
+  - begrenzte Länge pro Nachricht und Gesamtinhalt,
+  - mindestens eine User-Nachricht,
+  - strikt ganzzahlige Generationsgrenze, auf 1 bis 256 Tokens begrenzt.
+- Die Modellkonfiguration aus dem Checkpoint-Manifest wird vor jeder Modellallokation gegen ein festes Schema, Typen, Architekturgrenzen und eine Parameterobergrenze geprüft. So kann ein fehlerhaftes Manifest nicht unbeschränkt große Layer-/Tensor-Konfigurationen anfordern.
+- CPU-Worker-Grenzen: maximal 128 MiB Checkpoint, 8 MiB Tokenizer, 12 Millionen Modellparameter, Kontextlänge 2.048, höchstens 16 Layer, Breite 1.024 und FFN-Breite 4.096.
+- Linguistischer Kontext wird vor Checkpoint-Laden und Modellinitialisierung validiert. Ungültige Eingaben werden ohne Provider-Fallback abgewiesen.
+
+### Tests und Grenzen
+- `test_messinho_scratch_worker.py` enthält bereits einen echten Subprozess-Smoke-Test mit temporärem Tokenizer und zufällig initialisiertem Mini-Checkpoint. Die neuen Tests prüfen zusätzlich gültige/ungültige Konfigurationen, Ressourcenüberschreitung, Rollen, Nachrichtenanzahl und Tokenlimit.
+- Der echte Subprozess-Smoke-Test beweist weiterhin nur Artefaktladen und lokale Inferenz. Zufallsgewichte sind keine trainierte Sprachintelligenz und dürfen keine produktive Konversation vortäuschen.
+- Diese Änderung lädt keine externen Gewichte, verwendet keinen OpenAI- oder anderen Provider, startet kein Training und ändert keine Staging-/Production-Konfiguration.
+- CI für die jüngsten Worker-Commits ist beim Eintrag dieses Abschnitts noch in Arbeit; erst abgeschlossene grüne Läufe gelten als verifiziert.
