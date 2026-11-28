@@ -8699,3 +8699,21 @@ Next: inspect Node/backend and Python model CI after the latest commits; correct
 - Latest Node test and backend syntax runs for that evaluation commit were still running at the last inspection; their result must be checked before accepting these fixtures.
 - The initial failed CI was not hidden: the exact failure and its correction are documented here.
 - No staging deployment or production change was performed. Scratch runtime mode remains opt-in and unavailable until a trusted trained checkpoint and matching tokenizer are provisioned.
+
+
+### Point 6 linguistic evaluation expansion — 2026-11-28
+
+- Expanded `tests/messinho-scratch-linguistic-evaluation.test.js` on `feature/messinho-conversation-engine`.
+- Added multilingual qualification/negation fixtures for German, English, French, Spanish, Modern Standard Arabic and Tunisian Derja/Arabizi.
+- Added bounded mixed-language segment metadata checks and source-text exclusion checks.
+- Added a regression test that standalone digits, years and football age-group identifiers (for example `U19`) are not reinterpreted as Arabizi.
+- Added a conservative ambiguity test so unknown short text is not assigned a fabricated language.
+- Relevant commits:
+  - Evaluation expansion: `283f9857451e47b5cb0388a0c77eba4d88d20568`.
+  - Fixture tightening: `5c7af9cf364717e03f82b7a9aea82b7a0e313050`.
+- **Test execution / CI: pending verification.** The commit status endpoint currently reports no status entries, and no workflow result is being claimed from that response. The test file has been committed; this is not proof that the tests pass.
+- Operational boundary rechecked:
+  - Staging Render service `myscoutingdatabase-messinho-staging` is attached to `feature/messinho-conversation-engine`, with automatic deploy disabled.
+  - Production Render service `myscoutingdatabase` remains attached to `main`, with auto-deploy on commit.
+  - No Render deployment, production change, Supabase change, model training, dataset ingestion or model-weight update was performed.
+- Next: verify the Node test workflow for commit `5c7af9cf364717e03f82b7a9aea82b7a0e313050`; fix any failing fixture based on actual test output. Then continue with a dedicated linguistic task-quality scorecard (language/dialect, code-switch, negation, uncertainty, contrast, preservation and dialogue continuity). Keep the scratch model disabled until a trained, integrity-verified checkpoint and matching tokenizer exist.
