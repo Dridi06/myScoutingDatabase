@@ -1,10 +1,12 @@
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import torch
 
 from messinho_transformer import MessinhoTransformer, ModelConfig
+from messinho_checkpoints import verify_checkpoint
 from messinho_training import (TrainingConfig, learning_rate_at, load_training_state,
                                save_training_state, shifted_batch, split_documents,
                                train_model)
@@ -61,6 +63,25 @@ class TrainingTests(unittest.TestCase):
             self.assertEqual(state["step"], 3)
             self.assertTrue(torch.equal(model.token_embedding.weight,
                                         restored.token_embedding.weight))
+
+    def test_early_stopping_saves_the_actual_final_training_step(self):
+        model = MessinhoTransformer(self.model_config, seed=13)
+        config = TrainingConfig(
+            seed=13, batch_size=2, max_steps=8, validation_interval=1,
+            checkpoint_interval=100, warmup_steps=1, patience=1,
+            learning_rate=0.01,
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            checkpoint = Path(tmp) / "early-stop.pt"
+            with patch("messinho_training.evaluate", side_effect=[1.0, 2.0]):
+                result = train_model(
+                    model, [[10, 11, 12, 13] for _ in range(4)],
+                    [[10, 11, 12, 13] for _ in range(2)],
+                    config, checkpoint_path=checkpoint,
+                )
+            manifest = verify_checkpoint(checkpoint)
+            self.assertEqual(result["steps_completed"], 2)
+            self.assertEqual(manifest["step"], result["steps_completed"])
 
     def test_invalid_config_and_missing_split_are_rejected(self):
         with self.assertRaises(ValueError):
