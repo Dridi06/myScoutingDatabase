@@ -96,6 +96,32 @@ test('long conversations retain a small extractive context window beyond the rec
   assert.equal(validateMessinhoDialogueState(state),true);
 });
 
+test('sensitive historical messages are excluded from every dialogue-state context field',()=>{
+  const state=buildMessinhoDialogueState({message:'Weiter mit dem Spieler.',history:[
+    {role:'user',text:'Ich bin Muslim und möchte eine private religiöse Frage stellen.'},
+    {role:'assistant',text:'Gerne, ich kann dir dabei helfen.'},
+    {role:'user',text:'Suche einen schnellen Flügelspieler unter 21 Jahren.'}
+  ]});
+  assert.equal(state.continuity.previous_user_message,'Suche einen schnellen Flügelspieler unter 21 Jahren.');
+  assert.equal(state.continuity.prior_user_goal_candidate,'Suche einen schnellen Flügelspieler unter 21 Jahren.');
+  assert.equal(state.recent_user_focus.some(item=>/Muslim|religiös/i.test(item)),false);
+  assert.equal(state.older_context.user_goal_candidates.some(item=>/Muslim|religiös/i.test(item)),false);
+  assert.equal(JSON.stringify(state).match(/Muslim|religiös/iu),null);
+  assert.equal(validateMessinhoDialogueState(state),true);
+});
+
+test('sensitive historical assistant questions are not restored as pending clarifications',()=>{
+  const state=buildMessinhoDialogueState({message:'Ja',history:[
+    {role:'user',text:'Eine private Frage.'},
+    {role:'assistant',text:'Möchtest du über deine Religion sprechen?'}
+  ]});
+  assert.equal(state.continuity.assistant_awaiting_answer,false);
+  assert.equal(state.continuity.pending_assistant_question,null);
+  assert.equal(state.continuity.clarification_reply.status,'none');
+  assert.equal(state.continuity.previous_assistant_message,null);
+  assert.equal(validateMessinhoDialogueState(state),true);
+});
+
 test('server loads an extended but bounded owner-scoped conversation window',async()=>{
   const {readFile}=await import('node:fs/promises');
   const source=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
