@@ -9087,3 +9087,47 @@ Das Curriculum v0.1 unabhängig fachlich prüfen und um weitere kontrollierte Be
 2. Danach die 100 Fälle fachlich blind reviewen und unklare oder zu enge Rubriken korrigieren.
 3. Einen getrennten, nicht zur Rubrikentwicklung verwendeten Holdout-Satz aufbauen.
 4. Erst mit echten Antworten eines später trainierten Checkpoints Modellqualität bewerten; keine Freigabe auf Basis von Fixture-Tests allein.
+
+
+## 24. Linguistic Intelligence → eigenes MESSINHO-Modell: Backend-Audit 2026-11-28
+
+### Geprüfter Stand
+Audit auf Branch `feature/messinho-conversation-engine`, HEAD vor diesem Dokumentations-Commit: `6c4066ccd6755a62094fa55b3bad7c8381095f04`.
+
+Die vorhandene Linguistic Intelligence soll wiederverwendet werden. Es wird keine zweite parallele Sprach-Engine aufgebaut.
+
+Geprüfte Komponenten:
+- `backend/messinho-linguistic-intelligence.js` v1.5.0: sechs Profile (de/en/fr/es/ar/ar-tn), konservative Spracherkennung, Code-Switching/Segmentierung, Antwortsprache, Arabizi-/Arabisch-Normalisierung nur für Analyse, Aktionshinweise und semantische Signale.
+- `backend/messinho-grammar-engine.js` v0.2.0 und `backend/messinho-sentence-structure.js`: begrenzte, erklärbare Grammatik- und Satzstruktur-Kandidaten; ausdrücklich kein vollständiger Parser und keine vollständige Grammatikprüfung.
+- `backend/messinho-semantic-relations.js` v0.1.0: Kandidaten für Qualifikation, Kontrast und Konzeptwiederholung; keine vollständige semantische Analyse, keine sichere Negations-Scope-Auflösung und keine Kausalitätsinferenz.
+- `backend/messinho-context-intelligence.js`, `backend/messinho-dialogue-adaptation.js`, `backend/messinho-dialogue-engine.js`: begrenzte Kontext-, Rückfrage- und Gesprächsfortsetzungs-Hinweise.
+- `backend/messinho-intent-intelligence.js` und `backend/messinho-conversational-intelligence.js`: Kandidaten für Intent-Routing und kognitive Antwortsteuerung. Die tatsächliche freie Generierung in diesem Backend-Pfad erfolgt weiterhin über den konfigurierten Modell-Runtime-Endpunkt.
+- `backend/messinho-language-knowledge.js`: lesender Zugriff auf freigegebene, versionierte Sprachwissenseinträge.
+- `messinho-model/inference/messinho_linguistic_context.py` v2: strikter, allow-list-basierter Vertrag für das Scratch-Modell. Er verwirft unbekannte Felder, begrenzt Listen und Konfidenzen und kennzeichnet alle linguistischen Metadaten als heuristische Hinweise.
+- `messinho-model/inference/messinho_chat.py`: lokale Transformer-Chat-Inferenz kann diesen validierten Vertrag bereits optional als Systemhinweis übernehmen; Originalnachricht bleibt erhalten.
+
+### Wesentliche Integrationslücke
+Die Bausteine existieren auf beiden Seiten, aber die Prüfung hat noch keinen produktiven, durchgehenden Übergabepfad vom JavaScript-Backend-Kontext in den Python-Scratch-Inferenzpfad nachgewiesen. Der Python-Chat nimmt den Vertrag optional entgegen; ein nachgewiesener Backend-zu-eigener-Modell-Roundtrip mit realen Modellgewichten und produktiver Antwort wurde nicht gefunden.
+
+Der aktuelle Backend-Dialogrouter nutzt `requestMessinhoModelCompletion`. Der Runtime-Transport ist provider-neutral und blockiert OpenAI-Hosts; das allein bedeutet jedoch nicht, dass die lokale Scratch-Transformer-Inferenz bereits an den Live-Chat angeschlossen ist. Die eigene Modell-Inferenz und der Backend-Router sind daher weiterhin als getrennte Pfade zu behandeln, bis eine echte Adapter-/Transportkette getestet wurde.
+
+### Verbindliche Integrationsentscheidung
+1. Die bestehende Linguistic Intelligence bleibt die Backend-seitige Analysequelle; keine doppelte Spracherkennung, Grammatik- oder Semantik-Engine in Python nachbauen.
+2. Als nächster technischer Schritt wird ein versionierter, getesteter Adapter gebaut, der ausschließlich freigegebene Metadaten in `messinho-linguistic-context-v2` überführt. Quelltext, Spieler-/Personendaten, Memory-Inhalte und unvalidierte Wissenseinträge dürfen nicht in diesen Vertrag kopiert werden.
+3. Der Adapter muss Sprache/Antwortsprache, Segmente, begrenzte semantische Hinweise, Grammatik-/Satzstruktur-Codes, Sprachaktion und Gesprächsstatus sicher abbilden. Nicht sicher abbildbare Felder werden ausgelassen, nicht geraten.
+4. Danach folgt ein expliziter lokaler Inferenz-Transport zum eigenen Python-Modell (kein OpenAI-Fallback), mit Timeout, Größenlimits, Modell-/Tokenizer-Kompatibilitätsprüfung und klarer Fehlerantwort. Die bestehende Backend-Orchestrierung und Berechtigungsprüfung bleiben vorgeschaltet.
+5. Tests müssen Vertragstreue, ungültige/überlange Eingaben, Mehrsprachigkeit, Derja/Arabizi, Kontextverlust, Prompt-Injection-Trennung sowie den realen lokalen Inferenz-Roundtrip abdecken.
+6. Erst nach bestandenen End-to-End-Tests darf die eigene Engine als im Chat integriert bezeichnet werden. Heuristische Signale sind keine trainierte Sprachkompetenz.
+
+### Verifikation am 2026-11-28
+- Python model tests (Run `46179815680`): alle Jobs erfolgreich, einschließlich architecture-tests.
+- Staging branch CI (Run `46179815670`): erfolgreich.
+- Backend syntax (Run `46179815617`): erfolgreich.
+- Node tests (Run `46179815691`): erfolgreich.
+- Isolated toolchain/project validation (Run `46179815717`): beim Audit noch in Bearbeitung.
+- Branch HEAD für die geprüfte Codebasis: `6c4066ccd6755a62094fa55b3bad7c8381095f04`.
+- Diese Verifikation bestätigt Tests und Syntax, nicht die Qualität freier Modellantworten und nicht die produktive Integration des Scratch-Modells.
+- Keine Render-Bereitstellung, keine Supabase-Änderung, keine Änderung an `main` oder Produktion.
+
+### Nächster Arbeitsschritt
+Den Metadaten-Adapter als isolierte, versionierte Schnittstelle implementieren und mit Node-/Python-Vertragstests absichern. Anschließend den lokalen Modellserver/Transport und den echten Ende-zu-Ende-Chatpfad herstellen. Vor jeder Implementierung vorhandene Schnittstellen erneut gegen den aktuellen Branch-HEAD prüfen.
