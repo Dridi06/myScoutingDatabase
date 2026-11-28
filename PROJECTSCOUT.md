@@ -198,3 +198,60 @@
 - Die Tests belegen, dass die aktuelle User-Eingabe im Kontextfenster erhalten bleibt; sie belegen keine allgemeine Sprachqualität.
 - Kein echtes Training, kein freigegebener Modellcheckpoint, kein Staging-Deploy und keine Production-Änderung.
 - Als Nächstes Staging-CI und Sandbox-Läufe abschließen, danach die Prompt-/Kontextlogik mit zusätzlichen mehrsprachigen und langen Dialogfällen erweitern.
+
+
+
+## 46. Übergabe-Checkpoint für Chatwechsel — 2026-11-29
+
+### Verbindlicher Projektstand
+- Aktuelles Projekt: `myScoutingDatabase`; MESSINHO ist dessen eigenständiges, providerunabhängiges KI-Modul. PFSS/PFMS sind nicht das aktuelle Entwicklungsziel.
+- Repository: `Dridi06/myScoutingDatabase`.
+- Aktiver Entwicklungszweig: `feature/messinho-conversation-engine`.
+- Letzter dokumentierter HEAD beim Erstellen dieses Checkpoints: `23ae127dc60fcce232ad3fcbd3b9cc47cfa1fe79`.
+- Vorheriger funktionaler Fix-Commit: `411fc9d89afcdaf1641aa842f81411c9f9766574`.
+- Neuester Dokumentationscommit enthält Abschnitt 45 (Kontextfenster-Fix) und Abschnitt 46 (dieser Übergabe-Checkpoint).
+- Staging-Service: `myscoutingdatabase-messinho-staging`, URL `https://myscoutingdatabase-messinho-staging.onrender.com`; AutoDeploy bleibt deaktiviert.
+- Production und produktive Supabase-Daten wurden nicht verändert. In dieser Arbeitsphase wurde kein Render-Deploy ausgelöst.
+
+### In dieser Arbeitsphase umgesetzt
+1. Worker-Request-Härtung: begrenzte Nachrichtenanzahl, Rollen-Allowlist, strikte Nachrichtenfelder und Inhaltsgrößen, User-Nachricht erforderlich, begrenztes Generationslimit; Validierung vor Modellartefakt-Laden.
+2. Checkpoint-Konfigurationsschutz: striktes Manifest-Schema, Typ-/Werteprüfung, Architekturgrenzen, Parameterobergrenze; Ressourcenlimits für CPU-Staging.
+3. Zusätzliche Rollen-Typprüfung: nicht-stringförmige Rollenwerte (z. B. Liste) werden kontrolliert abgewiesen, statt einen ungefangenen TypeError auszulösen.
+4. Regressionstests für gültige/ungültige Konfigurationen, Ressourcenüberschreitungen, Nachrichtenanzahl, Rollen, Generationslimit und nicht-stringförmige Rollen.
+5. CI-Sandbox-Workflow: `cancel-in-progress` auf `false` geändert, damit Folge-Pushes aktive Sandbox-Läufe nicht automatisch abbrechen.
+6. Gesprächskontext-Fix: `_fit_context` entfernt bei Überlänge zuerst optionale alte Systemhinweise und nachfolgende Kontextnachrichten, ohne die neueste User-Eingabe zu verwerfen.
+7. Regressionstest ergänzt, der die Erhaltung des neuesten User-Turns bei nachfolgendem überlangem Kontext prüft.
+8. Dokumentation in `PROJECTSCOUT.md`, Abschnitte 43 bis 46, aktualisiert.
+
+### CI- und Sandbox-Status
+- Commit `411fc9d89afcdaf1641aa842f81411c9f9766574`:
+  - Node-Tests erfolgreich (Run `46199116392`).
+  - Backend-Syntax erfolgreich (Run `46199116417`).
+  - Staging-Build/Regression erfolgreich (Run `46199116409`).
+  - From-scratch-Modelltests erfolgreich: Tokenizer, Dataset-Governance und Architektur inkl. Chat-Protokoll/lokalem Worker-Smoke-Test (Run `46199112167`).
+- Der Worker-Smoke-Test verwendet temporäre, zufällig initialisierte Mini-Modellgewichte. Er beweist lokale Artefaktintegration und Inferenz, nicht trainierte Sprachqualität.
+- Sandbox Run `46198828062` für den älteren Dokumentationscommit `0c10e43a5ff54fee89877fb81541de368737c597` hatte Compiler-Image-Build erfolgreich abgeschlossen; der eigentliche isolierte Containerlauf war beim letzten Abruf noch `in_progress`. Ergebnis nicht als bestanden werten.
+- Sandbox Run `46199112157` für Commit `411fc9d...` wurde abgebrochen, während der vorherige Lauf noch aktiv war. Die Concurrency-Korrektur ist auf späteren Commit-Ständen enthalten; aktuelle Sandbox-Läufe müssen erneut geprüft werden.
+- Nach dem Dokumentationscommit `23ae127...` wurden neue CI-Läufe angestoßen; diese waren bei Erstellung dieses Checkpoints noch queued/pending bzw. nicht terminal. Beim nächsten Chat zuerst Workflow-Runs auf aktuellem Branch-HEAD abrufen und deren tatsächlichen Status prüfen.
+- Abschnitt 45 enthält einen Zwischenstand; spätere CI-Läufe sind maßgeblich und sollen bei Abschluss ergänzt werden.
+
+### Modell- und Datenreife (unverändert)
+- Eigener Byte-Level-BPE-Tokenizer, eigener Transformer, Checkpoint-Verifikation, lokaler Python-Inferenzworker und rights-gated Trainingsrunner sind implementiert.
+- Scratch-Inferenz ist explizit opt-in (`MESSINHO_CONVERSATION_ENGINE=scratch`) und fail-closed. Kein Remote-Provider-Fallback, keine automatische Gewichtsherunterladung.
+- Es existiert weiterhin kein freigegebener Trainingskorpus und kein freigegebener produktionsfähiger Modellcheckpoint.
+- Die drei vorhandenen Datensatzdateien enthalten insgesamt 65 Entwurfs-/Kandidatenbeispiele, aber null freigegebene Trainingsbeispiele. 100-Fälle-Benchmark bleibt Evaluation-only.
+- Das 5-Millionen-Token-Ziel ist nur eine ungefähre Whitespace-basierte Pilot-Readiness-Schwelle, keine Qualitätsgarantie.
+- Kein echtes Training wurde auf dem Projektkorpus gestartet. Keine allgemeine Sprachkompetenz behaupten.
+- Kein OpenAI- oder anderer externer LLM-Fallback. Das Ziel bleibt ein eigenes, providerunabhängiges Modell.
+
+### Verbindliche nächste Schritte im neuen Chat
+1. `PROJECTSCOUT.md` lesen, insbesondere Abschnitte 41–46, und aktuellen Branch-HEAD ermitteln.
+2. CI-Runs für aktuellen HEAD prüfen: Node, Backend-Syntax, Staging-Regression, From-scratch-Modelltests und Sandbox. Ältere abgebrochene Runs nicht als bestanden werten.
+3. Wenn alle relevanten Tests grün sind, Abschnitt 46 mit finalen Ergebnissen ergänzen; keine unnötigen Deployments.
+4. Danach die Gesprächsintelligenz mit messbaren Tests ausbauen: mehrsprachige Dialoge, Kontext-/Follow-up-Verhalten, Mehrdeutigkeiten, Rückfragen, lange Dialoge und Qualitätsmetriken.
+5. Keine bloßen Feature-Mengen ohne messbaren Nutzen hinzufügen. Erst Hypothese, Benchmark, Implementierung, Regressionstest, Vergleich.
+6. Trainingsdaten-Governance nicht umgehen: kein Training, bevor Rechtefreigabe, menschliche Review, vollständige Metadaten/Hashes und Readiness-Audit erfolgreich sind.
+7. Strikte Sicherheitsgrenze beibehalten: Feature-Branch und isoliertes Staging; kein Production-Zugriff, kein Render-Deploy und keine produktiven Supabase-Änderungen ohne ausdrückliche Freigabe.
+
+### Chatwechsel-Anweisung
+Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fortsetzen. Als erste Aktion aktuellen Branch-HEAD und CI-/Sandbox-Status verifizieren, dann den nächsten dokumentierten Entwicklungsschritt umsetzen. Keine Projektumbenennung, keine Reaktivierung von PFSS/PFMS und keine OpenAI-Abhängigkeit einführen.
