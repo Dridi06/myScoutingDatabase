@@ -8284,3 +8284,42 @@ Technische Leitplanken:
 **Nächster Schritt:** Testumgebung im Feature-Branch reproduzierbar festlegen und die tatsächlichen Repository-Tests ausführen. Erst danach Punkt 2 endgültig abschließen und Punkt 3 — `training/` — beginnen.
 
 Keine Änderungen an `main`, Production, Render-Produktivdiensten oder Produktionsdaten.
+
+
+## Verbindlicher Fortschrittsnachtrag — 28.11.2026 — Architektur-CI erfolgreich
+
+**Punkt 1 — TOKENIZER: ERLEDIGT.** Der direkte Repository-Test lief in GitHub Actions erfolgreich.
+
+**Punkt 2 — ARCHITECTURE: ERLEDIGT (Implementierung + direkte Repository-Tests + GitHub-CI).**
+- Transformer-Implementierung: `messinho-model/architecture/messinho_transformer.py`.
+- Tests: `messinho-model/architecture/test_messinho_transformer.py`.
+- Gewichtsinitialisierung korrigiert: geteiltes Token-Embedding/LM-Head-Gewicht wird genau einmal initialisiert; Transformer-Blöcke werden separat initialisiert.
+- CI-Workflow nutzt Python 3.11 und CPU-only PyTorch 2.10.0 über den offiziellen PyTorch-CPU-Wheel-Index.
+- GitHub Actions Run: https://github.com/Dridi06/myScoutingDatabase/actions/runs/46170934826
+- Run-ID: 46170934826; Commit: ec160f4b3ac939acd65eec88ae26e7f82ed4e4c0; Ergebnis: **success**.
+- Job `tokenizer-tests`: success.
+- Job `architecture-tests`: success; Setup, CPU-PyTorch-Installation und `python -m unittest -v test_messinho_transformer.py` erfolgreich.
+- Damit wurden die Tests nun im tatsächlichen Repository-Checkout auf GitHub ausgeführt, nicht nur in einer lokalen Spiegelumgebung.
+
+**Wichtige Abgrenzung:** Dies bestätigt die Korrektheit der getesteten Modellarchitektur und des Tokenizers, nicht die Qualität oder Gesprächsfähigkeit eines trainierten Modells. Es wurden weder ein freigegebener Trainingskorpus erstellt noch Gewichte trainiert. Keine Aussage über produktive Einsatzfähigkeit.
+
+## Nächster Baustein — Punkt 3: training/
+
+**Status: IN ARBEIT / NOCH NICHT IMPLEMENTIERT.**
+
+Ziel ist eine reproduzierbare, CPU-fähige Trainingspipeline für das eigene zufällig initialisierte MESSINHO-Modell. Vorhandene Architektur und Tokenizer müssen direkt importiert und verwendet werden. Keine vortrainierten Gewichte, kein externer LLM-Fallback.
+
+Verbindlicher Umfang:
+1. Trainingskonfiguration mit Seed, Batchgröße, Lernrate, Epochen/Schritten, Gradient Accumulation, Weight Decay, Gradient Clipping und Checkpoint-Intervall.
+2. Causal next-token training: Eingabesequenz und um ein Token verschobene Zielsequenz; Padding-/Ignore-Index korrekt behandeln.
+3. AdamW-Optimizer und dokumentierter Lernraten-Scheduler.
+4. Train-/Validation-Split ohne Überschneidung; Datenquelle und Dataset-Version nachvollziehbar.
+5. Loss-Logging, Validation-Loss und Early-Stopping-Option.
+6. Resume-fähiger Trainingszustand mit Modell-, Optimizer-, Scheduler-, Step-, Seed- und Config-Metadaten; Checkpoint-Speicherung wird in Punkt 5 separat gehärtet.
+7. CPU-Synthetic-Smoke-Test ohne externen Korpus: endlicher Loss, endliche Gradienten, reproduzierbarer Ablauf und sinkender Loss auf einem winzigen synthetischen Datensatz.
+8. Tests für Shift-Targets, Split-Isolation, Gradient Clipping, Scheduler, Resume und ungültige Konfigurationen.
+9. Kein echter Korpus-Trainingslauf, bis die Datenrechte dokumentiert und die Ressourcenfrage geprüft/freigegeben sind.
+
+**Daten- und Kostenregel:** Keine Datenbeschaffung, kein Scraping, keine kostenpflichtige GPU/Cloud-Ressource und kein echter Trainingslauf ohne rechtlich dokumentierte Datenfreigabe bzw. erforderliche ausdrückliche Zustimmung. CPU-Smoke-Tests auf synthetischen Daten sind zulässig.
+
+**Schutz:** Nur Branch `feature/messinho-conversation-engine`; `main`, Production, produktive Render-Dienste und Produktionsdaten unangetastet.
