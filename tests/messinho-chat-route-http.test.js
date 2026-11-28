@@ -1,0 +1,124 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+
+process.env.NODE_ENV = 'test';
+process.env.MESSINHO_CONVERSATION_ENGINE = 'scratch';
+delete process.env.MESSINHO_SCRATCH_CHECKPOINT;
+delete process.env.MESSINHO_SCRATCH_TOKENIZER;
+
+const { app, setMessinhoServerDbForTests } = await import('../backend/server.js');
+
+const USER_ID = '11111111-1111-4111-8111-111111111111';
+const CONVERSATION_ID = '22222222-2222-4222-8222-222222222222';
+
+function createFakeSupabase() {
+  const insertedMessages = [];
+  const queryLog = [];
+  let nextMessage = 0;
+
+  function resultFor(table, operation, values) {
+    if (table === 'profiles') {
+      return { data: { id: USER_ID, role: 'admin', approved: true, approval_status: 'approved' }, error: null };
+    }
+    if (table === 'messinho_conversations') {
+      if (operation === 'insert') return { data: { id: CONVERSATION_ID }, error: null };
+      if (operation === 'update') return { data: null, error: null };
+      return { data: { id: CONVERSATION_ID }, error: null };
+    }
+    if (table === 'messinho_conversation_messages') {
+      if (operation === 'insert') {
+        insertedMessages.push(values);
+        nextMessage += 1;
+        return { data: { id: 'message-' + nextMessage, created_at: new Date(Date.UTC(2026, 10, 28, 22, nextMessage, 0)).toISOString() }, error: null };
+      }
+      return { data: [], error: null };
+    }
+    if (table === 'messinho_agent_memory') return { data: null, error: null };
+    if (table === 'messinho_language_knowledge') return { data: [], error: null };
+    return { data: [], error: null };
+  }
+
+  return {
+    insertedMessages,
+    queryLog,
+    auth: {
+      async getUser(token) {
+        return token === 'test-session'
+          ? { data: { user: { id: USER_ID } }, error: null }
+          : { data: { user: null }, error: { message: 'invalid session' } };
+      }
+    },
+    from(table) {
+      const query = {
+        table, operation: 'select', values: null,
+        select() { return this; },
+        eq(column, value) { queryLog.push({ table, column, value }); return this; },
+        order() { return this; },
+        limit() { return this; },
+        in() { return this; },
+        insert(values) { this.operation = 'insert'; this.values = values; return this; },
+        update(values) { this.operation = 'update'; this.values = values; return this; },
+        upsert(values) { this.operation = 'upsert'; this.values = values; return this; },
+        maybeSingle() { return Promise.resolve(resultFor(this.table, this.operation, this.values)); },
+        single() { return Promise.resolve(resultFor(this.table, this.operation, this.values)); },
+        then(resolve, reject) {
+          return Promise.resolve(resultFor(this.table, this.operation, this.values)).then(resolve, reject);
+        }
+      };
+      return query;
+    }
+  };
+}
+
+test('real Express chat route authenticates, stores both turns, fails closed locally and returns timestamps', async () => {
+  const fakeDb = createFakeSupabase();
+  setMessinhoServerDbForTests(fakeDb);
+
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  const endpoint = 'http://127.0.0.1:' + address.port + '/api/agent/chat';
+
+  try {
+    const unauthenticated = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: 'Setze die Entwicklung fort.' })
+    });
+    assert.equal(unauthenticated.status, 401);
+
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer test-session' },
+      body: JSON.stringify({
+        message: 'Setze die Entwicklung fort.',
+        client_submitted_at: '2026-11-28T22:40:00.000Z'
+      })
+    });
+    assert.equal(response.status, 200);
+    const payload = await response.json();
+
+    assert.equal(payload.intent, 'conversation_local_model_unavailable');
+    assert.equal(payload.cognitive_routing.status, 'local_model_unavailable');
+    assert.equal(payload.cognitive_routing.provider_required, false);
+    assert.equal(payload.conversation_id, CONVERSATION_ID);
+
+    assert.equal(fakeDb.insertedMessages.length, 2);
+    assert.equal(fakeDb.insertedMessages[0].role, 'user');
+    assert.equal(fakeDb.insertedMessages[1].role, 'assistant');
+    assert.equal(fakeDb.insertedMessages[0].owner_id, USER_ID);
+    assert.equal(fakeDb.insertedMessages[1].owner_id, USER_ID);
+    assert.equal(fakeDb.insertedMessages[1].metadata.input_message_id, 'message-1');
+
+    for (const key of ['server_received_at', 'input_persisted_at', 'processing_started_at', 'output_generated_at', 'output_persisted_at']) {
+      assert.equal(typeof payload.timestamps[key], 'string', key);
+      assert.ok(Number.isFinite(Date.parse(payload.timestamps[key])), key);
+    }
+    assert.equal(payload.timestamps.client_submitted_at, '2026-11-28T22:40:00.000Z');
+    assert.ok(fakeDb.queryLog.some(item => item.column === 'owner_id' && item.value === USER_ID));
+    assert.ok(fakeDb.queryLog.some(item => item.column === 'conversation_id' && item.value === CONVERSATION_ID));
+  } finally {
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
