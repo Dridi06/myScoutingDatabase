@@ -25,11 +25,26 @@ export function evaluateMessinhoConversationCase(testCase, actual = {}) {
     );
   }
 
+  const context = Array.isArray(actual.contextUsed) ? actual.contextUsed.map(asText) : [];
   if (Array.isArray(testCase?.expected?.must_include_context)) {
-    const context = Array.isArray(actual.contextUsed) ? actual.contextUsed.map(asText) : [];
     for (const token of testCase.expected.must_include_context) {
       add(`context_retained:${token}`, context.includes(token));
     }
+  }
+  if (Array.isArray(testCase?.expected?.must_not_include_context)) {
+    for (const token of testCase.expected.must_not_include_context) {
+      add(`context_excluded:${token}`, !context.some(item => item.includes(asText(token))));
+    }
+  }
+  if (testCase?.expected?.continuity_relation) {
+    add(
+      'continuity_relation_matches',
+      asText(actual.continuityRelation) === asText(testCase.expected.continuity_relation),
+      `expected=${testCase.expected.continuity_relation}; actual=${actual.continuityRelation ?? 'missing'}`
+    );
+  }
+  if (testCase?.expected?.must_acknowledge_correction === true) {
+    add('correction_acknowledged', actual.correctionAcknowledged === true);
   }
 
   if (testCase?.expected?.must_ask_clarification === true) {
