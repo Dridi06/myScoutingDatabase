@@ -72,3 +72,8 @@ jobs:
         env:
           PYTHONPATH: ../architecture
         run: python -m unittest -v test_messinho_inference.py
+      - name: Run tokenizer text-generation bridge tests
+        working-directory: messinho-model/inference
+        env:
+          PYTHONPATH: ../architecture:../tokenizer
+        run: python -m unittest -v test_messinho_text_generation.py
