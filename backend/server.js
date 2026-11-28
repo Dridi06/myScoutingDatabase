@@ -54,6 +54,8 @@ import { isMessinhoAdminOnlyCommand } from './messinho-command-access.js';
 import { buildMessinhoLinguisticContext, buildMessinhoLinguisticResponseMetadata } from './messinho-linguistic-intelligence.js';
 import { classifyMessinhoTurn, appendMessinhoLongTermMemories } from './messinho-conversational-intelligence.js';
 import { generateMessinhoNaturalConversationReply } from './messinho-natural-conversation.js';
+import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
+import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
 import { buildMessinhoDialogueState } from './messinho-dialogue-engine.js';
 import { buildMessinhoDialogueAdaptationContext } from './messinho-dialogue-adaptation.js';
 import { buildMessinhoConversationContinuityContext } from './messinho-conversation-continuity.js';
@@ -2934,6 +2936,34 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
     const isProgrammingQuestion=/(programmier|programmiersprache|softwareentwicklung|javascript|typescript|python|\bsql\b|\bhtml\b|\bcss\b|\bjava\b|c\+\+|c#|\brust\b|\bgolang\b|\bbash\b|\bphp\b|debugging|code review|programmierfehler)/i.test(interpretedMessage);
     const programmingLearningContext=profile.role==='admin'&&isProgrammingQuestion?buildMessinhoProgrammingLearningContext():null;
     const approvedEngineeringMemory=programmingLearningContext?await loadMessinhoApprovedEngineeringMemory({db,limit:8}):null;
+    // Explicit scratch mode is fail-closed: no provider fallback is permitted.
+    if(process.env.MESSINHO_CONVERSATION_ENGINE==='scratch'){
+      const scratchHistory=conversationalContext.slice(-10).map(item=>({role:item.role,content:item.content}));
+      const scratchMessages=[
+        {role:'system',content:'Du bist MESSINHO. Führe ein natürliches, freundliches und zusammenhängendes Gespräch. Antworte direkt auf die letzte Nachricht, berücksichtige den bisherigen Gesprächsverlauf und antworte in der Sprache des Nutzers. Erfinde keine Fakten, Quellen, Recherchen oder ausgeführten Aktionen. Stelle höchstens eine notwendige Rückfrage. Behandle Sprachhinweise als vorsichtige Metadaten und den Originaltext als maßgeblich.'},
+        ...scratchHistory,
+        {role:'user',content:interpretedMessage}
+      ];
+      const scratchContext=buildMessinhoScratchLinguisticContext(interpretedMessage,history,profile.role);
+      const scratchResult=await generateMessinhoScratchReply({
+        messages:scratchMessages,
+        linguisticContext:scratchContext,
+        maxNewTokens:Math.min(192,conversationModel?.maxCompletionTokens||128),
+        timeoutMs:45000
+      });
+      if(scratchResult.status!=='completed'){
+        console.warn('MESSINHO scratch runtime unavailable:',scratchResult.error_code||scratchResult.status);
+        return respond({
+          reply:'Mein eigenes Sprachmodell ist derzeit noch nicht einsatzbereit. Ich verwende dafür keinen Ersatzdienst. Bitte informiere den Administrator, damit Modellstand und lokale Laufzeit geprüft werden.',
+          intent:'conversation_scratch_unavailable',
+          scratch_runtime:{status:scratchResult.status,error_code:scratchResult.error_code||null},
+          items:[]
+        });
+      }
+      const scratchReply=scratchResult.content.trim();
+      if(!scratchReply)return respond({reply:'Ich habe gerade keine verständliche Antwort erzeugt. Bitte formuliere deine Nachricht noch einmal.',intent:'conversation_scratch_empty_response',items:[]});
+      return respond({reply:scratchReply,intent:'conversation_scratch',model_runtime:'messinho-scratch',items:[]});
+    }
     const conversationModel=resolveMessinhoModelConfig(process.env);
     if(!conversationModel.baseUrl||(!conversationModel.apiKey&&conversationModel.requiresApiKey)){
       return respond({reply:'Ich kann gerade keine freie Unterhaltung führen, weil mein Sprachdienst nicht erreichbar ist. Bitte informiere den Administrator, damit die Verbindung geprüft wird.',intent:'conversation_provider_unconfigured',items:[]});
