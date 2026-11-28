@@ -52,6 +52,14 @@ const reviewedFixtures = [
     }
   },
   {
+    id: 'mixed-german-english-code-switch',
+    input: 'Der Spieler ist vielleicht bereit. The player can improve.',
+    expected: {
+      response_language: 'en',
+      segment_languages: ['de', 'en']
+    }
+  },
+  {
     id: 'ambiguous-short-text',
     input: 'xyz qwerty',
     expected: { language: null }
@@ -78,7 +86,7 @@ test('reviewed linguistic fixtures produce a separate task-quality scorecard', (
   assert.equal(report.overall_score, 100);
   for (const dimension of [
     'language_detection', 'script_detection', 'semantic_preservation',
-    'action_intent', 'dialogue_continuity', 'source_isolation', 'contract_bounds'
+    'action_intent', 'dialogue_continuity', 'code_switching', 'source_isolation', 'contract_bounds'
   ]) {
     assert.equal(report.dimensions[dimension].score, 100, dimension);
   }
