@@ -122,5 +122,20 @@ class CorpusReadinessTests(unittest.TestCase):
             self.assertTrue(any(item.startswith("below_minimum_tokens:") for item in result["blocking_reasons"]))
 
 
+
+    def test_authored_dialogue_draft_remains_blocked_until_real_review_and_rights_approval(self):
+        datasets = Path(__file__).parent
+        dataset = datasets / "authored_dialogue_draft_v0_1.jsonl"
+        manifest = datasets / "authored_dialogue_draft_v0_1.manifest.json"
+        result = audit(dataset, manifest, min_tokens=1)
+        self.assertFalse(result["trainable"])
+        self.assertIn("rights_status:pending", result["blocking_reasons"])
+        self.assertIn("content_sha256_mismatch", result["blocking_reasons"])
+        self.assertIn("missing_observed_language_profiles:ar,ar-tn,es,fr",
+                      result["blocking_reasons"])
+        self.assertIn("record_validation:review_not_approved:24",
+                      result["blocking_reasons"])
+
+
 if __name__ == "__main__":
     unittest.main()
