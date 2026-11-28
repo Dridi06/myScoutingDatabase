@@ -63,3 +63,16 @@ python -m unittest -v test_messinho_task_benchmark_v2.py
 ```
 
 As with v1, v2 is isolated under `evaluation/benchmarks/`. It is not training data, and its target answers are not automatically promoted to gold labels. The expanded benchmark still requires independent blind review and actual model-response evaluation before any training or release gate.
+
+
+## Benchmark-driven improvement planner
+
+`messinho_improvement_plan.py` turns a saved report from the task-level evaluator into a prioritized skill-gap plan. It aggregates pass rates and failure codes by dimension, ranks the weakest areas first and suggests a focused review task.
+
+Run:
+
+```bash
+python messinho_improvement_plan.py --report benchmark_report.json --output improvement_plan.json
+```
+
+The planner consumes only supplied evaluation results; it does not call a model or generate predictions. Benchmark prompts and target answers remain evaluation-only. Identified gaps should lead to separate, original curriculum examples and competent human review—not copying held-out benchmark cases into training. The planner changes no data, manifests or model weights and does not start training.

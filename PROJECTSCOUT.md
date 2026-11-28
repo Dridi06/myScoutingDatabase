@@ -9471,3 +9471,25 @@ Die CSV ist ein Arbeitsblatt für fachkundige menschliche Prüfung. Die Prüfung
 - Beide Rechte-Manifeste bleiben `pending`; kein Beispiel ist für Training freigegeben.
 - Der Exporter genehmigt keine Daten, ändert keine Quelldatei, erfindet keine Reviewer-Identität, leitet keine Trainingsrechte ab und startet kein Training.
 - Kein Training, keine Provider-Anbindung, kein Deployment, keine Supabase- oder Produktionsänderung.
+
+
+## 34. Benchmarkgesteuerte Verbesserungsplanung — 2026-11-28
+
+### Implementiert
+- Neu: `messinho-model/evaluation/messinho_improvement_plan.py`.
+- Wandelt einen vorhandenen Task-Benchmark-Report in einen deterministischen, priorisierten Fähigkeitslücken-Plan um.
+- Aggregiert Passraten, fehlgeschlagene Case-IDs und Fehlercodes je Dimension.
+- Sortiert die schwächsten Dimensionen zuerst und schlägt für bekannte Bereiche konkrete nächste Review-Arbeiten vor.
+- Ergänzt fünf Tests für Priorisierung, Fehleraggregation, fehlerfreie Reports, ungültige Reports und die Trennung von Benchmark-/Trainingsdaten.
+- Neue Tests sind in der From-scratch-Model-CI eingebunden.
+
+### Nutzen für die Selbstverbesserung
+- MESSINHO erhält damit einen ersten nachvollziehbaren Feedback-Baustein: gemessene Schwächen werden in priorisierte Entwicklungsaufgaben übersetzt.
+- Der Planner erzeugt selbst keine Antworten und trainiert kein Modell. Er wertet ausschließlich einen bereits erzeugten Evaluationsreport aus.
+- Benchmark-Prompts und Zielantworten bleiben strikt Evaluation-only. Für erkannte Lücken müssen separate, originale Trainingskandidaten erstellt und fachkundig geprüft werden.
+- Das ist kontrollierte Entwicklungsunterstützung, noch keine autonome Selbstmodifikation oder selbstständige Gewichtsanpassung.
+
+### Grenzen und Sicherheit
+- Keine Modellgewichte, Trainingsdaten oder Manifeste werden verändert.
+- Kein Training, keine Provider-Anbindung, keine Deployment-, Supabase- oder Produktionsänderung.
+- Die menschliche Blindprüfung der Antworten bleibt erforderlich; deterministische Oberflächenmetriken sind kein Nachweis semantischer Qualität.
