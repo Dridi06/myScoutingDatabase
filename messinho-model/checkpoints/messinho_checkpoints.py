@@ -1,0 +1,157 @@
+"""Versioned, integrity-checked MESSINHO model checkpoints.
+
+Checkpoint loading is intended only for trusted files produced by this project.
+No checkpoint is downloaded or loaded automatically.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+from typing import Any
+
+import torch
+
+CHECKPOINT_FORMAT = "messinho-checkpoint-v1"
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp",
+                                     dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(payload, stream, ensure_ascii=False, indent=2, sort_keys=True)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp_name, path)
+    except Exception:
+        try:
+            os.unlink(temp_name)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def save_checkpoint(path: str | Path, model: torch.nn.Module, step: int,
+                    optimizer: torch.optim.Optimizer | None = None,
+                    scheduler: Any | None = None,
+                    training_config: Any | None = None,
+                    tokenizer_sha256: str | None = None,
+                    extra_metadata: dict[str, Any] | None = None) -> dict[str, Any]:
+    if step < 0:
+        raise ValueError("step cannot be negative")
+    if tokenizer_sha256 is not None and (len(tokenizer_sha256) != 64):
+        raise ValueError("tokenizer_sha256 must be a SHA-256 hex digest")
+    if tokenizer_sha256 is not None:
+        try:
+            int(tokenizer_sha256, 16)
+        except ValueError as exc:
+            raise ValueError("tokenizer_sha256 must be hexadecimal") from exc
+
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    config = getattr(model, "config", None)
+    model_config = asdict(config) if config is not None else None
+    train_config = (asdict(training_config) if training_config is not None
+                    and hasattr(training_config, "__dataclass_fields__")
+                    else training_config)
+    payload = {
+        "format": CHECKPOINT_FORMAT,
+        "step": step,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "model_config": model_config,
+        "training_config": train_config,
+        "model_state": model.state_dict(),
+        "optimizer_state": optimizer.state_dict() if optimizer is not None else None,
+        "scheduler_state": scheduler.state_dict() if scheduler is not None else None,
+        "torch_rng_state": torch.get_rng_state(),
+        "tokenizer_sha256": tokenizer_sha256,
+        "extra_metadata": extra_metadata or {},
+    }
+
+    fd, temp_name = tempfile.mkstemp(prefix=target.name + ".", suffix=".tmp",
+                                     dir=str(target.parent))
+    os.close(fd)
+    temp_path = Path(temp_name)
+    try:
+        torch.save(payload, temp_path)
+        with temp_path.open("rb") as stream:
+            os.fsync(stream.fileno())
+        digest = _sha256(temp_path)
+        os.replace(temp_path, target)
+    except Exception:
+        temp_path.unlink(missing_ok=True)
+        raise
+
+    manifest = {
+        "format": CHECKPOINT_FORMAT,
+        "file": target.name,
+        "sha256": digest,
+        "size_bytes": target.stat().st_size,
+        "step": step,
+        "created_at": payload["created_at"],
+        "model_config": model_config,
+        "tokenizer_sha256": tokenizer_sha256,
+    }
+    manifest_path = target.with_suffix(target.suffix + ".json")
+    _atomic_json(manifest_path, manifest)
+    return manifest
+
+
+def verify_checkpoint(path: str | Path) -> dict[str, Any]:
+    target = Path(path)
+    manifest_path = target.with_suffix(target.suffix + ".json")
+    if not target.is_file() or not manifest_path.is_file():
+        raise FileNotFoundError("checkpoint or its manifest is missing")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("format") != CHECKPOINT_FORMAT:
+        raise ValueError("unsupported checkpoint manifest")
+    actual_hash = _sha256(target)
+    if actual_hash != manifest.get("sha256"):
+        raise ValueError("checkpoint SHA-256 mismatch")
+    if target.stat().st_size != manifest.get("size_bytes"):
+        raise ValueError("checkpoint size mismatch")
+    return manifest
+
+
+def load_checkpoint(path: str | Path, model: torch.nn.Module,
+                    optimizer: torch.optim.Optimizer | None = None,
+                    scheduler: Any | None = None,
+                    map_location: str | torch.device = "cpu") -> dict[str, Any]:
+    target = Path(path)
+    manifest = verify_checkpoint(target)
+    # Only load trusted project-created files: torch serialization uses pickle.
+    payload = torch.load(target, map_location=map_location, weights_only=False)
+    if payload.get("format") != CHECKPOINT_FORMAT:
+        raise ValueError("unsupported checkpoint payload")
+    current_config = asdict(model.config) if hasattr(model, "config") else None
+    if payload.get("model_config") != current_config:
+        raise ValueError("checkpoint model configuration mismatch")
+    model.load_state_dict(payload["model_state"])
+    if optimizer is not None:
+        if payload.get("optimizer_state") is None:
+            raise ValueError("checkpoint has no optimizer state")
+        optimizer.load_state_dict(payload["optimizer_state"])
+    if scheduler is not None:
+        if payload.get("scheduler_state") is None:
+            raise ValueError("checkpoint has no scheduler state")
+        scheduler.load_state_dict(payload["scheduler_state"])
+    if payload.get("torch_rng_state") is not None:
+        torch.set_rng_state(payload["torch_rng_state"].cpu())
+    return {"step": payload["step"], "manifest": manifest,
+            "training_config": payload.get("training_config"),
+            "extra_metadata": payload.get("extra_metadata", {})}
