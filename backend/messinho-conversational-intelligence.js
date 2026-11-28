@@ -3,7 +3,7 @@ import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { validateMessinhoReasoning } from './messinho-reasoning-validation.js';
 
-export const MESSINHO_COGNITIVE_ROUTER_VERSION='1.4.0';
+export const MESSINHO_COGNITIVE_ROUTER_VERSION='1.5.0';
 
 export const MESSINHO_INTENTS=Object.freeze([
   'conversation','clarify','memory_save','memory_recall','scouting','general_research','engineering'
