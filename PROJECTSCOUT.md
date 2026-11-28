@@ -170,3 +170,31 @@
 
 ### Nächster Schritt
 - Den Sandbox-Lauf auf dem aktuellen Branch-Head bis zum terminalen Ergebnis beobachten. Bei Fehlern ausschließlich die konkrete Runner-/Baseline-Ursache beheben und erneut testen.
+
+
+
+## 45. Chat-Kontextfenster: neuesten User-Turn gegen Verdrängung schützen — 2026-11-28
+
+### Gefundene Lücke
+- In `messinho-model/inference/messinho_chat.py` konnte `_fit_context` bei überlangem Verlauf zuerst den ältesten Eintrag aus der ausgewählten Liste entfernen. Wenn diese Liste bereits beim neuesten User-Turn begann und danach noch Nachrichten enthielt, konnte dadurch ausgerechnet die aktuelle User-Nachricht entfernt werden.
+- Das widersprach dem dokumentierten Zweck der Funktion, die neueste User-Eingabe auch bei knappem Kontextfenster zu erhalten.
+
+### Umsetzung
+- Kontextauswahl trennt jetzt optionale ältere Systemhinweise vom erforderlichen Segment ab dem neuesten User-Turn.
+- Zuerst werden optionale ältere Systemhinweise entfernt.
+- Falls danach noch zu viele Tokens vorliegen, werden nachfolgende Kontextnachrichten entfernt, ohne den neuesten User-Turn zu verwerfen.
+- Passt selbst die neueste User-Nachricht nicht vollständig, wird wie zuvor nur ihr Inhalt auf das verfügbare Fenster gekürzt; Rollenheader und Assistant-Präfix bleiben soweit möglich erhalten.
+- Regressionstest ergänzt: neuester User-Turn bleibt auch dann im serialisierten Prompt, wenn danach überlange Nachrichten folgen.
+- Änderungen: `messinho_chat.py` Commit `d320197305834ed03e6b41bdb09b5b5a670aab6f`; Regressionstest nach Korrektur des Test-Decodings Commit `411fc9d89afcdaf1641aa842f81411c9f9766574`.
+
+### Verifikation
+- Node-Tests: erfolgreich (Run `46199112194`).
+- Backend-Syntax: erfolgreich (Run `46199112141`).
+- From-scratch-Modelltests: alle drei Jobs (Tokenizer, Dataset-Governance, Architektur inkl. Chat-Protokoll und lokaler Worker-Smoke-Test) erfolgreich (Run `46199112167`).
+- Staging-Build/Regression Run `46199112138` ist bei Erstellung dieses Abschnitts noch in Arbeit.
+- Isolierte Sandbox Run `46198828062` läuft noch auf dem älteren Dokumentationscommit `0c10e43a5ff54fee89877fb81541de368737c597`; der aktuelle Sandbox-Run für den neueren Head ist noch nicht abgeschlossen. Kein Sandbox-Ergebnis vorwegnehmen.
+
+### Grenzen und nächster Schritt
+- Die Tests belegen, dass die aktuelle User-Eingabe im Kontextfenster erhalten bleibt; sie belegen keine allgemeine Sprachqualität.
+- Kein echtes Training, kein freigegebener Modellcheckpoint, kein Staging-Deploy und keine Production-Änderung.
+- Als Nächstes Staging-CI und Sandbox-Läufe abschließen, danach die Prompt-/Kontextlogik mit zusätzlichen mehrsprachigen und langen Dialogfällen erweitern.
