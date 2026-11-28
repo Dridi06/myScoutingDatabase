@@ -38,7 +38,7 @@ test('generates a validated proposal from pinned source revision without applyin
   if(url.includes('api.openai.com'))return response({choices:[{message:{content:JSON.stringify({proposal:candidate})}}]});
   throw new Error('unexpected_url');
  };
- const r=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key'},fetchImpl});
+ const r=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'32768'},fetchImpl});
  assert.equal(r.ok,true);
  assert.equal(r.proposal.benchmark_id,'feature/messinho-conversation-engine@'+sha);
  assert.equal(r.tests_executed,false);
@@ -54,7 +54,7 @@ test('returns no proposal when the reviewer cannot prove an improvement',async()
   if(url.includes('raw.githubusercontent.com'))return {ok:true,text:async()=>sourceFor(url)};
   return response({choices:[{message:{content:'{"proposal":null}'}}]});
  };
- const r=await generateMessinhoEngineeringProposal({goal:'Bitte prüfe das System auf Verbesserungen',env:{OPENAI_API_KEY:'test-key'},fetchImpl});
+ const r=await generateMessinhoEngineeringProposal({goal:'Bitte prüfe das System auf Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'32768'},fetchImpl});
  assert.equal(r.ok,true);
  assert.equal(r.proposal,null);
  assert.equal(r.reason,'no_reliable_improvement');
@@ -82,7 +82,7 @@ test('accepts a real allowlisted source file larger than the former 16k limit',a
   if(url.includes('api.openai.com'))return response({choices:[{message:{content:JSON.stringify({proposal:candidate})}}]});
   throw new Error('unexpected_url');
  };
- const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key'},fetchImpl});
+ const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'32768'},fetchImpl});
  assert.equal(result.ok,true);
  assert.equal(result.proposal.title,candidate.title);
  assert.equal(result.execution_mode,'proposal_only');
@@ -95,21 +95,21 @@ test('reports an oversized source file with a safe file-specific reason',async()
   if(url.includes('raw.githubusercontent.com'))return {ok:true,text:async()=>sourceFor(url)};
   throw new Error('unexpected_url');
  };
- const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key'},fetchImpl});
+ const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'32768'},fetchImpl});
  assert.equal(result.ok,false);
  assert.equal(result.code,'MYKI_ENGINEERING_SOURCE_SIZE_LIMIT');
  assert.equal(result.failure_reason,'source_size_limit_exceeded:backend/messinho-development.js');
 });
 
 test('reports the failing upstream stage without exposing response bodies or credentials',async()=>{
- const githubFailure=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'secret-test-value'},fetchImpl:async()=>({ok:false,status:503})});
+ const githubFailure=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'secret-test-value',MESSINHO_MODEL_CONTEXT_WINDOW:'32768'},fetchImpl:async()=>({ok:false,status:503})});
  assert.equal(githubFailure.ok,false);
  assert.equal(githubFailure.code,'MYKI_ENGINEERING_REVIEW_FAILED');
  assert.equal(githubFailure.failure_stage,'github_commit');
  assert.equal(githubFailure.failure_reason,'github_http_503');
  assert.equal(JSON.stringify(githubFailure).includes('secret-test-value'),false);
 
- const providerFailure=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'secret-test-value'},fetchImpl:async url=>{
+ const providerFailure=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'secret-test-value',MESSINHO_MODEL_CONTEXT_WINDOW:'32768'},fetchImpl:async url=>{
   if(url.includes('/commits/'))return response({sha});
   if(url.includes('raw.githubusercontent.com'))return {ok:true,text:async()=>sourceFor(url)};
   return {ok:false,status:429};
@@ -140,7 +140,7 @@ test('retries transient GitHub and provider failures before giving up',async()=>
   if(url.includes('api.openai.com')){providerCalls++;return providerCalls===1?{ok:false,status:429}:response({choices:[{message:{content:JSON.stringify({proposal:null})}}]});}
   throw new Error('unexpected_url');
  };
- const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key'},fetchImpl});
+ const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'32768'},fetchImpl});
  assert.equal(result.ok,true);
  assert.equal(result.proposal,null);
  assert.equal(githubCalls,2);
@@ -155,7 +155,7 @@ test('does not retry provider quota exhaustion as a transient rate limit',async(
   if(url.includes('api.openai.com')){providerCalls++;return {ok:false,status:429,json:async()=>({error:{code:'insufficient_quota'}})};}
   throw new Error('unexpected_url');
  };
- const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key'},fetchImpl});
+ const result=await generateMessinhoEngineeringProposal({goal:'Prüfe MESSINHO auf konkrete sichere Verbesserungen',env:{OPENAI_API_KEY:'test-key',MESSINHO_MODEL_CONTEXT_WINDOW:'32768'},fetchImpl});
  assert.equal(result.ok,false);
  assert.equal(result.failure_reason,'provider_quota_exceeded');
  assert.equal(providerCalls,1);
