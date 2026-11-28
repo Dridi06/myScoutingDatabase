@@ -7961,3 +7961,26 @@ Authentifizierte Chat-Smoke-Tests durchführen: Begrüßung und Smalltalk, freie
 
 **Status:** independent inference stack and 200-case blind benchmark harness committed; candidate models shortlisted but not selected; no model host provisioned. Latest benchmark-scorecard CI and sandbox run pending. Gate 0 remains OPEN. STAGING-only; Production untouched.
 
+## 28.11.2026 — Context-budgeting and inference-security checkpoint
+
+- Current implementation branch: `feature/messinho-conversation-engine`.
+- Model runtime now enforces the configured context window and completion-token budget on outgoing requests. It estimates input size conservatively from UTF-8 bytes (not an exact model tokenizer), removes oldest non-system history messages first, preserves system/developer instructions and the latest user request, and fails closed with `context_window_exceeded` rather than silently truncating protected instructions or the current request.
+- Main chat, follow-up analysis, ASI research, natural conversation, cognitive routing, full-stack model diagnostics and MyKi engineering now pass their configured context/completion budgets to the provider-neutral runtime.
+- MyKi engineering tests explicitly simulate a 262,144-token model context for large code-review prompts. This is a test fixture, not a claim that STAGING currently has that context configured. The selected model's actual tokenizer/context must be verified before running large autonomous reviews.
+- Self-hosted inference hardening: Caddy now allows only `GET /v1/models` and `POST /v1/chat/completions`; every other route returns 404. The vLLM API key is injected via the documented `VLLM_API_KEY` environment variable rather than a command-line argument. Port 8000 remains private to the Docker network.
+- This allowlist is necessary because vLLM documents that API-key authentication does not protect every endpoint; the reverse proxy must block unauthenticated operational and alternate inference routes. Official reference: https://docs.vllm.ai/en/stable/usage/security/.
+- Added regression tests for exact route allowlisting, secret/weight/report Git exclusion, context trimming, oversized prompt rejection, and context-budget propagation through all model call sites.
+- Latest verified code test result: **840/840 tests passed**, backend syntax passed, and the staging-branch regression/build job passed. The same HEAD also passed the pull-request test, backend syntax and staging CI jobs.
+- Isolated engineering sandbox for this HEAD has installed dependencies and is still building its dedicated compiler image. Candidate execution has not started yet; the push-triggered workflow skips the STAGING evidence callback by design.
+- No Render deployment, Render variable update, Supabase mutation, GPU host provisioning, model download or production action occurred. STAGING auto-deploy remains disabled; Production and `main` remain untouched.
+
+### Current gates
+
+1. **Code and CI:** green at 840/840 tests plus backend syntax and staging build.
+2. **Isolated sandbox:** compiler image build pending; candidate sandbox execution pending.
+3. **Live model:** no GPU host/model weights selected or running; 200-case blind benchmark is prepared but not executed.
+4. **Authenticated conversation acceptance:** greeting, smalltalk and contextual follow-up still require an authenticated STAGING user session and owner confirmation.
+5. **Architecture:** OpenAI remains a temporary compatibility/comparison path only. No permanent OpenAI dependency is approved. MESSINHO's own conversation, language, knowledge, memory, reasoning, agent and authorization layers remain first-party application logic.
+
+**Next step:** allow the exact-HEAD sandbox job to finish; then complete the authenticated STAGING conversation acceptance and decide the available GPU budget/VRAM before pinning a model revision. Gate 0 remains OPEN. Production untouched.
+
