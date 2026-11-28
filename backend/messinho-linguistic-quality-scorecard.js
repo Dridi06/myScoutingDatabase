@@ -57,6 +57,25 @@ export function evaluateMessinhoLinguisticQuality(fixtures) {
       addCheck(dimensions, failures, fixture.id, 'script_detection',
         context.language.scripts.includes(expected.script), 'script evidence missing');
     }
+    if (Array.isArray(expected.segment_languages)) {
+      const actualLanguages = new Set(context.segments.map(segment => segment.language).filter(Boolean));
+      for (const language of expected.segment_languages) {
+        addCheck(dimensions, failures, fixture.id, 'code_switching',
+          actualLanguages.has(language), 'language segment missing: ' + language);
+      }
+    }
+    if (Array.isArray(expected.sentence_structure_any)) {
+      const hasExpectedStructure = expected.sentence_structure_any.some(code =>
+        context.sentence_structure_codes.includes(code));
+      addCheck(dimensions, failures, fixture.id, 'sentence_structure_evidence',
+        hasExpectedStructure, 'expected sentence-structure evidence missing');
+    }
+    if (Array.isArray(expected.semantic_relation_types)) {
+      for (const relation of expected.semantic_relation_types) {
+        addCheck(dimensions, failures, fixture.id, 'semantic_relation_evidence',
+          context.semantic_relation_types.includes(relation), 'semantic relation candidate missing: ' + relation);
+      }
+    }
     if (expected.semantic_cues && typeof expected.semantic_cues === 'object') {
       for (const [key, wanted] of Object.entries(expected.semantic_cues)) {
         if (!Object.hasOwn(context.semantic_cues, key)) {
