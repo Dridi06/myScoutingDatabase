@@ -154,6 +154,7 @@ def train_model(model: MessinhoTransformer, train_sequences: Sequence[Sequence[i
     best_step = 0
     stale = 0
     history = []
+    last_checkpoint_step = 0
     optimizer.zero_grad(set_to_none=True)
 
     for step in range(config.max_steps):
@@ -191,8 +192,15 @@ def train_model(model: MessinhoTransformer, train_sequences: Sequence[Sequence[i
                                 or step + 1 == config.max_steps):
             save_training_state(checkpoint_path, model, optimizer, step + 1,
                                 config, best_val, tokenizer_sha256=tokenizer_sha256)
+            last_checkpoint_step = step + 1
         if "validation_loss" in record and stale >= config.patience:
             break
+
+    # Early stopping can end between regular checkpoint intervals. Persist the
+    # actual final model/optimizer state so run metadata never points at a stale step.
+    if checkpoint_path and last_checkpoint_step != len(history):
+        save_training_state(checkpoint_path, model, optimizer, len(history),
+                            config, best_val, tokenizer_sha256=tokenizer_sha256)
 
     return {"history": history, "best_validation_loss": best_val,
             "best_step": best_step, "steps_completed": len(history)}
