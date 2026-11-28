@@ -97,4 +97,4 @@ python messinho_review_queue.py \
   --output review_queue.csv
 ```
 
-The exporter assigns a stable 16-character record ID from the source path, line number and content. The CSV includes the complete text and current review metadata. It is read-only with respect to the source JSONL and manifests; it never approves records, invents reviewer evidence, changes rights status or starts training. Malformed input fails closed. Tests run in the from-scratch model CI workflow.
+The exporter assigns a stable 16-character record ID from the source path, line number and content, plus a full SHA-256 hash of each record's text. The CSV includes the complete text, current review metadata, and blank reviewer-only fields for review date, result and notes. Existing CSV files are never overwritten unless `--overwrite` is explicitly supplied, protecting completed reviewer work. It is read-only with respect to source JSONL and manifests; it never approves records, invents reviewer evidence, changes rights status or starts training. Malformed input fails closed. Tests run in the from-scratch model CI workflow.
