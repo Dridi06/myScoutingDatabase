@@ -52,7 +52,7 @@ test('response composition context is included in the same model request and nev
 test('classifier forwards response composition context to the live model call',async()=>{
   const plan=buildMessinhoResponseCompositionContext({message:'Wie funktioniert das?'});
   const result=await classifyMessinhoTurn({
-    message:'Wie funktioniert das?',responseCompositionContext:plan,apiKey:'test',
+    message:'Wie funktioniert das?',responseCompositionContext:plan,apiKey:'test',baseUrl:'https://example.test/v1',
     fetchImpl:async(_url,options)=>{
       const payload=JSON.parse(JSON.parse(options.body).messages[1].content);
       assert.equal(payload.response_composition_context.primary_move,'respond_naturally');
