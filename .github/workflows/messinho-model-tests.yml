@@ -62,3 +62,8 @@ jobs:
         env:
           PYTHONPATH: ../architecture
         run: python -m unittest -v test_messinho_checkpoints.py
+      - name: Run evaluation metric tests
+        working-directory: messinho-model/evaluation
+        env:
+          PYTHONPATH: ../architecture
+        run: python -m unittest -v test_messinho_evaluation.py
