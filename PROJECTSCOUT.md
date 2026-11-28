@@ -313,3 +313,48 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Zufallsgewichte dürfen nicht als Gesprächsqualität bewertet werden. Der deterministische Rubrik-Score prüft nur Oberflächenkriterien; semantische Qualität, Kontextverständnis, Faktentreue und angemessene Rückfragen benötigen unabhängige Blindprüfung.
 - Nach Abschluss der CI: Runner-Tests und restliche Regressionen auf dem finalen HEAD bestätigen. Danach nur mit einem rights-approved Checkpoint/Tokenizer den 100-Fälle-Lauf starten, Ergebnisse blind prüfen und Fehlerdimensionen priorisieren.
 - Kein echtes Training, kein Render-Deploy, keine Änderung an Staging-Konfiguration, Supabase oder Production in dieser Phase. Staging AutoDeploy bleibt deaktiviert.
+
+
+## 48. Trainingsdaten-Readiness: Sprach-/Aufgabenmatrix und erneute CI — 2026-11-29
+
+### Umsetzung
+- Der Readiness-Audit `messinho-model/datasets/messinho_corpus_readiness.py` verlangt jetzt die vollständige Matrix aus sechs Sprachprofilen (de/en/fr/es/ar/ar-tn) und sechs Aufgabenbereichen (smalltalk, dialogue_context, reasoning_math, translation_explanation, uncertainty_safety, football_scouting): alle 36 Kombinationen müssen im selben freizugebenden Trainingsdatensatz vorkommen.
+- Zusätzlich wird geprüft, ob das Präfix des `TASK`-Labels mit der Metadaten-`task_category` übereinstimmt. Fehlende Kombinationen und widersprüchliche Labels blockieren die Trainingsfreigabe.
+- Regressionstests decken vollständige Matrix, fehlende Kombinationen und falsche TASK-Zuordnung ab.
+- Die synthetischen Test-Fixtures des Trainingsrunners wurden auf 36 Sprach-/Aufgaben-Kombinationen erweitert, damit die strengere Governance auch den kontrollierten End-to-End-Test abbildet.
+- Dataset-README und Trainingsplan dokumentieren die neue Abdeckungsvorgabe.
+- Änderungen ausschließlich auf `feature/messinho-conversation-engine`; kein Render-Deploy, kein Supabase-Zugriff, keine Production-Änderung.
+
+### Tatsächliche Dateninventur
+- `synthetic_dialogue_v0_1.jsonl`: 17 Beispiele, ca. 639 Whitespace-Tokens; alte Struktur ohne die neuen Sprach-/Aufgaben-/Review-Metadaten.
+- `authored_dialogue_draft_v0_1.jsonl`: 24 Beispiele, ca. 996 Whitespace-Tokens; de/en; alle 24 `pending_review`.
+- `multilingual_dialogue_draft_v0_1.jsonl`: 24 Beispiele, ca. 941 Whitespace-Tokens; fr/es/ar/ar-tn; alle 24 `pending_review`.
+- Gesamtbestand: 65 Beispiele und ca. 2.576 Whitespace-Tokens. Das ist eine grobe Wort-/Token-Schätzung, keine Tokenizer-Zählung.
+- Die beiden neuen Drafts decken zusammen die 36 Sprach-/Aufgaben-Kombinationen ab, sind aber einzeln keine vollständigen sechs-sprachigen Korpora. Eine Zusammenführung ist erst nach Review und mit neuem Manifest/Hash vorzunehmen.
+- Rechtefreigabe bleibt `pending`; kein Beispiel aus den beiden Drafts ist freigegeben. Die 17 älteren Beispiele benötigen zuerst eine fachliche Annotation in das neue Schema.
+- Das 5-Millionen-Token-Pilotziel ist bei weitem nicht erreicht. Es ist eine Planungsuntergrenze, keine Qualitätsgarantie.
+
+### CI-Verifikation
+- Vor der Readiness-Erweiterung war der Basis-HEAD `2ed61c2ef7595c64f786ba37b72e8c3d977b4b0c` mit Node-, Backend-, Staging-, From-scratch-Modell- und Sandbox-Prüfungen erfolgreich.
+- Ein erster Testlauf mit der strengeren Matrix deckte unvollständige Trainings-Test-Fixtures auf. Diese wurden korrigiert; anschließend wurde zusätzlich die Datensatzanzahl im Testmanifest korrigiert.
+- Aktueller Code-HEAD zum Stand dieses Abschnitts: `cc64ef257fca159f423d5a0f08849bbba7090552`.
+- Node-Tests Run `46201351095`: erfolgreich.
+- Backend-Syntax Run `46201351222`: erfolgreich.
+- Staging-Branch-CI Run `46201351059`: erfolgreich.
+- From-scratch-Modelltests Run `46201351016`: alle drei Jobs erfolgreich, einschließlich Dataset-Governance, Tokenizer, Architektur, Trainingspipeline, Checkpoint-, Evaluations-, Benchmark-, Chat- und lokaler Worker-Tests.
+- Isolierte Engineering-Sandbox Run `46201351050`: beim letzten Abruf noch im Build des dedizierten Compiler-Images; noch nicht als bestanden werten.
+
+### Modell- und Trainingsgrenzen
+- Die Trainingspipeline wurde in CI ausschließlich mit temporären, synthetischen Test-Fixtures ausgeführt. Das ist ein Test der technischen Trainingsstrecke und kein Training des freigegebenen MESSINHO-Korpus.
+- Im Repository liegt kein trainierter Modellcheckpoint; vorhanden sind nur Checkpoint-Verwaltungscode, Tests und Dokumentation.
+- Kein echter Korpus-Trainingslauf, kein freigegebener Checkpoint und kein 100-Fälle-Live-Benchmark wurden ausgeführt.
+- Der 100-Fälle-Benchmark bleibt Evaluation-only und darf nicht in Trainingsdaten übernommen werden.
+
+### Nächste Schritte
+1. Sandbox-Run `46201351050` bis zum terminalen Ergebnis prüfen.
+2. Die 48 neuen Draft-Beispiele einzeln durch kompetente Sprach-/Fachprüfer reviewen lassen; Review-Referenzen dürfen nur auf echte, aufbewahrte Reviews verweisen.
+3. Die 17 älteren Beispiele erst nach fachlicher Annotation und Review in das neue Schema übernehmen oder bewusst verwerfen.
+4. Nach Abschluss der Reviews die Drafts zu einem neuen, versionierten Gesamt-Datensatz zusammenführen; SHA-256, Record-Anzahl, Herkunft, Rechtebeleg und Review-Metadaten neu festschreiben. Rechtefreigabe bleibt bis zur tatsächlichen Genehmigung pending.
+5. Korpusumfang und Tokenizer-genaue Tokenzahl prüfen; erst nach bestandener Readiness und Ressourcenfreigabe einen echten Trainingslauf starten.
+6. Den resultierenden Checkpoint samt Tokenizer-Hash verifizieren und erst danach den 100-Fälle-Live-Benchmark ausführen.
+7. Keine Production-Änderung, kein Render-Deploy und keine produktiven Supabase-Änderungen ohne ausdrückliche Freigabe.
