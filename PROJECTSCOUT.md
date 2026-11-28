@@ -8933,3 +8933,35 @@ The six requested audit steps have been executed for the conversation/linguistic
 - Für diesen Commit erfolgreich: Node-Tests `46177869589`, Backend-Syntax `46177869516`, Staging-Branch-CI/Vite-Build `46177869446`. Zweite Push-Runs ebenfalls erfolgreich: `46177863108`, `46177863149`, `46177863189`.
 - Die isolierte Engineering-Sandbox `46177863138` blieb bei der letzten Prüfung in Arbeit und ist nicht Teil der Erfolgsbehauptung.
 - Kein Deployment; nur Feature-Branch. Produktionsbranch, Render-Services und Supabase unverändert.
+
+
+## 2026-11-28 — Eigenmodell: Dataset-Vorbereitung und einheitliche Checkpoint-Pipeline
+
+### Dataset-Vorbereitung implementiert
+- Neu: `messinho-model/training/messinho_dataset_pipeline.py`.
+- Verknüpft das bestehende Dataset-Manifest, die Rechteprüfung, SHA-256-Prüfung, JSONL-Dokumente, den vorhandenen Byte-BPE-Tokenizer und die bestehende Trainingsroutine.
+- Verlangt `rights_status=approved`, vollständige Provenienz-/Lizenzmetadaten und blockiert persönliche Daten.
+- Prüft den SHA-256-Hash der vollständigen Quelldatei sowie die exakte Anzahl der Dokumente gegen das Manifest.
+- Teilt Rohdokumente reproduzierbar vor der Tokenizer-Anpassung in Training und Validation. Der Tokenizer wird ausschließlich auf dem Trainingssplit gelernt; Validierungsdaten beeinflussen keine Merges.
+- Kodiert beide Splits mit demselben Tokenizer, kann diesen speichern und gibt nur begrenzte Vorbereitungsmetadaten zurück. Die Funktion lädt nichts herunter, speichert keine Rohtexte und startet selbst kein Training.
+- Neue Tests verwenden zehn projektgeschriebene synthetische, mehrsprachige Fixture-Dokumente. Sie prüfen Rechte-Gate, persönliche Daten, Hash, Record Count, Reproduzierbarkeit und Modell-Vokabulargrenze.
+
+### Tatsächliche Trainings-/Inferenz-Checkpoint-Duplikation beseitigt
+- Gefunden: `messinho-model/training/messinho_training.py` schrieb bisher ein eigenes `messinho-training-state-v1`-Format. Der lokale Inferenzworker lädt aber ausschließlich das separate, SHA-256-geprüfte Format aus `messinho-model/checkpoints/messinho_checkpoints.py`. Ein mit der Trainingsroutine erzeugter Checkpoint war daher nicht direkt vom Inferenzworker ladbar.
+- Korrigiert: `save_training_state()` und `load_training_state()` delegieren jetzt an den bestehenden Checkpoint-Manager. Keine zweite Serialisierungs-/Integritätsimplementierung.
+- `train_model(..., tokenizer_sha256=...)` übergibt den Tokenizer-Hash an den Checkpoint-Manager. Der Sidecar-Manifest-Hash bindet damit Modellgewichte und Tokenizer zusammen, wie es der Python-Inferenzworker erwartet.
+- Neuer End-to-End-Synthetic-Test: Manifest → Dataset-Prüfung → Rohtextsplit → Tokenizer → zwei Trainingsschritte → SHA-256-Checkpoint → Laden mit dem gemeinsamen Inferenz-Checkpoint-Manager. Es wurde kein dauerhaftes Modellartefakt erzeugt.
+
+### Verifikation
+- Letzter geprüfter Code-Commit: `dc3c73692eb28876ec033d2adf6130215c2c0182`.
+- Node-Tests erfolgreich: Runs `46178242352` und `46178240058`.
+- Backend-Syntax erfolgreich: Runs `46178242348` und `46178240059`.
+- Staging-Branch-CI einschließlich Regression und Vite-Build erfolgreich: Runs `46178242390` und `46178240106`.
+- From-scratch Python-Modelltests erfolgreich: Run `46178240055` (Dataset-Governance, Tokenizer, Transformer, Training, Checkpoints, Evaluation, Inferenz, Textgenerierung, Chat-Protokoll und Linguistik-Kontext).
+- Isolierte Engineering-Sandbox `46178240150` war bei der letzten Prüfung noch in Arbeit; kein Erfolg wird behauptet.
+
+### Statusgrenze und nächster Schritt
+- Die Pipeline ist implementiert und mit synthetischen Testdaten integriert; das ist kein Nachweis einer brauchbaren Sprachkompetenz.
+- Es wurde kein reales Korpus gesammelt, kein externes Dataset geladen, kein echtes Modelltraining gestartet und kein Checkpoint in Render/Supabase abgelegt. Lizenz-/Rechteprüfung und Ressourcenfreigabe bleiben vor echtem Korpus-Training verbindlich.
+- Nächster Entwicklungsschritt: ein versioniertes, kuratiertes synthetisches Instruction-/Dialog-Curriculum mit unabhängig formulierten Zielantworten und expliziten Aufgabenlabels erstellen; nicht automatisch Heuristik-Ausgaben als Gold-Labels übernehmen. Anschließend kleine reproduzierbare CPU-Smoke-Trainingsläufe auf diesem synthetischen Curriculum auswerten. Erst danach ein rechtmäßig freigegebenes Korpus und größere Trainingsressourcen erwägen.
+- Kein Render-Deployment ausgelöst. Staging Auto-Deploy bleibt deaktiviert; Production/main und Supabase unverändert.
