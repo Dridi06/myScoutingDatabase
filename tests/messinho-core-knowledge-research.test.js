@@ -18,7 +18,7 @@ test('general research receives runtime foundation context for evidence-based sy
  };
  const result=await researchMessinhoGeneralQuestion(
   'Was ist eine Kreuzbandverletzung und wie wird sie behandelt?',
-  {TAVILY_API_KEY:'test',OPENAI_API_KEY:'test'},
+  {TAVILY_API_KEY:'test',MESSINHO_MODEL_BASE_URL:'https://messinho.example/v1',MESSINHO_MODEL_API_KEY:'test',MESSINHO_MODEL_NAME:'test-model'},
   fetchImpl,
   core
  );
