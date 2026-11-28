@@ -2440,7 +2440,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       conversationContinuityContext,
       userRole:profile.role,
       dialogueAdaptationContext,
-      apiKey:process.env.MESSINHO_MODEL_API_KEY||process.env.OPENAI_API_KEY,
+      apiKey:process.env.MESSINHO_MODEL_API_KEY,
       
       
     });
@@ -2449,26 +2449,27 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       // The semantic router is an action/intent planner, not a prerequisite for ordinary dialogue.
       // On router failure, let the natural-language conversation engine attempt a safe,
       // non-executing reply. No scouting, memory or engineering action is dispatched here.
-      const conversationalFallback=await generateMessinhoNaturalConversationReply({
-        message:interpretedMessage,history,
-        linguisticContext:{...linguisticContext,dialogue_state:dialogueState},
-        linguisticKnowledgeContext,conversationMemoryContext,reasoningContext,pragmaticContext,
-        responseCompositionContext,responseIntelligenceContext,reasoningIntelligenceContext,
-        conversationContinuityContext,userRole:profile.role,dialogueAdaptationContext,
-        apiKey:process.env.MESSINHO_MODEL_API_KEY||process.env.OPENAI_API_KEY,
-        
-        
-      });
-      if(conversationalFallback.status==='completed'){
+      // OpenAI and all legacy hosted-provider fallbacks are disabled. Normal
+      // conversation is routed only to MESSINHO's own local model worker.
+      const scratchHistory=history.slice(-10).map(item=>({role:item.role,content:item.text}));
+      const scratchMessages=[
+        {role:'system',content:'Du bist MESSINHO. Führe ein natürliches, freundliches und zusammenhängendes Gespräch. Antworte direkt, berücksichtige den bisherigen Gesprächsverlauf und antworte in der Sprache des Nutzers. Erfinde keine Fakten, Quellen, Recherchen oder ausgeführten Aktionen. Stelle höchstens eine notwendige Rückfrage.'},
+        ...scratchHistory,
+        {role:'user',content:interpretedMessage}
+      ];
+      const scratchContext=buildMessinhoScratchLinguisticContext(interpretedMessage,history,profile.role);
+      const localReply=await generateMessinhoScratchReply({messages:scratchMessages,linguisticContext:scratchContext,maxNewTokens:128,timeoutMs:45000});
+      if(localReply.status==='completed'&&typeof localReply.content==='string'&&localReply.content.trim()){
         return respond({
-          reply:conversationalFallback.reply,intent:'conversation_router_fallback',items:[],
-          cognitive_routing:{status:cognitiveResult.status||'unavailable',fallback:'natural_conversation',actions_dispatched:false}
+          reply:localReply.content.trim(),intent:'conversation_local_model',items:[],
+          model_runtime:'messinho-scratch',cognitive_routing:{status:'local_conversation',actions_dispatched:false,provider_required:false}
         });
       }
+      console.warn('MESSINHO own local model unavailable:',localReply.error_code||localReply.status);
       return respond({
-        reply:'Ich kann gerade keine verlässliche Gesprächsantwort erzeugen, weil mein Sprachdienst nicht richtig antwortet. Deine Nachricht ist gespeichert. Bitte versuche es gleich noch einmal.',
-        intent:'conversation_provider_unavailable',items:[],
-        cognitive_routing:{status:cognitiveResult.status||'unavailable',error_code:cognitiveResult.error_code||'unknown',fallback_status:conversationalFallback.status||'unavailable',actions_dispatched:false}
+        reply:'Mein eigenes Sprachmodell ist noch nicht einsatzbereit. Ich verwende keinen externen Ersatzdienst. Deine Nachricht ist gespeichert; bitte versuche es erneut, sobald das lokale Modell bereitgestellt wurde.',
+        intent:'conversation_local_model_unavailable',items:[],
+        cognitive_routing:{status:'local_model_unavailable',error_code:localReply.error_code||'unknown',actions_dispatched:false,provider_required:false}
       });
     }
     const cognitive=cognitiveResult.decision;
@@ -2532,7 +2533,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
         conversationContinuityContext,
         userRole:profile.role,
         dialogueAdaptationContext,
-        apiKey:process.env.MESSINHO_MODEL_API_KEY||process.env.OPENAI_API_KEY,
+        apiKey:process.env.MESSINHO_MODEL_API_KEY,
         
         
       });
@@ -2550,7 +2551,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
           conversationContinuityContext,userRole:profile.role,dialogueAdaptationContext,
           verificationFeedback:{draft_reply:finalReply,findings:answerVerification.findings,correction:answerVerification.correction},
           conversationContinuityContext,userRole:profile.role,
-          apiKey:process.env.MESSINHO_MODEL_API_KEY||process.env.OPENAI_API_KEY,
+          apiKey:process.env.MESSINHO_MODEL_API_KEY,
           
           
         });
@@ -2996,4 +2997,4 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
 
 app.use(express.static('dist',{maxAge:'1h',setHeaders(res,path){if(path.endsWith('/index.html'))res.setHeader('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');}}));
 app.get(/^(?!\/api\/).*/,(_req,res)=>{res.setHeader('Cache-Control','no-store, no-cache, must-revalidate, proxy-revalidate');res.sendFile(process.cwd()+'/dist/index.html');});
-app.listen(PORT,async()=>{console.log(`myScoutingDatabase API listening on ${PORT}`);const messinhoWorker=startMessinhoBackgroundWorker({db});const engineeringScheduler=startMessinhoEngineeringReviewScheduler({db});process.on('SIGTERM',()=>{messinhoWorker.stop();engineeringScheduler.stop();});process.on('SIGINT',()=>{messinhoWorker.stop();engineeringScheduler.stop();});console.log(`ASI SEARCH CHECK: Tavily=${Boolean(process.env.TAVILY_API_KEY)} OpenAI=${Boolean(process.env.OPENAI_API_KEY)} Model=${process.env.OPENAI_MODEL||'gpt-4.1-mini'}`);await diagnoseSupabase();try{await bootstrapAdmin();}catch(e){console.error('Admin bootstrap failed:',e.message);}});
+app.listen(PORT,async()=>{console.log(`myScoutingDatabase API listening on ${PORT}`);const messinhoWorker=startMessinhoBackgroundWorker({db});const engineeringScheduler=startMessinhoEngineeringReviewScheduler({db});process.on('SIGTERM',()=>{messinhoWorker.stop();engineeringScheduler.stop();});process.on('SIGINT',()=>{messinhoWorker.stop();engineeringScheduler.stop();});console.log(`ASI SEARCH CHECK: Tavily=${Boolean(process.env.TAVILY_API_KEY)} MESSINHO local scratch configured=${Boolean(process.env.MESSINHO_SCRATCH_CHECKPOINT&&process.env.MESSINHO_SCRATCH_TOKENIZER)}`);await diagnoseSupabase();try{await bootstrapAdmin();}catch(e){console.error('Admin bootstrap failed:',e.message);}});
