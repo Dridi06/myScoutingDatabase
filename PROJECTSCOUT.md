@@ -9190,3 +9190,13 @@ Der Server ruft `buildMessinhoScratchLinguisticContext` und `generateMessinhoScr
 - Es gibt weiterhin keinen freigegebenen realen Trainingskorpus, keinen produktiven Modell-Checkpoint und keine trainierten Gewichte.
 - Der lokale Worker ist jetzt technisch mit temporären Testartefakten nachgewiesen. Für den produktiven Chatbetrieb fehlen weiterhin ein rechtlich freigegebener, deutlich breiterer Trainingskorpus, ein reproduzierbarer Trainingslauf, Qualitätsauswertung und die Freigabe des finalen Checkpoints.
 - Nächster Schritt: Trainingskorpus-Plan für alle sechs Sprachprofile und Smalltalk/Mehrturn-Dialoge erstellen, Quellen- und Lizenznachweise dokumentieren und den Datenbestand unabhängig gegenprüfen. Erst nach Freigabe wird ein echter Trainingslauf vorbereitet.
+
+
+## 27. Trainingskorpus-Plan erstellt — 2026-11-28
+
+- Neuer Plan: `messinho-model/datasets/TRAINING_CORPUS_PLAN.md`.
+- Enthält sechs getrennte Sprachprofile, vorgeschlagene Sprach-/Aufgabenverteilung, Pilot- und Baseline-Größenordnungen, Quellen-/Lizenzregeln, Datenschutzgrenzen, Deduplizierung, Splits, native Review und acht Trainingsphasen.
+- Die Mengenangaben sind Planungswerte und keine Kompetenzgarantie.
+- Der vorhandene 17-Beispiele-Kandidat bleibt `pending`; kein Trainingslauf wurde gestartet und es wurde keine Freigabe fingiert.
+- Benchmark v1/v2 bleibt strikt Evaluation und wird nicht in den Trainingskorpus übernommen.
+- Nächste Freigabeentscheidung: ausreichend breites, rechtlich geprüftes Trainingsmaterial und dokumentiertes Rechenbudget vor einem echten Trainingslauf.
