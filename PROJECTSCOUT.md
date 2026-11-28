@@ -8588,3 +8588,18 @@ The existing linguistic runtime exposes reusable, versioned interfaces:
 ### Next implementation block
 
 Implement the versioned linguistic-context contract and adapter tests for Point 9 first. Then integrate the adapter into Point 7 and build the separate Point 6 linguistic evaluation suite. Keep each block independently tested and update this record with exact commits and CI outcomes.
+
+### Point 9 implementation — linguistic context contract (in progress)
+
+- Added `messinho-model/inference/messinho_linguistic_context.py`.
+- Added `test_messinho_linguistic_context.py` with validation, deterministic formatting, multilingual/Derja, bounded-size, allow-list and invalid-shape cases.
+- Added the versioned contract description to `CHAT_PROTOCOL.md`.
+- Updated `.github/workflows/messinho-model-tests.yml` so the dedicated model CI runs both chat protocol and linguistic context contract tests.
+- Contract version: `messinho-linguistic-context-v1`.
+- The contract carries only language/script/confidence summaries, bounded semantic cue labels, grammar finding identifiers and dialogue follow-up state. It explicitly rejects raw source text and unknown fields.
+- This is the contract foundation only: no JavaScript-to-Python live bridge or Point 7 inference consumption is claimed yet.
+- Latest implementation commit: `7d2105e97af910a1833cee2d1a76e0b67ef7624e` (CI workflow update). Earlier commits in this block added the contract and tests.
+- CI status: pending verification. No CI success is claimed yet.
+- No corpus, training, model weights, database, external provider, staging deployment or production resource was changed.
+
+Next: verify the triggered model CI. Fix any failures before wiring the context contract into local inference (Point 7).
