@@ -67,3 +67,15 @@ Add `--require-trainable` to make the command exit non-zero unless every gate pa
 - This is an authoring/review queue, not a trainable dataset. The existing preparation pipeline must reject it. Do not change review status to `approved`, invent reviewer references, or approve rights merely to pass validation.
 - French, Spanish, Modern Standard Arabic and Tunisian Derja are not represented in this batch. They require separate authored batches and competent language review.
 - Before any future training use: review every record, record real reviewer identity/reference, finalize the file, calculate SHA-256, update the manifest, document source/rights approval, then run the readiness audit. The six-language coverage and minimum corpus-size gates remain mandatory.
+
+
+## Multilingual dialogue draft v0.1 (review queue only)
+
+- File: `multilingual_dialogue_draft_v0_1.jsonl` (24 original examples).
+- Manifest: `multilingual_dialogue_draft_v0_1.manifest.json`.
+- Profiles: French (`fr`), Spanish (`es`), Modern Standard Arabic (`ar`) and Tunisian Derja (`ar-tn`), six examples per profile.
+- Task coverage: each of the six task categories appears four times across this batch.
+- All records are marked `pending_review`; reviewer and review reference are intentionally blank.
+- Manifest rights status is `pending`; the hash is intentionally a placeholder until language/content review and finalization.
+- This is not trainable data. It requires competent human review for every language, with particular attention to MSA grammar/script and Tunisian Derja, natural dialect usage, Arabizi/code-switching and negation.
+- This batch does not replace the German/English draft. Both batches remain review queues and neither is approved.
