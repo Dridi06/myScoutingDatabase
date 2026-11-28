@@ -29,7 +29,13 @@ jobs:
           python-version: "3.11"
       - name: Run dataset governance tests
         working-directory: messinho-model/datasets
-        run: python -m unittest -v test_messinho_dataset_manifest.py
+        run: python -m unittest -v test_messinho_dataset_manifest.py test_messinho_corpus_readiness.py
+      - name: Audit current training corpus readiness (report only)
+        working-directory: messinho-model/datasets
+        run: >-
+          python messinho_corpus_readiness.py
+          --dataset synthetic_dialogue_v0_1.jsonl
+          --manifest synthetic_dialogue_v0_1.manifest.json
   tokenizer-tests:
     runs-on: ubuntu-latest
     steps:
