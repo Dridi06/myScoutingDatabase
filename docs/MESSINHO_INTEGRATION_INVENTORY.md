@@ -279,3 +279,86 @@ Diese Änderung entkoppelt nur die freie Unterhaltung vom direkten OpenAI-Aufruf
 - The repository-wide provider audit now expects zero direct/wrapped OpenAI HTTP call sites. Remaining OpenAI references are the compatibility environment variables/default URL in the shared runtime and legacy health/config reporting, not direct MyKi provider calls.
 - CI for code candidate `e0581f47dfb403ec00dafe4bd32ea48c0c21ec5f`: Node tests 817 passed, 0 failed; backend syntax success; staging branch CI success. Isolated engineering sandbox workflow was still building its dedicated compiler image at the time of this record; its final outcome remains to be checked.
 - No Render deployment, database mutation, migration, secret change or Production action was performed for this provider migration.
+
+## 13. Vollständige Fähigkeits- und Abhängigkeitsmatrix — aktueller Branch-Stand (28.11.2026)
+
+**Prüf-HEAD vor dieser Dokumentation:** `34d5a45b2435b6248fc88f4ba57e461aa137dada`  
+**Arbeitsbranch:** `feature/messinho-conversation-engine`  
+**Scope:** statische Quellcodeprüfung, gezielte Testzuordnung und Repository-Inventar. Kein Live- oder Datenbankeingriff.
+
+### 13.1 Repository-Bestand und Testbasis
+
+- 326 Dateien insgesamt; 78 Backend-Dateien; 92 Testdateien; 64 Supabase-Migrationsdateien.
+- Die Testdateien enthalten spezialisierte Prüfungen für Sprach-/Grammatikmodule, Dialog, Gedächtnis, Wissensgraph, Reasoning/Verifikation, Agent Core, Autonomie, Capability Runtime, Learning, Research, Modellruntime, MyKi und Background Worker.
+- Die Dateizahl oder die Zahl der Tests ist kein Nachweis für vollständige End-to-End-Abdeckung. Insbesondere wurden die 64 Migrationsdateien in diesem Prüfschritt nicht mit der tatsächlichen STAGING-Schemageschichte abgeglichen.
+
+### 13.2 Capability-Matrix — 100 Katalogfunktionen
+
+| Prüfdimension | Quellcode-/Testbefund | Einordnung |
+|---|---|---|
+| Katalog | 100 Funktionen in vier Gruppen | vorhanden |
+| Dispatch | 100 eindeutige Runtime-Handler; Regressionstest prüft alle 100 | implementiert und unit-getestet |
+| Fachlogik | Runtime-Test klassifiziert 100 als `specialist_logic`, 0 als generischen Fallback | Speziallogik vorhanden; kein Beweis vollständiger Fachabdeckung |
+| Completion-Verifikation | Runtime meldet `completion_verified_count: 0` | nicht end-to-end verifiziert |
+| Katalogstatus | Test erwartet 27 `implemented_existing_core`, 73 `partial_or_requires_validation`, 0 `requires_new_integration` | bestehende Module weiter integrieren/validieren; nicht neu bauen |
+| Datenverhalten | Test prüft fehlende Daten, Quellenbindung, Video-Lizenzgrenzen, verifizierte Outcomes und keine erfundenen Metriken | ausgewählte Sicherheits-/Fachfälle unit-getestet |
+| Learning | Sechs bestehende Lernhandler erzeugen Vorschläge aus verifizierten Beispielen; Test erwartet kein Training und keine Gewichtsänderung | Kalibrierungs-/Vorschlagslogik, kein neuronales Sprachmodelltraining |
+
+**Wichtige Lesart:** 100 Dispatch-Handler bedeuten nicht 100 vollständig produktionsreife Funktionen. Der Runtime-Test weist ausdrücklich null end-to-end verifizierte Capability-Abschlüsse aus. 27 bestehende Kernfunktionen werden als vorhanden eingestuft; 73 benötigen weitere Integration, Daten- oder End-to-End-Validierung. Es gibt keinen Beleg dafür, dass 73 neue Module geschrieben werden müssen.
+
+### 13.3 Gesprächs-, Sprach- und Wissensschicht
+
+| Bereich | Bereits vorhandene Bausteine | Verbleibende Grenze |
+|---|---|---|
+| Sprachverarbeitung | Linguistic Intelligence, Grammatik, Satzstruktur, Eingabekorrektur, semantische Relationen und Sprachwissen | Qualität über repräsentative echte Dialogfälle und Sprachen hinweg weiter messen |
+| Dialog | Cognitive Router, Natural Conversation, Dialogue Engine/Adaptation, Continuity und Clarification Continuity | Klassifikation und freie Antwortgenerierung benötigen derzeit einen konfigurierten Sprachmodell-Endpunkt |
+| Gedächtnis | Gesprächs-/Kontextgedächtnis, Entity Resolution, User Memory und persistente Agent-Memory-Pfade | Datenisolation, Retention und mehrstufige Kontinuität vollständig per Rolle/Organisation und Live-Chat abnehmen |
+| Reasoning/Antwortkontrolle | Reasoning Context/Intelligence/Validation, Answer Verification, Response Guard und Quality Control | Deterministische Prüfmodule sind keine Garantie allgemeiner korrekter Schlussfolgerung |
+| Grundwissen | Versioniertes First-Party-Runtime-Wissenspaket mit 23 Konzepten aus mehreren Domänen sowie geprüfte Wissenskonzepte | bewusst nur Grundlagen; kein vollständiges Fachwissen und keine laufend aktuelle Faktenbasis |
+| Wissenslernen | Quellen-/Rechteprüfung, Kandidatenpersistenz, Konfliktprüfung und Admin-Freigabe | Rechte, Herkunft, Aktualität und fachliche Abdeckung pro Konzept weiter prüfen |
+
+### 13.4 Agent, Orchestrierung und Hintergrundausführung
+
+- `messinho-agent-core.js` führt Goal Contract, Plan, Capability-Ausführung und Ergebnisvalidierung zusammen; die Ausführung ist auf höchstens 8 Sekunden begrenzt und unterstützt Stop-/Checkpoint-Callbacks.
+- `messinho-autonomy.js` kann Ziele, Erfolgskriterien, Beobachtungen und JSON-sichere Checkpoints erzeugen. Das Modul selbst persistiert nicht; Speicherung erfolgt über aufrufende Server-/Datenbankfunktionen.
+- `messinho-orchestrator.js` entdeckt Fähigkeiten, löst bekannte Abhängigkeiten auf und führt begrenzte Pläne aus. Die Auswahl nutzt weiterhin deterministische Keyword-/Legacy-Planregeln; sie ist noch kein frei lernender allgemeiner Planer.
+- `messinho-background-worker.js` ist explizit opt-in, an die Render-STAGING-Service-ID und Supabase-Service-Credentials gebunden, verlangt Admin-Modus `developing`, nutzt eine Read-only-Allowlist und Lease-Token-gebundene Updates. Sieben gezielte Worker-Tests decken Gate, Resume, Lease, unsichere Aufgaben und Stop-Verhalten ab.
+- Persistente Task-/Resume-Routen existieren. Ihre vollständige Authentifizierungs-, Rollen-, Organisations-, Tabellen- und RPC-Matrix ist noch nicht abgeschlossen. Ein aktivierter Worker oder autonome Live-Aufgaben werden nicht behauptet.
+
+### 13.5 Sprachmodell- und externe Providerabhängigkeiten
+
+- `messinho-model-runtime.js` ist die gemeinsame Inferenzschnittstelle. Sie unterstützt OpenAI-kompatible Chat-Completions-Endpunkte, Modell-Readiness, HTTPS-/Loopback-Regeln, Zeitlimits, Kontext- und Tokenbudgets sowie begrenzte Fehlerdiagnostik.
+- `messinho-myki-engineer.js` nutzt inzwischen dieselbe Laufzeit; ein eigener direkter OpenAI-HTTP-Aufruf ist dort nicht mehr vorhanden.
+- **Korrektur in diesem Audit:** `server.js` übergab dem Cognitive Router und den Natural-Conversation-Pfaden zuvor viermal implizit die OpenAI-Standard-URL und `gpt-4.1-mini`. Diese versteckte Rückfallstelle wurde in Commit `8c4f7eba105f315c90d9cbb80578d9580ce471af` entfernt. Die vier Gesprächsaufrufe lösen ihre Konfiguration nun ausschließlich über die gemeinsame Runtime auf. Ein Regressionstest wurde in Commit `34d5a45b2435b6248fc88f4ba57e461aa137dada` ergänzt.
+- Die Runtime akzeptiert `OPENAI_*` nur noch als ausdrücklich vorhandene temporäre Legacy-Kompatibilitätskonfiguration. Ohne MESSINHO- oder explizite Legacy-Konfiguration wird kein Modellanbieter stillschweigend ausgewählt. Die Legacy-Kompatibilität ist Übergang, nicht Zielarchitektur.
+- ASI-Recherche bleibt zusätzlich von Tavily als externem Suchdienst abhängig. Tavily ist eine Such-/Datenquelle, kein Sprachmodell. Spielersuche und Analyse dürfen ohne erreichbare Recherche- und Modellverbindung keine Ergebnisse vortäuschen.
+- Der Modelltransport ist weiterhin OpenAI-kompatibel. Das ist ein API-Protokoll, kein Nachweis eines eigenen trainierten Sprachmodells. Ein eigener MESSINHO-Endpunkt mit selbst trainierten Gewichten existiert noch nicht.
+- Die ASI-Discovery-Antwortmetadaten wurden von der fest codierten Bezeichnung `OpenAI` auf die neutrale gemeinsame Runtime-Bezeichnung umgestellt.
+
+### 13.6 Eigenes Sprachmodell — Status getrennt vom Agenten
+
+| Baustein | Status am Prüf-HEAD |
+|---|---|
+| From-scratch-Ziel / Verbot vortrainierter Basisgewichte | verbindlich dokumentiert |
+| Machbarkeits- und Ressourcenplan | dokumentiert |
+| Model Blueprint v0 | vorgeschlagen und dokumentiert |
+| Eigener Tokenizer | nicht implementiert |
+| Transformer-Modellcode | nicht implementiert |
+| Random-Initialization-Training | nicht implementiert |
+| rechtlich geprüfter Pilotkorpus | nicht vorhanden |
+| Trainings-/Checkpoint-/Resume-Pipeline | nicht implementiert |
+| eigene Modellgewichte | nicht vorhanden |
+| Modell-Evaluation / Blind-Benchmark | Harness und synthetische Fälle vorhanden; kein eigenes Modell evaluiert |
+
+Die alten Open-Weight-Kandidatenlisten und der frühere Vorschlag, ein vortrainiertes Modell als technische Basis zu verwenden, sind durch die verbindliche From-scratch-Entscheidung überholt. Kein vortrainierter Checkpoint darf als MESSINHO-Basis verwendet werden.
+
+### 13.7 Noch offene Nachweise / nächste Reihenfolge
+
+1. Regressionstest für die entfernten impliziten Provider-Fallbacks und vollständige CI für den neuen Branch-HEAD abwarten.
+2. Aktuellen Provider-AST-Scan auf dem neuen HEAD ausführen und direkte/wrapped HTTP-Aufrufstellen getrennt von ausdrücklich erlaubten Legacy-Konfigurationsreferenzen berichten.
+3. Alle MESSINHO-/ASI-HTTP-Routen und Hintergrundjobs nach Authentifizierung, Rollen, Organisation/Owner, Tabellen/RPC, Provider und Tests abbilden.
+4. Supabase-Migrationsdateien mit tatsächlich angewandter STAGING-Migrationshistorie und Schema vergleichen; keine Migration aus diesem Audit heraus ausführen.
+5. Authentifizierten STAGING-Chat-Smoke-Test (Hallo, Smalltalk, freie Frage, Folgefrage, Verlauf, Provider-Ausfall) durchführen. Ein CI-Build ersetzt diesen Test nicht.
+6. Erst nach Abschluss dieser Bestandsprüfung die nächste bestehende Engine-Lücke schließen. Der From-scratch-Tokenizer bleibt danach ein eigener, dokumentierter Entwicklungsstrang; keine parallele Engine-Neuentwicklung.
+
+**Sicherheits-/Betriebsgrenze:** Diese Inventur verändert weder Render noch Supabase. Keine Secrets, Modellgewichte, Trainingsdaten, Produktionsressourcen oder Benutzerdaten wurden gelesen, verändert oder bereitgestellt.
