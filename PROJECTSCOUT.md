@@ -9493,3 +9493,76 @@ Die CSV ist ein Arbeitsblatt für fachkundige menschliche Prüfung. Die Prüfung
 - Keine Modellgewichte, Trainingsdaten oder Manifeste werden verändert.
 - Kein Training, keine Provider-Anbindung, keine Deployment-, Supabase- oder Produktionsänderung.
 - Die menschliche Blindprüfung der Antworten bleibt erforderlich; deterministische Oberflächenmetriken sind kein Nachweis semantischer Qualität.
+
+## 35. Sitzungscheckpoint und verbindlicher Wiedereinstieg — 2026-11-28, 22:57 CET
+
+### Projekt- und Arbeitsgrenze
+- Projekt: `myScoutingDatabase`; KI-Modul: `MESSINHO` (Autonomous Scouting Intelligence).
+- Repository: `Dridi06/myScoutingDatabase`.
+- Arbeitsbranch: `feature/messinho-conversation-engine`.
+- Ausschließlich auf dem Feature-Branch arbeiten. `main`, Production-Render, Production-Supabase und Live-Daten bleiben unangetastet, bis der Eigentümer eine konkrete Produktionsfreigabe in der aktuellen Sitzung erteilt.
+- PFMS/PFSS sind nicht Gegenstand dieser Entwicklung.
+- Diese Aktualisierung ist eine Dokumentationsänderung; sie belegt weder einen Deploy noch eine Änderung am laufenden System.
+
+### Zuletzt gelesener Projektstand
+- `PROJECTSCOUT.md` wurde direkt aus dem Arbeitsbranch gelesen; vor dieser Aktualisierung hatte die Datei den Blob-SHA `c08d6ec18d378b5093c950e80924837f365bc78b`.
+- Die Datei umfasste 9.496 Zeilen und enthielt die bisherigen Abschnitte 1–34.
+- Letzter im Repository-Suchlauf sichtbarer Commit: `1ef5af1eff8288128fa5f1966f877c527dcebb29`, Nachricht: `test(messinho): add 100-case benchmark v2 validation`, Zeit: 2026-11-28 19:08:19 UTC. Dieser Commit ergänzt Tests für den 100-Fälle-Benchmark v2. Er wird hier nicht ohne gesonderte Branch-HEAD-Prüfung als endgültiger Branch-HEAD ausgegeben.
+- Der kombinierte Statusabruf für diesen Commit lieferte keine Status-Einträge; daraus darf kein grüner CI-Status abgeleitet werden.
+- Ein früherer Sitzungsbericht nennt für den Branch den HEAD `a1a0a836272c4cd6d357f26eb5ef1ea4880f5988`, drei erfolgreiche CI-Prüfungen und einen erfolgreichen Staging-Deploy auf Commit `63804884`; diese Angaben sind historischer Kontext und müssen beim Wiedereinstieg erneut gegen den aktuellen Branch, CI-Lauf und Render-Staging-Service geprüft werden. Der frühere Sandbox-Rerun und authentifizierte Chat-Acceptance-Test waren noch offen.
+
+### Aktueller fachlicher / technischer IST-Zustand laut letzter dokumentierter Implementierung
+1. **Capability-Katalog:** 100 Fähigkeiten sind katalogisiert und in vier Funktionsbereichen organisiert. Katalogeintrag, Registry-Eintrag oder generischer Fallback gelten ausdrücklich nicht als Beweis für einen vollständigen, getesteten Handler.
+2. **Agentenarchitektur:** MESSINHO besitzt getrennte Bausteine für Chat, Agent/Orchestrierung, Capability-Laufzeit, Research/Evidence, Scouting-Intelligenz, Memory/Tasks, Learning und Security. Die vollständige dynamische, zielorientierte autonome Planung, Ausführung, Beobachtung und Re-Planung ist noch nicht als abgeschlossen nachgewiesen.
+3. **Benchmark v2:** Ein 100-Fälle-Benchmark ist dokumentiert; die neue Testdatei prüft 100 eindeutige Fälle, 20 Fälle je fünf Dimensionen, drei Schwierigkeitsstufen, mehrsprachige Profile (inklusive Arabisch und tunesischer Derja), Fixture/Rubrik-Konsistenz und locale-aware Zahlenformate. Das sind Tests der Benchmark-Struktur und Evaluationslogik, kein Nachweis, dass das Modell diese Aufgaben bereits besteht.
+4. **Verbesserungsplanung:** `messinho-model/evaluation/messinho_improvement_plan.py` erstellt aus Benchmarkreports einen priorisierten Fähigkeitslückenplan. Er trainiert nicht und verändert keine Gewichte.
+5. **Eigene Dialogdaten:** 48 originale synthetische Dialogentwürfe sind vorhanden: 24 Deutsch/Englisch und 24 Französisch/Spanisch/Hocharabisch/tunesische Derja. Alle bleiben `pending_review`; beide Rechte-Manifeste bleiben `pending`. Keine Beispiele sind für Training freigegeben.
+6. **Sprachprüfung:** `messinho-model/datasets/LANGUAGE_REVIEW_GUIDE.md` legt Review-Kriterien fest. Tunesische Derja erfordert eine tatsächlich kompetente Dialektprüfung; allgemeine Arabischkenntnisse allein reichen nicht.
+7. **Review-Warteschlange:** `messinho-model/datasets/messinho_review_queue.py` exportiert die Entwürfe read-only in eine CSV mit deterministischen Review-IDs; sechs Tests schützen Unveränderlichkeit, stabile IDs, Mehrdatei-Verarbeitung, CSV-Roundtrip und fail-closed Verhalten.
+8. **Training / Modell:** Es ist kein tatsächlicher Trainingslauf dokumentiert. Es gibt keinen freigegebenen trainierbaren Korpus und keinen nachgewiesenen eigenen Produktions-Checkpoint, der die bestehende Chat-Laufzeit ersetzen könnte. Ein 5-Millionen-Token-Pilot ist ein späteres Ziel, keine bereits erreichte Datenmenge oder ein gestarteter Lauf.
+9. **Provider-Unabhängigkeit:** Das Ziel bleibt ein eigenständiges MESSINHO-System ohne verpflichtende OpenAI-Abhängigkeit. Die Provider-Abstraktion und ein wirklich betriebsfähiges eigenes Sprachmodell sind getrennte Dinge. Der aktuelle Provider-/Runtime-Konfigurationszustand muss beim Wiedereinstieg im Code und in der Staging-Konfiguration geprüft werden; nicht behaupten, OpenAI sei endgültig entfernt oder das eigene Modell sei bereits aktiv, solange das nicht technisch belegt ist.
+10. **Deployment / Daten:** Für die Abschnitte 30–34 sind keine neuen Render-, Supabase-, Produktions- oder Modellgewichtsänderungen dokumentiert. Nicht aus GitHub-Commits auf einen Live-Deploy schließen.
+
+### Nächste Schritte — verbindliche Reihenfolge beim Wiedereinstieg
+**Schritt 1 — Ist-Zustand technisch verifizieren**
+- Aktuellen Branch-HEAD und Working-Tree/letzte Commits feststellen.
+- `PROJECTSCOUT.md` erneut lesen und mit dem aktuellen Branch-Stand abgleichen.
+- CI-Läufe des tatsächlichen Branch-HEAD prüfen; insbesondere den 100-Case-Benchmark-v2-Test, Dataset-Governance, Model-Workflow, Backend-Syntax und Node-Tests.
+- Render-Staging-Service, Deployment-Commit und Health prüfen; den zuvor offenen Sandbox-Rerun und authentifizierten Chat-Acceptance-Test ausdrücklich abschließen oder als blockiert dokumentieren.
+- Produktionsumgebung nicht verändern.
+
+**Schritt 2 — Eigenes Modell und Providerstatus**
+- Den tatsächlichen Chat-Request-Pfad und die Provider-Konfiguration im Code untersuchen.
+- Feststellen, ob OpenAI noch als Default/Runtime-Provider aktiv ist oder nur als optionaler Adapter existiert.
+- Native lokale Inferenz, Modellarchitektur, Tokenizer, Inferenz-Worker, Ressourcenanforderungen und Fehlerpfad getrennt inventarisieren.
+- Ziel: normale Gespräche/Smalltalk, Kontextfortführung, Mehrsprachigkeit und Reasoning sollen langfristig aus dem eigenen Stack kommen. OpenAI darf nicht unbemerkt als dauerhafte Abhängigkeit verbleiben. Keine Abschaltung eines noch benötigten Providers, bevor der eigene Pfad in Staging funktional und belastbar getestet wurde.
+
+**Schritt 3 — Sprachkorpus qualifizieren**
+- Die 48 Entwürfe mit der Review-Queue und dem Review-Guide tatsächlich menschlich prüfen lassen.
+- Echte Reviewer, Referenzen, Rechte-/Lizenzbelege und Herkunft erfassen; nichts fingieren.
+- Datensätze nach Review einfrieren, SHA-256 und Manifeste aktualisieren und die Readiness-/Reject-Tests ausführen.
+- Korpus systematisch vergrößern; Benchmark- und Testdaten bleiben strikt getrennt von Trainingsdaten.
+- Erst nach Datenfreigabe, reproduzierbarer Pipeline und Hardware-/Kostenprüfung einen kleinen Pilot planen. 5 Millionen Tokens sind ein Planungsziel, kein automatischer Startbefehl.
+
+**Schritt 4 — Fähigkeits- und Agentenqualität**
+- Benchmark v1/v2 tatsächlich gegen den eigenen Inferenzpfad ausführen und Passraten je Dimension ausweisen.
+- Den Improvement Planner nutzen, um die größten Lücken zu priorisieren.
+- Erkannte Lücken durch separate, originale, geprüfte Trainingskandidaten oder konkrete Codeverbesserungen schließen.
+- Die 100 Fähigkeiten anhand echter Handler, Verträge, Rollen-/Org-Isolation, Evidenz, Persistenz, Side Effects und End-to-End-Tests auditieren.
+- Danach Agent Core: dynamische Zielzerlegung, Abhängigkeitsplanung, begrenzte Ausführung, Beobachtung, Ergebnisvalidierung, sichere Retries und Re-Planung vervollständigen.
+
+**Schritt 5 — Dauerhafte Ausführung und Memory**
+- Persistenten Task-Ledger mit nachvollziehbaren Runs, Einzelschritten, Ergebnissen und resumierbarem Zustand implementieren bzw. vervollständigen.
+- Kontext und Follow-ups über Sitzungen hinweg sicher und mandantengetrennt erhalten.
+- Scheduling/Monitoring erst mit expliziten Rollen- und Berechtigungsgrenzen aktivieren.
+
+**Schritt 6 — Release-/Abnahmekriterien**
+- Regression, Authentifizierung, Rollen, Organisationstrennung, Datenintegrität, Provider-Ausfall, Performance und Mobile/Desktop prüfen.
+- Erst nach Staging-Abnahme und expliziter Freigabe über einen Produktionsrelease sprechen.
+- Jede echte Freigabe mit Commit, Tests, Deployment-ID, Einschränkungen und nächsten Schritten dokumentieren.
+
+### Wiedereinstiegsanweisung für den nächsten Chat
+Beginne ohne Rückfrage mit dem Lesen der aktuellen `PROJECTSCOUT.md` auf `feature/messinho-conversation-engine`. Prüfe danach zuerst Branch-HEAD, CI und Staging gegen den dokumentierten Stand. Setze anschließend bei **Schritt 1 — Ist-Zustand technisch verifizieren** fort. Keine Schritte als erledigt ausgeben, bevor sie technisch belegt sind. Keine Änderung an `main`, Production oder produktiven Daten.
+
+### Ehrliche Gesamtbewertung zum Checkpoint
+MESSINHO hat inzwischen eine beachtliche Entwicklungsgrundlage für Benchmarking, Daten-Governance, Dialogkorpus-Verwaltung und priorisierte Selbstverbesserung. Es ist aber noch nicht belegt, dass ein eigenständiges trainiertes Sprachmodell den bisherigen Chat-Provider ersetzt, dass alle 100 Fähigkeiten vollständig und Ende-zu-Ende funktionieren oder dass autonome Selbstverbesserung produktiv läuft. Der nächste Fortschritt muss deshalb durch reale Staging-Verifikation, eigene Inferenz, geprüfte Daten und echte End-to-End-Tests entstehen — nicht durch weitere bloße Katalogeinträge.
