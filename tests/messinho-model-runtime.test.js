@@ -256,3 +256,22 @@ test('model runtime refuses oversized protected system and latest-user content w
  assert.equal(called,false);
  assert.ok(result.context.estimated_input_tokens>result.context.input_budget_tokens);
 });
+
+
+test('OpenAI-hosted endpoints are rejected even when supplied through MESSINHO settings',async()=>{
+ const config=resolveMessinhoModelConfig({
+  MESSINHO_MODEL_BASE_URL:'https://api.openai.com/v1',
+  MESSINHO_MODEL_API_KEY:'must-not-be-used',
+  MESSINHO_MODEL_NAME:'external-model'
+ });
+ assert.equal(config.baseUrl,'');
+ assert.equal(config.providerBlocked,true);
+ let called=false;
+ const result=await requestMessinhoModelCompletion({
+  baseUrl:'https://api.openai.com/v1',apiKey:'must-not-be-used',model:'external-model',
+  messages:[{role:'user',content:'Hallo'}],fetchImpl:async()=>{called=true;}
+ });
+ assert.equal(result.status,'unavailable');
+ assert.equal(result.error_code,'model_transport_must_use_https');
+ assert.equal(called,false);
+});
