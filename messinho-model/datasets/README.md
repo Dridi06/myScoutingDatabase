@@ -16,7 +16,7 @@ Every record intended for training must include exactly these fields:
 - `review_status`: must be `approved`; pending/rejected examples are blocked.
 - `reviewed_by` and `review_reference`: traceable human language/content review evidence.
 
-The readiness audit checks actual record-level language and task coverage, not just language declarations in the manifest. All six language profiles and task categories must be represented. The preparation pipeline rejects incomplete or unreviewed records before tokenizer fitting.
+The readiness audit checks actual record-level language and task coverage, not just language declarations in the manifest. Every task category must occur in every language profile (all 36 language/task combinations), and each TASK label must agree with its record-level task category. The preparation pipeline rejects incomplete or unreviewed records before tokenizer fitting.
 
 ## Rights policy
 
