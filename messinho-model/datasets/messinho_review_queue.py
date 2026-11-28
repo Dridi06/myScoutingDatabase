@@ -15,6 +15,7 @@ from typing import Any
 
 FIELDS = (
     "record_id",
+    "record_sha256",
     "source",
     "line_number",
     "language_profile",
@@ -22,6 +23,9 @@ FIELDS = (
     "review_status",
     "reviewed_by",
     "review_reference",
+    "reviewed_at",
+    "review_result",
+    "review_notes",
     "review_text",
 )
 
@@ -52,8 +56,10 @@ def build_rows(dataset_paths: list[Path]) -> list[dict[str, Any]]:
                 )
             identity = f"{source}\n{line_number}\n{text}".encode("utf-8")
             record_id = hashlib.sha256(identity).hexdigest()[:16]
+            record_sha256 = hashlib.sha256(text.encode("utf-8")).hexdigest()
             rows.append({
                 "record_id": record_id,
+                "record_sha256": record_sha256,
                 "source": source,
                 "line_number": line_number,
                 "language_profile": record.get("language_profile", ""),
@@ -61,12 +67,25 @@ def build_rows(dataset_paths: list[Path]) -> list[dict[str, Any]]:
                 "review_status": record.get("review_status", "missing"),
                 "reviewed_by": record.get("reviewed_by", ""),
                 "review_reference": record.get("review_reference", ""),
+                "reviewed_at": "",
+                "review_result": "",
+                "review_notes": "",
                 "review_text": text,
             })
     return rows
 
 
-def write_csv(rows: list[dict[str, Any]], output: Path | None) -> None:
+def write_csv(
+    rows: list[dict[str, Any]],
+    output: Path | None,
+    *,
+    overwrite: bool = False,
+) -> None:
+    if output and output.exists() and not overwrite:
+        raise FileExistsError(
+            f"refusing to overwrite existing review worksheet: {output}; "
+            "pass overwrite=True or --overwrite to replace it"
+        )
     stream = output.open("w", encoding="utf-8", newline="") if output else sys.stdout
     try:
         writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
@@ -83,10 +102,12 @@ def main() -> int:
                         help="JSONL draft; repeat to combine multiple review queues")
     parser.add_argument("--output", type=Path,
                         help="optional CSV destination; defaults to standard output")
+    parser.add_argument("--overwrite", action="store_true",
+                        help="replace an existing output worksheet explicitly")
     args = parser.parse_args()
     try:
         rows = build_rows(args.dataset)
-        write_csv(rows, args.output)
+        write_csv(rows, args.output, overwrite=args.overwrite)
     except (OSError, ValueError) as exc:
         print(f"review queue export failed: {exc}", file=sys.stderr)
         return 2
