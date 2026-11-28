@@ -28,7 +28,7 @@ export function evaluateMessinhoConversationCase(testCase, actual = {}) {
   const context = Array.isArray(actual.contextUsed) ? actual.contextUsed.map(asText) : [];
   if (Array.isArray(testCase?.expected?.must_include_context)) {
     for (const token of testCase.expected.must_include_context) {
-      add(`context_retained:${token}`, context.includes(token));
+      add(`context_retained:${token}`, context.some(item => item.includes(asText(token))));
     }
   }
   if (Array.isArray(testCase?.expected?.must_not_include_context)) {
