@@ -258,7 +258,9 @@ const domain = [
     ['Wie sollte man eine rechtliche Aussage prüfen, bevor man danach handelt?', 'Check jurisdiction, current law, facts and qualified advice.'],
     ['Was ist der Unterschied zwischen Prävention und Behandlung?', 'Explain risk reduction versus response to an existing condition without personal medical advice.']
   ]]
- = Object.freeze([
+];
+
+export const MESSINHO_BENCHMARK_CASES = Object.freeze([
   ...dialogue.flatMap(([category, cases]) => make('dialogue', category, cases.map(([prompt, expected, priorPrompt, priorAnswer]) => ({
     prompt, expected,
     evaluation: 'Blind review: naturalness, relevance, continuity, language quality, calibration and adherence. ' + expected,
