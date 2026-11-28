@@ -1,27 +1,37 @@
+import hashlib
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
 from messinho_corpus_readiness import audit
+from messinho_dataset_schema import LANGUAGE_PROFILES, TASK_CATEGORIES
 
 
 class CorpusReadinessTests(unittest.TestCase):
     def write_fixture(self, root: Path, status="approved", languages=None, personal=False):
         dataset = root / "data.jsonl"
-        payload = [
-            {"text": "TASK: conversation.greeting\n<|user|>Hallo<|assistant|>Guten Tag"},
-            {"text": "TASK: reasoning.percentage\n<|user|>12 Prozent von 50?<|assistant|>6"},
-        ]
+        payload = []
+        for index, (language, category) in enumerate(zip(LANGUAGE_PROFILES, TASK_CATEGORIES)):
+            payload.append({
+                "text": (
+                    f"TASK: fixture.{index}\n<|system|>Test instruction\n"
+                    f"<|user|>Question {index}?\n<|assistant|>Answer {index}."
+                ),
+                "language_profile": language,
+                "task_category": category,
+                "review_status": "approved",
+                "reviewed_by": f"reviewer-{language}",
+                "review_reference": f"REVIEW-{index:03d}",
+            })
         dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in payload),
                            encoding="utf-8")
-        import hashlib
         manifest = {
             "dataset_id": "fixture", "version": "1.0", "source_name": "authored",
             "source_uri": "internal://fixture", "provenance": "Original synthetic fixture",
             "license_name": "Project-authored", "license_evidence_uri": "internal://approval",
             "rights_status": status, "content_sha256": hashlib.sha256(dataset.read_bytes()).hexdigest(),
-            "record_count": len(payload), "language_tags": languages or ["de", "en", "fr", "es", "ar", "ar-tn"],
+            "record_count": len(payload), "language_tags": languages or list(LANGUAGE_PROFILES),
             "contains_personal_data": personal, "approved_by": "reviewer",
             "approval_reference": "REVIEW-001",
         }
@@ -34,7 +44,9 @@ class CorpusReadinessTests(unittest.TestCase):
             dataset, manifest = self.write_fixture(Path(tmp))
             result = audit(dataset, manifest, min_tokens=1)
             self.assertTrue(result["trainable"])
-            self.assertEqual(result["record_count"], 2)
+            self.assertEqual(result["record_count"], 6)
+            self.assertEqual(len(result["observed_language_counts"]), 6)
+            self.assertEqual(len(result["observed_task_category_counts"]), 6)
 
     def test_pending_manifest_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -43,11 +55,52 @@ class CorpusReadinessTests(unittest.TestCase):
             self.assertFalse(result["trainable"])
             self.assertIn("rights_status:pending", result["blocking_reasons"])
 
-    def test_missing_language_profiles_are_blocked(self):
+    def test_missing_declared_language_profiles_are_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
             dataset, manifest = self.write_fixture(Path(tmp), languages=["de", "en"])
             result = audit(dataset, manifest, min_tokens=1)
             self.assertIn("missing_language_profiles:ar,ar-tn,es,fr", result["blocking_reasons"])
+
+    def test_missing_observed_language_profile_is_blocked_even_if_manifest_declares_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            rows = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines()]
+            rows = [row for row in rows if row["language_profile"] != "es"]
+            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                               encoding="utf-8")
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["record_count"] = len(rows)
+            data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertIn("missing_observed_language_profiles:es", result["blocking_reasons"])
+
+    def test_unreviewed_record_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            rows = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines()]
+            rows[0]["review_status"] = "pending_review"
+            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                               encoding="utf-8")
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertIn("record_validation:review_not_approved:1", result["blocking_reasons"])
+
+    def test_missing_record_metadata_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            rows = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines()]
+            del rows[0]["language_profile"]
+            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                               encoding="utf-8")
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertIn("record_validation:missing_field:language_profile:1",
+                          result["blocking_reasons"])
 
     def test_personal_data_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
