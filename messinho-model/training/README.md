@@ -22,3 +22,20 @@ The tests use synthetic token sequences only. They validate shifted targets, iso
 ## Data and resource boundary
 
 No corpus is downloaded, scraped, or implicitly loaded. Callers must provide tokenized train and validation sequences. Use only a dataset whose provenance and training rights are documented. Do not start a real corpus run until legal review and resource approval are complete. CPU synthetic smoke tests are permitted. Checkpoint hardening and dataset manifests remain separate later work packages.
+
+
+## Rights-gated dataset preparation
+
+`messinho_dataset_pipeline.py` connects the approved dataset manifest, content hash, JSONL documents, existing byte-BPE tokenizer and this training API. It:
+
+1. requires an approved manifest and rejects personal-data datasets;
+2. verifies the complete source-file SHA-256 and exact record count;
+3. splits raw documents before tokenizer fitting;
+4. trains tokenizer merges on the training split only, then encodes both splits with that tokenizer;
+5. optionally saves the tokenizer and returns a bounded preparation manifest.
+
+The preparation function does **not** start training, download data, persist raw documents or create model weights. The added tests use project-authored synthetic fixtures only. Run them with:
+
+```bash
+PYTHONPATH=../architecture:../datasets:../tokenizer python -m unittest -v test_messinho_dataset_pipeline.py
+```
