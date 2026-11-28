@@ -305,6 +305,8 @@ test('scratch cognitive mode validates local intent output without calling a mod
   assert.equal(result.provider_independent, true);
   assert.equal(workerPayload.linguisticContext.version, 'messinho-linguistic-context-v2');
   assert.equal(workerPayload.messages[0].role, 'system');
+  assert.match(workerPayload.messages[0].content, /Required JSON schema/);
+  assert.match(workerPayload.messages[0].content, /memory_items/);
 });
 
 test('scratch cognitive mode rejects malformed local output and never falls back to a provider', async () => {
