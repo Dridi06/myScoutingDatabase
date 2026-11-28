@@ -60,7 +60,7 @@ class GovernedTrainingRunTests(unittest.TestCase):
             license_evidence_uri="https://example.invalid/fixture-rights",
             rights_status=status,
             content_sha256=hashlib.sha256(self.dataset.read_bytes()).hexdigest(),
-            record_count=len(rows),
+            record_count=len(self.dataset.read_text(encoding="utf-8").splitlines()),
             language_tags=("de", "en", "fr", "es", "ar", "ar-tn"),
             contains_personal_data=False,
             approved_by="test-fixture-reviewer" if status == RightsStatus.APPROVED else "",
