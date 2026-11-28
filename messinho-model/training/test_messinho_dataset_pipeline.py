@@ -40,7 +40,7 @@ class DatasetPipelineTests(unittest.TestCase):
     def _write_documents(self, documents):
         self.documents = list(documents)
         self.dataset_path.write_text(
-            "".join(json.dumps({"text": text}, ensure_ascii=False) + "\n"
+            "".join(json.dumps({"text": text}, ensure_ascii=False) + "\\n"
                     for text in documents),
             encoding="utf-8",
         )
@@ -100,7 +100,7 @@ class DatasetPipelineTests(unittest.TestCase):
         self.assertFalse(self.tokenizer_path.exists())
 
     def test_rejects_content_hash_mismatch(self):
-        self.dataset_path.write_text(self.dataset_path.read_text(encoding="utf-8") + "\n",
+        self.dataset_path.write_text(self.dataset_path.read_text(encoding="utf-8") + "\\n",
                                      encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "content hash"):
             prepare_training_dataset(self.manifest_path, self.dataset_path)
@@ -119,7 +119,6 @@ class DatasetPipelineTests(unittest.TestCase):
             prepare_training_dataset(
                 self.manifest_path, self.dataset_path, vocab_size=5000, model_vocab_size=4096
             )
-
 
     def test_prepared_dataset_trains_a_checkpoint_loadable_by_local_inference(self):
         prepared = prepare_training_dataset(
@@ -154,7 +153,6 @@ class DatasetPipelineTests(unittest.TestCase):
             model.token_embedding.weight, restored.token_embedding.weight
         ))
 
-
     def test_project_curriculum_candidate_is_rejected_until_owner_approval(self):
         datasets = Path(__file__).resolve().parents[1] / "datasets"
         candidate_tokenizer = self.root / "must-not-be-created.json"
@@ -165,6 +163,24 @@ class DatasetPipelineTests(unittest.TestCase):
                 tokenizer_path=candidate_tokenizer,
             )
         self.assertFalse(candidate_tokenizer.exists())
+
+    def test_project_curriculum_has_explicit_task_labels_and_target_turns(self):
+        datasets = Path(__file__).resolve().parents[1] / "datasets"
+        candidate = datasets / "synthetic_dialogue_v0_1.jsonl"
+        records = [json.loads(line)["text"] for line in candidate.read_text(encoding="utf-8").splitlines()
+                   if line.strip()]
+        self.assertEqual(len(records), 17)
+        task_labels = []
+        for record in records:
+            lines = record.splitlines()
+            task = next((line for line in lines if line.startswith("TASK: ")), None)
+            self.assertIsNotNone(task)
+            self.assertTrue(any(line.startswith("<|user|>") for line in lines))
+            self.assertTrue(any(line.startswith("<|assistant|>") for line in lines))
+            self.assertIn("QUALITY_CHECK:", record)
+            self.assertTrue(record.rsplit("<|assistant|>", 1)[-1].strip())
+            task_labels.append(task)
+        self.assertEqual(len(task_labels), len(set(task_labels)))
 
 
 if __name__ == "__main__":
