@@ -5,6 +5,7 @@ services:
     environment:
       VLLM_LOGGING_LEVEL: INFO
       VLLM_REQUEST_BODY_LOG_LEVEL: WARNING
+      VLLM_API_KEY: ${MESSINHO_MODEL_API_KEY:?Set a long random API key}
     command:
       - --model
       - /models/active
@@ -14,8 +15,6 @@ services:
       - 0.0.0.0
       - --port
       - "8000"
-      - --api-key
-      - ${MESSINHO_MODEL_API_KEY:?Set a long random API key}
       - --max-model-len
       - ${MESSINHO_MODEL_CONTEXT_WINDOW:-8192}
       - --tensor-parallel-size
