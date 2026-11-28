@@ -9131,3 +9131,37 @@ Der aktuelle Backend-Dialogrouter nutzt `requestMessinhoModelCompletion`. Der Ru
 
 ### Nächster Arbeitsschritt
 Den Metadaten-Adapter als isolierte, versionierte Schnittstelle implementieren und mit Node-/Python-Vertragstests absichern. Anschließend den lokalen Modellserver/Transport und den echten Ende-zu-Ende-Chatpfad herstellen. Vor jeder Implementierung vorhandene Schnittstellen erneut gegen den aktuellen Branch-HEAD prüfen.
+
+
+## 25. Korrektur nach vollständiger Prüfung des bestehenden Scratch-Pfads — 2026-11-28
+
+### Korrektur zu Abschnitt 24
+Bei der anschließenden Prüfung von `backend/server.js` und dem vollständigen Scratch-Pfad wurde festgestellt, dass der zuvor als nächster Schritt beschriebene Adapter und lokale Worker bereits vorhanden sind. Die erste Dateisuche hatte diese Dateien übersehen. Es wird deshalb ausdrücklich **kein zweiter Adapter** eingeführt.
+
+Bereits vorhandene Komponenten:
+- `backend/messinho-scratch-context-adapter.js`: erzeugt den strikt begrenzten Vertrag `messinho-linguistic-context-v2` aus der vorhandenen Linguistic Intelligence und dem Dialogue Engine State.
+- `backend/messinho-scratch-runtime-bridge.js`: startet ausschließlich einen lokalen Python-Worker, akzeptiert keine Provider-URL und gibt bei fehlenden Artefakten `unavailable` zurück.
+- `messinho-model/inference/messinho_scratch_worker.py`: prüft konfigurierte Checkpoint-/Tokenizer-Dateien, Hash-Konsistenz, Modellkonfiguration und Tokenizer-Vokabular; lädt keine externen oder vortrainierten Modelle automatisch.
+- `messinho-model/inference/messinho_chat.py`: validiert und übergibt den linguistischen Kontext an die eigene Transformer-Inferenz.
+- `backend/server.js`: nutzt den lokalen Scratch-Pfad bereits als nicht-externen Fallback, wenn der kognitive Router nicht verfügbar ist. Der reguläre kognitive Router und der freie Antwortgenerator laufen jedoch weiterhin über den konfigurierten `MESSINHO_MODEL_BASE_URL`-Runtime-Endpunkt.
+
+### Konsequenz
+Der echte Engpass ist nicht mehr das Fehlen eines Adapters oder Workers. Es fehlen weiterhin trainierte und freigegebene eigene Modellartefakte sowie eine vollständige, vom konfigurierten Modell-Runtime-Endpunkt unabhängige Übernahme der Gesprächs- und Intent-Steuerung durch das eigene Modell.
+
+### Sicherheits- und Integrationsentscheidung
+- Die irrtümlich zusätzlich angelegten Dateien `backend/messinho-linguistic-context-adapter.js` und `tests/messinho-linguistic-context-adapter.test.js` wurden wieder entfernt; sie duplizierten vorhandene Funktionalität.
+- Die vorhandenen Dateien `messinho-scratch-context-adapter.js`, `messinho-scratch-runtime-bridge.js` und `messinho_scratch_worker.py` bleiben die einzige verbindliche Integrationsstrecke.
+- Die bestehende lokale Worker-Kette bleibt fail-closed. Ohne echten Checkpoint und passenden Tokenizer darf kein zufälliges, fremdes oder externes Modell als MESSINHO ausgegeben werden.
+- Ein automatischer Wechsel des gesamten Chats auf das Scratch-Modell ist erst zulässig, wenn ein trainierter Checkpoint samt Tokenizer, Manifest/Hash-Prüfung, Qualitätsnachweis und End-to-End-Tests vorhanden ist.
+- Der nächste Arbeitsschritt ist daher: Artefakt-/Trainingsstatus und Daten-Governance prüfen, danach einen reproduzierbaren, lizenzierten Trainingslauf mit dokumentierten Evaluations-Gates vorbereiten. Nicht nochmals einen Adapter schreiben.
+
+### Verifizierter Chatpfad
+Der Server ruft `buildMessinhoScratchLinguisticContext` und `generateMessinhoScratchReply` auf, wenn der kognitive Router fehlschlägt. Der lokale Worker ist damit tatsächlich in den Backend-Fehlerpfad integriert. Die Tests des Bridges verwenden jedoch einen simulierten Worker; sie beweisen noch keinen erfolgreichen Lauf mit echten trainierten Gewichten.
+
+### CI zum Dokumentations-/Adapter-Zwischenstand
+- Run `46180084236` (from-scratch model tests): erfolgreich.
+- Run `46180084232` (backend syntax): erfolgreich.
+- Run `46180084203` (Node tests): erfolgreich.
+- Run `46180084213` (staging branch CI): erfolgreich.
+- Run `46180084251` (isolated engineering sandbox): zum Zeitpunkt dieser Korrektur noch in Bearbeitung.
+- Die zwischenzeitlich zusätzlich angelegten Adapterdateien wurden vor ihrer Entfernung nicht als verbindliche Schnittstelle übernommen. Die erfolgreiche CI bezieht sich auf den vorherigen Projektstand und ist kein Testnachweis für diese entfernten Dateien.
