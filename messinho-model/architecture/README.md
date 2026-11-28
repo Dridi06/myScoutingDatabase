@@ -9,6 +9,20 @@ All weights are initialized from random values. This module never loads a
 checkpoint or calls an external model provider. It is a small training-pipeline
 proof, not a capable assistant.
 
+## Model scaling profiles
+
+See [MODEL_SIZE_PROFILES.md](MODEL_SIZE_PROFILES.md) and run the transparent
+parameter/memory estimator:
+
+```bash
+PYTHONPATH=. python messinho_model_sizing.py
+```
+
+The profiles are planning candidates only. The estimator does not change the
+default model configuration or replace a measured hardware benchmark.
+
+## Tests
+
 Run focused tests (requires PyTorch):
 
 ```bash
