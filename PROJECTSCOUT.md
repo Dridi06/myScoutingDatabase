@@ -8342,3 +8342,22 @@ Commits der Implementierung:
 **Abnahme noch offen:** GitHub Actions Run `46171075649` hat den Tokenizer-Test bestanden. Die CPU-PyTorch-Installation läuft noch; Architektur- und Trainingspipeline-Testschritte stehen aus. Punkt 3 bleibt daher IMPLEMENTIERT / IN ABNAHME und wird nicht als erledigt markiert, bevor alle Tests grün sind.
 
 **Grenze:** Es wurden ausschließlich synthetische Tokenfolgen für den Test vorgesehen. Kein realer Korpus wurde gesammelt, heruntergeladen, gescrapt oder trainiert. Keine Trainingsrechte werden unterstellt. Kein GPU-/Cloud-Training und keine kostenpflichtigen Ressourcen.
+
+
+## Punkt 3 — Trainingspipeline: CI-Abnahme bestanden (28.11.2026)
+
+**Status: ERLEDIGT — Implementierung und synthetische CI-Tests bestanden.**
+
+GitHub Actions Run: https://github.com/Dridi06/myScoutingDatabase/actions/runs/46171075649
+- Run-ID: `46171075649`
+- Getesteter Commit: `70b98de2bc65b69805743ce5f8391bab63d2e335`
+- Gesamtergebnis: `success`
+- `tokenizer-tests`: success
+- `architecture-tests`: success
+- `Run synthetic training pipeline tests`: success
+
+Damit ist die Trainingspipeline gegen die tatsächlichen Repository-Dateien auf GitHub getestet. Der synthetische CPU-Smoke-Test ist erfolgreich. Das bestätigt die technische Trainingspipeline, nicht die Qualität eines Sprachmodells.
+
+**Noch ausdrücklich nicht erfolgt:** kein rechtlich freigegebener Modellkorpus, kein echtes Korpus-Training, keine trainierten produktiven Gewichte, keine Sprachkompetenz-Abnahme. Kein GPU-/Cloud-Training.
+
+**Nächster Baustein — Punkt 4: datasets/**. Zuerst Dataset-Manifest, Provenienz-/Lizenzfelder, Freigabezustände, Hashes, Deduplizierungs- und Split-Isolation implementieren. Keine externe Datensammlung oder Übernahme von Chat-/Scout-/Spielerdaten. Ohne belegte Trainingsrechte bleiben Quellen gesperrt; Tests ausschließlich mit synthetischen Beispielen.
