@@ -8,7 +8,7 @@ import { requestMessinhoModelCompletion, resolveMessinhoModelConfig } from './me
 import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 
-export const MESSINHO_NATURAL_CONVERSATION_VERSION = '1.1.0';
+export const MESSINHO_NATURAL_CONVERSATION_VERSION = '1.2.0';
 const MAX_HISTORY = 12;
 const MAX_TURN_TEXT = 1200;
 
