@@ -1,0 +1,174 @@
+"""Independent task-level benchmark for MESSINHO responses.
+
+This evaluator checks explicit, human-authored surface criteria. It is not a
+semantic judge and never treats passing deterministic checks as proof of
+general language competence.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+from typing import Any
+
+BENCHMARK_VERSION = "messinho-dialogue-task-benchmark-v1"
+ALLOWED_DIMENSIONS = {
+    "conversation_understanding",
+    "multilingualism",
+    "logical_arithmetic",
+    "uncertainty",
+    "clarifying_questions",
+}
+ALLOWED_RUBRIC_KEYS = {
+    "required_all", "required_any", "forbidden_any", "expected_number",
+    "must_ask_question", "required_script",
+}
+MAX_BENCHMARK_BYTES = 2 * 1024 * 1024
+MAX_CASES = 500
+MAX_TEXT_CHARS = 20_000
+
+
+def load_benchmark(path: str | Path) -> list[dict[str, Any]]:
+    file_path = Path(path)
+    if not file_path.is_file():
+        raise FileNotFoundError("benchmark file does not exist")
+    if file_path.stat().st_size > MAX_BENCHMARK_BYTES:
+        raise ValueError("benchmark exceeds size limit")
+    cases: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    with file_path.open("r", encoding="utf-8", errors="strict") as stream:
+        for line_number, line in enumerate(stream, start=1):
+            if not line.strip():
+                continue
+            try:
+                case = json.loads(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"invalid benchmark JSONL at line {line_number}") from exc
+            _validate_case(case, line_number)
+            if case["id"] in seen:
+                raise ValueError(f"duplicate benchmark case id: {case['id']}")
+            seen.add(case["id"])
+            cases.append(case)
+            if len(cases) > MAX_CASES:
+                raise ValueError("benchmark contains too many cases")
+    if not cases:
+        raise ValueError("benchmark must contain at least one case")
+    return cases
+
+
+def _validate_case(case: Any, line_number: int) -> None:
+    if not isinstance(case, dict):
+        raise ValueError(f"benchmark line {line_number} must be an object")
+    for field in ("id", "dimension", "language", "prompt", "target_answer", "rubric"):
+        if field not in case:
+            raise ValueError(f"benchmark line {line_number} is missing {field}")
+    if not isinstance(case["id"], str) or not case["id"].strip():
+        raise ValueError(f"benchmark line {line_number} has invalid id")
+    if case["dimension"] not in ALLOWED_DIMENSIONS:
+        raise ValueError(f"benchmark line {line_number} has unknown dimension")
+    for field in ("prompt", "target_answer"):
+        if not isinstance(case[field], str) or not case[field].strip() or len(case[field]) > MAX_TEXT_CHARS:
+            raise ValueError(f"benchmark line {line_number} has invalid {field}")
+    if not isinstance(case["rubric"], dict):
+        raise ValueError(f"benchmark line {line_number} has invalid rubric")
+    rubric = case["rubric"]
+    if set(rubric) - ALLOWED_RUBRIC_KEYS:
+        raise ValueError(f"benchmark line {line_number} has unknown rubric key")
+    for field in ("required_all", "required_any", "forbidden_any"):
+        if field in rubric and (
+            not isinstance(rubric[field], list)
+            or not all(isinstance(item, str) and item.strip() for item in rubric[field])
+        ):
+            raise ValueError(f"benchmark line {line_number} has invalid {field}")
+    if "expected_number" in rubric and (
+        isinstance(rubric["expected_number"], bool)
+        or not isinstance(rubric["expected_number"], (int, float))
+        or not math.isfinite(rubric["expected_number"])
+    ):
+        raise ValueError(f"benchmark line {line_number} has invalid expected_number")
+    if "must_ask_question" in rubric and not isinstance(rubric["must_ask_question"], bool):
+        raise ValueError(f"benchmark line {line_number} has invalid must_ask_question")
+    if rubric.get("required_script") not in (None, "arabic"):
+        raise ValueError(f"benchmark line {line_number} has unsupported required_script")
+
+
+def evaluate_response(case: dict[str, Any], response: str) -> dict[str, Any]:
+    """Apply deterministic surface checks to one generated response."""
+    _validate_case(case, 1)
+    if not isinstance(response, str) or not response.strip() or len(response) > MAX_TEXT_CHARS:
+        return {"case_id": case["id"], "passed": False, "failures": ["missing_or_invalid_response"]}
+    answer = response.casefold()
+    rubric = case["rubric"]
+    failures: list[str] = []
+
+    for phrase in rubric.get("required_all", []):
+        if phrase.casefold() not in answer:
+            failures.append("missing_required_phrase")
+            break
+    required_any = rubric.get("required_any", [])
+    if required_any and not any(phrase.casefold() in answer for phrase in required_any):
+        failures.append("missing_required_alternative")
+    for phrase in rubric.get("forbidden_any", []):
+        if phrase.casefold() in answer:
+            failures.append("contains_forbidden_phrase")
+            break
+    if rubric.get("must_ask_question") and not any(mark in response for mark in ("?", "؟")):
+        failures.append("required_clarifying_question_missing")
+    if rubric.get("required_script") == "arabic" and not re.search(r"[\u0600-\u06FF]", response):
+        failures.append("required_arabic_script_missing")
+    if "expected_number" in rubric:
+        numbers = re.findall(r"(?<![\w])[-+]?\d+(?:[.,]\d+)?(?![\w])", response)
+        parsed = [float(item.replace(",", ".")) for item in numbers]
+        expected = float(rubric["expected_number"])
+        if not any(math.isclose(value, expected, rel_tol=1e-9, abs_tol=1e-9) for value in parsed):
+            failures.append("expected_numeric_result_missing")
+
+    return {
+        "case_id": case["id"],
+        "dimension": case["dimension"],
+        "passed": not failures,
+        "failures": failures,
+        "human_review_required": True,
+    }
+
+
+def evaluate_benchmark(
+    cases: list[dict[str, Any]], predictions: dict[str, str]
+) -> dict[str, Any]:
+    """Score only supplied outputs; never calls a model or retrieves data."""
+    if not isinstance(predictions, dict):
+        raise ValueError("predictions must map case IDs to response strings")
+    expected_ids = {case["id"] for case in cases}
+    if len(expected_ids) != len(cases):
+        raise ValueError("benchmark case IDs must be unique")
+    unknown = set(predictions) - expected_ids
+    if unknown:
+        raise ValueError("predictions contain unknown case IDs")
+    results = [
+        evaluate_response(case, predictions.get(case["id"], ""))
+        for case in cases
+    ]
+    dimensions: dict[str, dict[str, int | float]] = {}
+    for dimension in sorted({case["dimension"] for case in cases}):
+        subset = [item for item in results if item["dimension"] == dimension]
+        passed = sum(item["passed"] for item in subset)
+        dimensions[dimension] = {
+            "passed": passed,
+            "total": len(subset),
+            "pass_rate": passed / len(subset),
+        }
+    passed_total = sum(item["passed"] for item in results)
+    return {
+        "benchmark_version": BENCHMARK_VERSION,
+        "passed": passed_total,
+        "total": len(results),
+        "pass_rate": passed_total / len(results),
+        "dimensions": dimensions,
+        "results": results,
+        "human_review_required": True,
+        "interpretation": (
+            "Deterministic rubric checks only; semantic quality and factual "
+            "appropriateness require blind human review."
+        ),
+    }
