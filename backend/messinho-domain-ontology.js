@@ -6,7 +6,10 @@
  * and never silently coerces a new domain into an existing value.
  */
 import { getMessinhoCapabilityCatalog } from './messinho-capabilities.js';
-import { MESSINHO_KNOWLEDGE_DOMAINS as LEGACY_DOMAINS } from './messinho-domain-knowledge.js';
+const LEGACY_DOMAINS = Object.freeze([
+  'mathematics','physics','chemistry','biology','medicine','ethics','risk_management',
+  'banking','financial_markets','statistics','sports_science','football','computer_science','general'
+]);
 
 export const MESSINHO_ONTOLOGY_VERSION = '2.0.0-proposal';
 
@@ -120,7 +123,7 @@ const SUBDOMAIN_RULES = [
   ['linguistics','comparative_linguistics',/\b(sprachvergleich|sprachtransfer|interferenz|cross linguistic transfer|typologie|kontrastive linguistik)\b/u],
   ['linguistics','semantics_and_pragmatics',/\b(semantik und pragmatik|semantics and pragmatics|wörtliche bedeutung und gemeinte|konventionelle bedeutung und kontext)\b/u],
   ['linguistics','linguistic_typology',/\b(sprachtypologie|sprachtypologisch|typologie|morphologischer typ|wortstellungstyp|isolierend|agglutinierend|fusionierend)\b/u],
-  ['linguistics','language_evaluation',/\b(sprachkompetenz evaluation|language competence evaluation|linguistic benchmark|grammatiktest|pragmatiktest|mehrsprachige evaluation|sprachmodell bewertung)\b/u],
+  ['linguistics','language_evaluation',/\b(evaluation sprachlicher kompetenz|evaluation von sprachkompetenz|sprachkompetenz evaluation|language competence evaluation|linguistic benchmark|grammatiktest|pragmatiktest|mehrsprachige evaluation|sprachmodell bewertung)\b/u],
   ['linguistics','arabic_morphosyntax',/\b(arabische morphosyntax|wurzelmuster|root and pattern|klitika|enklitika|arabic morphology)\b/u],
   ['linguistics','orthography_and_transliteration',/\b(arabizi|arabizi normalization|arabische chat.schrift|arabizi transliteration|mehrschriftigkeit|transliteration)\b/u],
   ['linguistics','diglossia_and_varieties',/\b(diglossie|hocharabisch|moderne standardarabisch|tunesische derja|arabische dialekte|arabic varieties)\b/u],
