@@ -10,7 +10,7 @@ import { classifyMessinhoKnowledgeDomain } from './messinho-domain-knowledge.js'
 import { MESSINHO_MEDICAL_SPORTS_KNOWLEDGE } from './messinho-medical-sports-knowledge.js';
 import { MESSINHO_GENERAL_WORLD_KNOWLEDGE } from './messinho-general-world-knowledge.js';
 
-export const MESSINHO_CORE_KNOWLEDGE_VERSION = '1.4.0';
+export const MESSINHO_CORE_KNOWLEDGE_VERSION = '1.5.0';
 export const MESSINHO_CORE_KNOWLEDGE_UPDATED_AT = '2026-11-29';
 
 const PACK = Object.freeze([
@@ -85,6 +85,7 @@ const STOP = new Set(['aber','auch','auf','aus','bei','das','dass','dem','den','
 function classifyCoreKnowledgeDomain(question) {
   const words = new Set(normalize(question).split(' ').filter(Boolean));
   const groups = [
+    ['linguistics', ['linguistik','linguistisch','phonetik','phonologie','morphologie','syntax','semantik','pragmatik','sprachtypologie','korpuslinguistik','spracherwerb','mehrsprachigkeit','code-switching','codeswitching']],
     ['psychology', ['psychologie','psychologisch','motivation','gedächtnis','kognition','aufmerksamkeit','wahrnehmung','stress','resilienz','selbstwirksamkeit']],
     ['geography', ['geographie','geografie','demographie','bevölkerung','klima','kontinent','gebirge','ozean','breitengrad','längengrad','kartenprojektion','urbanisierung']],
     ['economics', ['wirtschaft','ökonomie','inflation','teuerung','bruttoinlandsprodukt','bip','angebot','nachfrage','opportunitätskosten','geldpolitik','zentralbank','leitzins']],
