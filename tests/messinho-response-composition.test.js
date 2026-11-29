@@ -49,17 +49,19 @@ test('response composition context is included in the same model request and nev
   assert.equal(Object.hasOwn(payload.response_composition_context,'permission'),false);
 });
 
-test('classifier forwards response composition context to the live model call',async()=>{
+test('classifier forwards response composition context to the local scratch model',async()=>{
   const plan=buildMessinhoResponseCompositionContext({message:'Wie funktioniert das?'});
+  let payload;
   const result=await classifyMessinhoTurn({
-    message:'Wie funktioniert das?',responseCompositionContext:plan,apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',
-    fetchImpl:async(_url,options)=>{
-      const payload=JSON.parse(JSON.parse(options.body).messages[1].content);
-      assert.equal(payload.response_composition_context.primary_move,'respond_naturally');
-      return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({intent:'conversation',confidence:0.94,reply:'Ich erkläre es dir Schritt für Schritt.',clarification_question:'',memory_items:[]})}}]})};
+    message:'Wie funktioniert das?',responseCompositionContext:plan,
+    scratchReplyImpl:async({messages})=>{
+      payload=JSON.parse(messages[1].content);
+      return {status:'completed',content:JSON.stringify({intent:'conversation',confidence:0.94,reply:'Ich erkläre es dir Schritt für Schritt.',clarification_question:'',memory_items:[]})};
     }
   });
   assert.equal(result.status,'completed');
+  assert.equal(payload.response_composition_context.primary_move,'respond_naturally');
+  assert.equal(result.provider_independent,true);
 });
 
 test('authenticated chat builds response composition from dialogue and clarification state',async()=>{

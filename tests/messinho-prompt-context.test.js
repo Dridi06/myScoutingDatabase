@@ -1,37 +1,57 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { buildMessinhoNaturalConversationMessages } from '../backend/messinho-natural-conversation.js';
+import { buildMessinhoScratchLinguisticContext } from '../backend/messinho-scratch-context-adapter.js';
 
-test('MESSINHO system prompt injects the approved hierarchical knowledge context only once', async () => {
-  const source = await readFile(new URL('../backend/server.js', import.meta.url), 'utf8');
-  const matches = source.match(/HIERARCHISCHES, FREIGEGEBENES MESSINHO-FACHWISSEN/g) || [];
-  assert.equal(matches.length, 1, 'approved knowledge context must not be duplicated in the system prompt');
+test('natural conversation prompt includes approved language knowledge exactly once in its bounded payload',()=>{
+  const messages=buildMessinhoNaturalConversationMessages({
+    message:'Explain the sentence structure.',
+    linguisticKnowledgeContext:[{language:'en',type:'grammar',title:'Approved sentence structure',explanation:'Subject and predicate form a clause.'}]
+  });
+  const payload=JSON.parse(messages[1].content);
+  assert.equal(payload.approved_language_knowledge.length,1);
+  assert.equal((messages[1].content.match(/Approved sentence structure/g)||[]).length,1);
+  assert.equal((messages[0].content.match(/Use approved language knowledge only when relevant/g)||[]).length,1);
 });
 
 
-test('MESSINHO system prompt does not force German when the user writes in another supported language',async()=>{
-  const source=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
-  assert.match(source,/Führe echte Gespräche in der durch response_language bestimmten Sprache/);
-  assert.doesNotMatch(source,/Führe echte Gespräche auf Deutsch/);
+test('natural conversation prompt preserves the latest detected response language without forcing German',()=>{
+  const messages=buildMessinhoNaturalConversationMessages({
+    message:'Hello, how can we continue?',
+    linguisticContext:{response_language:'en',segments:[{language_analysis:{primary_language:'en',confidence:0.99}}]}
+  });
+  const payload=JSON.parse(messages[1].content);
+  assert.match(messages[0].content,/Preserve the user’s latest clearly detected language and dialect/);
+  assert.doesNotMatch(messages[0].content,/Always answer in German/);
+  assert.equal(payload.language_context.response_language,'en');
 });
 
 
-test('actual authenticated chat route loads and injects linguistic intelligence and approved language knowledge',async()=>{
+test('authenticated chat route loads linguistic intelligence and passes approved context to the local composer',async()=>{
   const source=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
   const contextCall=source.indexOf('const baseLinguisticContext=buildMessinhoLinguisticContext(message,history)');
   const knowledgeCall=source.indexOf('await findMessinhoLanguageKnowledge(db,message,history)');
-  const promptInjection=source.indexOf("Sprachdiagnose: '+JSON.stringify(linguisticContext)");
-  const knowledgeInjection=source.indexOf("JSON.stringify(linguisticKnowledgeContext)");
+  const composerCall=source.indexOf('generateMessinhoNaturalConversationReply({',knowledgeCall);
   assert.ok(contextCall>0,'chat route must build linguistic context from the authenticated user message');
   assert.ok(knowledgeCall>contextCall,'chat route must retrieve language knowledge after context detection');
-  assert.ok(promptInjection>knowledgeCall,'system prompt must receive the current linguistic context');
-  assert.ok(knowledgeInjection>promptInjection,'system prompt must receive approved versioned language knowledge');
+  assert.ok(composerCall>knowledgeCall,'the local composer must receive the retrieved language context');
+  assert.ok(source.slice(composerCall,composerCall+1600).includes('linguisticContext,'));
+  assert.ok(source.slice(composerCall,composerCall+1600).includes('linguisticKnowledgeContext,'));
   assert.match(source,/const linguisticIntelligence=buildMessinhoLinguisticResponseMetadata\(linguisticContext\)/);
   assert.match(source,/linguistic_intelligence:clientLinguisticIntelligence/);
   const intelligence=await readFile(new URL('../backend/messinho-linguistic-intelligence.js',import.meta.url),'utf8');
   assert.match(intelligence,/response_language:context\.response_language/);
   assert.match(intelligence,/latest_segment_language:context\.latest_segment_language/);
   assert.match(source,/linguistic_knowledge:\{status:linguisticKnowledgeStatus\}/);
+  const messages=buildMessinhoNaturalConversationMessages({
+    message:'Hello there.',
+    linguisticContext:{response_language:'en',segments:[{language_analysis:{primary_language:'en',confidence:0.99}}]},
+    linguisticKnowledgeContext:[{language:'en',type:'grammar',title:'Approved language note'}]
+  });
+  const payload=JSON.parse(messages[1].content);
+  assert.equal(payload.language_context.response_language,'en');
+  assert.equal(payload.approved_language_knowledge[0].title,'Approved language note');
 });
 
 test('package build invokes Vite through Node instead of an executable shim',async()=>{
@@ -40,23 +60,27 @@ test('package build invokes Vite through Node instead of an executable shim',asy
 });
 
 
-test('MESSINHO prompt prioritizes the latest detected segment for reply language',async()=>{
-  const source=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
-  assert.match(source,/Für die Antwortsprache hat response_language Vorrang/);
-  assert.match(source,/latest_segment_language/);
-  assert.match(source,/letzte eindeutig erkannte Sprachsegment-Sprache/);
-  assert.match(source,/buildMessinhoLinguisticResponseMetadata\(linguisticContext\)/);
+test('local conversation payload preserves response language and the order of detected segments',()=>{
+  const messages=buildMessinhoNaturalConversationMessages({
+    message:'Hello. Bonjour.',
+    linguisticContext:{response_language:'fr',segments:[
+      {language_analysis:{primary_language:'en',confidence:0.97}},
+      {language_analysis:{primary_language:'fr',confidence:0.98}}
+    ]}
+  });
+  const payload=JSON.parse(messages[1].content);
+  assert.equal(payload.language_context.response_language,'fr');
+  assert.equal(payload.language_context.segments[0].language,'en');
+  assert.equal(payload.language_context.segments[1].language,'fr');
 });
 
 
-test('system prompt preserves negation scope, qualified evaluation, uncertainty and contrast cues',async()=>{
-  const source=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
-  assert.match(source,/signals\.negation_scope_cues/);
-  assert.match(source,/signals\.qualified_evaluation_cues/);
-  assert.match(source,/signals\.uncertainty_cues/);
-  assert.match(source,/signals\.contrast_cues/);
-  assert.match(source,/nicht schlecht/);
-  assert.match(source,/nicht unbedingt/);
+test('scratch linguistic context preserves negation scope, qualified evaluation, uncertainty and contrast cues',()=>{
+  const context=buildMessinhoScratchLinguisticContext('The player is not necessarily ready; he is not bad, but not enough for this league. I am unsure.');
+  assert.ok(context.semantic_cues.negation_scope_cues.includes('not_necessarily'));
+  assert.ok(context.semantic_cues.qualified_evaluation_cues.includes('not_bad'));
+  assert.ok(context.semantic_cues.uncertainty_cues.includes('uncertainty'));
+  assert.ok(context.semantic_cues.contrast_cues.includes('contrast'));
 });
 
 

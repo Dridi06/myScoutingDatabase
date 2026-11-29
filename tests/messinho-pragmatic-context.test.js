@@ -55,23 +55,24 @@ test('pragmatic cues reach the same semantic cognitive turn as dialogue and lang
   assert.match(messages[0].content,/When the user corrects or disagrees, reconsider the previous answer/);
 });
 
-test('classifier forwards pragmatic context into the real provider request',async()=>{
+test('classifier forwards pragmatic context into the local scratch model',async()=>{
   const pragmaticContext=buildMessinhoPragmaticContext({message:'Da bin ich anderer Meinung.'});
+  let workerPayload;
   const result=await classifyMessinhoTurn({
-    message:'Da bin ich anderer Meinung.',
-    pragmaticContext,apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',
-    fetchImpl:async(_url,options)=>{
-      const body=JSON.parse(options.body);
-      const payload=JSON.parse(body.messages[1].content);
-      assert.equal(payload.pragmatic_context.cues[0].act,'disagreement');
-      return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({
+    message:'Da bin ich anderer Meinung.',pragmaticContext,
+    env:{MESSINHO_CONVERSATION_ENGINE:'hosted',MESSINHO_MODEL_BASE_URL:'https://provider.example/v1'},
+    scratchReplyImpl:async({messages})=>{
+      workerPayload=JSON.parse(messages[1].content);
+      return {status:'completed',content:JSON.stringify({
         intent:'conversation',confidence:0.94,reply:'Lass uns die Begründung noch einmal prüfen.',
         clarification_question:'',memory_items:[]
-      })}}]})};
+      })};
     }
   });
   assert.equal(result.status,'completed');
   assert.equal(result.decision.reply,'Lass uns die Begründung noch einmal prüfen.');
+  assert.equal(workerPayload.pragmatic_context.cues[0].act,'disagreement');
+  assert.equal(result.provider_independent,true);
 });
 
 test('authenticated chat constructs and forwards pragmatic context before cognitive routing',async()=>{
