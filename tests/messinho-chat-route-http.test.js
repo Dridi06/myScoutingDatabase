@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
 
 process.env.NODE_ENV = 'test';
 process.env.MESSINHO_CONVERSATION_ENGINE = 'hosted';
@@ -18,6 +19,9 @@ const CONVERSATION_ID = '22222222-2222-4222-8222-222222222222';
 function createFakeSupabase() {
   const insertedMessages = [];
   const queryLog = [];
+  const writes = [];
+  const rpcCalls = [];
+  const adminCalls = [];
   let nextMessage = 0;
 
   function resultFor(table, operation, values) {
@@ -45,11 +49,20 @@ function createFakeSupabase() {
   return {
     insertedMessages,
     queryLog,
+    writes,
+    rpcCalls,
+    adminCalls,
+    rpc(name, args) { rpcCalls.push({ name, args }); return Promise.resolve({ data: [], error: null }); },
     auth: {
       async getUser(token) {
         return token === 'test-session'
           ? { data: { user: { id: USER_ID } }, error: null }
           : { data: { user: null }, error: { message: 'invalid session' } };
+      },
+      admin: {
+        async listUsers() { adminCalls.push('listUsers'); return { data: { users: [] }, error: null }; },
+        async createUser() { adminCalls.push('createUser'); return { data: { user: { id: 'temporary-test-user' } }, error: null }; },
+        async deleteUser() { adminCalls.push('deleteUser'); return { data: { user: { id: 'temporary-test-user' } }, error: null }; }
       }
     },
     from(table) {
@@ -60,9 +73,10 @@ function createFakeSupabase() {
         order() { return this; },
         limit() { return this; },
         in() { return this; },
-        insert(values) { this.operation = 'insert'; this.values = values; return this; },
-        update(values) { this.operation = 'update'; this.values = values; return this; },
-        upsert(values) { this.operation = 'upsert'; this.values = values; return this; },
+        insert(values) { this.operation = 'insert'; this.values = values; writes.push({ table, operation: 'insert' }); return this; },
+        update(values) { this.operation = 'update'; this.values = values; writes.push({ table, operation: 'update' }); return this; },
+        upsert(values) { this.operation = 'upsert'; this.values = values; writes.push({ table, operation: 'upsert' }); return this; },
+        delete() { this.operation = 'delete'; this.values = null; writes.push({ table, operation: 'delete' }); return this; },
         maybeSingle() { return Promise.resolve(resultFor(this.table, this.operation, this.values)); },
         single() { return Promise.resolve(resultFor(this.table, this.operation, this.values)); },
         then(resolve, reject) {
@@ -163,4 +177,65 @@ test('real Express chat route authenticates, stores both turns, fails closed loc
     globalThis.fetch = nativeFetch;
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
+});
+
+
+test('system diagnostics refuses to create temporary Auth users or persist a report without explicit consent', async () => {
+  const fakeDb = createFakeSupabase();
+  setMessinhoServerDbForTests(fakeDb);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const endpoint = 'http://127.0.0.1:' + server.address().port + '/api/admin/system-diagnostics/run';
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer test-session' },
+      body: JSON.stringify({})
+    });
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error, /Explizite Bestätigung erforderlich/);
+    assert.deepEqual(fakeDb.adminCalls, []);
+    assert.deepEqual(fakeDb.writes, []);
+    assert.deepEqual(fakeDb.rpcCalls, []);
+  } finally {
+    setMessinhoServerDbForTests(null);
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
+
+test('MESSINHO diagnostics refuses its temporary memory round-trip and report write without explicit consent', async () => {
+  const fakeDb = createFakeSupabase();
+  setMessinhoServerDbForTests(fakeDb);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const endpoint = 'http://127.0.0.1:' + server.address().port + '/api/admin/messinho-diagnostics/run';
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer test-session' },
+      body: JSON.stringify({ probe_local_model: true })
+    });
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).error, /Explizite Bestätigung erforderlich/);
+    assert.deepEqual(fakeDb.writes, []);
+    assert.deepEqual(fakeDb.rpcCalls, []);
+    assert.deepEqual(fakeDb.adminCalls, []);
+  } finally {
+    setMessinhoServerDbForTests(null);
+    await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
+
+test('diagnostic UI discloses all write effects, requires explicit confirmation and labels the model probe local-only', async () => {
+  const ui = await readFile(new URL('../src/asi/SystemDiagnostics.jsx', import.meta.url), 'utf8');
+  const server = await readFile(new URL('../backend/server.js', import.meta.url), 'utf8');
+  assert.ok((ui.match(/window\\.confirm\\(/g) || []).length >= 2);
+  assert.match(ui, /kurzlebige Supabase-Auth-Testkonten/);
+  assert.match(ui, /temporären Memory-Testeintrag/);
+  assert.match(ui, /confirm_temporary_auth_accounts:true/);
+  assert.match(ui, /confirm_database_writes:true/);
+  assert.match(ui, /lokale Modellprobe.*kein externer Provider/);
+  assert.doesNotMatch(ui, /externer API-Aufruf/);
+  assert.match(server, /probeLocalModel:req\\.body\\?\\.probe_local_model===true/);
+  assert.match(server, /probeLocalModel,db,ownerId:actorProfileId/);
 });
