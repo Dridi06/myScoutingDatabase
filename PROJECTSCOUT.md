@@ -2877,13 +2877,14 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Backend-Syntax — Run `46270835665`: **success**.
 - Staging-Branch-CI einschließlich Regression und Vite-Production-Build — Run `46270835667`: **success**.
 - From-scratch-Modelltests — Run `46270830092`: Tokenizer, Dataset-Governance und Architektur-/Inference-/Worker-Tests **success**.
-- Staging safe smoke — Run `46270830153`: Health und unauthentifizierter Chat-Schutz **success**. Dieser Smoke prüft die bereits live geschaltete Version, nicht die noch nicht deployte neuere Dialogroute.
+- Staging safe smoke — Run `46271036001`: Post-Deploy-Health und unauthentifizierter Chat-Schutz **success** auf der nachfolgend deployten kognitiven-first Version.
 - Isolated engineering sandbox — Run `46270830104`: zum Checkpoint noch `pending`, keine Jobs gestartet; nicht als bestanden gewertet.
 
 ### Deployment- und Freigabestatus
 - Der dedizierte Staging-Service ist auf Branch `feature/messinho-conversation-engine`, Auto-Deploy bleibt deaktiviert.
-- Live-Commit laut Render: `86b5183ee850d853c09b1716d5de775153f0ee0a`. Der neue kognitive Dialog-Routing-Fix liegt auf einem neueren Branch-Commit und ist daher noch nicht live.
-- Der Staging-Deploy wurde nicht ausgelöst: Render verlangt vor der Aktion eine explizite Workspace-Auswahl. Gefundener Workspace: `My Workspace`. Vor dem Deploy ist die Auswahl durch den Nutzer zu bestätigen.
+- Live-Commit laut Render: `8868b8a48ddd1f5335b1f2508bc9a22197bfa576`.
+- Deployment-ID: `dep-dc632bmq1p3s73ckjiog`; Build-ID: `bld-dc632buq1p3s73ckjiug`; beide erfolgreich, Deploy-Status `live`.
+- Der Render-Workspace wurde mit der vorhandenen Workspace-ID explizit ausgewählt. Auto-Deploy bleibt deaktiviert; es wurde ausschließlich der dedizierte Staging-Service aktualisiert.
 - Production bleibt unangetastet; keine Production-Deploys, Supabase-Migrationen oder Datenmutationen.
 
 ### Modellreife bleibt unverändert
@@ -2892,14 +2893,14 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Der letzte Trainingsdaten-Audit bleibt bei 17 Datensätzen / ca. 639 Tokens und `rights_status=pending`; kein echtes Training gestartet.
 
 ### Nächste Schritte
-1. Explizite Workspace-Bestätigung für `My Workspace` einholen und danach ausschließlich den dedizierten Staging-Service auf den geprüften Branch-HEAD deployen.
-2. Nach dem Deploy Live-Commit-SHA, Service-Status, Health und unauthentifizierten Chat-401-Schutz erneut prüfen.
-3. Isolierte Engineering-Sandbox abschließen.
-4. Danach den vollständigen freien Mehrturn-Benchmark und die Korpus-Rechte-/Review-Gates weiterbearbeiten.
+1. Der zweite Staging-Deploy ist live; Post-Deploy-Smoke bestätigt Health HTTP 200, Datenbank ok, Auth ready und Chat-401-Schutz.
+2. Isolierte Engineering-Sandbox abschließen; sie war zum letzten Abruf noch `pending`.
+3. Den vollständigen freien Mehrturn-Benchmark für Paraphrasen, Pronomen, Ellipsen und Umgangssprache ergänzen und mit einem echten eigenen Checkpoint ausführen.
+4. Korpus-Rechte-/Sprachreview abschließen; bis dahin kein echtes Modelltraining und keine freie Modellgenerierung behaupten.
 
 
 
-## 136. Post-Deploy-Verifikation der kognitiven-first Chatroute — 2026-11-29
+## 137. Post-Deploy-Verifikation der kognitiven-first Chatroute — 2026-11-29
 
 ### Zweiter Staging-Deploy
 - Der erste Deploy auf `86b5183e` enthielt die Sprachdiagnose, aber noch nicht den unmittelbar danach committeten Fix für die Chatreihenfolge.
@@ -2908,6 +2909,6 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Zweiter Render-Deploy: `dep-dc632bmq1p3s73ckjiog`, Build `bld-dc632buq1p3s73ckjiug`, Status `live`, Commit `8868b8a48ddd1f5335b1f2508bc9a22197bfa576`.
 
 ### Post-Deploy-Abnahme
-- Der read-only Smoke-Test wird nach diesem Checkpoint erneut gegen die nun live geschaltete Version ausgeführt.
-- Erwartete Abnahme: Health HTTP 200, Datenbank ok, Auth ready, unauthentifizierte Chatroute HTTP 401, keine Datenbankmutation.
-- Authentifizierte Modellgenerierung bleibt wegen `local_model_status=not_configured` ausdrücklich ungetestet.
+- Post-Deploy-Smoke Run `46271036001` auf Branch-Checkpoint `96acf8f8`: **success**.
+- Health: HTTP 200; Datenbank `ok`; Authentifizierung `ready`; Chatroute ohne Anmeldung HTTP 401; `database_mutation_attempted=false`.
+- Authentifizierte Modellgenerierung: `not_tested`, weil `local_model_status=not_configured`.
