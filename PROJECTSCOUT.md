@@ -891,14 +891,14 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 ### Implementierung auf dem Staging-Branch
 - Branch: feature/messinho-conversation-engine.
 - Ausgangscheckpoint: 81da381943adeb3e551b1254a1e687625a423775.
-- Letzter Implementierungs-/Testcommit zum Eintrag: bd05e93bba352921ad62befe43414ae3ec3df284.
+- Letzter Implementierungs-/Testcommit zum Eintrag: 91e4134536b5d9da655057c2f79f314415b70661.
 - backend/messinho-learning-path.js ergänzt resolveMessinhoLearningPath als asynchrone, deterministische und begrenzte Graphauflösung.
 - Harte, intern gekappte Obergrenzen: 40 unterschiedliche aktive Knoten und sechs Voraussetzungskanten Rekursionstiefe. Konfigurationswerte oberhalb der Grenzen können die Obergrenzen nicht erhöhen.
 - Explizite prerequisites, parent_concept_key und typisierte prerequisite-Links werden rekursiv verarbeitet. Linkrichtung bleibt: from_concept_id hängt von to_concept_id ab.
 - related, extends und sonstige Linktypen werden ignoriert. Sortierung erfolgt stabil nach concept_key.
 - Nicht aktive, noch nicht gültige, abgelaufene oder mit ungültigem Gültigkeitsfenster versehene Konzepte werden nicht als Lernschritte aufgenommen. Zyklen, fehlende/nicht sichtbare Ziele, Query-Fehler sowie Knoten-/Tiefengrenzen blockieren ready; partiell ermittelte Schritte und konkrete Blocker bleiben sichtbar.
 - Wiederholte fehlgeschlagene Schlüsselabfragen werden innerhalb eines Laufs gecacht. Die 40er-Grenze beschränkt außerdem die Zahl der betrachteten eindeutigen Voraussetzungen und die Batch-Nachladung über Link-IDs, damit auch breite/fächerförmige Graphen keine unbeschränkte Arbeit auslösen.
-- backend/messinho-knowledge-graph.js ergänzt resolveMessinhoKnowledgeLearningPath mit ausschließlich lesenden SELECT-Abfragen auf Konzept- und Linktabellen.
+- backend/messinho-knowledge-graph.js ergänzt resolveMessinhoKnowledgeLearningPath mit ausschließlich lesenden SELECT-Abfragen auf Konzept- und Linktabellen. Auch die kanonische Konzeptabfrage verlangt explizit active, valid_from <= jetzt, valid_until > jetzt/null sowie rights.status=verified_permitted und rights.ai_tdm=true.
 - backend/server.js erzeugt für Knowledge-Graph-Abfragen einen Supabase-Client mit dem authentifizierten Benutzer-JWT; der rekursive Loader verwendet nicht den globalen Service-Role-Client.
 - tests/messinho-learning-path-recursive.test.js deckt mehrstufige Schlüssel-/Elternauflösung, typisierte Linkauflösung, Kandidaten-/Stale-/Expired-/Future-Ausschluss, fehlende Voraussetzungen, 40-Knoten- und Fan-out-Grenze, Tiefe 6, Query-Fehler, Zyklen, Determinismus und nicht relevante Linktypen ab.
 - tests/messinho-learning-path-rls.test.js prüft JWT-gebundene Lesezugriffe und das Fehlen von Mutationsmethoden im Resolver-Adapter.
@@ -914,8 +914,9 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 ### CI-Status
 - Frühe Node-/Syntax-Läufe auf Zwischenständen (d5e9b63, a4d8715, ea3a95b) waren teilweise erfolgreich; der vollständige Staging-Branch-Lauf wurde durch Folge-Pushes abgebrochen und ist kein finaler Nachweis.
 - Zwischenstände 22674a7, 37fcf2f und b979ed8 deckten Fehler in Testaufbau und Scope des neuen Arbeitszählers auf; diese wurden mit ed96805, d771fbc und bd05e93 korrigiert.
-- Auf finalem Code-Commit bd05e93: Node-Tests erfolgreich (Run 46210132034); Backend-Syntax und ergänzender npm-Testlauf erfolgreich (Run 46210131997).
-- Vollständige Staging-Branch-CI einschließlich Vite-Build: Run 46210131992 wurde nach einem abgebrochenen Erstlauf erneut gestartet; der erneute Lauf ist noch pending. Bis zum Abschluss ist der vollständige Staging-Build nicht als bestanden zu markieren.
+- Auf Code-Commit bd05e93: Node-Tests erfolgreich (Run 46210132034; 928/928) und Backend-Syntax plus ergänzender npm-Testlauf erfolgreich (Run 46210131997).
+- Auf Dokumentationscommit da2f88c: Node-Tests erfolgreich (Run 46210198068), Backend-Syntax/npm test erfolgreich (Run 46210198076). Im Staging-Branch-CI-Lauf 46210198070 wurde der Schritt Regression suite + Syntax + Vite build erfolgreich abgeschlossen; der Job wurde anschließend im Cleanup als cancelled markiert. Das ist kein formal grüner Gesamtjob.
+- Nachfolgende Rights-/Validity-Codeänderungen auf 5a04c78, 07b70cf, edb42ca und 91e4134 benötigen einen erneuten vollständigen CI-Lauf auf dem aktuellen HEAD.
 - Kein Training, keine Modellgewichte, keine Provider-/OpenAI-Kernabhängigkeit geändert.
 
 ### Nächste verbindliche Schritte
