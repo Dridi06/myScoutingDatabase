@@ -27,9 +27,9 @@ const cases = [
   {id:'ar-comparison',language:'ar',cue:'comparative_cues',text:'هذا اللاعب أفضل من زميله.'},
   {id:'ar-time',language:'ar',cue:'temporal_cues',text:'بعد المباراة أصبح اللاعب متاحاً.'},
   {id:'ar-tn-cause',language:'ar-tn',cue:'causal_cues',text:'El joueur behi 5ater yetrena barcha.'},
-  {id:'ar-tn-condition',language:'ar-tn',cue:'conditional_cues',text:'Ken el joueur yetrena, ynajem yet7assen.'},
-  {id:'ar-tn-comparison',language:'ar-tn',cue:'comparative_cues',text:'El joueur akther rapide men el lekher.'},
-  {id:'ar-tn-time',language:'ar-tn',cue:'temporal_cues',text:'Ba3d el match, el joueur yarja3 disponible.'}
+  {id:'ar-tn-condition',language:'ar-tn',cue:'conditional_cues',text:'Ken el joueur yetrena barcha, ynajem yet7assen.'},
+  {id:'ar-tn-comparison',language:'ar-tn',cue:'comparative_cues',text:'El joueur akther rapide men el lekher barcha.'},
+  {id:'ar-tn-time',language:'ar-tn',cue:'temporal_cues',text:'Ba3d el match, el joueur yarja3 disponible barcha.'}
 ];
 
 test('language-understanding benchmark is balanced across all six language profiles',()=>{
