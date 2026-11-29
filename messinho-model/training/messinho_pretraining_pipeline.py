@@ -205,6 +205,12 @@ def _read_pretraining_records(
                 raise ValueError(
                     f"record at line {line_number} has invalid minhash_cluster_size"
                 )
+            if cluster_size is not None and cluster_size > 1:
+                raise ValueError(
+                    f"record at line {line_number} belongs to a near-duplicate "
+                    f"cluster of size {cluster_size}; exclude or review the cluster "
+                    "before pretraining"
+                )
             for field in ("source_dump", "source_date", "language_script"):
                 if field in record and (
                     not isinstance(record[field], str) or not record[field].strip()

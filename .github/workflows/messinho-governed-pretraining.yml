@@ -43,4 +43,4 @@ jobs:
         env:
           PYTHONPATH: ../architecture:../datasets:../tokenizer:../checkpoints:.
         run: |
-          python -m unittest -v test_messinho_dataset_pipeline.py test_messinho_train_run.py
+          python -m unittest -v test_messinho_dataset_pipeline.py test_messinho_pretraining_pipeline.py test_messinho_train_run.py

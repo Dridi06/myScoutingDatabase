@@ -93,3 +93,14 @@ PYTHONPATH=../architecture:../datasets:../tokenizer:../checkpoints python messin
 ```
 
 The tests use only original synthetic fixtures. They prove the rights/review gates and a tiny local checkpoint round-trip; they do not approve or train on the pending project drafts or any external candidate. In particular, FineWeb2 Tunisian Arabic remains a research candidate only until every source record passes the required rights, privacy and language-review gates.
+
+
+## Direct raw-pretraining gate tests
+
+Run the focused preparation tests from this directory:
+
+```bash
+PYTHONPATH=../architecture:../datasets:../tokenizer python -m unittest -v test_messinho_pretraining_pipeline.py
+```
+
+The tests use only temporary original synthetic records. They exercise the six-profile split, deterministic tokenizer preparation, per-record source rights, content/language/privacy review, exact and source-record duplicates, declared MinHash cluster exclusions, manifest integrity, corpus-size gates and safe artifact handling. They do not approve, download or train on project drafts or external candidate sources.

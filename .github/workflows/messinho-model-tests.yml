@@ -71,7 +71,7 @@ jobs:
         working-directory: messinho-model/training
         env:
           PYTHONPATH: ../architecture:../datasets:../tokenizer:../checkpoints
-        run: python -m unittest -v test_messinho_training.py test_messinho_dataset_pipeline.py test_messinho_train_run.py
+        run: python -m unittest -v test_messinho_training.py test_messinho_dataset_pipeline.py test_messinho_pretraining_pipeline.py test_messinho_train_run.py
       - name: Run checkpoint integrity tests
         working-directory: messinho-model/checkpoints
         env:
