@@ -261,5 +261,21 @@ class DatasetPipelineTests(unittest.TestCase):
             )
         self.assertFalse(self.tokenizer_path.exists())
 
+    def test_rejects_noncommercial_or_unclear_record_license_before_tokenizer_creation(self):
+        self._write_documents(self.documents, source_metadata=True)
+        rows = [json.loads(line) for line in self.dataset_path.read_text(encoding="utf-8").splitlines()]
+        rows[0]["source_license_identifiers"] = ["Various"]
+        self.dataset_path.write_text(
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+            encoding="utf-8",
+        )
+        self._write_manifest(RightsStatus.APPROVED, record_level_rights_required=True)
+        with self.assertRaisesRegex(ValueError, "source_license_not_allowed_for_training"):
+            prepare_training_dataset(
+                self.manifest_path, self.dataset_path,
+                tokenizer_path=self.tokenizer_path,
+            )
+        self.assertFalse(self.tokenizer_path.exists())
+
 if __name__ == "__main__":
     unittest.main()
