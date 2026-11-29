@@ -1643,9 +1643,12 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Server lauscht auf Port 10000; Supabase Data API lieferte HTTP 200.
 - Startup meldet weiterhin MESSINHO local scratch configured=false; kein eigener Checkpoint/Tokenizer ist bereitgestellt.
 
-### Noch ausstehende Live-Prüfung
-- Der nachgelagerte datenmutationsfreie Health-/401-Chat-Smoke wird durch den Checkpoint-Eintrag ausgelöst und separat protokolliert.
-- Authentifizierte Modellgenerierung bleibt aus, bis ein trainierter eigener Checkpoint und ein genehmigter, nicht-persistierender oder ausdrücklich freigegebener Testweg vorliegen.
+### Live-Smoke nach genau diesem Deploy
+- Workflow-Run 46240128935 erfolgreich, nach dem Deploy auf fd6ff99d4bc130ce827c013b3b55383c4f27f9c8.
+- GET /api/health: HTTP 200; Datenbank ok; Authentifizierung ready; MESSINHO-Core provider_independent.
+- local_model_status: not_configured.
+- POST /api/agent/chat ohne Authorization: HTTP 401; keine Datenbankmutation durch den Smoke-Test.
+- Authentifizierte Modellgenerierung: nicht getestet, weil kein eigener Checkpoint/Tokenizer konfiguriert ist und der normale Chat-Endpunkt Nachrichten persistiert.
 
 ### Unveränderte Sicherheitsgrenzen
 - Keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen, Testkonto-Erstellungen oder Secret-/Umgebungsvariablenänderungen.
