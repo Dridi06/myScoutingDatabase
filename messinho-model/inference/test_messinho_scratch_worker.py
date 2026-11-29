@@ -32,7 +32,7 @@ WORKER = ROOT / "messinho-model" / "inference" / "messinho_scratch_worker.py"
 
 def valid_linguistic_context():
     return {
-        "version": "messinho-linguistic-context-v4",
+        "version": "messinho-linguistic-context-v5",
         "language": {
             "primary_language": "de", "response_language": "de",
             "confidence": 0.9, "scripts": ["Latin"]
@@ -46,6 +46,7 @@ def valid_linguistic_context():
         },
         "grammar_finding_codes": [],
         "sentence_structure_codes": [],
+        "semantic_concept_types": ["player_readiness"],
         "semantic_relation_types": [],
         "action": {
             "mode": "answer", "explicit": False,
