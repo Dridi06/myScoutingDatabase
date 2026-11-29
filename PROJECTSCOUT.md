@@ -675,3 +675,46 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Die Ontologie-Tests und die gesamte Node-Test-Suite sind auf dem Code-Commit `7763541...` erfolgreich.
 - Der vorherige Testlauf hatte zwei fehlgeschlagene Ontologie-Assertions; beide Ursachen wurden anhand der CI-Logs nachvollzogen und korrigiert.
 - Die Ontologie bleibt weiterhin read-only; die additive Datenbankmigration wurde nicht angewendet.
+
+
+## 60. Ontology v2 – Knowledge-Graph-Metadaten und Live-Staging-Schemaaudit — 2026-11-29
+
+### Verifizierter Ausgangsstand
+- Branch: `feature/messinho-conversation-engine`.
+- HEAD vor diesem Schritt: `3ee880d19b753815ceb9333657c602d2a1ac3758`.
+- Staging-Projekt eindeutig identifiziert: `myScoutingDatabase-staging` (`nwqwnrhupbyhshsprxjt`), Status `ACTIVE_HEALTHY`.
+- Die Schema- und Migrationsprüfung war ausschließlich lesend.
+
+### Live-Staging-Befund
+- Die Migration-Historie endet bei `20261128102005_global_timestamp_coverage`; die Ontologie-v2-Migration `20261129010000_messinho_ontology_v2_fields` ist **nicht angewendet**.
+- `messinho_knowledge_concepts`: 1 Datensatz; bestehende Domain-Constraint enthält 14 Werte und weder `subdomain` noch `assessment_target`.
+- `messinho_domain_knowledge`: 0 Datensätze; bestehende Domain-Constraint enthält dieselben 14 Werte und noch keine `subdomain`-Spalte.
+- `messinho_knowledge_links`: 0 Datensätze.
+- `messinho_knowledge_versions`: 3 Datensätze.
+- RLS ist für alle vier Knowledge-Graph-Tabellen aktiviert.
+- Die Live-Schemafeststellung bestätigt: Ein Schreiben neuer Subdomain-/Domain-v2-Felder wäre derzeit nicht kompatibel. Deshalb bleibt die Migration unangetastet.
+
+### Umsetzung auf dem Staging-Codebranch
+- `backend/messinho-knowledge-graph.js` bindet jetzt `mapMessinhoKnowledgeRecordToOntology` ein.
+- Knowledge-Concept-Builds liefern Ontologie-Metadaten separat neben dem DB-Payload zurück.
+- Retrieval-Ergebnisse erhalten ein separates `ontology_mapping` mit Domain, Subdomain, Migrationsbedarf und Status `metadata_mapping_only_not_activated`.
+- Das Feld `ontology_mapping` wird **nicht** in den Persistenzdatensatz aufgenommen; bestehende RPC-/Tabellenverträge bleiben unverändert.
+- Test ergänzt: aktives VO2max-Wissen muss im Retrieval als `sports_science.exercise_physiology` ausgewiesen werden, ohne Aktivierung oder Schemaänderung.
+
+### Grenzen / Governance
+- Die Ontologie-Klassifikation ist deterministische Metadatenanreicherung, keine fachliche Validierung und kein Kompetenznachweis.
+- Neue Root-Domains können erst nach freigegebener Schema-Migration persistiert werden.
+- Die Migration bleibt Vorschlag und benötigt separate Freigabe.
+- Kein DB-Schreibzugriff, keine Migration, keine Datenänderung, kein Render-Deployment, keine Production-Änderung und kein Modelltraining.
+
+### CI
+- Code-Commit der Graph-Anreicherung: `6c66c1ab35378c6a72e5e76cb44093823a2e5d64`.
+- Test-Commit / aktueller Branch-HEAD zum Prüfzeitpunkt: `f6a38a000abeeac67033603ca4e2650cf52b6df1`.
+- Node-Tests, Backend-Syntax und Staging-Branch-CI wurden für den aktuellen HEAD gestartet und waren bei der Dokumentation noch in Bearbeitung; kein Lauf wird vor Abschluss als bestanden gewertet.
+- Isolierter Engineering-Sandbox-Lauf war pending und gilt nicht als bestanden.
+
+### Nächster Schritt
+1. Alle CI-Läufe auf `f6a38a0...` abschließen und Fehler beheben.
+2. Ontologie-Mapper-Tests für bestehende und vorgeschlagene Domains ergänzen, insbesondere Schema-Kompatibilität und Unknown-Domain-Fallback.
+3. Migration nach separater Freigabe ausschließlich auf Staging anwenden.
+4. Erst nach erfolgreicher Schema-Verifikation die Subdomain- und Assessment-Felder im Persistenz-/Retrieval-Vertrag aktivieren.
