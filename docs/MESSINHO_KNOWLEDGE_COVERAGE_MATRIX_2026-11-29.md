@@ -32,25 +32,25 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 | Domain | Foundational | Intermediate | Advanced | Specialist | Gesamt |
 |---|---:|---:|---:|---:|---:|
 | Mathematics | 2 | 4 | 1 | 0 | 7 |
-| Statistics | 5 | 3 | 1 | 0 | 9 |
-| Physics | 7 | 4 | 1 | 0 | 12 |
-| Chemistry | 9 | 3 | 1 | 0 | 13 |
-| Biology | 11 | 4 | 1 | 0 | 16 |
-| Medicine | 24 | 10 | 3 | 0 | 37 |
-| Sports Science | 27 | 4 | 1 | 0 | 32 |
-| Banking | 16 | 2 | 0 | 0 | 18 |
-| Financial Markets | 17 | 2 | 0 | 0 | 19 |
-| Risk Management | 18 | 2 | 0 | 0 | 20 |
-| Ethics | 19 | 2 | 0 | 0 | 21 |
-| Computer Science | 21 | 3 | 1 | 0 | 25 |
-| Football | 22 | 1 | 0 | 0 | 23 |
-| General | 23 | 0 | 0 | 0 | 23 |
-| Economics | 28 | 27 | 8 | 0 | 63 |
-| Research Methods | 26 | 26 | 9 | 0 | 61 |
-| Psychology | 27 | 27 | 9 | 0 | 63 |
-| Geography | 31 | 26 | 9 | 0 | 66 |
-| Neuroscience | 71 | 66 | 18 | 0 | 155 |
-| Linguistics | 45 | 52 | 17 | 0 | 114 |
+| Statistics | 3 | 3 | 1 | 0 | 7 |
+| Physics | 2 | 4 | 1 | 0 | 7 |
+| Chemistry | 2 | 3 | 1 | 0 | 6 |
+| Biology | 2 | 4 | 1 | 0 | 7 |
+| Medicine | 13 | 10 | 3 | 0 | 26 |
+| Sports Science | 14 | 4 | 1 | 0 | 19 |
+| Banking | 1 | 2 | 0 | 0 | 3 |
+| Financial Markets | 1 | 2 | 0 | 0 | 3 |
+| Risk Management | 1 | 2 | 0 | 0 | 3 |
+| Ethics | 1 | 2 | 0 | 0 | 3 |
+| Computer Science | 2 | 3 | 1 | 0 | 6 |
+| Football | 1 | 1 | 0 | 0 | 2 |
+| General | 1 | 0 | 0 | 0 | 1 |
+| Economics | 5 | 4 | 2 | 0 | 11 |
+| Research Methods | 3 | 3 | 2 | 0 | 8 |
+| Psychology | 4 | 4 | 1 | 0 | 9 |
+| Geography | 4 | 3 | 1 | 0 | 8 |
+| Neuroscience | 3 | 2 | 1 | 0 | 6 |
+| Linguistics | 6 | 8 | 5 | 0 | 19 |
 | **Gesamt** | **71** | **68** | **22** | **0** | **161** |
 
 ## Fachliche Lücken mit höchster Priorität
