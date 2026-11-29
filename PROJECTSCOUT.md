@@ -4014,3 +4014,14 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - `asi_review_model_candidate(uuid,text,text,uuid)` ist `SECURITY INVOKER` und setzt die Metadaten im Freigabepfad.
 - Die aktuelle Struktur ist damit dokumentiert; die historische Originalmigration `messinho_model_approval_metadata` bleibt trotzdem nicht wiedergefunden. Keine Rekonstruktion als vermeintliches Original und keine DDL-Ausführung.
 - Details: `docs/MIGRATION_HISTORY_RECONCILIATION_2026-11-29.md`.
+
+
+## 174. Live-Benchmark-zu-Verbesserungsplan-Vertrag geschlossen — 2026-11-29
+
+- Bei der Prüfung der vorhandenen Evaluationspipeline wurde ein echter Integrationsfehler gefunden: Der Live-Checkpoint-Benchmark schrieb die Version nur unter `benchmark.version`, während `messinho_improvement_plan.py` ausschließlich das Top-Level-Feld `benchmark_version` akzeptierte. Ein echter Live-Report konnte deshalb nicht direkt in den vorhandenen Verbesserungsplan übernommen werden.
+- Der Live-Runner löst die Benchmark-Version jetzt explizit aus einem Dateinamen mit Suffix `_benchmark_vN` auf. Unversionierte benutzerdefinierte Benchmark-Dateien werden fail-closed abgewiesen, statt fälschlich als v2 ausgewiesen zu werden.
+- Live-Reports enthalten nun dieselbe Version sowohl in `benchmark_version` als auch in `benchmark.version`; das Report-Schema ist als `messinho-live-dialogue-benchmark-v2` gekennzeichnet.
+- Der Verbesserungsplan akzeptiert beide Reportformen und lehnt widersprüchliche Versionsangaben ab.
+- Regressionstests ergänzen Versionsauflösung (einschließlich zweistelliger Versionen), Ablehnung unversionierter Dateien, Übernahme eines Live-Reports und Erkennung widersprüchlicher Metadaten.
+- Diese Änderung verbindet nur die bestehenden Evaluationswerkzeuge. Sie führt kein Modell aus, erzeugt keine Vorhersagen, trainiert keine Gewichte, verändert keine Datensätze oder Manifeste und benötigt keine Datenbank-/Service-Mutation.
+- CI-Nachweis für den neuen Commit wird nach dem Push separat dokumentiert. Kein Render-Deploy; kein Checkpoint vorhanden; keine authentifizierte Modellantwort und kein Pilotabschluss behauptet.

@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -30,6 +31,17 @@ from messinho_task_benchmark import evaluate_response, load_benchmark
 DEFAULT_BENCHMARK = HERE / "benchmarks" / "dialogue_task_benchmark_v2.jsonl"
 MAX_CHECKPOINT_BYTES = 128 * 1024 * 1024
 MAX_TOKENIZER_BYTES = 8 * 1024 * 1024
+
+
+def resolve_benchmark_version(benchmark_path: Path) -> str:
+    """Resolve an explicit benchmark version from its versioned filename."""
+    match = re.search(r"_benchmark_(v[1-9][0-9]*)$", Path(benchmark_path).stem)
+    if not match:
+        raise ValueError(
+            "benchmark filename must end with _benchmark_vN so the report "
+            "cannot silently mislabel a custom benchmark"
+        )
+    return f"messinho-dialogue-task-benchmark-{match.group(1)}"
 
 
 def sha256_file(path: Path) -> str:
@@ -189,13 +201,15 @@ def main() -> int:
     if not 1 <= args.max_new_tokens <= 256:
         parser.error("--max-new-tokens must be between 1 and 256")
     cases = load_benchmark(args.benchmark)
+    benchmark_version = resolve_benchmark_version(args.benchmark)
     generate, model_metadata = load_local_model(args.checkpoint, args.tokenizer)
     result = evaluate_cases(cases, lambda messages: generate(messages, args.max_new_tokens))
     report = {
-        "report_version": "messinho-live-dialogue-benchmark-v1",
+        "report_version": "messinho-live-dialogue-benchmark-v2",
         "created_at": datetime.now(timezone.utc).isoformat(),
+        "benchmark_version": benchmark_version,
         "benchmark": {
-            "version": "messinho-dialogue-task-benchmark-v2",
+            "version": benchmark_version,
             "path": str(args.benchmark),
             "sha256": sha256_file(args.benchmark),
             "case_count": len(cases),

@@ -38,6 +38,39 @@ class ImprovementPlanTests(unittest.TestCase):
         self.assertEqual(plan["failed_cases"], 0)
         self.assertEqual(plan["priorities"][0]["failed_case_ids"], [])
 
+    def test_accepts_live_checkpoint_report_with_nested_benchmark_version(self):
+        plan = build_improvement_plan({
+            "report_version": "messinho-live-dialogue-benchmark-v2",
+            "benchmark": {
+                "version": "messinho-dialogue-task-benchmark-v2",
+                "case_count": 1,
+            },
+            "results": [{
+                "case_id": "conv_v2_001",
+                "dimension": "conversation_understanding",
+                "passed": False,
+                "failures": ["missing_required_alternative"],
+            }],
+        })
+        self.assertEqual(
+            plan["source_benchmark_version"],
+            "messinho-dialogue-task-benchmark-v2",
+        )
+        self.assertEqual(plan["failed_cases"], 1)
+
+    def test_rejects_conflicting_top_level_and_nested_benchmark_versions(self):
+        with self.assertRaisesRegex(ValueError, "conflicting benchmark versions"):
+            build_improvement_plan({
+                "benchmark_version": "messinho-dialogue-task-benchmark-v1",
+                "benchmark": {"version": "messinho-dialogue-task-benchmark-v2"},
+                "results": [{
+                    "case_id": "case-1",
+                    "dimension": "uncertainty",
+                    "passed": True,
+                    "failures": [],
+                }],
+            })
+
     def test_rejects_missing_benchmark_version(self):
         with self.assertRaisesRegex(ValueError, "benchmark_version"):
             build_improvement_plan({"results": [{"case_id": "a", "dimension": "x",

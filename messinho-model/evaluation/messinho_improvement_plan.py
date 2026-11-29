@@ -24,9 +24,23 @@ RECOMMENDATIONS = {
 def build_improvement_plan(report: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(report, dict):
         raise ValueError("evaluation report must be a JSON object")
-    version = report.get("benchmark_version")
+    top_level_version = report.get("benchmark_version")
+    benchmark_metadata = report.get("benchmark")
+    nested_version = (
+        benchmark_metadata.get("version")
+        if isinstance(benchmark_metadata, dict) else None
+    )
+    if (
+        top_level_version is not None
+        and nested_version is not None
+        and top_level_version != nested_version
+    ):
+        raise ValueError("evaluation report has conflicting benchmark versions")
+    version = top_level_version if top_level_version is not None else nested_version
     if not isinstance(version, str) or not version.strip():
-        raise ValueError("evaluation report is missing benchmark_version")
+        raise ValueError(
+            "evaluation report is missing benchmark_version or benchmark.version"
+        )
     results = report.get("results")
     if not isinstance(results, list) or not results:
         raise ValueError("evaluation report must contain non-empty results")

@@ -1,9 +1,25 @@
 import unittest
 
-from messinho_live_benchmark import build_messages, evaluate_cases
+from messinho_live_benchmark import (
+    build_messages, evaluate_cases, resolve_benchmark_version,
+)
 
 
 class LiveBenchmarkHarnessTests(unittest.TestCase):
+    def test_benchmark_version_is_derived_from_versioned_filename(self):
+        self.assertEqual(
+            resolve_benchmark_version("dialogue_task_benchmark_v2.jsonl"),
+            "messinho-dialogue-task-benchmark-v2",
+        )
+        self.assertEqual(
+            resolve_benchmark_version("custom_dialogue_benchmark_v12.jsonl"),
+            "messinho-dialogue-task-benchmark-v12",
+        )
+
+    def test_unversioned_custom_benchmark_is_not_silently_mislabeled(self):
+        with self.assertRaisesRegex(ValueError, "must end with _benchmark_vN"):
+            resolve_benchmark_version("custom_dialogue_cases.jsonl")
+
     def test_model_input_excludes_reference_answer_and_rubric(self):
         case = {
             "id": "case-1",

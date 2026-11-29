@@ -67,7 +67,7 @@ As with v1, v2 is isolated under `evaluation/benchmarks/`. It is not training da
 
 ## Benchmark-driven improvement planner
 
-`messinho_improvement_plan.py` turns a saved report from the task-level evaluator into a prioritized skill-gap plan. It aggregates pass rates and failure codes by dimension, ranks the weakest areas first and suggests a focused review task.
+`messinho_improvement_plan.py` turns a saved report into a prioritized skill-gap plan. It accepts both task-level evaluator reports (top-level `benchmark_version`) and live local-checkpoint reports (nested `benchmark.version`). The live runner also emits the same version at the top level; conflicting version metadata is rejected. The planner aggregates pass rates and failure codes by dimension, ranks the weakest areas first and suggests a focused review task.
 
 Run:
 
@@ -96,4 +96,4 @@ Run the harness tests:
 PYTHONPATH=messinho-model/evaluation python -m unittest -v test_messinho_live_benchmark.py
 ```
 
-The runner is intentionally fail-closed: absent, oversized, mismatched, or invalid artifacts stop evaluation. It performs local CPU inference only and has no provider, download, or network fallback. A deterministic rubric pass rate is not a semantic-quality score; every response remains subject to blind human review. Do not run it against held-out cases used for model tuning. The report also includes separate pass counts by language profile and difficulty band so a strong aggregate score cannot hide a weak language or hard-case segment.
+The runner is intentionally fail-closed: absent, oversized, mismatched, or invalid artifacts stop evaluation. It performs local CPU inference only and has no provider, download, or network fallback. The benchmark version is derived from a filename ending in `_benchmark_vN`; an unversioned custom file is rejected rather than silently labeled as v2. The report carries the same version in both top-level `benchmark_version` and nested `benchmark.version` fields so the improvement planner can consume it directly. A deterministic rubric pass rate is not a semantic-quality score; every response remains subject to blind human review. Do not run it against held-out cases used for model tuning. The report also includes separate pass counts by language profile and difficulty band so a strong aggregate score cannot hide a weak language or hard-case segment.
