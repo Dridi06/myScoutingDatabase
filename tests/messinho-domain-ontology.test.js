@@ -182,8 +182,8 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(new Set(core.map(item=>item.key)).size,core.length,'core knowledge keys must be unique');
   const coreManifest=getMessinhoCoreKnowledgeManifest();
   assert.equal(coreManifest.entry_count,core.length+MESSINHO_GENERAL_WORLD_KNOWLEDGE.length+MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
-  assert.equal(coreManifest.entry_count,122);
-  assert.deepEqual(coreManifest.levels,['foundational','intermediate']);
+  assert.equal(coreManifest.entry_count,139);
+  assert.deepEqual(coreManifest.levels,['advanced','foundational','intermediate']);
   const mappedCore=core.map(mapMessinhoKnowledgeRecordToOntology);
   assert.ok(mappedCore.every(item=>item.domain&&item.mapping_status==='metadata_mapping_only_not_activated'));
   assert.ok(mappedCore.some(item=>item.subdomain==='orthopaedics'));
@@ -205,6 +205,14 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(coreByKey.get('risk-management.stress-testing').subdomain,'stress_testing');
   assert.equal(coreByKey.get('ethics.normative-frameworks').subdomain,'normative_ethics');
   assert.equal(coreByKey.get('ethics.ai-fairness').subdomain,'ai_ethics');
+  assert.equal(coreByKey.get('math.numerical-optimization').subdomain,'optimization');
+  assert.equal(coreByKey.get('statistics.time-series-backtesting').subdomain,'time_series_and_forecasting');
+  assert.equal(coreByKey.get('physics.fluid-mechanics').subdomain,'fluid_mechanics');
+  assert.equal(coreByKey.get('chemistry.chemical-equilibrium').subdomain,'chemical_equilibrium');
+  assert.equal(coreByKey.get('biology.population-genetics').subdomain,'genetics');
+  assert.equal(coreByKey.get('computer.transformer-attention').subdomain,'machine_learning');
+  assert.equal(coreByKey.get('economics.monetary-transmission').subdomain,'monetary_policy');
+  assert.equal(coreByKey.get('research.preregistration').subdomain,'reproducibility');
 
   const mappedWorld=MESSINHO_GENERAL_WORLD_KNOWLEDGE.map(item=>mapMessinhoKnowledgeRecordToOntology({...item,status:'active'}));
   const mappedMedical=MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.map(item=>mapMessinhoKnowledgeRecordToOntology({...item,status:'active'}));
@@ -240,6 +248,18 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(byKey.get('neuroscience.neuroplasticity').subdomain,'neuroplasticity');
   assert.equal(byKey.get('medicine.meniscus-biomechanics').subdomain,'orthopaedics');
   assert.equal(byKey.get('medicine.fracture-healing-phases').subdomain,'orthopaedics');
+  assert.equal(byKey.get('psychology.psychometric-validity').subdomain,'cognitive_psychology');
+  assert.equal(byKey.get('geography.spatial-autocorrelation').subdomain,'geospatial_analysis');
+  assert.equal(byKey.get('economics.inflation-expectations').subdomain,'inflation_and_price_indices');
+  assert.equal(byKey.get('research.forecast-calibration').subdomain,'forecasting_and_calibration');
+  assert.equal(byKey.get('neuroscience.neural-network-localization').subdomain,'brain_systems');
+  assert.equal(byKey.get('medicine.tendon-mechanobiology').subdomain,'orthopaedics');
+  assert.equal(byKey.get('medicine.neurological-red-flag-differentiation').subdomain,'neurology');
+  assert.equal(byKey.get('medicine.knee-load-biomechanics').subdomain,'orthopaedics');
+  assert.equal(byKey.get('sports_science.fatigue-monitoring').subdomain,'recovery_and_adaptation');
+  const allKeys=[...core,...MESSINHO_GENERAL_WORLD_KNOWLEDGE,...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE].map(item=>item.key);
+  assert.equal(new Set(allKeys).size,allKeys.length,'all active knowledge packs must use globally unique keys');
+  assert.equal(allKeys.length,139);
 
   const candidatePackage=JSON.parse(await readFile(new URL('../knowledge-candidates/messinho-technical-intelligence-foundations.v2.json',import.meta.url),'utf8'));
   assert.equal(candidatePackage.concepts.length,25);
