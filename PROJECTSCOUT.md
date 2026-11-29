@@ -2001,3 +2001,54 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords.
 - Kein trainierter eigener Checkpoint; local_model_status=not_configured.
 - Die Wissenspakete sind erweitert, aber der eigentliche Modell-Lernprozess ist weiterhin **nicht abgeschlossen**.
+
+
+## 106. Fachliche Wissensvertiefung v2 und verifizierte Coverage-Matrix — 2026-11-29
+
+### Verbindliche Bestandskorrektur
+- Die Abschnitte 103–105 sind historische Zwischenstände. Die nachfolgende erneute Code-Inventur ist der aktuelle fachliche Zähler.
+- Die drei bestehenden Packs werden gemeinsam in `backend/messinho-core-knowledge.js` geladen. Daher darf die Pack-Gesamtzahl nicht durch erneutes Addieren der importierten Arrays doppelt gezählt werden.
+- Aktueller kombinierter Runtime-Bestand: **139 eindeutige Einträge**:
+  - Core-eigene Einträge: 54.
+  - General World Knowledge: 41.
+  - Medical & Sports Science: 44.
+- Levelverteilung: **62 foundational, 60 intermediate, 17 advanced, 0 specialist**.
+- 19 von 20 Ontologie-Domains besitzen mindestens einen aktiven Eintrag. Linguistics ist in Ontologie und Sprachmodulen vorhanden, hat aber noch keinen eigenen kuratierten Eintrag im fachlichen Runtime-Pack.
+- Die 25 technischen Kandidatenkonzepte bleiben außerhalb des aktiven Wissensbestands.
+
+### Neue Advanced-Einträge
+- Core: numerische Optimierung, Zeitreihen-Backtesting, Strömungsmechanik, chemisches Gleichgewicht, Populationsgenetik, Transformer/Self-Attention, geldpolitischer Transmissionsmechanismus und Präregistrierung/Reproduzierbarkeit.
+- Weltwissen: Psychometrie/Messinvarianz, räumliche Autokorrelation, Inflationserwartungen und probabilistische Prognosekalibrierung.
+- Medizin/Sport/Neurowissenschaft: funktionelle Netzwerke und neurologische Lokalisation, Sehnen-Mechanotransduktion, neurologische Warnzeichen, Kniegelenk-Biomechanik und Ermüdungsmonitoring.
+- Pack-Versionen: Core Knowledge 1.4.0, General World Knowledge 1.3.0, Medical & Sports Knowledge 1.3.0.
+
+### Runtime-/Ontologie-Korrekturen
+- Das kombinierte Manifest berichtet nun die tatsächliche einmalig geladene Runtime-Gesamtzahl, pack-spezifische Zähler, Domains und Level.
+- Domain-/Subdomain-Regeln wurden auf die neuen Einträge abgestimmt. Regressionen bei Flexion/Plural, zusammengesetzten Begriffen und Priorität überlappender Klassifikatoren wurden anhand der Tests behoben.
+- Die globale Eindeutigkeit aller Wissensschlüssel wird geprüft.
+- Neue Wissenseinträge sind first-party formulierte Bildungsinhalte. Sie werden nicht automatisch als Trainingsdaten freigegeben und ersetzen bei Medizin keine Fachprüfung.
+
+### Testnachweis
+- Code-HEAD mit erfolgreicher fachlicher Regression: `1c4a9b18f6e268fc4fd74f6c0114fc7fbdd4205c`.
+- MESSINHO Node Tests Run `46259284995`: **946/946 bestanden, 0 fehlgeschlagen**.
+- Backend-Syntax Run `46259284953`: completed/success.
+- Staging Branch CI Run `46259284926`: completed/success.
+- Isolated Engineering Sandbox war pending und wird nicht als bestanden gewertet.
+- Coverage-Matrix: `docs/MESSINHO_KNOWLEDGE_COVERAGE_MATRIX_2026-11-29.md`.
+- Die Dokumentationscommits danach lösen eigene CI-Läufe aus; diese werden separat geprüft.
+
+### Nächste verbindliche Wissensarbeit
+1. Linguistics-Pack vervollständigen und mit vorhandenen Sprachprofilen, Grammatik-, Semantik- und Pragmatikmodulen über sechs Sprachen verbinden.
+2. Neurowissenschaftliche Grundlagen ergänzen; vorhandene Intermediate-/Advanced-Einträge benötigen eine klare Lernprogression.
+3. Medizin/Neurologie/Orthopädie und Sportwissenschaft auf Advanced-Niveau systematisch vertiefen; Specialist erst nach fachlicher Review.
+4. Mathematik, Statistik, Informatik, Naturwissenschaften und Forschungsmethoden auf Advanced-Tiefe ausbauen.
+5. Banking, Finanzmärkte, Risikomanagement, Ethik und Fußball benötigen Advanced-Einträge; Specialist-Abdeckung fehlt vollständig.
+6. Knowledge Graph und Learning Path mit dem vervollständigten Bestand verbinden und Lernvoraussetzungen/Abhängigkeiten erneut prüfen.
+7. Erst nach fachlicher Vervollständigung und Review den Lern-/Trainingsabschluss starten: Rechtefreigabe, genehmigter Korpus, Tokenizer-Fit, eigenes Training, Benchmark und Checkpoint-Freigabe.
+
+### Sicherheits- und Betriebsgrenze
+- Ausschließlich Branch `feature/messinho-conversation-engine`.
+- Keine Supabase-Migration oder Live-Datenänderung.
+- Kein Render-Deploy und keine Änderung an Secrets/Umgebungsvariablen.
+- Production bleibt unangetastet.
+- Trainingsstatus bleibt unverändert: 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
