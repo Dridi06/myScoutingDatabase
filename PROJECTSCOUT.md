@@ -1226,11 +1226,21 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Die Tests für Router, Composer, Sprachkontext, Dialogadaptation, Pragmatik, Reasoning-Guard und Antwortkomposition wurden auf den lokalen Scratch-Vertrag umgestellt.
 - Ein HTTP-Regressionstest setzt absichtlich eine externe Modell-URL und einen abweichenden Runtime-Modus, sperrt ausgehende Provider-Aufrufe und prüft, dass der Chat trotzdem keinen externen Completion-Aufruf ausführt.
 - Der erste Lauf auf Code-Commit `4c281d5cafa02f11c84d06a415a8f6ecd3a02294` fand 11 veraltete Provider-Annahmen in Tests. Diese wurden auf Commit `88f0477d9869870402bb4e7e48b1c7031228c231` aktualisiert.
-- Der nächste Lauf fand noch eine zu schwache englische Unsicherheitsformulierung im Testfixture. Das Fixture wurde auf eine explizite „perhaps“-Aussage korrigiert; aktueller HEAD ist `f26163b61b1267e337befd721f934a87d97db1b9`. Die CI-Prüfung dieses HEAD ist noch ausstehend und wird nicht vorweggenommen.
+- Der nächste Lauf fand noch eine zu schwache englische Unsicherheitsformulierung im Testfixture. Das Fixture wurde auf eine explizite „perhaps“-Aussage korrigiert (Code-HEAD `f26163b61b1267e337befd721f934a87d97db1b9`). Die anschließende Dokumentationsrevision steht auf HEAD `84ce1e70afd5098166293b3280c35877a0d3e81a`.
 
 ### Bewusste Abgrenzung
 - Damit ist der gewöhnliche Chatpfad providerfrei abgesichert, aber noch nicht die gesamte Plattform. Die Spezialpfade für allgemeine Recherche, Spielerprofil-/Marktwert-Synthese und Qualitätskritik (`messinho-general-research.js`, `messinho-research.js`, `messinho-quality-control.js`) verwenden weiterhin den gemeinsamen providerneutralen Completion-Transport, sofern ein entsprechender MESSINHO-Endpunkt konfiguriert ist. Seine Eigentümerschaft ist hier nicht verifiziert.
-- Nächster sicherer Entwicklungsschritt: diese Spezialpfade vollständig auditieren und auf das eigene Scratch-Modell beziehungsweise einen ausdrücklich als nicht verfügbar gekennzeichneten, quellengebundenen Fallback umstellen. Keine externe Ersatz-Runtime darf unbemerkt aktiv werden.
+- Nächster sicherer Entwicklungsschritt: diese Spezialpfade vollständig auditieren und auf das eigene Scratch-Modell beziehungsweise einen ausdrücklich als nicht verfügbar gekennzeichneten, quellengebundenen Fallback umstellen. Vor einem Staging-Deploy muss außerdem die Eigentümerschaft des konfigurierten MESSINHO-Endpunkts geprüft sein; keine externe Ersatz-Runtime darf unbemerkt aktiv werden.
 - Es wurde keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, kein Testkonto und keine Secret-/Umgebungsvariablenänderung vorgenommen.
 - Kein Render-Deploy. Staging-Workspace-Auswahl ist weiterhin nicht bestätigt; Production bleibt unangetastet.
 - Checkpoint/Tokenizer, rechtlich freigegebener Trainingskorpus und der vollständige 100-Fälle-Modellbenchmark bleiben eigenständige Pilot-Gates.
+
+
+### CI-Nachprüfung — 2026-11-29
+- Auf Code-HEAD `f26163b61b1267e337befd721f934a87d97db1b9` und dem nachfolgenden Dokumentations-HEAD `84ce1e70afd5098166293b3280c35877a0d3e81a` sind die Node-Tests **952/952 bestanden** (0 Fehler).
+- Backend-Syntax-Prüfung erfolgreich.
+- Staging-Branch-CI erfolgreich; der enthaltene Vite-Production-Build ist ebenfalls erfolgreich.
+- From-scratch model tests erfolgreich.
+- Die PR-bezogenen Syntax-, Test- und Staging-CI-Läufe auf `84ce1e70afd5098166293b3280c35877a0d3e81a` sind ebenfalls grün.
+- Der separate isolierte Engineering-Sandbox-Lauf für diesen Dokumentations-HEAD war zum Zeitpunkt dieses Eintrags noch in der Warteschlange; er wird nicht als bestanden ausgegeben.
+- Kein Render-Deploy und keine Render-Service-Änderung. Die Workspace-Auswahl `My Workspace` ist aus dem vorherigen interaktiven Schritt noch nicht bestätigt; deshalb bleibt der Render-Zugriff und insbesondere ein Deploy gesperrt.
