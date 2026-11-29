@@ -16,7 +16,7 @@ test('specialist ASI and player follow-up requests use only the local MESSINHO s
 });
 
 test('natural conversation and cognitive routing use bounded local scratch generation', () => {
-  assert.match(natural, /maxNewTokens:256,timeoutMs,env/);
+  assert.match(natural, /maxNewTokens:\s*256,\s*timeoutMs,\s*env/);
   assert.match(cognitive, /maxNewTokens:256,timeoutMs,env/);
   assert.doesNotMatch(natural, /requestMessinhoModelCompletion|resolveMessinhoModelConfig/);
   assert.doesNotMatch(cognitive, /requestMessinhoModelCompletion|resolveMessinhoModelConfig/);
