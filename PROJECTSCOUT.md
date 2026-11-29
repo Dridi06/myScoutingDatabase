@@ -1877,29 +1877,29 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 ## 102. Live-Staging-Health und Auth-Grenze read-only geprüft — 2026-11-29
 
 ### Tatsächlicher Live-Probe-Nachweis
-- Read-only Workflow: \`MESSINHO Staging safe smoke\`, Run \`46256520559\`, geprüft auf Branch-HEAD \`7f09f73064d67e84c8e3af1f2514410f5bf4ad94\`.
-- \`GET /api/health\`: HTTP 200; Datenbank \`ok\`; Authentifizierung \`ready\`; MESSINHO-Core \`provider_independent\`; externe Recherche \`ready\`.
-- \`local_model_status\`: \`not_configured\`. Es ist weiterhin kein eigener Modell-Checkpoint/Tokenizer als Runtime-Artefakt konfiguriert.
-- \`POST /api/agent/chat\` ohne Authorization: HTTP 401; Auth-Grenze greift vor Conversation-/Message-Datenbankoperationen; keine Datenbankmutation versucht.
+- Read-only Workflow: `MESSINHO Staging safe smoke`, Run `46256520559`, geprüft auf Branch-HEAD `7f09f73064d67e84c8e3af1f2514410f5bf4ad94`.
+- `GET /api/health`: HTTP 200; Datenbank `ok`; Authentifizierung `ready`; MESSINHO-Core `provider_independent`; externe Recherche `ready`.
+- `local_model_status`: `not_configured`. Es ist weiterhin kein eigener Modell-Checkpoint/Tokenizer als Runtime-Artefakt konfiguriert.
+- `POST /api/agent/chat` ohne Authorization: HTTP 401; Auth-Grenze greift vor Conversation-/Message-Datenbankoperationen; keine Datenbankmutation versucht.
 - Authentifizierte Modellgenerierung wurde ausdrücklich **nicht** getestet. Der Workflow ist ein read-only Health-/Security-Smoke, kein Chat-Qualitätsnachweis und kein Nachweis eines neuen Render-Deploys.
 
 ### CI zum Probe-HEAD
-- Node-Tests Run \`46256520561\`: completed/success.
-- Backend-Syntax Run \`46256520549\`: completed/success.
-- Staging Branch CI Run \`46256520512\`: completed/success.
-- From-scratch model tests Run \`46256520521\`: completed/success.
-- Safe smoke Run \`46256520559\`: completed/success.
-- Isolated engineering sandbox Run \`46256520532\`: zum Zeitpunkt dieser Dokumentation noch in Arbeit; nicht als bestanden werten.
-- Der aktuelle Dokumentations-HEAD \`a02cfc77e1e6957dd4dac2013a28a77506b4bfc6\` benötigt seine eigenen CI-Ergebnisse.
+- Node-Tests Run `46256520561`: completed/success.
+- Backend-Syntax Run `46256520549`: completed/success.
+- Staging Branch CI Run `46256520512`: completed/success.
+- From-scratch model tests Run `46256520521`: completed/success.
+- Safe smoke Run `46256520559`: completed/success.
+- Isolated engineering sandbox Run `46256520532`: zum Zeitpunkt dieser Dokumentation noch in Arbeit; nicht als bestanden werten.
+- Die hier dokumentierten Probe- und CI-Ergebnisse beziehen sich auf den geprüften HEAD `7f09f73064d67e84c8e3af1f2514410f5bf4ad94`; nachfolgende Dokumentationscommits lösen eigene CI-Läufe aus.
 
 ### Konsequenz und Freigabegrenze
 - Der vorhandene Staging-Service ist über HTTPS erreichbar, Health und Datenbankverbindung sind grün und der unauthentifizierte Chat wird korrekt abgewiesen.
-- Der eigentliche eigene MESSINHO-Modellpfad ist noch nicht betriebsbereit: \`local_model_status=not_configured\`; keine authentifizierte Modellantwort und kein trainierter Checkpoint nachgewiesen.
-- Für Render-Service-/Deploy-Details fehlt weiterhin die Bestätigung des verfügbaren Workspace \`My Workspace\`. Ohne diese Auswahl erfolgt kein Zugriff über die Render-Verwaltung und kein Deploy.
+- Der eigentliche eigene MESSINHO-Modellpfad ist noch nicht betriebsbereit: `local_model_status=not_configured`; keine authentifizierte Modellantwort und kein trainierter Checkpoint nachgewiesen.
+- Für Render-Service-/Deploy-Details fehlt weiterhin die Bestätigung des verfügbaren Workspace `My Workspace`. Ohne diese Auswahl erfolgt kein Zugriff über die Render-Verwaltung und kein Deploy.
 - Kein Render-Deploy, keine Änderung an Supabase, Secrets, Umgebungsvariablen oder Production.
 
 ### Nächste Schritte
-1. Render-Workspace \`My Workspace\` bestätigen, damit Service-Konfiguration, tatsächlicher Live-Commit und Deploy-Historie geprüft werden können.
+1. Render-Workspace `My Workspace` bestätigen, damit Service-Konfiguration, tatsächlicher Live-Commit und Deploy-Historie geprüft werden können.
 2. Sprach-/Fachreviews und ausdrückliche Rechtefreigabe für die 65 Draft-/Review-Records organisieren; danach den freigegebenen Korpus auf den 5M-Pilotumfang ausbauen.
 3. Erst nach gültigem Tokenizer-/Checkpoint-Artefakt, grüner CI und Workspace-Freigabe kontrolliert Staging deployen.
 4. Danach tatsächlichen Live-Commit, Health und einen authentifizierten Chat-Smoke mit ausdrücklich freigegebenem Testkonto prüfen. Bis dahin kein Pilot-Abschluss.

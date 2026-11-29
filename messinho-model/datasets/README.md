@@ -129,7 +129,7 @@ The proposed classifications are administrative suggestions, not language-expert
 
 The following reports are triage aids only. They are **not** human language certification, rights approval or training authorization:
 
-- \`LEGACY_DIALOGUE_PRE_REVIEW_v0_1.md\`: preliminary review of the 17-record legacy metadata queue.
-- \`AUTHORED_DIALOGUE_PRE_REVIEW_v0_1.md\`: preliminary review of the 48 German/English and multilingual draft records.
+- `LEGACY_DIALOGUE_PRE_REVIEW_v0_1.md`: preliminary review of the 17-record legacy metadata queue.
+- `AUTHORED_DIALOGUE_PRE_REVIEW_v0_1.md`: preliminary review of the 48 German/English and multilingual draft records.
 
-Every record remains \`pending_review\`. Use \`LANGUAGE_REVIEW_GUIDE.md\` and the deterministic CSV exporter to collect actual reviewer identity, date, result, notes and traceable evidence. Tunisian Derja requires a competent native reviewer. Rights approval remains a separate project-owner decision.
+Every record remains `pending_review`. Use `LANGUAGE_REVIEW_GUIDE.md` and the deterministic CSV exporter to collect actual reviewer identity, date, result, notes and traceable evidence. Tunisian Derja requires a competent native reviewer. Rights approval remains a separate project-owner decision.
