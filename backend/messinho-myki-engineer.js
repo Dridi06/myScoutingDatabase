@@ -41,13 +41,6 @@ async function fetchWithTransientRetry(fetchImpl,url,options,stage,sleepImpl=wai
     const response=await fetchImpl(url,options);
     if(response?.ok)return response;
     const status=Number(response?.status)||0;
-    if(status===429&&stage==='provider'){
-      let payload={};
-      try{payload=typeof response.clone==='function'?await response.clone().json():await response.json();}catch{}
-      const code=String(payload?.error?.code||payload?.error?.type||'').toLowerCase();
-      if(/insufficient_quota|billing_hard_limit|quota_exceeded/.test(code))
-        throw new Error('provider_quota_exceeded');
-    }
     const retryable=[429,502,503,504].includes(status);
     if(!retryable||attempt===2)throw new Error(stage+'_http_'+status);
     const retryAfter=Number(response?.headers?.get?.('retry-after'));

@@ -8,12 +8,11 @@ const [server, natural, cognitive] = await Promise.all([
   readFile(new URL('../backend/messinho-conversational-intelligence.js', import.meta.url), 'utf8')
 ]);
 
-test('remaining specialist server-side model requests receive explicit completion and context-window budgets', () => {
-  const calls = server.match(/requestMessinhoModelCompletion\(\{/g) || [];
-  assert.equal(calls.length, 3);
-  assert.match(server, /maxTokens:researchModel\.maxCompletionTokens,maxTokensLimit:researchModel\.maxCompletionTokens,contextWindowTokens:researchModel\.contextWindowTokens/g);
-  assert.match(server, /maxTokens:followUpModel\.maxCompletionTokens,maxTokensLimit:followUpModel\.maxCompletionTokens,contextWindowTokens:followUpModel\.contextWindowTokens/);
-  assert.doesNotMatch(server, /conversationModel\.maxCompletionTokens/, 'ordinary chat must not depend on a hosted completion budget');
+test('specialist ASI and player follow-up requests use only the local MESSINHO scratch runtime', () => {
+  assert.doesNotMatch(server, /requestMessinhoModelCompletion|resolveMessinhoModelConfig/);
+  assert.match(server, /generateMessinhoScratchReply/);
+  assert.match(server, /local_model_artifacts_unavailable/);
+  assert.match(server, /analysis:'messinho-scratch'/);
 });
 
 test('natural conversation and cognitive routing use bounded local scratch generation', () => {
