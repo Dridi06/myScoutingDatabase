@@ -2304,3 +2304,23 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Weiter offen: Runtime-Lernpfade als nutzbarer Chat-/UI-Lernmodus integrieren; Trainingskorpus rechtlich und fachlich freigeben; Tokenizer auf dem freigegebenen Split fitten; eigenes Modell trainieren und Benchmark/Checkpoint abnehmen.
 - Keine Supabase-Migration oder -Schreiboperation, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
 - Trainingsstatus bleibt: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+
+## 120. Vollständiger Retrieval- und Editorial-Qualitätsaudit — 2026-11-29
+
+- Alle **185/185 Runtime-Einträge** werden nun automatisiert über ihren authored title und sämtliche hinterlegten Keywords abgefragt; jeder erwartete Schlüssel muss im Ergebnis erscheinen.
+- Zusätzlich bestehen 19 eigenständige natürliche Fragefälle für die 19 neu ergänzten Advanced-Konzepte.
+- Editorial-Qualitätsprüfung über alle 185 Einträge:
+  - eindeutiger Schlüssel, Titel, Domain und erlaubtes Wissenslevel vorhanden;
+  - mindestens 5 Suchbegriffe je Eintrag;
+  - Definition mit mindestens 120 Zeichen;
+  - mindestens eine explizite Limitation je Eintrag.
+- Ergebnis: **185/185 Retrieval-Fälle erfolgreich**, **185/185 Einträge erfüllen die strukturellen Mindestkriterien**.
+- MESSINHO Node Tests: **967/967 bestanden, 0 fehlgeschlagen** (Run `46263987708`).
+- Backend-Syntax: erfolgreich (Run `46263987775`).
+- Der vollständige Vite-Production-Build war auf dem unmittelbar vorherigen unveränderten Anwendungscode-Commit `fb45364d87c39ac0f4147613a2ba93839e552a6a` erfolgreich (Run `46263671520`); danach wurden nur Tests/Dokumentation ergänzt.
+- Aktueller Test-/Dokumentationscommit: `7266d1ecc9b0c19395d71aee67bb70d6aa78b496`.
+- Diese Prüfungen belegen Abrufbarkeit und Mindeststruktur, nicht automatisch fachliche Fehlerfreiheit oder Specialist-Expertise. Fachliche Tiefenprüfung und unabhängige Spezialistenreviews bleiben erforderlich.
+- Keine Render-Deployment-Aktion, keine Supabase-Migration oder -Schreiboperation, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+- Eigener Modell-Lernstatus bleibt unverändert: 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
