@@ -200,7 +200,7 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(new Set(core.map(item=>item.key)).size,core.length,'core knowledge keys must be unique');
   const coreManifest=getMessinhoCoreKnowledgeManifest();
   assert.equal(coreManifest.entry_count,core.length+MESSINHO_GENERAL_WORLD_KNOWLEDGE.length+MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
-  assert.equal(coreManifest.entry_count,154);
+  assert.equal(coreManifest.entry_count,158);
   const linguisticEntries=MESSINHO_GENERAL_WORLD_KNOWLEDGE.filter(item=>item.domain==='linguistics');
   assert.equal(linguisticEntries.length,15);
   assert.equal(new Set(linguisticEntries.map(item=>item.key)).size,15);
@@ -298,9 +298,13 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(byKey.get('linguistics.arabic-morphosyntax').subdomain,'arabic_morphosyntax');
   assert.equal(byKey.get('linguistics.cross-language-transfer').subdomain,'comparative_linguistics');
   assert.equal(byKey.get('linguistics.language-competence-evaluation').subdomain,'language_evaluation');
+  assert.equal(byKey.get('linguistics.sociolinguistics-register').subdomain,'sociolinguistics');
+  assert.equal(byKey.get('linguistics.discourse-cohesion').subdomain,'discourse_analysis');
+  assert.equal(byKey.get('linguistics.computational-linguistics-evaluation').subdomain,'computational_linguistics');
+  assert.equal(byKey.get('linguistics.prosody-pragmatic-meaning').subdomain,'prosody');
   const allKeys=[...core,...MESSINHO_GENERAL_WORLD_KNOWLEDGE,...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE].map(item=>item.key);
   assert.equal(new Set(allKeys).size,allKeys.length,'all active knowledge packs must use globally unique keys');
-  assert.equal(allKeys.length,154);
+  assert.equal(allKeys.length,158);
 
   const candidatePackage=JSON.parse(await readFile(new URL('../knowledge-candidates/messinho-technical-intelligence-foundations.v2.json',import.meta.url),'utf8'));
   assert.equal(candidatePackage.concepts.length,25);
