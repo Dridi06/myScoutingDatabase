@@ -953,3 +953,10 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 2. Rekursive Staging-Tests mit mehrstufigen prerequisite-Ketten, fehlenden/nicht sichtbaren Voraussetzungen, Zyklen, Tiefe-6- und 40-Knoten-Grenzen ausführen.
 3. Ergebnis und etwaige neue Blocker dokumentieren.
 4. Kein Render-Deployment ohne separate Freigabe; Production bleibt unangetastet.
+
+
+### Ergänzende Rollen- und Datenbestandsprüfung
+- Zusätzlicher Negativtest unter der Datenbankrolle `anon`: SELECT auf `messinho_knowledge_concepts` wird mit `permission denied` abgewiesen. Das ist das erwartete Ergebnis, da `anon` ausdrücklich kein SELECT-Recht erhalten hat.
+- Der Negativtest wurde vor einer erfolgreichen SELECT-Abfrage abgebrochen; es wird daher kein Ergebnis für die Linktabelle unter `anon` behauptet.
+- Unter `authenticated` bleibt die zuvor bestätigte Sichtbarkeit bei einem Konzept und null Links.
+- Ein echter HTTP-Aufruf über PostgREST mit einem gültigen Benutzer-JWT ist weiterhin offen. Es wurden weder ein Testnutzer angelegt noch Zugangsdaten erzeugt oder verwendet.
