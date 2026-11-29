@@ -106,3 +106,34 @@ test('server attaches grounded resolution to the existing owner-scoped dialogue 
   assert.match(source,/\.eq\('owner_id',ownerId\)/);
   assert.match(source,/\.eq\('conversation_id',conversationId\)/);
 });
+
+
+test('resolves feminine singular player references across six profiles only when unique',()=>{
+  const cases=[
+    'How old is she?',
+    'Quel âge a-t-elle?',
+    '¿Qué edad tiene ella?',
+    'كم عمرها؟',
+    'قداش عمرها؟',
+    'Chnowa 3omrha?'
+  ];
+  for(const message of cases){
+    const result=resolveMessinhoEntityReferences({message,history:onePlayer});
+    assert.equal(result.status,'resolved',message);
+    assert.equal(result.entity.entity_type,'player',message);
+    assert.equal(result.entity.id,'42',message);
+    assert.equal(result.entity.name,'Karim Benzema',message);
+    assert.equal(Object.hasOwn(result.entity,'gender'),false,message);
+  }
+});
+
+test('feminine player references stay ambiguous when more than one grounded player exists',()=>{
+  const history=[...onePlayer,{role:'assistant',text:'Second profile',researchContext:{
+    player:{player_id:7,name:'Amina Benali'}
+  }}];
+  const result=resolveMessinhoEntityReferences({message:'How old is she?',history});
+  assert.equal(result.status,'ambiguous');
+  assert.equal(result.reference_type,'player');
+  assert.equal(result.candidates.length,2);
+  assert.equal(result.entity,null);
+});
