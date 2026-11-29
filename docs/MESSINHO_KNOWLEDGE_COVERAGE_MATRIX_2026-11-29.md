@@ -140,3 +140,14 @@ Die drei strukturierten Review-Dateien `authored_dialogue_draft_v0_1.jsonl`, `mu
 **Ergebnis Punkt 1:** Alle sechs Profile sind in den aktuellen Drafts vertreten und alle 36 Profil-/Aufgaben-Kombinationen besitzen mindestens einen Record. Die strukturelle Abdeckung ist damit vorhanden, aber nicht ausreichend tief: vier Profile haben in fast jeder Kombination nur einen einzelnen Draft-Record. Die 65 strukturierten Records sind weiterhin Draft/Review-Material; die zusätzlichen 17 unstrukturierten synthetischen Beispiele bleiben ebenfalls gesperrt; es fand keine menschliche Sprachprüfung oder Rechtefreigabe durch diese technische Auswertung statt. Insbesondere ar-tn benötigt eine kompetente tunesisch-derja-sprachkundige Prüfung. Diese Abdeckung darf nicht als Trainingsfreigabe oder als nachgewiesene Sprachkompetenz interpretiert werden.
 
 **Folgearbeit:** Bestehende Drafts vollständig reviewen und danach die dünn besetzten Sprach-/Aufgaben-Zellen mit unabhängig verfassten, qualitätsgeprüften Records erweitern. Keine Benchmark-Antworten in den Trainingsbestand übernehmen.
+
+## Runtime- und Persistenzdomänen — Schema-Abgleich 29.11.2026
+
+Der 185-Einträge-Runtime-Bestand umfasst 20 Domänen und wird im zentralen Core-Retrieval verwendet. Die Persistenzschicht ist davon getrennt:
+
+- `backend/messinho-domain-knowledge.js` erlaubt aktuell 14 DB-Domänen; dies entspricht der bestehenden V1-Constraint-Familie und ist absichtlich nicht mit allen Runtime-Domänen identisch.
+- Die erste Domain-Knowledge-Tabelle erlaubt nur 12 Domänen.
+- Der nicht angewandte Ontologie-v2-Vorschlag erweitert die Knowledge-Concept- und Domain-Knowledge-Constraints. Beim Audit fehlten dort noch `economics` und `research_methods`, obwohl beide im Runtime-Pack vorhanden sind.
+- Der Vorschlag wurde nun um diese beiden Werte ergänzt. Er enthält damit die vollständigen 20 Runtime-Domänen: mathematics, statistics, physics, chemistry, biology, medicine, sports_science, banking, financial_markets, risk_management, ethics, computer_science, football, general, economics, research_methods, psychology, geography, neuroscience und linguistics.
+
+**Wichtig:** Das ist nur eine Korrektur des noch nicht angewandten Migrationsentwurfs. Die DB-Constraints und die V1-Persistenz-Allowlist bleiben in Staging unverändert. Bis zur gesonderten Freigabe und Anwendung der Ontologie-Migration werden neue Lerninhalte in nicht unterstützten DB-Domänen nicht als dauerhaft speicherbar behandelt. Das Core-Runtime-Wissen bleibt davon unabhängig abrufbar.
