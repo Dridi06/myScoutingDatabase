@@ -2745,7 +2745,7 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Keine Supabase-Migration, keine Datenmutation, keine Produktionsänderung.
 - Nächste Schritte: isolierten Sandbox-Lauf abschließen; den End-to-End-Dialogbenchmark vervollständigen; freigegebenen Trainingskorpus bereitstellen; erst nach Modellartefakten und Staging-Freigabe authentifizierte Live-Smokes ausführen.
 
-## 132. Governed-Pretraining- und Scratch-Worker-Regressionen behoben — 2026-11-29
+## 133. Governed-Pretraining- und Scratch-Worker-Regressionen behoben — 2026-11-29
 
 ### Fehlerdiagnose und Korrekturen
 - **Pretraining-Test:** Der End-to-End-Test für das genehmigte synthetische Pretraining-Fixture scheiterte beim abschließenden Checkpoint-Nachweis mit `NameError: verify_checkpoint is not defined`. Der Test bindet den Checkpoint-Verifier jetzt unmittelbar an der Prüfgrenze lokal ein. Änderung: Commit `f38d5a36e232338faf5c1844f267924e25723ead`.
@@ -2778,7 +2778,7 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 
 
 
-## 133. Vollständige CI-Verifikation und Staging-Freigabestatus — 2026-11-29
+## 134. Vollständige CI-Verifikation und Staging-Freigabestatus — 2026-11-29
 
 ### Verifizierter Branch-Stand
 - Branch: `feature/messinho-conversation-engine`
