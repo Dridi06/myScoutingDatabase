@@ -172,6 +172,9 @@ const DOMAIN_RULES = [
 
 export function classifyMessinhoKnowledgeOntology(text='') {
   const value=String(text??'').normalize('NFKC').toLocaleLowerCase('de-DE').slice(0,6000);
+  if (/\\b(p[ -]?wert\\w*|p-value|p value|konfidenzintervall\\w*|confidence interval|statistische signifikanz|statistical significance|signifikanztest|hypothesentest)\\b/u.test(value)) {
+    return buildResult('research_methods','statistical_inference','statistical_inference_rule');
+  }
   for (const [domain,subdomain,pattern] of SUBDOMAIN_RULES) {
     if (pattern.test(value)) return buildResult(domain,subdomain,'subdomain_rule');
   }
