@@ -801,3 +801,14 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 ### 63b. Determinismus-Nachtest
 - Zusätzlicher Regressionstest stellt sicher, dass unabhängige Voraussetzungen unabhängig von ihrer Eingabereihenfolge immer stabil sortiert ausgegeben werden.
 - Die Korrektur aus 63a ist im aktuellen Branch-HEAD enthalten; der erneute CI-Lauf wird durch diesen ergänzenden Test-/Checkpoint-Commit ausgelöst.
+
+
+### 63c. CI-Nachweis nach Korrektur — 2026-11-29
+- Verifizierter Code-/Test-Commit: `47e8daac64421a819c7bc9051be5aadc398717eb`.
+- Vollständige Node-Test-Suite: **912 bestanden, 0 fehlgeschlagen** (Run `46208664417`).
+- Backend-Syntax einschließlich `node --check` und zusätzlichem `npm test`: erfolgreich (Run `46208664388`).
+- Staging-Branch-CI einschließlich Regression, Backend-Syntax und Vite-Build: erfolgreich (Run `46208664339`).
+- From-scratch model verification: Dataset-Governance-Tests, deterministische Review-Queue, Tokenizer, Transformer-Architektur/Sizing, synthetische Trainingspipeline, Checkpoint-Integrität, Evaluationsmetriken, unabhängige Dialogaufgaben-Benchmarks, Benchmark-v2-Test, Local-Checkpoint-Harness, Improvement-Planner, Inference, Tokenizer-Generation-Bridge, rollenbewusstes Chatprotokoll und lokaler Scratch-Worker-Smoke-Test erfolgreich (Run `46208664438`).
+- Der Trainingskorpus-Readiness-Audit war ausdrücklich **report-only**. Die erfolgreichen Tests beweisen weder ein abgeschlossenes Training noch akademische Kompetenz oder eine produktionsreife eigene Sprachintelligenz.
+- Isolierte Engineering-Sandbox: Run `46208664374` war beim Checkpoint noch pending; kein Erfolg behauptet.
+- Keine Modellgewichte trainiert/aktiviert, keine DB-Migration, keine Datenmutation, kein Render-Deployment und keine Production-Änderung.
