@@ -49,7 +49,7 @@ test('natural composer carries approved language knowledge without mixing langua
 test('natural reply always uses the local model even when a hosted endpoint is configured',async()=>{
  let providerCalls=0,workerPayload;
  const result=await generateMessinhoNaturalConversationReply({message:'Ich sehe das anders.',env:{MESSINHO_CONVERSATION_ENGINE:'hosted',MESSINHO_MODEL_BASE_URL:'https://provider.example/v1',MESSINHO_MODEL_NAME:'external-model',MESSINHO_ANTHROPIC_ENABLED:'true',ANTHROPIC_API_KEY:'test-secret',ANTHROPIC_MODEL:'external-model'},fetchImpl:async()=>{providerCalls++;throw new Error('hosted model must never be called');},scratchReplyImpl:async payload=>{workerPayload=payload;return {status:'completed',content:'Das ist ein fairer Einwand. Lass uns den Punkt noch einmal prüfen.'};}});
- assert.equal(result.status,'completed');assert.match(result.reply,/fairer Einwand/);assert.equal(result.model,'messinho-scratch');assert.equal(result.provider_independent,true);assert.equal(workerPayload.messages[0].role,'system');assert.equal(providerCalls,0);
+ assert.equal(result.status,'completed');assert.match(result.reply,/fairer Einwand/);assert.equal(result.model,'messinho-scratch');assert.equal(result.provider_independent,true);assert.equal(workerPayload.messages[0].role,'system');assert.equal(workerPayload.maxNewTokens,256);assert.equal(workerPayload.timeoutMs,18000);assert.equal(workerPayload.env.MESSINHO_CONVERSATION_ENGINE,'hosted');assert.equal(providerCalls,0);
 });
 
 test('natural reply fails closed when the local model is unavailable despite hosted configuration',async()=>{
