@@ -85,7 +85,7 @@ const STOP = new Set(['aber','auch','auf','aus','bei','das','dass','dem','den','
 function classifyCoreKnowledgeDomain(question) {
   const words = new Set(normalize(question).split(' ').filter(Boolean));
   const groups = [
-    ['linguistics', ['linguistik','linguistisch','phonetik','phonologie','morphologie','syntax','semantik','pragmatik','sprachtypologie','korpuslinguistik','spracherwerb','mehrsprachigkeit','code-switching','codeswitching']],
+    ['linguistics', ['linguistik','linguistisch','phonetik','phonologie','phonem','allophon','lautsystem','morphologie','morphem','wortbildung','flexion','konjugation','deklination','syntax','satzstruktur','semantik','pragmatik','lexikographie','wörterbuch','wörterbücher','bedeutungsbeschreibung','sprachtypologie','sprachvergleich','korpuslinguistik','korpus','spracherwerb','zweitspracherwerb','sprachentwicklung','mehrsprachigkeit','code-switching','codeswitching','diglossie','hocharabisch','arabisch','arabizi','wurzelmuster','klitika','sprachtransfer','sprachsysteme','kompetenz','kompetenzevaluation']],
     ['psychology', ['psychologie','psychologisch','motivation','gedächtnis','kognition','aufmerksamkeit','wahrnehmung','stress','resilienz','selbstwirksamkeit']],
     ['geography', ['geographie','geografie','demographie','bevölkerung','klima','kontinent','gebirge','ozean','breitengrad','längengrad','kartenprojektion','urbanisierung']],
     ['economics', ['wirtschaft','ökonomie','inflation','teuerung','bruttoinlandsprodukt','bip','angebot','nachfrage','opportunitätskosten','geldpolitik','zentralbank','leitzins']],
