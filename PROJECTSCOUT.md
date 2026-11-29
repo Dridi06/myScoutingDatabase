@@ -2239,3 +2239,18 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Wissensbestand unverändert: 166 eindeutige Runtime-Einträge; 71 foundational, 68 intermediate, 27 advanced, 0 specialist.
 - Keine Render-Deployment-Aktion, keine Supabase-Migration oder -Schreiboperation, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
 - Trainingsstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+
+## 117. Read-only Lerncurricula auf alle 20 Wissensdomänen erweitert — 2026-11-29
+
+- Der Runtime-Curriculum-Adapter deckt nun alle **20 Domains und 166 kuratierten Runtime-Konzepte** ab; die Lernpfade sind nicht mehr auf Linguistik beschränkt.
+- Für jeden Eintrag sind explizite Voraussetzungen definiert. Der Planner verwendet das vorhandene `buildMessinhoLearningPath()`, prüft Reihenfolge, fehlende Voraussetzungen und Zyklen und bleibt vollständig read-only.
+- Domänenübergreifende Voraussetzungen sind im gemeinsamen Konzeptinventar auflösbar, z. B. Statistik → Forschungsmethoden und Statistik → Psychometrie. Sie werden nicht fälschlich als fehlende Konzepte behandelt.
+- Der Curriculum-Manifest liefert Anzahl der Domains, Runtime-Einträge, eindeutige Curriculum-Schlüssel, nicht zugeordnete Konzepte und Runtime-Einträge ohne Lernpfad.
+- Die erste Vollabdeckungstest-Runde fand zwei echte Lücken: Forschungsmethoden konnte Statistik-Voraussetzungen nicht auflösen, weil der Adapter nur die lokale Domain lud; außerdem wurde die Advanced-Neurowissenschafts-Lokalisation wegen überlappender Keywords als sensory/motor klassifiziert.
+- Fixes: gemeinsames Runtime-Konzeptinventar für domänenübergreifende Voraussetzungen (`5ff484f25ace5c0011b906b996483a5750c40b00`) und Priorisierung der spezifischen Brain-Systems-Regel vor der allgemeinen sensory/motor-Regel (`09ad0ae702038d280720a8d589864537f8b6113b`). Regression für beide Fälle ergänzt.
+- Letzter beobachteter Node-Testlauf `46262092843` hatte zwei fehlgeschlagene Tests (Neuroscience-Subdomain und cross-domain prerequisite). Er stammt vor den oben genannten Fixes. Ein erfolgreicher CI-Lauf auf dem finalen Stand ist noch nicht bestätigt.
+- Die 166 Wissenseinträge bleiben unverändert: 71 foundational, 68 intermediate, 27 advanced, 0 specialist.
+- Kein Supabase-Schreibzugriff, keine Migration, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+- Eigener Modell-Lernstatus bleibt unverändert: 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
