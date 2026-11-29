@@ -1,7 +1,7 @@
 import { buildMessinhoLinguisticContext } from './messinho-linguistic-intelligence.js';
 import { buildMessinhoDialogueState, buildMessinhoSafeDialogueHistory } from './messinho-dialogue-engine.js';
 
-export const MESSINHO_SCRATCH_CONTEXT_VERSION = 'messinho-linguistic-context-v3';
+export const MESSINHO_SCRATCH_CONTEXT_VERSION = 'messinho-linguistic-context-v4';
 
 const LANGUAGES = new Set(['de', 'en', 'fr', 'es', 'ar', 'ar-tn']);
 const SCRIPTS = new Set(['Latin', 'Arabic', 'unknown']);
@@ -10,6 +10,7 @@ const SEMANTIC_RELATIONS = new Set(['qualification_candidate', 'contrast_candida
 const CLAUSE_TYPES = new Set(['main_or_initial', 'subordinate', 'coordinate', 'unclassified']);
 const ORDER_PATTERNS = new Set(['verb_not_detected', 'verb_detected_subject_uncertain', 'subject_before_verb_candidate', 'verb_before_subject_candidate']);
 const WORD_ORDER_EVIDENCE = new Set(['insufficient_lexical_evidence', 'finite_verb_final_candidate', 'subordinate_verb_position_uncertain', 'subject_verb_order_candidate', 'noncanonical_subject_verb_order_candidate', 'verb_subject_order_candidate']);
+const QUESTION_FORMS = new Set(['none', 'direct', 'indirect']);
 const FOLLOW_UP_SIGNALS = new Set([
   'none', 'discourse_connector', 'referential_question',
   'short_reply', 'pending_question_reply'
@@ -109,7 +110,7 @@ export function buildMessinhoScratchLinguisticContext(message, history = [], use
     : 'none';
 
   return {
-    version: 'messinho-linguistic-context-v3',
+    version: MESSINHO_SCRATCH_CONTEXT_VERSION,
     language: {
       primary_language: primary,
       response_language: response,
@@ -131,7 +132,10 @@ export function buildMessinhoScratchLinguisticContext(message, history = [], use
     },
     dialogue: {
       follow_up_signal: followUp,
-      assistant_awaiting_answer: dialogue.continuity?.assistant_awaiting_answer === true
+      assistant_awaiting_answer: dialogue.continuity?.assistant_awaiting_answer === true,
+      question_form: QUESTION_FORMS.has(linguistic.signals?.question_form)
+        ? linguistic.signals.question_form
+        : 'none'
     }
   };
 }
