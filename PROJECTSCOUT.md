@@ -3941,3 +3941,10 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Weiteres Vorgehen: sechs historische Quelltexte rekonstruieren, Aliasgruppen durch vollständigen Objektvergleich verifizieren, doppelte Versionsnamen und Draft-Konflikt aufklären; erst danach einen sicheren Migrationsplan erstellen. Kein `migration repair`, kein Reset, keine DDL/DML-Änderung.
 - Sandbox Run `46286377207` war bei der letzten Abfrage weiterhin `in_progress`: Compiler-Image-Build lief, eigentliche Sandbox-Ausführung und Evidence-Callback waren noch nicht gestartet. Nicht als bestanden werten.
 - Diese gesamte Migrationenprüfung war read-only; keine Datenbankänderung und kein Deploy.
+
+## 168. Nachprüfung der Migration-Quellhistorie — 2026-11-29
+
+- Für alle sechs erwarteten kanonischen Dateipfade der historischen Quelltext-Lücken wurde die GitHub-Commit-Historie abgefragt. Alle sechs Abfragen lieferten eine leere Commitliste. Unter diesen erwarteten Pfaden ist somit keine frühere Datei-/Löschhistorie nachweisbar.
+- Das beweist nicht, dass die SQL-Änderungen nie existiert haben: anderer Dateiname/Branch, manuelle Anwendung oder externe Quelle bleiben möglich. Provenienz bleibt unbekannt.
+- Keine Migration aus dem aktuellen Schema rückwärts rekonstruiert oder als Original ausgegeben.
+- Der Reconciliation-Bericht wurde um diese Evidenz ergänzt: `docs/MIGRATION_HISTORY_RECONCILIATION_2026-11-29.md`.
