@@ -8,7 +8,7 @@ test('maps existing linguistic and dialogue engines into bounded scratch metadat
     [{ role: 'assistant', text: 'Welche Liga meinst du?' }],
     'scout'
   );
-  assert.equal(context.version, 'messinho-linguistic-context-v2');
+  assert.equal(context.version, 'messinho-linguistic-context-v3');
   assert.ok(['de', null].includes(context.language.primary_language));
   assert.equal(context.dialogue.follow_up_signal, 'pending_question_reply');
   assert.equal(context.dialogue.assistant_awaiting_answer, true);
@@ -44,7 +44,7 @@ test('reuses sentence structure, semantic relations and explicit language action
   const context = buildMessinhoScratchLinguisticContext(
     'Bitte übersetze den Spielerbericht ins Englische. Der Spieler ist vielleicht bereit, aber er kann sich entwickeln.'
   );
-  assert.equal(context.version, 'messinho-linguistic-context-v2');
+  assert.equal(context.version, 'messinho-linguistic-context-v3');
   assert.equal(context.action.mode, 'translate');
   assert.equal(context.action.explicit, true);
   assert.equal(context.action.target_language, 'en');
