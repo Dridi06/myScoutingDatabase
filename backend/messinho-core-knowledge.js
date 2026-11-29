@@ -87,7 +87,10 @@ const STOP = new Set(['aber','auch','auf','aus','bei','das','dass','dem','den','
 ]);
 
 function classifyCoreKnowledgeDomain(question) {
-  const words = new Set(normalize(question).split(' ').filter(Boolean));
+  const normalized = normalize(question);
+  if (/\\b(dialekt\\w*|register\\w*|sprachvariation\\w*|varietät\\w*|soziolinguistik)\\b/u.test(normalized)) return 'linguistics';
+  if (/\\b(sensorisch\\w*|motorisch\\w*|basalganglien|kleinhirn|hirnstamm|autonom\\w* nervensystem|sympathikus|parasympathikus|neuroanatomie|neurophysiologie)\\b/u.test(normalized)) return 'neuroscience';
+  const words = new Set(normalized.split(' ').filter(Boolean));
   const groups = [
     ['linguistics', ['linguistik','linguistisch','phonetik','phonologie','phonem','allophon','lautsystem','morphologie','morphem','wortbildung','flexion','konjugation','deklination','syntax','satzstruktur','semantik','pragmatik','lexikographie','wörterbuch','wörterbücher','bedeutungsbeschreibung','sprachtypologie','sprachvergleich','korpuslinguistik','korpus','spracherwerb','zweitspracherwerb','sprachentwicklung','mehrsprachigkeit','code-switching','codeswitching','diglossie','hocharabisch','arabisch','arabizi','wurzelmuster','klitika','sprachtransfer','sprachsysteme','kompetenz','kompetenzevaluation','transfer','sprachsystemen']],
     ['neuroscience', ['neurowissenschaft','neurowissenschaften','neuroanatomie','neurophysiologie','neuron','neuronen','neurotransmitter','synapse','synapsen','hippocampus','basalganglien','kleinhirn','hirnstamm','thalamus','hypothalamus','sensorik','sensorische','motorik','motorische','signalwege','reflexbogen','sympathikus','parasympathikus','afferent','efferent']],
