@@ -99,6 +99,7 @@ class ChatProtocolTests(unittest.TestCase):
                 "conditional_cues": [], "comparative_cues": [], "temporal_cues": []},
             "grammar_finding_codes": [],
             "sentence_structure_codes": [],
+            "semantic_concept_types": [],
             "semantic_relation_types": [],
             "action": {"mode": "answer", "explicit": False, "target_language": None, "requires_clarification": False},
             "dialogue": {"follow_up_signal": "none", "assistant_awaiting_answer": False, "question_form": "none"},
