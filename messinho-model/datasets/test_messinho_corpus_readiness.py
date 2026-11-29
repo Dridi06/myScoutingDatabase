@@ -186,6 +186,34 @@ class CorpusReadinessTests(unittest.TestCase):
 
 
 
+    def test_legacy_dialogue_review_queue_has_proposed_metadata_but_remains_blocked(self):
+        datasets = Path(__file__).parent
+        dataset = datasets / "legacy_dialogue_review_queue_v0_1.jsonl"
+        manifest = datasets / "legacy_dialogue_review_queue_v0_1.manifest.json"
+        result = audit(dataset, manifest, min_tokens=1)
+        self.assertFalse(result["trainable"])
+        self.assertEqual(result["record_count"], 17)
+        self.assertEqual(result["record_validation_errors"], {"review_not_approved": 17})
+        self.assertEqual(result["observed_language_counts"], {
+            "ar": 1, "ar-tn": 1, "de": 14, "en": 1
+        })
+        self.assertEqual(result["observed_task_category_counts"], {
+            "dialogue_context": 4,
+            "football_scouting": 2,
+            "reasoning_math": 2,
+            "smalltalk": 6,
+            "translation_explanation": 2,
+            "uncertainty_safety": 1,
+        })
+        self.assertIn("rights_status:pending", result["blocking_reasons"])
+        self.assertIn("missing_observed_language_profiles:es,fr", result["blocking_reasons"])
+        self.assertFalse(any(
+            reason.startswith("record_validation:missing_field:")
+            or reason.startswith("record_validation:invalid_field:")
+            or reason.startswith("record_validation:task_label_category_mismatch:")
+            for reason in result["blocking_reasons"]
+        ))
+
     def test_authored_dialogue_draft_remains_blocked_until_real_review_and_rights_approval(self):
         datasets = Path(__file__).parent
         dataset = datasets / "authored_dialogue_draft_v0_1.jsonl"
