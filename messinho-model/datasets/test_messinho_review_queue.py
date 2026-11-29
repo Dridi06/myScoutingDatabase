@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import json
 import tempfile
 import unittest
@@ -46,17 +47,54 @@ class ReviewQueueTests(unittest.TestCase):
             self.assertEqual(rows[0]["review_result"], "")
             self.assertEqual(rows[0]["review_notes"], "")
 
-    def test_record_ids_are_stable_and_change_when_content_changes(self):
+    def test_record_ids_are_stable_and_change_when_any_record_field_changes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            first = self.write_dataset(root, "one.jsonl", [{"text": "Example"}])
-            id_a = build_rows([first])[0]["record_id"]
-            id_b = build_rows([first])[0]["record_id"]
-            self.assertEqual(id_a, id_b)
+            first = self.write_dataset(root, "one.jsonl", [
+                {"text": "Example", "language_profile": "de", "task_category": "smalltalk"}
+            ])
+            row_a = build_rows([first])[0]
+            row_b = build_rows([first])[0]
+            self.assertEqual(row_a["record_id"], row_b["record_id"])
+            self.assertEqual(row_a["record_sha256"], row_b["record_sha256"])
+            self.assertEqual(row_a["record_hash_algorithm"], "sha256-canonical-json-v1")
 
-            first.write_text(json.dumps({"text": "Changed"}) + "\n", encoding="utf-8")
-            id_c = build_rows([first])[0]["record_id"]
-            self.assertNotEqual(id_a, id_c)
+            first.write_text(
+                json.dumps({"text": "Example", "language_profile": "en", "task_category": "smalltalk"}) + "\n",
+                encoding="utf-8",
+            )
+            row_c = build_rows([first])[0]
+            self.assertNotEqual(row_a["record_id"], row_c["record_id"])
+            self.assertNotEqual(row_a["record_sha256"], row_c["record_sha256"])
+            self.assertEqual(row_a["text_sha256"], row_c["text_sha256"])
+
+    def test_export_contains_independent_review_gates_without_approving(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = self.write_dataset(root, "draft.jsonl", [{
+                "text": "A reviewed-looking sentence.",
+                "language_profile": "de",
+                "task_category": "smalltalk",
+                "review_status": "pending_review",
+                "reviewed_by": "",
+                "review_reference": "",
+                "source_license_identifiers": ["CC0-1.0"],
+                "source_uri": "https://example.invalid/source",
+            }])
+            row = build_rows([path])[0]
+            self.assertEqual(row["review_status"], "pending_review")
+            self.assertEqual(row["language_review_status"], "missing")
+            self.assertEqual(row["privacy_review_status"], "missing")
+            self.assertEqual(row["source_rights_status"], "missing")
+            self.assertEqual(row["language_reviewed_by"], "")
+            self.assertEqual(row["privacy_review_reference"], "")
+            self.assertEqual(row["source_approved_by"], "")
+            self.assertEqual(row["source_license_identifiers"], '["CC0-1.0"]')
+            self.assertEqual(
+                row["text_sha256"],
+                hashlib.sha256(b"A reviewed-looking sentence.").hexdigest(),
+            )
+            self.assertEqual(len(row["record_sha256"]), 64)
 
     def test_combines_multiple_datasets_in_input_order(self):
         with tempfile.TemporaryDirectory() as tmp:

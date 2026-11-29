@@ -18,6 +18,8 @@ from messinho_dataset_schema import loads_json_strict
 FIELDS = (
     "record_id",
     "record_sha256",
+    "record_hash_algorithm",
+    "text_sha256",
     "source",
     "line_number",
     "language_profile",
@@ -28,8 +30,41 @@ FIELDS = (
     "reviewed_at",
     "review_result",
     "review_notes",
+    "language_review_status",
+    "language_reviewed_by",
+    "language_review_reference",
+    "language_reviewed_at",
+    "language_review_result",
+    "language_review_notes",
+    "privacy_review_status",
+    "privacy_reviewed_by",
+    "privacy_review_reference",
+    "privacy_reviewed_at",
+    "privacy_review_result",
+    "privacy_review_notes",
+    "source_rights_status",
+    "source_dataset_id",
+    "source_record_id",
+    "source_language_tag",
+    "source_uri",
+    "source_license_identifiers",
+    "source_license_evidence_uri",
+    "source_attribution",
+    "source_approved_by",
+    "source_approval_reference",
+    "source_rights_reviewed_at",
+    "source_rights_review_result",
+    "source_rights_review_notes",
     "review_text",
 )
+
+
+def _csv_value(value: Any) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, (list, dict)):
+        return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return str(value)
 
 
 def build_rows(dataset_paths: list[Path]) -> list[dict[str, Any]]:
@@ -56,12 +91,18 @@ def build_rows(dataset_paths: list[Path]) -> list[dict[str, Any]]:
                 raise ValueError(
                     f"record in {source} at line {line_number} has no non-empty text"
                 )
-            identity = f"{source}\n{line_number}\n{text}".encode("utf-8")
+            canonical_record = json.dumps(
+                record, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+            ).encode("utf-8")
+            record_sha256 = hashlib.sha256(canonical_record).hexdigest()
+            text_sha256 = hashlib.sha256(text.encode("utf-8")).hexdigest()
+            identity = f"{source}\n{line_number}\n{record_sha256}".encode("utf-8")
             record_id = hashlib.sha256(identity).hexdigest()[:16]
-            record_sha256 = hashlib.sha256(text.encode("utf-8")).hexdigest()
             rows.append({
                 "record_id": record_id,
                 "record_sha256": record_sha256,
+                "record_hash_algorithm": "sha256-canonical-json-v1",
+                "text_sha256": text_sha256,
                 "source": source,
                 "line_number": line_number,
                 "language_profile": record.get("language_profile", ""),
@@ -69,9 +110,34 @@ def build_rows(dataset_paths: list[Path]) -> list[dict[str, Any]]:
                 "review_status": record.get("review_status", "missing"),
                 "reviewed_by": record.get("reviewed_by", ""),
                 "review_reference": record.get("review_reference", ""),
-                "reviewed_at": "",
-                "review_result": "",
-                "review_notes": "",
+                "reviewed_at": record.get("reviewed_at", ""),
+                "review_result": record.get("review_result", ""),
+                "review_notes": record.get("review_notes", ""),
+                "language_review_status": record.get("language_review_status", "missing"),
+                "language_reviewed_by": record.get("language_reviewed_by", ""),
+                "language_review_reference": record.get("language_review_reference", ""),
+                "language_reviewed_at": record.get("language_reviewed_at", ""),
+                "language_review_result": record.get("language_review_result", ""),
+                "language_review_notes": record.get("language_review_notes", ""),
+                "privacy_review_status": record.get("privacy_review_status", "missing"),
+                "privacy_reviewed_by": record.get("privacy_reviewed_by", ""),
+                "privacy_review_reference": record.get("privacy_review_reference", ""),
+                "privacy_reviewed_at": record.get("privacy_reviewed_at", ""),
+                "privacy_review_result": record.get("privacy_review_result", ""),
+                "privacy_review_notes": record.get("privacy_review_notes", ""),
+                "source_rights_status": record.get("source_rights_status", "missing"),
+                "source_dataset_id": record.get("source_dataset_id", ""),
+                "source_record_id": record.get("source_record_id", ""),
+                "source_language_tag": record.get("source_language_tag", ""),
+                "source_uri": record.get("source_uri", ""),
+                "source_license_identifiers": _csv_value(record.get("source_license_identifiers")),
+                "source_license_evidence_uri": record.get("source_license_evidence_uri", ""),
+                "source_attribution": record.get("source_attribution", ""),
+                "source_approved_by": record.get("source_approved_by", ""),
+                "source_approval_reference": record.get("source_approval_reference", ""),
+                "source_rights_reviewed_at": record.get("source_rights_reviewed_at", ""),
+                "source_rights_review_result": record.get("source_rights_review_result", ""),
+                "source_rights_review_notes": record.get("source_rights_review_notes", ""),
                 "review_text": text,
             })
     return rows

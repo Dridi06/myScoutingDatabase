@@ -59,8 +59,9 @@ Do not use a blank, inferred, generic or invented reviewer identity. Each comple
 ## 5. Immutable evidence and hashes
 
 - Export the read-only queue with `messinho_review_queue.py`.
-- Review against the exported record hash and stable record ID.
-- If the text changes, the old review no longer approves the changed text. Re-export and review the new hash.
+- Review against the exported canonical full-record hash and stable record ID. The hash covers every JSON field, including language/task metadata and source/review metadata.
+- If any record field changes, not only the text, the old review no longer applies. Re-export and review the new hash.
+- The CSV exposes content, language, privacy and source-rights fields independently. A `missing` value is not an approval and must be completed only from actual review evidence.
 - Keep review evidence outside the source JSONL until the owner-approved import process is used.
 - Recompute the dataset SHA-256 only after content is frozen and all record-level reviews are complete.
 - Never edit a manifest to say `approved` before the independent rights and privacy gate has produced real evidence.
