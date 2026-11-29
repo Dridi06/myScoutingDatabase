@@ -8,12 +8,16 @@ or third-party tokenizer packages.
 - IDs 259 onward: deterministic learned BPE merges.
 - Training accepts an explicit iterable of text; no data is fetched implicitly.
 - Serialization stores format/version, special-token IDs and merge table.
+- Loading validates the exact serialization schema, token-ID order, merge uniqueness,
+  vocabulary bounds and expanded-token memory limits before constructing the vocabulary.
+- The tokenizer rejects unsupported versions and duplicate JSON keys instead of
+  silently interpreting malformed artifacts.
 
 Run focused tests:
 
-```bash
+~~~bash
 python3 -m unittest discover -s messinho-model/tokenizer -p 'test_*.py' -v
-```
+~~~
 
 This implementation is an initial tokenizer component, not evidence that a legal
 training corpus exists. Train merges only on a corpus separately cleared for the
