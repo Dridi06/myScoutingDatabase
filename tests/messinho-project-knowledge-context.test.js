@@ -120,7 +120,7 @@ test('project context keeps every source class bounded', () => {
 });
 
 test('missing project knowledge is explicit and never fabricated', () => {
-  const result = buildMessinhoProjectKnowledgeContext('qzxv unrelated unknown term');
+  const result = buildMessinhoProjectKnowledgeContext('xqvzzblorf qwxnptv 98765');
   assert.equal(result.status, 'miss');
   assert.deepEqual(result.core_knowledge, []);
   assert.equal(result.missing_knowledge_policy, 'identify_gap_do_not_fill_from_unverified_model_memory');
