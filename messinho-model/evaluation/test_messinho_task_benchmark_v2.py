@@ -1,4 +1,5 @@
 import json
+import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
@@ -61,6 +62,39 @@ class TaskBenchmarkV2Tests(unittest.TestCase):
     def test_case_ids_are_stable_and_prefixed_for_v2(self):
         self.assertTrue(all("_v2_" in case["id"] for case in self.cases))
 
+
+    def test_loader_rejects_duplicate_keys_at_top_level_and_inside_rubric(self):
+        valid = (
+            '{"id":"case_v2_x","dimension":"uncertainty","language":"de",'
+            '"prompt":"Frage","target_answer":"Antwort","rubric":{}}'
+        )
+        duplicate_top_level = valid.replace(
+            '"dimension":"uncertainty"',
+            '"dimension":"uncertainty","dimension":"multilingualism"',
+        )
+        duplicate_nested = valid.replace(
+            '"rubric":{}',
+            '"rubric":{"required_any":["sicher"],"required_any":["vielleicht"]}',
+        )
+        for payload in (duplicate_top_level, duplicate_nested):
+            with self.subTest(payload=payload), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "duplicate.jsonl"
+                path.write_text(payload + "\\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
+                    load_benchmark(path)
+
+    def test_loader_reports_duplicate_key_line_number(self):
+        valid = (
+            '{"id":"case_v2_x","dimension":"uncertainty","language":"de",'
+            '"prompt":"Frage","target_answer":"Antwort","rubric":{}}'
+        )
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "duplicate.jsonl"
+            path.write_text(valid + "\\n" + valid.replace(
+                '"id":"case_v2_x"', '"id":"case_v2_y","id":"case_v2_z"'
+            ) + "\\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "line 2: duplicate JSON key"):
+                load_benchmark(path)
 
 if __name__ == "__main__":
     unittest.main()
