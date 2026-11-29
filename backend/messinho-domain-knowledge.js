@@ -10,9 +10,12 @@ const clean=(v,max=1200)=>String(v??'').replace(/[\u0000-\u001f\u007f]/g,' ').re
 const normalize=v=>clean(v,1800).normalize('NFKC').toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const tokens=v=>[...new Set(normalize(v).split(' ').filter(x=>x.length>2))];
 const STOP=new Set(['aber','auch','auf','aus','bei','das','dass','dem','den','der','des','die','ein','eine','einem','einen','einer','eines','für','im','in','ist','mit','oder','und','von','warum','weshalb','wieso','wie','was','welche','welcher','welches','the','and','for','with','from','that','this']);
-export const MESSINHO_KNOWLEDGE_DOMAINS=Object.freeze(['mathematics','physics','chemistry','biology','medicine','ethics','risk_management','banking','financial_markets','statistics','sports_science','football','computer_science','linguistics','general']);
+export const MESSINHO_KNOWLEDGE_DOMAINS=Object.freeze(['mathematics','physics','chemistry','biology','medicine','ethics','risk_management','banking','financial_markets','statistics','sports_science','football','computer_science','general']);
 export function classifyMessinhoKnowledgeDomain(text=''){
  const q=normalize(text);
+ // Linguistics is a proposed ontology domain, not yet allowed by the persisted DB check constraint.
+ // Keep it out of legacy writes until a reviewed staging migration is approved.
+ if(/\\b(linguistik|linguistisch|phonetik|phonologie|morphologie|syntax|semantik|pragmatik|sprachtypologie|sprachvergleich|sprachtransfer|sprachsysteme|sprachsystemen|korpuslinguistik|spracherwerb|mehrsprachigkeit|code switching|codeswitching|arabizi|hocharabisch|tunesische derja)\\b/u.test(q)) return 'general';
  const rules=[
   ['mathematics',/\b(mathematik|mathematisch|gleichung|algebra|geometrie|integral|ableitung|prozentrechnung|wahrscheinlichkeit)\b/],
   ['physics',/\b(physik|physikal|kraft|energie|bewegung|geschwindigkeit|beschleunigung|druck|welle|newton)\b/],
@@ -36,7 +39,10 @@ export function fingerprintMessinhoDomainKnowledge(content,domain='general'){
  return value.length>=24?createHash('sha256').update(domain+':'+value).digest('hex'):null;
 }
 export function buildMessinhoDomainKnowledgeRecord(input={},now=new Date()){
- const domain=MESSINHO_KNOWLEDGE_DOMAINS.includes(input.domain)?input.domain:classifyMessinhoKnowledgeDomain(input.question||input.content||'');
+ const requestedDomain=clean(input.domain,80);
+ if(requestedDomain&&!MESSINHO_KNOWLEDGE_DOMAINS.includes(requestedDomain))
+  return {eligible:false,reason:'domain_requires_migration',requested_domain:requestedDomain};
+ const domain=requestedDomain||classifyMessinhoKnowledgeDomain(input.question||input.content||'');
  const content=clean(input.content,1600),question=clean(input.question,500);
  const rights=input.rights||{};
  if(!content||content.length<40||!question)return {eligible:false,reason:'insufficient_content'};
