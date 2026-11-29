@@ -18,6 +18,18 @@ Every record intended for training must include exactly these fields:
 
 The readiness audit checks actual record-level language and task coverage, not just language declarations in the manifest. Every task category must occur in every language profile (all 36 language/task combinations), and each TASK label must agree with its record-level task category. The preparation pipeline rejects incomplete or unreviewed records before tokenizer fitting.
 
+## Record-level source rights
+
+For a dataset that combines multiple upstream sources or has different licenses per record, set
+`record_level_rights_required: true` in its manifest. Every record must then retain:
+
+- `source_dataset_id`, `source_record_id`, and `source_uri`;
+- `source_license_identifiers` as a non-empty list of the source's exact SPDX identifiers/URLs;
+- `source_license_evidence_uri` and `source_attribution`;
+- `source_rights_status: approved`, `source_approved_by`, and `source_approval_reference`.
+
+A missing, mixed/unclear, pending, or rejected record is blocked. Unknown record fields are rejected rather than silently discarded. For a single-source dataset with one uniform license, the dataset-level manifest remains the rights authority; do not set the record-level flag unless every record can satisfy it.
+
 ## Rights policy
 
 - New datasets default to `pending`; pending and rejected datasets cannot be used for training.
