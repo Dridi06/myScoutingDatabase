@@ -259,17 +259,17 @@ def _stratified_document_split(
     validation_fraction: float,
     seed: int,
     required_languages: tuple[str, ...],
-) -> tuple[list[str], list[str]]:
+) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
     if not 0 < validation_fraction < 1:
         raise ValueError("validation_fraction must be between zero and one")
-    groups: dict[str, list[tuple[int, str]]] = {
+    groups: dict[str, list[tuple[int, str, str]]] = {
         language: [] for language in required_languages
     }
     for index, (text, language) in enumerate(documents):
-        groups[language].append((index, text))
+        groups[language].append((index, text, language))
 
-    train: list[tuple[int, str]] = []
-    validation: list[tuple[int, str]] = []
+    train: list[tuple[int, str, str]] = []
+    validation: list[tuple[int, str, str]] = []
     for language_index, language in enumerate(required_languages):
         group = list(groups[language])
         random.Random(seed + language_index).shuffle(group)
@@ -281,7 +281,10 @@ def _stratified_document_split(
 
     train.sort(key=lambda item: item[0])
     validation.sort(key=lambda item: item[0])
-    return train, validation
+    return (
+        [(text, language) for _index, text, language in train],
+        [(text, language) for _index, text, language in validation],
+    )
 
 
 def prepare_pretraining_dataset(
