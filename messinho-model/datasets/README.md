@@ -28,7 +28,7 @@ For a dataset that combines multiple upstream sources or has different licenses 
 - `source_license_evidence_uri` and `source_attribution`;
 - `source_rights_status: approved`, `source_approved_by`, and `source_approval_reference`.
 
-A missing, mixed/unclear, pending, or rejected record is blocked. `Various`, `NOASSERTION`, unknown, non-commercial (`NC`) and no-derivatives (`ND`) license identifiers are blocked even if a record is marked approved. Unknown record fields are rejected rather than silently discarded. For a single-source dataset with one uniform license, the dataset-level manifest remains the rights authority; do not set the record-level flag unless every record can satisfy it.
+A missing, mixed/unclear, pending, or rejected record is blocked. The current fail-closed allowlist accepts exactly one license per record: `CC0-1.0`, `CC-BY-4.0`, `ODC-BY-1.0`, or `PDDL-1.0`, either as the exact SPDX identifier or as its canonical HTTPS URL on `spdx.org`. Unknown identifiers, non-canonical URLs, multiple/ambiguous identifiers, share-alike, non-commercial (`NC`), no-derivatives (`ND`), and all other licenses are blocked even if a record is marked approved. This is a conservative engineering gate, not a legal determination that any listed source is suitable; each dataset still requires documented source-specific review and attribution. Unknown record fields are rejected rather than silently discarded. For a single-source dataset with one uniform license, the dataset-level manifest remains the rights authority; do not set the record-level flag unless every record can satisfy it.
 
 ## Rights policy
 
