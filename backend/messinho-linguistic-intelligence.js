@@ -540,7 +540,7 @@ export function buildMessinhoLinguisticContext(message, history = []) {
   const semantic_frames=buildMessinhoSemanticFrames(segments);
   const semantic_summary=buildMessinhoSemanticSummary(semantic_frames);
   const semantic_relations=buildMessinhoSemanticRelationAnalysis(semantic_frames);
-  const discourse_references=buildMessinhoDiscourseReferenceAnalysis(segments);
+  const discourse_references=buildMessinhoDiscourseReferenceAnalysis(segments,{fallbackLanguage:current.primary_language});
   return {
     ...current,
     semantic_frames,
