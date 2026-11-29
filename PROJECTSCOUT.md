@@ -1776,3 +1776,20 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Kein Training, Tokenizer-Fit, Checkpoint oder Modellrelease durch diese Planänderung.
 - Production, Staging-Runtime, Datenbanken, Secrets und Umgebungsvariablen unverändert.
 - CI für den vorherigen Audit-Code-Meilenstein ist noch in Arbeit; kein grüner Status wird vorweggenommen.
+
+
+## 98. Draft-Inventar quantitativ abgeglichen — 2026-11-29
+
+### Bestand
+- 17 Grunddialoge: 639 Whitespace-Tokens; alte Records ohne erforderliche Sprach-/Aufgaben-/Review-Metadaten.
+- 24 Deutsch-/Englisch-Entwürfe: 996 Whitespace-Tokens.
+- 24 mehrsprachige Entwürfe: 941 Whitespace-Tokens.
+- Gesamt: 65 Records und 2.576 Whitespace-Tokens.
+- Die 48 neueren Review-Queue-Records decken die vollständige Matrix aus sechs Sprachprofilen und sechs Aufgabenbereichen ab. Ihre 1.937 Tokens sind nach Sprache und Aufgabe dokumentiert.
+- Das 17er-Grundpaket bleibt in der Sprach-/Aufgabenverteilung unklassifiziert, bis seine Record-Metadaten sachgerecht ergänzt und geprüft sind.
+
+### Status und Konsequenz
+- Alle drei Pakete bleiben pending bzw. pending_review und sind nicht trainierbar.
+- Die 2.576 sind Whitespace-Schätzungen, keine exakten BPE-Modell-Tokens.
+- Keine automatische Rechtefreigabe, keine fingierte menschliche Review, kein Tokenizer-Fit und kein Training.
+- Nächste Priorität: das 17er-Grundpaket sauber in eine Review-Queue mit vorgeschlagenen Sprach-/Aufgaben-Metadaten überführen; danach sprachliche und fachliche Reviews der 65 Records organisieren.
