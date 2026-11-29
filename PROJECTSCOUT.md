@@ -2666,3 +2666,50 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Keine Supabase-Migration ausgeführt; keine Wissensdatensätze aktiviert oder verändert.
 - Kein Tokenizer-Fit, kein Modelltraining, kein Render-Deploy.
 - Kein Production-Zugriff oder Production-Eingriff.
+
+
+
+## 131. Durchgängige Sprachverständnis-Pipeline — Implementierung und Prüfstand 2026-11-29
+
+### 1) Lexikalischer Abruf und Eingabe-Normalisierung
+- `backend/messinho-language-knowledge.js`: Suche berücksichtigt neben Stichwort, Bedeutung und Transliteration auch explizit gepflegte Synonyme, Varianten, Flexionsformen, Aliase und strukturierte Bedeutungsfelder.
+- `backend/server.js`: Der Chat verwendet nach einer hochsicheren deutschen Korrektur jetzt dieselbe interpretierte Nachricht erneut für die linguistische Analyse und den Sprachwissensabruf. Der Wissensabruf verwendet nur die bereits gefilterte, PII-sensible Gesprächshistorie.
+- Das verhindert, dass die korrigierte Form im Router ankommt, während die Sprachwissenssuche noch auf dem unkorrigierten Rohtext arbeitet.
+- Keine automatische Erfindung von Synonymen und keine Aktivierung oder Veränderung von Datenbankeinträgen.
+
+### 2) Semantische Relationserkennung
+- `backend/messinho-linguistic-intelligence.js`: vier zusätzliche begrenzte Diskurs-Signale: Kausalität, Bedingung, Vergleich und Zeitfolge. Varianten für Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesische Derja/Arabizi sind aufgenommen.
+- `backend/messinho-semantic-relations.js` Version 0.2.0: erzeugt für diese Signale explizite Kandidatenrelationen. Diese sind bewusst keine bestätigten Kausalitäten, keine vollständige semantische Analyse und keine gesicherte Auflösung von Satzbezügen.
+- `backend/messinho-scratch-context-adapter.js` und `messinho-model/inference/messinho_linguistic_context.py`: gemeinsamer, strikt allow-gelisteter Vertrag Version 3. Neue Cue- und Relationstypen werden validiert und als Metadaten an die lokale Runtime weitergegeben; der Originaltext wird nicht in die Metadaten kopiert.
+- Der Vertragsversionswechsel von v2 auf v3 ist absichtlich explizit, damit ein alter Consumer die neuen Pflichtfelder nicht stillschweigend falsch interpretiert.
+
+### 3) Ausgewogener Sprachverständnis-Benchmark
+- Neue Datei `tests/messinho-language-understanding-benchmark.test.js`.
+- 24 deterministische Prüfbeispiele, exakt vier pro Sprachprofil: Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesische Derja.
+- Geprüft werden Sprachprofil-Erkennung und Kausal-, Konditional-, Vergleichs- sowie Zeitfolge-Signale samt Weitergabe an den lokalen Inferenzvertrag.
+- Das ist ein Benchmark der linguistischen Vorverarbeitung, nicht des trainierten Modells und kein Beweis für freie semantische Kompetenz. Der bestehende 100-Fälle-Modellbenchmark bleibt der spätere Modell-Abnahmetest.
+
+### 4) End-to-End-Diagnose am Chat-Handler
+- Neue Datei `backend/messinho-language-understanding-diagnostics.js`.
+- Die authentifizierte Chatroute erzeugt nach dem kognitiven Routing einen datensparsamen Stufenbericht: Eingabekorrektur, Sprachprofil, Grammatik, Lexikonabruf, semantische Kandidaten, Dialogkontinuität, Intent-Hinweise und Runtime-Status.
+- Der Bericht wird ausschließlich Admins im Chat-API-Response angezeigt. Scouts erhalten ihn nicht.
+- Der Bericht enthält ausdrücklich keinen Quelltext, keine Namen/IDs und keinen Gesprächsverlauf. Er unterscheidet linguistische Analyse von tatsächlicher Modellverfügbarkeit und behauptet nicht, dass Kandidatenrelationen bewiesene Bedeutung darstellen.
+
+### 5) Eigenes Modell und Trainingsbereitschaft
+- Die lokale Scratch-Runtime bleibt providerunabhängig und akzeptiert keine externen Modell-URLs oder Provider-Fallbacks.
+- Die Chatroute verwendet nach einem lokalen Modellfehler weiterhin nur lokale, begrenzte Fallbacks; freie generative Antworten benötigen den eigenen Checkpoint.
+- **Nicht abgeschlossen:** kein freigegebener echter Trainingskorpus, kein produktiver Tokenizer-Fit auf genehmigten Daten, kein trainierter Checkpoint, Runtime bleibt `not_configured`.
+- Der vorhandene governed training/pretraining-Pfad und die synthetischen Test-Fixtures dürfen technische Gates testen, aber keine echte Datenfreigabe ersetzen. Deshalb wurde kein echtes Training gestartet.
+
+### Verifikation und CI
+- Die vollständige Node-Testsuite umfasst weiterhin rund 986 Tests; der Push-Lauf und der Pull-Request-Lauf für den Implementierungsstand `863f5281` meldeten Node-Tests und Backend-Syntax als erfolgreich.
+- Der Staging-Branch-Build einschließlich Regression, Syntax und Vite-Build meldete für denselben Stand Erfolg.
+- Die zusätzlichen Python-Änderungen am Inferenzvertrag sind Teil dieses Checkpoints. Der Workflow `.github/workflows/messinho-model-tests.yml` wird über diesen PROJECTSCOUT-Checkpoint erneut ausgelöst; Python-Erfolg wird erst nach Abschluss dieses Laufs eingetragen.
+- Der frühere rote Lauf `0669cba3` wurde ausgewertet: veraltete v2-Test-Erwartungen, ein veralteter Route-Contract-String, die falsche Diagnose-Stufenbezeichnung und vier unzureichend abgedeckte Sprachbeispiele wurden korrigiert. Der nachfolgende Node-Lauf für `863f5281` ist grün.
+
+### Betriebsstatus und Grenzen
+- Aktueller Branch: `feature/messinho-conversation-engine`.
+- Render-Staging-Service: `myscoutingdatabase-messinho-staging`, `srv-dc3chlqjnfac73acd6ig`, Auto-Deploy weiterhin aus.
+- Vor diesem Checkpoint lief Render auf Commit `5c659c4a5b355f5aa56c3876176837b2d1f55428`; der neue Sprachverständnis-Code ist dort noch nicht live.
+- Kein Supabase-Schema- oder Datenbankeingriff, keine RLS-/Grant-Änderung, keine Secrets-/Environment-Änderung, kein Training und kein Render-Deploy im Rahmen der Implementierung.
+- Nächster Freigabepunkt: vollständige Node-, Staging-Build- und Python-Modell-CI grün bestätigen. Danach gezielt nur den dedizierten Staging-Service deployen und Live-SHA, Health sowie Auth-Sicherheitsverhalten prüfen. Production bleibt unangetastet.
