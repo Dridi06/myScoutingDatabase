@@ -2141,3 +2141,19 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Die neue Linguistik-Testabdeckung umfasst 19 natürliche Fragen; der generische Retrieval-Test prüft alle 158 Runtime-Einträge. Die endgültige Erfolgsbewertung erfolgt erst nach einem CI-Lauf auf dem Fix-Commit bzw. einem darauf aufbauenden Commit.
 - Keine Render-Aktion, keine Supabase-Schreiboperation, keine Migration, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
 - Trainingsstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+## 111. Neurowissenschaftliche Grundlagen ergänzt und Domain-Routing getrennt — 2026-11-29
+
+- Das bestehende Medical-&-Sports-Wissenspack wurde um drei foundational Neuroscience-Einträge erweitert: funktionelle Grundorganisation des Gehirns, sensorische/motorische Signalwege sowie autonomes/vegetatives Nervensystem.
+- Medical & Sports Science auf Version 1.4.0 angehoben; Packumfang 47 Einträge.
+- Der Core-Router unterscheidet Neuroscience nun als eigene Runtime-Domain, statt diese Fragen pauschal als Medizin einzuordnen. Das ändert keine persistierte Datenbank-Enum und führt keine Migration aus.
+- Drei neue Regressionen prüfen die korrekte Retrieval-Zuordnung und das Runtime-Label `neuroscience`.
+- Verifizierte Quellinventur: Core 54 + General World 60 + Medical/Sports 47 = **161 eindeutige Einträge**.
+- Levelverteilung: **71 foundational, 68 intermediate, 22 advanced, 0 specialist**.
+- Neuroscience: **3 foundational, 2 intermediate, 1 advanced**. Linguistics bleibt bei 19 Einträgen (6/8/5).
+- Keine Schlüsselduplikate in der statischen Quellinventur.
+- Coverage-Matrix wurde erneut vollständig aus den aktuellen Quellen berechnet.
+- Die Änderungen sind auf `feature/messinho-conversation-engine` gespeichert. Der CI-Lauf für den Fix des kombinierten Runtime-Packs und die neuen Neuroscience-Tests ist noch nicht erfolgreich nachgewiesen; keine Testpass-Zahlen vorwegnehmen.
+- Keine Render-Deployment-Aktion, keine Supabase-Schreiboperation, keine Migration, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+- Lernstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
