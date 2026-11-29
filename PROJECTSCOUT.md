@@ -1599,3 +1599,27 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen, Testkonto-Erstellungen oder Secret-/Umgebungsvariablenänderungen.
 - Production bleibt unangetastet.
 - Der nachfolgende Commit ef78ba66e53f0c5b19ef45251a7101cd5422b4dc änderte nur den Smoke-Workflow-Trigger; er enthält keine Runtime-Änderung und wurde nicht nach Render deployed.
+
+
+## 92. Checkpoint-Manifest und Save-API typstreng und kanonisch validiert — 2026-11-29
+
+### Audit-Fund
+- Die Save-API akzeptierte bisher boolesche bzw. nicht-ganzzahlige Step-Werte, obwohl die Verify-API solche Sidecars später ablehnte.
+- Großgeschriebene SHA-256-Tokenizer-Hashes wurden beim Speichern akzeptiert, aber durch den kanonischen Lowercase-Validator beim Prüfen abgelehnt.
+- Der Manifest-Parser akzeptierte doppelte JSON-Schlüssel, zusätzliche Felder und Zeitstempel ohne Zeitzone.
+
+### Umsetzung
+- save_checkpoint akzeptiert nur echte nicht-negative Integer für step und nur kanonische kleingeschriebene SHA-256-Digests für tokenizer_sha256.
+- verify_checkpoint lehnt doppelte JSON-Schlüssel, unbekannte/fehlende Felder und nicht zeitzonenbehaftete bzw. ungültige Zeitstempel ab.
+- Die Manifest-Prüfung bleibt vor der Checkpoint-Deserialisierung; vorhandene Hash-, Größen-, Konfigurations- und Payload-Bindungen bleiben erhalten.
+- Der Checkpoint-Leitfaden wurde an seinem tatsächlichen Speicherort belassen; der Tokenizer-Leitfaden liegt separat im Tokenizer-Modul.
+
+### Regressionstests
+- Neue Tests für boolesche, float- und String-Steps, uppercase/ungültige Tokenizer-Hashes, doppelte JSON-Schlüssel, Zusatzfelder und naive Zeitstempel.
+- Bestehende Save/Verify/Restore- und Tampering-Tests bleiben erhalten.
+- Ausschließlich temporäre synthetische Checkpoints; kein Projektkorpus und keine echten Modellgewichte wurden verwendet.
+
+### Sicherheitsgrenzen
+- Die Änderung betrifft den lokalen Checkpoint-Ladepfad und wird nur nach grüner CI auf den Staging-Service deployt.
+- Kein Modelltraining, keine neuen Checkpoints, keine Supabase- oder Datenbankänderungen, keine Testkonten und keine Secret-/Umgebungsvariablenänderungen.
+- Production bleibt unangetastet.

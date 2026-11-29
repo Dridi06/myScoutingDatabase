@@ -106,10 +106,49 @@ class CheckpointTests(unittest.TestCase):
         model = MessinhoTransformer(self.config(), seed=1)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "state.pt"
-            with self.assertRaises(ValueError):
-                save_checkpoint(path, model, -1)
-            with self.assertRaises(ValueError):
-                save_checkpoint(path, model, 1, tokenizer_sha256="bad")
+            for invalid_step in (-1, True, 1.0, "1"):
+                with self.subTest(step=invalid_step):
+                    with self.assertRaises(ValueError):
+                        save_checkpoint(path, model, invalid_step)
+            for invalid_hash in ("bad", "A" * 64, "g" * 64):
+                with self.subTest(tokenizer_sha256=invalid_hash):
+                    with self.assertRaises(ValueError):
+                        save_checkpoint(path, model, 1, tokenizer_sha256=invalid_hash)
+            self.assertFalse(path.exists())
+
+    def test_manifest_rejects_duplicate_json_keys(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.pt"
+            save_checkpoint(path, model, 2)
+            manifest_path = path.with_suffix(path.suffix + ".json")
+            manifest_path.write_text(
+                '{"format":"messinho-checkpoint-v1","format":"messinho-checkpoint-v1"}',
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "duplicate checkpoint manifest JSON key"):
+                verify_checkpoint(path)
+
+    def test_manifest_requires_exact_schema_and_timezone_aware_timestamp(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.pt"
+            save_checkpoint(path, model, 2)
+            manifest_path = path.with_suffix(path.suffix + ".json")
+            original = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+            manifest_path.write_text(
+                json.dumps({**original, "unexpected": True}), encoding="utf-8"
+            )
+            with self.assertRaisesRegex(ValueError, "manifest shape"):
+                verify_checkpoint(path)
+
+            manifest_path.write_text(
+                json.dumps({**original, "created_at": "2026-11-29T07:00:00"}),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "must include a timezone"):
+                verify_checkpoint(path)
 
 
 if __name__ == "__main__":

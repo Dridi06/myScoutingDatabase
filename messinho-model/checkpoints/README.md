@@ -4,9 +4,9 @@ The checkpoint manager writes project-owned model/optimizer/scheduler state atom
 
 ## API
 
-- \`save_checkpoint(...)\`: atomically writes a checkpoint and its integrity manifest.
-- \`verify_checkpoint(path)\`: verifies file presence, SHA-256, and size before deserialization.
-- \`load_checkpoint(...)\`: verifies integrity and model configuration, then restores model, optional optimizer/scheduler and CPU RNG state.
+- `save_checkpoint(...)`: atomically writes a checkpoint and its integrity manifest.
+- `verify_checkpoint(path)`: verifies file presence, SHA-256, size, exact manifest schema, timestamp and tokenizer metadata before deserialization.
+- `load_checkpoint(...)`: verifies integrity and model configuration, then restores model, optional optimizer/scheduler and CPU RNG state.
 
 Run tests from this directory:
 

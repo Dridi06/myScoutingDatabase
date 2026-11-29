@@ -34,6 +34,15 @@ def _is_sha256(value: Any) -> bool:
     )
 
 
+def _unique_manifest_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate checkpoint manifest JSON key")
+        result[key] = value
+    return result
+
+
 def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp",
@@ -59,15 +68,10 @@ def save_checkpoint(path: str | Path, model: torch.nn.Module, step: int,
                     training_config: Any | None = None,
                     tokenizer_sha256: str | None = None,
                     extra_metadata: dict[str, Any] | None = None) -> dict[str, Any]:
-    if step < 0:
-        raise ValueError("step cannot be negative")
-    if tokenizer_sha256 is not None and (len(tokenizer_sha256) != 64):
-        raise ValueError("tokenizer_sha256 must be a SHA-256 hex digest")
-    if tokenizer_sha256 is not None:
-        try:
-            int(tokenizer_sha256, 16)
-        except ValueError as exc:
-            raise ValueError("tokenizer_sha256 must be hexadecimal") from exc
+    if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+        raise ValueError("step must be a non-negative integer")
+    if tokenizer_sha256 is not None and not _is_sha256(tokenizer_sha256):
+        raise ValueError("tokenizer_sha256 must be a lowercase SHA-256 hex digest")
 
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -124,9 +128,16 @@ def verify_checkpoint(path: str | Path) -> dict[str, Any]:
     manifest_path = target.with_suffix(target.suffix + ".json")
     if not target.is_file() or not manifest_path.is_file():
         raise FileNotFoundError("checkpoint or its manifest is missing")
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if not isinstance(manifest, dict):
-        raise ValueError("invalid checkpoint manifest")
+    manifest = json.loads(
+        manifest_path.read_text(encoding="utf-8"),
+        object_pairs_hook=_unique_manifest_object,
+    )
+    expected_fields = {
+        "format", "file", "sha256", "size_bytes", "step",
+        "created_at", "model_config", "tokenizer_sha256",
+    }
+    if not isinstance(manifest, dict) or set(manifest) != expected_fields:
+        raise ValueError("invalid checkpoint manifest shape")
     if manifest.get("format") != CHECKPOINT_FORMAT:
         raise ValueError("unsupported checkpoint manifest")
     if manifest.get("file") != target.name:
@@ -144,8 +155,15 @@ def verify_checkpoint(path: str | Path) -> dict[str, Any]:
         raise ValueError("invalid checkpoint manifest tokenizer SHA-256")
     if manifest.get("model_config") is not None and not isinstance(manifest.get("model_config"), dict):
         raise ValueError("invalid checkpoint manifest model configuration")
-    if not isinstance(manifest.get("created_at"), str) or not manifest["created_at"].strip():
+    created_at = manifest.get("created_at")
+    if not isinstance(created_at, str) or not created_at.strip():
         raise ValueError("invalid checkpoint manifest timestamp")
+    try:
+        parsed_timestamp = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("invalid checkpoint manifest timestamp") from exc
+    if parsed_timestamp.tzinfo is None or parsed_timestamp.utcoffset() is None:
+        raise ValueError("checkpoint manifest timestamp must include a timezone")
     actual_hash = _sha256(target)
     if actual_hash != manifest["sha256"]:
         raise ValueError("checkpoint SHA-256 mismatch")
