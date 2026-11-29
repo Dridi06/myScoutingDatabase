@@ -4091,3 +4091,53 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 6. Agent bleibt pausiert, bis eine separate ausdrückliche Freigabe erfolgt.
 
 Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein Deploy und keine Production-Aktion in diesem Arbeitsblock.
+
+
+## 177. CI- und Staging-Safe-Smoke-Nachweis nach Checkpoint 176 — 2026-11-29
+
+### Branch und Commit
+- Vor diesem Dokumentationsupdate war der Branch-HEAD `9fe0dff23f43317d202b82969ddaddf151e2d5bb` (Commit: `docs(project): checkpoint verified evaluation and staging state`, Parent: `d560d2bfc604892100cc621697b0960b469a2ac7`).
+- Der funktionale Quellcode wurde seit Checkpoint 176 in diesem Schritt nicht verändert. Die Prüfung setzte auf dem tatsächlichen aktuellen Branch-HEAD auf, nicht auf einem Zwischenstand.
+- Dieses Addendum ersetzt den in Abschnitt 176 noch offenen Status der Sandbox- und Safe-Smoke-Läufe.
+
+### CI auf HEAD 9fe0dff
+- Node Tests: Run `46288450131` — completed/success (zusätzlich `46288446298` ebenfalls erfolgreich).
+- Backend-Syntax: Run `46288450136` — completed/success (zusätzlich `46288446295` ebenfalls erfolgreich).
+- Linguistik-Contract: Run `46288450112` — completed/success.
+- Staging Branch CI einschließlich Regressionstests und Vite-Build: Run `46288450120` — completed/success.
+- From-scratch-Modelltests: Run `46288446330` — alle drei Jobs erfolgreich:
+  - Tokenizer-Tests;
+  - Architektur-/Größenprüfung, synthetische Trainingspipeline, Checkpoint-Integrität, Evaluationsmetriken, unabhängiger Dialogbenchmark, 100-Fälle-Benchmark v2, Live-Benchmark-Harness, Improvement Planner, Inferenz, Textgenerierungsbrücke, Chat-Protokoll und lokaler Scratch-Worker-Smoke;
+  - Dataset-Governance, deterministische Review-Queue und Readiness-Audit.
+- Staging Safe Smoke: Run `46288446303` — completed/success.
+- Isolated Engineering Sandbox: Run `46288446297`, Job `141427026974` — completed/success. Der isolierte Toolchain-/Projektlauf endete mit `MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed`; der temporäre PostgreSQL-Engineering-Memory-Contract einschließlich Annahme und Duplikatbehandlung war erfolgreich.
+- Wichtige Sandbox-Grenze: `Prepare validated job payload` und `Send evidence callback to STAGING` wurden übersprungen. Es gab keinen freigegebenen Engineering-Payload, keinen Kandidaten-Patch und keinen STAGING-Evidence-Callback. Der Lauf ist ein erfolgreicher isolierter Baseline-/Toolchain-Nachweis, kein autonomer Engineering-Patch-Nachweis.
+
+### Tatsächlicher Safe-Smoke-Befund für den Staging-Host
+- Exakter Zielhost: `myscoutingdatabase-messinho-staging.onrender.com`.
+- `GET /api/health`: HTTP 200; Datenbank `ok`; Authentifizierung `ready`; MESSINHO-Core `provider_independent`; externe Recherche `ready`.
+- `local_model_status=not_configured`: Es ist weiterhin kein lokales Checkpoint-/Tokenizer-Paar konfiguriert.
+- `POST /api/agent/chat` ohne Authorization: HTTP 401; Auth-Grenze korrekt; keine Conversation-/Message-Datenbankmutation versucht.
+- Der Safe Smoke prüft ausdrücklich **keine** authentifizierte Modellgenerierung. Diese wurde nicht durchgeführt.
+- Der Lauf ermittelt nicht den tatsächlich laufenden Git-Commit des Render-Service. Die Live-Commit-Verifikation bleibt daher separat offen.
+
+### Provider-Unabhängigkeit
+- `backend/server.js` und `backend/messinho-research.js` enthalten im aktuellen Branch-Stand keine OpenAI-/Hosted-LLM-Endpunkte oder Provider-Fallback-Variablen.
+- `backend/messinho-model-runtime.js` bleibt ein hart deaktivierter Kompatibilitäts-Shim; Tests belegen, dass Legacy-Hosted-Konfiguration ignoriert wird und weder Fetch noch Provider-Aufruf stattfinden.
+- Qualitätsprüfung und Chat-Inferenz nutzen ausschließlich den lokalen Scratch-Bridge-Pfad. Bei fehlendem Checkpoint/Tokenizer wird fail-closed `unavailable` zurückgegeben.
+- Externe Recherche ist getrennt von der Sprachmodell-Runtime und wurde durch diesen Check nicht als LLM-Ersatz aktiviert.
+
+### Unveränderte Blocker und Sicherheitsgrenzen
+- Kein trainierter Modellcheckpoint und kein Tokenizer-Artefakt für die Staging-Runtime.
+- Die 65 Review-Drafts bleiben ungeprüft; weiterhin null freigegebene Trainingsdatensätze. Quellen-/Rechte-/Datenschutzfreigaben fehlen.
+- `messinho_agent_control` bleibt gemäß letztem read-only Datenbankcheckpoint pausiert; keine Reaktivierung.
+- Kein Render-Deploy, keine Environment-/Secret-Änderung, keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, kein Testkonto und keine Production-Aktion.
+- Der aktuelle Staging-Commit wurde über die Render-Service-API in diesem Schritt nicht erneut gelesen, weil die Workspace-Auswahl `My Workspace` (ID `tea-dboagk9srm7s73bdor10`) noch nicht ausdrücklich bestätigt ist.
+
+### Nächste Schritte
+1. Nach ausdrücklicher Workspace-Bestätigung den Render-Service ausschließlich read-only abfragen und tatsächlichen Live-Commit, Deploy-Status, Service-Health und Runtime-Konfiguration mit dem Branch vergleichen.
+2. Die kostenlose CPU-/RAM-Grenze des bestehenden eigenen Scratch-Workers gegen die reale Staging-Service-Klasse prüfen; keine GPU, keinen PC, keine kostenpflichtige API und keinen Hosted-LLM-Ersatz voraussetzen.
+3. Modell- und Datenfreigaben getrennt weiterverfolgen. Ohne echte Rechtefreigaben und menschliche Record-Reviews kein Tokenizer-Fit und kein Training.
+4. Erst mit einem echten, integritätsgeprüften eigenen Checkpoint und Tokenizer einen authentifizierten Staging-Chat und danach den vollständigen 100-Fälle-Live-Benchmark ausführen.
+5. Staging nur nach grüner CI und nur nach Prüfung des Runtime-Diffs deployen. Production bleibt unangetastet.
+
