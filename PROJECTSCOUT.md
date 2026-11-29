@@ -3660,3 +3660,24 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 ### Unveränderliche Grenzen
 - Kein Tokenizer-Fit auf Projekt-Drafts, kein Modelltraining, kein Checkpoint, keine Datenmutation, keine Supabase-Änderung, keine Secrets-/Umgebungsvariablenänderung, kein OpenAI-/Fremdmodell-Fallback und keine Production-Änderung.
 - Die nächste zulässige Aktion nach realer menschlicher Prüfung ist Korrektur, finaler Hash, unabhängige Rechte-/Privacy-Freigabe und erneuter Readiness-Audit.
+
+
+## 157. Punkt 4 — eigener Byte-BPE-Tokenizer technisch geprüft, Korpus-Fit bewusst gesperrt — 2026-11-29
+
+### Verifizierte Implementierung
+- Projekt-eigener Byte-Level-BPE-Tokenizer, ohne vortrainiertes Vokabular und ohne externe Tokenizer-Bibliothek.
+- IDs 0–2: PAD/BOS/EOS; IDs 3–258: vollständiger UTF-8-Byte-Fallback; ab ID 259 deterministisch gelernte BPE-Merges.
+- Serialisierung/Loader validieren Formatversion, Token-ID-Reihenfolge, Merge-Eindeutigkeit, Vokabulargrenzen, Metadaten und expandierte Token-Größen.
+- Regressionstests prüfen Unicode und unbekannte Schriftsysteme, deterministisches Merge-Lernen, Save/Reload, Special Tokens, ungültige Trainingsdaten und manipulierte/inkonsistente Artefakte.
+- GitHub From-scratch Model Tests Run `46282385448`, Job `141407273782`: **9/9 Tokenizer-Tests bestanden**.
+
+### Ausführungsentscheidung
+- **Kein Fit auf den 65 Projekt-Drafts:** alle bleiben `pending_review`; kein Trainingskorpus ist freigegeben.
+- Ein Fit auf den Drafts würde die dokumentierten Content-/Language-/Privacy-/Rights-Gates umgehen und wäre nicht zulässig.
+- Die Testläufe erzeugen nur temporäre Testartefakte und beweisen keine trainierte Projekt-Tokenizer-Version.
+- Es wurde kein Tokenizer-Artefakt in Git, Render oder Supabase gespeichert und kein Hash als freigegeben ausgegeben.
+
+### Status Punkt 4
+- **Tokenizer-Code und Testvertrag: technisch verifiziert.**
+- **Tokenizer auf freigegebenem MESSINHO-Korpus: blockiert**, bis Punkt 3 mit ausreichendem, hashgebunden freigegebenem Korpus abgeschlossen ist.
+- Kein OpenAI-/Fremdmodell-/Fremdtokenizer-Fallback.
