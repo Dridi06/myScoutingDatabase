@@ -1,4 +1,4 @@
-""""Independent task-level benchmark for MESSINHO responses.
+"""Independent task-level benchmark for MESSINHO responses.
 
 This evaluator checks explicit, human-authored surface criteria. It is not a
 semantic judge and never treats passing deterministic checks as proof of
@@ -113,7 +113,7 @@ def _validate_case(case: Any, line_number: int) -> None:
         raise ValueError(f"benchmark line {line_number} has invalid expected_number")
     if "must_ask_question" in rubric and not isinstance(rubric["must_ask_question"], bool):
         raise ValueError(f"benchmark line {line_number} has invalid must_ask_question")
-    if rubric.get("required_script") == "arabic" and not re.search(r"[\u0600-\u06FF]", response):
+    if rubric.get("required_script") not in (None, "arabic"):
         raise ValueError(f"benchmark line {line_number} has unsupported required_script")
 
 
@@ -173,7 +173,7 @@ def evaluate_response(case: dict[str, Any], response: str) -> dict[str, Any]:
             break
     if rubric.get("must_ask_question") and not any(mark in response for mark in ("?", "؟")):
         failures.append("required_clarifying_question_missing")
-    if rubric.get("required_script") == "arabic" and not re.search(r"[\\u0600-\\u06FF]", response):
+    if rubric.get("required_script") == "arabic" and not re.search(r"[\u0600-\u06FF]", response):
         failures.append("required_arabic_script_missing")
     if "expected_number" in rubric:
         parsed = _numeric_candidates(response)
