@@ -3708,3 +3708,28 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 ### Status Punkt 5
 - **Architektur, Training, Checkpoint-Integrität und lokaler Inference-Pfad: technisch getestet.**
 - **Eigenes trainiertes MESSINHO-Modell: blockiert** bis Korpusfreigabe, Tokenizer-Fit und freigegebene Compute-Ressourcen vorliegen.
+
+
+## 159. Punkt 6 — 100-Fälle-Benchmark v2 strukturell verifiziert — 2026-11-29
+
+### Benchmark-Inventar
+- Datei: `messinho-model/evaluation/benchmarks/dialogue_task_benchmark_v2.jsonl`.
+- **100 eindeutige Fälle**, exakt 20 pro Dimension:
+  - Conversation Understanding: 20.
+  - Multilingualism: 20.
+  - Logical Arithmetic: 20.
+  - Uncertainty: 20.
+  - Clarifying Questions: 20.
+- Schwierigkeitsverteilung: 35 easy, 35 medium, 30 hard.
+- Sprachverteilung: de 66, en 17, fr 7, ar 4, ar-tn 3, de-en 3. Die Benchmark-Abdeckung ist weiterhin deutlich deutschlastig.
+- Referenzantworten und Rubriken bleiben ausschließlich im Evaluation-Verzeichnis und werden nicht als Trainingsdaten übernommen.
+
+### Verifizierte Tests und Harness
+- From-scratch Model Tests Run `46282385448`, Architektur-/Evaluation-Job: Benchmark v1 (7 Tests), Benchmark v2 (8 Tests), Live-Benchmark-Harness (4 Tests) und Improvement Planner (5 Tests) erfolgreich.
+- v2 prüft Fallanzahl/Eindeutigkeit, 20 Fälle pro Dimension, Schwierigkeits- und Sprachabdeckung sowie Referenz-/Rubrik-Konsistenz.
+- Live-Harness lädt später einen echten lokalen Checkpoint samt Tokenizer, hält Referenzantwort und Rubrik aus dem Modellprompt heraus, erzeugt 100 Modellantworten und berichtet Ergebnisse nach Dimension, Sprache und Schwierigkeit. Menschliche Blindprüfung bleibt Pflicht.
+
+### Status Punkt 6
+- **100-Fälle-Testbestand und Evaluationscode: strukturell verifiziert.**
+- **Echte 100-Fälle-Modellbewertung: nicht ausgeführt**, weil kein trainierter eigener Checkpoint und kein verifiziertes Tokenizer-Artefakt existieren. Es wird kein Testscore aus Referenzantworten oder synthetischen Testartefakten behauptet.
+- Vor der Abnahme ist zusätzlich die Benchmark-Verteilung zu verbreitern bzw. die niedrige Fallzahl für ar/fr/es/ar-tn gezielt zu prüfen; unabhängige menschliche Review bleibt erforderlich.
