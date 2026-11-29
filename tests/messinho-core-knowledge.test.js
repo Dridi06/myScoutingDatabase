@@ -68,3 +68,27 @@ test('formats a bounded local answer when external evidence is unavailable',()=>
  assert.match(fallback.reply,/keine vollständige Expertenbewertung/i);
  assert.ok(fallback.items.some(item=>item.key==='medicine.acl'));
 });
+
+
+test('retrieves newly expanded intermediate and advanced knowledge from all runtime packs',()=>{
+ const cases=[
+  ['Erkläre elektrische Stromkreise und Spannung.','physics.electricity-circuits'],
+  ['Was beschreibt die Reaktionskinetik und Aktivierungsenergie?','chemistry.chemical-kinetics'],
+  ['Was ist das Hardy-Weinberg-Modell der Populationsgenetik?','biology.population-genetics'],
+  ['Wie funktioniert Zeitreihen-Backtesting?','statistics.time-series-backtesting'],
+  ['Was ist synaptische Neuroplastizität?','neuroscience.neuroplasticity'],
+  ['Wie funktioniert die Meniskusbiomechanik?','medicine.meniscus-biomechanics'],
+  ['Was bedeutet Sehnenbiologie und Mechanotransduktion?','medicine.tendon-mechanobiology'],
+  ['Was ist psychometrische Messinvarianz?','psychology.psychometric-validity'],
+  ['Wie wirken Inflationserwartungen auf Preise?','economics.inflation-expectations'],
+  ['Wie misst man Prognosekalibrierung mit dem Brier Score?','research.forecast-calibration'],
+  ['Wie funktioniert Transformer Self-Attention?','computer.transformer-attention'],
+  ['Was ist der geldpolitische Transmissionsmechanismus?','economics.monetary-transmission'],
+  ['Wie funktionieren Ökosysteme und Stoffkreisläufe?','biology.ecology-systems']
+ ];
+ for(const [question,key] of cases){
+  const result=getMessinhoCoreKnowledgeContext(question,{limit:10});
+  assert.equal(result.status,'hit',question);
+  assert.ok(result.items.some(item=>item.key===key),question+' must retrieve '+key);
+ }
+});
