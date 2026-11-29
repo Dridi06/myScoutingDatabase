@@ -2975,3 +2975,35 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Der sichere, read-only Staging-Smoke wird durch diesen PROJECTSCOUT-Push erneut gegen die nun live geschaltete Version ausgelöst.
 - Erwartet werden Health HTTP 200, Datenbank/Auth bereit, Chat ohne Anmeldung HTTP 401 und keine Datenbankmutation.
 - Authentifizierte Modellgenerierung bleibt wegen `local_model_status=not_configured` ungetestet.
+
+## 139. Linguistik-Vertrag v4: indirekte Fragen bis zur eigenen Runtime durchgereicht — 2026-11-29
+
+### Integrationslücke geschlossen
+- Die Erkennung indirekter Fragen in der Node-Sprachintelligenz war zunächst nur dort sichtbar; der strenge Scratch-Adapter hatte das Signal noch nicht an Python weitergereicht.
+- Der gemeinsame Vertrag wurde deshalb kontrolliert von `messinho-linguistic-context-v3` auf `messinho-linguistic-context-v4` angehoben.
+- `backend/messinho-scratch-context-adapter.js` übergibt jetzt `dialogue.question_form` mit den allowlist-validierten Werten `none`, `direct` oder `indirect`.
+- `messinho-model/inference/messinho_linguistic_context.py` validiert dieses Feld strikt, gibt es im normalisierten Metadatenobjekt zurück und weist unbekannte Werte sowie alte/unvollständige Vertragsformen zurück.
+- Die Information wird damit im gleichen lokalen Inferenz-Payload wie Sprachprofil, Satzstruktur, semantische Hinweise und Dialogkontinuität transportiert.
+- Originalnachrichten, Namen, Spieler-IDs und freie Quelltexte werden weiterhin nicht in den Linguistik-Metadaten serialisiert.
+
+### Regressionen und Verifikation
+- Tests ergänzt/aktualisiert für Node-Adapter, Runtime-Bridge, Python-Vertragsvalidierung, Chat-Protokoll und echten Worker-Subprozess.
+- Während der Migration wurden drei veraltete v3-Erwartungen in bestehenden Node-Tests und eine unvollständige Python-Testfixture entdeckt und auf v4 aktualisiert.
+- Node-Tests auf Branch-HEAD `1f9781dbad3b2c1d7e0c91603ec1b1ee81075e9e`: **990/990 erfolgreich**, Run `46271593684`.
+- Backend-Syntax: **success**, Run `46271593688`.
+- Staging-Branch-CI einschließlich Regression und Vite-Production-Build: **success**, Run `46271593678`.
+- From-scratch-Modelltests einschließlich Python-Vertragsvalidierung und lokalem Scratch-Worker: alle drei Jobs **success**, Run `46271542033` auf dem unmittelbar vorherigen, hinsichtlich Python-/Runtime-Code identischen Checkpoint `26dcec4d75897de5909e4ecca264566fbda86216`.
+- Dataset-Governance und Tokenizer-Tests desselben Python-Laufs: **success**.
+
+### Betriebs- und Modellstatus
+- Der v4-Code ist auf dem Feature-Branch geprüft, aber noch nicht auf Render Staging ausgerollt.
+- Der derzeit dokumentierte Live-Commit des Staging-Service ist weiterhin `60aa5e44711bf37f8baefe0b23d3b505d8e2def5`; er enthält nicht den v4-Vertrag.
+- Kein Supabase-Schemawechsel erforderlich; keine Datenmigration und keine Datenmutation.
+- `local_model_status=not_configured` bleibt bestehen. Der Worker-Smoke nutzt temporäre zufällig initialisierte Miniaturgewichte und beweist nur den technischen Transport-/Inferenzpfad, nicht Sprachqualität.
+- Das Dataset-Governance-Gate bleibt unverändert: kein echtes Modelltraining ohne genehmigten Korpus, Rechte- und Sprachreviews sowie Erreichen der Mindestumfangsanforderung.
+
+### Nächster Entwicklungsschritt
+1. Einen gemeinsamen, mehrsprachigen Semantik-Benchmark für vollständige Satzparaphrasen, indirekte Fragen, Bedeutungsvarianten und echte Mehrdeutigkeiten aufbauen.
+2. Ergebnisse pro Sprachprofil und Phänomen getrennt messen; False Positives und False Negatives erfassen.
+3. Bestehende Lexikon-/Kontext-/Semantikkomponenten anhand dieser Fälle verbessern, nicht sechs parallele Sprachsysteme oder endlose isolierte Regex-Sammlungen erzeugen.
+4. Danach Pronomen, Ellipsen und mehrstufige Referenzketten über denselben v4-Vertrag ergänzen.
