@@ -8,7 +8,7 @@ test('maps existing linguistic and dialogue engines into bounded scratch metadat
     [{ role: 'assistant', text: 'Welche Liga meinst du?' }],
     'scout'
   );
-  assert.equal(context.version, 'messinho-linguistic-context-v3');
+  assert.equal(context.version, 'messinho-linguistic-context-v4');
   assert.ok(['de', null].includes(context.language.primary_language));
   assert.equal(context.dialogue.follow_up_signal, 'pending_question_reply');
   assert.equal(context.dialogue.assistant_awaiting_answer, true);
@@ -44,7 +44,7 @@ test('reuses sentence structure, semantic relations and explicit language action
   const context = buildMessinhoScratchLinguisticContext(
     'Bitte übersetze den Spielerbericht ins Englische. Der Spieler ist vielleicht bereit, aber er kann sich entwickeln.'
   );
-  assert.equal(context.version, 'messinho-linguistic-context-v3');
+  assert.equal(context.version, 'messinho-linguistic-context-v4');
   assert.equal(context.action.mode, 'translate');
   assert.equal(context.action.explicit, true);
   assert.equal(context.action.target_language, 'en');
@@ -53,6 +53,15 @@ test('reuses sentence structure, semantic relations and explicit language action
   assert.ok(context.sentence_structure_codes.every(code => /^[a-z_]+$/u.test(code)));
   assert.ok(context.semantic_relation_types.every(type =>
     ['qualification_candidate', 'contrast_candidate', 'concept_recurrence_candidate'].includes(type)));
+});
+
+test('passes indirect question form through the bounded scratch metadata contract', () => {
+  const context = buildMessinhoScratchLinguisticContext(
+    'I was wondering whether the player is ready for U19.'
+  );
+  assert.equal(context.version, 'messinho-linguistic-context-v4');
+  assert.equal(context.dialogue.question_form, 'indirect');
+  assert.equal(Object.hasOwn(context, 'source_text'), false);
 });
 
 test('translation without a target remains a clarification request, not an invented target', () => {
