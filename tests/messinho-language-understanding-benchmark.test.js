@@ -162,7 +162,7 @@ test('neutral sentences across six profiles do not create semantic concept candi
   for(const [language,text] of neutralCases){
     const context=buildMessinhoLinguisticContext(text,[]);
     const adapter=buildMessinhoScratchLinguisticContext(text);
-    assert.deepEqual(context.semantic_summary.concepts,language+': '+text);
+    assert.deepEqual(context.semantic_summary.concepts,[],language+': '+text);
     assert.deepEqual(adapter.semantic_concept_types,[],language+': '+text);
   }
 });
