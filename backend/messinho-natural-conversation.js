@@ -138,13 +138,7 @@ export async function generateMessinhoNaturalConversationReply({
   });
   // The only conversation-generation runtime is MESSINHO's own local worker.
   // Legacy hosted-provider environment variables are intentionally ignored.
-  const completion = await scratchReplyImpl({
-    messages,
-    linguisticContext: buildMessinhoScratchLinguisticContext(message, history, userRole),
-    maxNewTokens: 256,
-    timeoutMs,
-    env
-  });
+  const completion = await scratchReplyImpl({ messages, linguisticContext: buildMessinhoScratchLinguisticContext(message, history, userRole), maxNewTokens:256,timeoutMs,env });
   const provider = 'messinho-scratch';
   const model = 'messinho-scratch';
   const runtimeName = 'local-python';
