@@ -1,5 +1,6 @@
 import { buildMessinhoLinguisticContext } from './messinho-linguistic-intelligence.js';
 import { buildMessinhoDialogueState } from './messinho-dialogue-engine.js';
+import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 
 export const MESSINHO_SCRATCH_CONTEXT_VERSION = 'messinho-linguistic-context-v2';
 
@@ -43,10 +44,13 @@ function collectCueValues(linguistic, key) {
  * player records, permissions and free-form instructions are never serialized.
  */
 export function buildMessinhoScratchLinguisticContext(message, history = [], userRole = 'scout') {
-  const linguistic = buildMessinhoLinguisticContext(message, history);
+  const safeHistory=(Array.isArray(history)?history:[]).filter(item=>
+    item&&['user','assistant'].includes(item.role)&&!isSensitiveMessinhoMemoryText(item.text)
+  ).slice(-60);
+  const linguistic = buildMessinhoLinguisticContext(message, safeHistory);
   const dialogue = buildMessinhoDialogueState({
     message,
-    history,
+    history:safeHistory,
     userRole,
     linguisticContext: linguistic
   });
