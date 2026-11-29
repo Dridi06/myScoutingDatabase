@@ -133,3 +133,15 @@ The following reports are triage aids only. They are **not** human language cert
 - `AUTHORED_DIALOGUE_PRE_REVIEW_v0_1.md`: preliminary review of the 48 German/English and multilingual draft records.
 
 Every record remains `pending_review`. Use `LANGUAGE_REVIEW_GUIDE.md` and the deterministic CSV exporter to collect actual reviewer identity, date, result, notes and traceable evidence. Tunisian Derja requires a competent native reviewer. Rights approval remains a separate project-owner decision.
+
+
+## Current draft inventory snapshot — 2026-11-29
+
+- 17 original legacy examples: 639 estimated whitespace tokens; this source file predates the current record metadata schema and remains blocked.
+- 24 authored draft examples: 996 estimated whitespace tokens.
+- 24 multilingual draft examples: 941 estimated whitespace tokens.
+- Total: 65 distinct draft examples and approximately 2,576 whitespace tokens. The separate 17-record legacy review queue is a metadata/TASK copy of the original 17, not an additional set of unique examples.
+- The 48 newer drafts cover all 36 language-profile/task-category combinations. The legacy 17-record subset is incomplete for French and Spanish.
+- Every record remains pending_review; reviewer evidence is empty. Dataset manifests remain rights_status: pending, with no owner approval evidence. The two newer draft manifests retain placeholder hashes until content review and finalization.
+- Automated governance tests assert this pending state and block training. A passing test is not a human review or rights approval.
+- No tokenizer fit, training, checkpoint, deployment, database mutation or production change has been performed.
