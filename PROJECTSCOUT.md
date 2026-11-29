@@ -3897,3 +3897,32 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Für den Trainingskorpus müssen qualifizierte Reviewer die sechs Sprachprofile prüfen; Rechte-/Datenschutzfreigaben für externe Quellen bleiben separat erforderlich. Bis dahin dürfen die 65 Drafts nicht trainiert werden.
 - Der dokumentierte Agent-Control-Stopp bleibt bestehen; kein automatisches Wiederanlaufen und keine Datenbankmutation ohne gesonderte Freigabe.
 - Detaillierter Gesamtbericht: `docs/MYSCOUTINGDATABASE_FULL_PROJECT_AUDIT_2026-11-29.md`.
+
+## 166. Fortschreibung nach Gesamt-Audit und verbindliche Arbeitsreihenfolge — 2026-11-29
+
+### Verifizierter Repository- und CI-Stand
+- Branch: `feature/messinho-conversation-engine`.
+- Aktueller Branch-HEAD zum Checkpoint: `553cf7afab492d2fe4e3a739f57f77dba6546286` (Commit-Nachricht: `docs(project): checkpoint diagnostic safety and staging verification`).
+- Der Branch liegt 3 Commits vor dem zuletzt ausgerollten Runtime-Commit `572f42645453b3b12c85d4d15a5963f447d537f5` und 0 Commits dahinter. Der Diff enthält ausschließlich die Erweiterung des Safe-Smoke-Workflow-Triggers und Dokumentationsänderungen in `PROJECTSCOUT.md` sowie im Gesamt-Audit. Keine noch nicht deployte Runtime-Codeänderung festgestellt.
+- Für HEAD `553cf7afab492d2fe4e3a739f57f77dba6546286` sind Staging Branch CI Run `46286382744`, Node Tests `46286382716`, Linguistik-Contract `46286382701`, Backend-Syntax `46286382690`, From-scratch-Modelltests `46286377222`, Safe-Smoke `46286377203` und ein weiterer Staging Branch CI Run `46286377303` erfolgreich.
+- Isolated Engineering Sandbox Run `46286377207` war bei der Prüfung noch `in_progress`; nicht als bestanden werten. Frühere Runs auf Zwischen-Commits wurden teils durch Folge-Pushes abgebrochen und sind kein Nachweis.
+- Safe-Smoke auf dem aktuellen HEAD: erfolgreich. Die zuletzt dokumentierte Live-Prüfung auf Runtime-Commit `572f426...` bestätigt Health 200, DB/Auth bereit, provider-independent Core, externe Recherche bereit und unauthentifizierten Chat 401. Lokales Modell bleibt `not_configured`; keine authentifizierte Modellgenerierung.
+- Render Staging läuft auf Runtime-Commit `572f42645453b3b12c85d4d15a5963f447d537f5`; AutoDeploy bleibt deaktiviert. Der Drei-Commit-Abstand ist dokumentations-/workflowbezogen und kein Rückstand ausführbarer Runtime-Dateien.
+
+### Verbindliche nächste Arbeiten — in dieser Reihenfolge
+1. **Sandbox-CI abschließen:** Run `46286377207` bis zum terminalen Ergebnis beobachten. Bei Fehler nur die konkrete Toolchain-/Runner-Ursache korrigieren; keinen Erfolg aus einem übersprungenen Payload-/Evidence-Schritt ableiten.
+2. **Migration-Historie read-only abgleichen:** alle 74 Remote-Migrationseinträge den 65 SQL-Dateien zuordnen. Mapping nach Versionspräfix, normalisiertem Namen, Commit-Historie und tatsächlich angelegten/geänderten DB-Objekten erstellen. Die 13 Remote-Namen ohne exakte Quelldatei und 7 Repository-Dateien ohne exakten Remote-Namensgegenpart einzeln klassifizieren (Rename, Konsolidierung, manuelle Anwendung, Duplikat oder echte Lücke). Keine Migration ausführen, bevor die Historie widerspruchsfrei dokumentiert ist.
+3. **Sicherheitswarnungen gezielt bearbeiten:** Leaked Password Protection in Supabase ist weiterhin deaktiviert. Erst Auswirkungen und Aktivierungsvoraussetzungen dokumentieren; keine Auth-Konfiguration ohne ausdrückliche Freigabe ändern. SECURITY-DEFINER-Funktion `admin_set_scout_approval` samt Grants/Policies weiter prüfen, ohne Rechte zu verändern.
+4. **Deployment-Reproduzierbarkeit verbessern:** fehlendes `package-lock.json` und Verwendung von `npm install` prüfen; Lockfile reproduzierbar erzeugen und CI auf `npm ci` vorbereiten, ohne laufende Builds oder Render-Konfiguration ungeprüft umzuschalten.
+5. **Staging-Health-Monitoring:** fehlender Render-`healthCheckPath` bleibt ein Konfigurationspunkt. Geeigneten Health-Endpoint und Auswirkungen prüfen; Render-Service-Einstellung nur nach gesonderter Freigabe ändern.
+6. **MESSINHO-Laufzeit vervollständigen:** lokalen eigenen Tokenizer-/Checkpoint-/Manifest-Pfad bereitstellen und prüfen. Bis dahin bleibt `local_model_status=not_configured`; keine vorgetäuschte Modellantwort und kein Provider-Fallback.
+7. **Daten- und Trainingsfreigabe:** sechs Sprachprofile durch qualifizierte Reviewer prüfen lassen, Quellenrechte/Datenschutz dokumentieren, erst danach Korpus-Metadaten und Hashes finalisieren. Bis zur Freigabe keine Trainingsdaten umdeklarieren, kein Tokenizer-Fit und kein Training.
+8. **Echte Qualität nachweisen:** nach gültigem Checkpoint authentifizierten Chat-Test mit ausdrücklich freigegebenem Testkonto/Testdatensatz durchführen, anschließend vollständigen 100-Fälle-Benchmark mit echten Modellantworten und blinder Bewertung ausführen. iPhone-Visualabnahme bleibt gesondert offen.
+9. **Agent-Control:** `messinho_agent_control` bleibt `paused`, `stop_requested=true`. Nicht reaktivieren und keine autonomen DB-Schreibaktionen ohne separate ausdrückliche Freigabe.
+
+### Sicherheits- und Projektgrenzen
+- Ausschließlich `myScoutingDatabase` und MESSINHO bearbeiten. Keine Legacy-Projekte als Basis oder Suchziel heranziehen.
+- Nur Feature-Branch und Staging; Production, produktive Daten, Secrets und Render-Environment unverändert lassen.
+- Kein OpenAI-/Hosted-LLM-/Drittanbieter-Modell als Runtime oder Fallback. Nur eigene MESSINHO-Gewichte und lokale Inferenz.
+- Keine neuen Testkonten, Testtokens oder erfundenen Auth-Sessions. Keine Diagnose-Endpunkte mit Schreibnebenwirkungen ohne explizite Bestätigung.
+- Dieser Checkpoint dokumentiert den Stand und die nächsten Schritte; er behauptet nicht, dass die offenen Freigaben, Migrationen, Modellartefakte oder Pilotprüfungen erledigt seien.
