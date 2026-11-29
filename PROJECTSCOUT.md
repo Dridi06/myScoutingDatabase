@@ -2052,3 +2052,18 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Kein Render-Deploy und keine Änderung an Secrets/Umgebungsvariablen.
 - Production bleibt unangetastet.
 - Trainingsstatus bleibt unverändert: 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+## 107. Runtime-Retrieval für erweiterte Wissenspacks geprüft — 2026-11-29
+
+- Nach der Erweiterung wurde die tatsächliche Runtime-Retrieval-Strecke geprüft, nicht nur das Vorhandensein der Einträge im Quellcode.
+- 13 zusätzliche Retrieval-Fälle decken neue Intermediate- und Advanced-Einträge aus Core, General World sowie Medical/Sports ab: Elektrizität, Reaktionskinetik, Populationsgenetik, Zeitreihen-Backtesting, Neuroplastizität, Meniskusbiomechanik, Sehnenbiologie, Psychometrie, Inflationserwartungen, Prognosekalibrierung, Transformer/Self-Attention, geldpolitische Transmission und Ökosysteme.
+- Dabei wurde ein echter Abruffehler für das zusammengesetzte Suchwort Meniskusbiomechanik gefunden und durch zusätzliche Suchbegriffe im bestehenden Wissenseintrag behoben.
+- Aktueller Code-HEAD: 47a92005581d88d1c2edbaeebef9880c549ba64a.
+- MESSINHO Node Tests Run 46259493697: completed/success, **947/947 bestanden, 0 fehlgeschlagen**.
+- Backend-Syntax Run 46259493726: completed/success.
+- Staging Branch CI Run 46259493805: completed/success.
+- Isolated Engineering Sandbox Run 46259490310: pending; nicht als bestanden werten.
+- Der Test belegt den Abruf dieser 13 ausgewählten neuen Wissensinhalte. Er belegt noch keine vollständige Retrieval-Abdeckung aller 139 Einträge, keine fachliche Specialist-Vollständigkeit und kein trainiertes Sprachmodell.
+- Nächster Schritt: systematischer Retrieval-Coverage-Test über alle 139 Einträge mit je mindestens einem repräsentativen Suchfall, Messung von Recall@k/Fehlzuordnungen und gezielte Korrektur von Suchbegriffen sowie Domain-Priorisierung.
+- Der Trainingsstatus bleibt unverändert: 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, local_model_status=not_configured. Kein Render-Deploy, keine Supabase-Schreiboperation und keine Production-Änderung.
