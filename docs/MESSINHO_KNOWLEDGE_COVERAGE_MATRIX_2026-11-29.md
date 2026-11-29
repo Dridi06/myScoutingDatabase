@@ -91,3 +91,15 @@ Jeder neue Eintrag benötigt:
 - Zum Erstellungszeitpunkt: MESSINHO Node Tests 946/946 bestanden; Backend-Syntax und Staging Branch CI erfolgreich auf dem Branch-HEAD `1c4a9b18f6e268fc4fd74f6c0114fc7fbdd4205c`.
 - Isolated Engineering Sandbox war noch pending und wird nicht als bestanden gewertet.
 - Keine Supabase-Migration, keine Live-Datenänderung, kein Render-Deploy und keine Production-Änderung.
+
+## Zusätzliche Runtime-Retrieval-Verifikation
+
+Auf Code-HEAD `47a92005581d88d1c2edbaeebef9880c549ba64a` wurde ein eigener Retrieval-Regressionstest ergänzt. Er prüft, dass neue und vorhandene Wissenseinträge über natürlich formulierte Fragen aus allen drei Packs tatsächlich gefunden werden, nicht nur in Arrays oder der Ontologie existieren.
+
+Geprüfte Themen umfassen Stromkreise, Reaktionskinetik, Populationsgenetik, Zeitreihen-Backtesting, Neuroplastizität, Meniskusbiomechanik, Sehnen-Mechanotransduktion, psychometrische Messinvarianz, Inflationserwartungen, Prognosekalibrierung, Transformer-Attention, geldpolitische Transmission und Ökosysteme.
+
+- MESSINHO Node Tests: **947/947 bestanden, 0 fehlgeschlagen** (Run `46259493697`).
+- Backend-Syntax: bestanden (Run `46259493726`).
+- Staging Branch CI: bestanden (Run `46259493805`).
+- Isolated Engineering Sandbox: weiterhin pending; nicht als bestanden werten.
+- Retrieval-Tests prüfen die Code-Runtime, nicht die Bereitstellung des neuen Packs auf dem Live-Staging-Service. Es wurde kein Deploy ausgelöst.
