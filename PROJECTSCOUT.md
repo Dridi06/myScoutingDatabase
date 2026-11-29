@@ -1112,3 +1112,34 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Für den neuen Dokumentations-HEAD sind erneute GitHub-Prüfungen angelaufen: Tokenizer-Tests und Dataset-Governance-Tests erfolgreich; Architekturtests, Node-Test, Backend-Syntax und Staging-Build waren bei der letzten Abfrage noch in Bearbeitung. Der vorherige grüne Code-Checkpoint bleibt der nachgewiesene Stand; der neue Doku-Commit wird nicht fälschlich als vollständig CI-grün bezeichnet.
 - Render-STAGING bleibt auf dem älteren Live-Deploy `63804884f7922a2d8fe8390801999b2ca819e114`; AutoDeploy ist deaktiviert. Der neue Code wurde nicht deployt.
 - Keine Datenbankänderung, kein Deployment, keine Production-Änderung.
+
+
+## 73. Fachwissen Medizin und Sportwissenschaft – erster integrierter Wissensausbau — 2026-11-29
+
+### Abgleich mit dem vorhandenen Bestand
+- Ausgangs-HEAD: `62f28240db6e88cea229f4aeea88f8d31b974f78`.
+- Die bestehende Linguistic Intelligence, Sprachwissensbasis, Ontologie, der Knowledge Graph, das Domain Knowledge und der Core Knowledge Retrieval bleiben erhalten.
+- Der normale Server-Chat lädt bereits Core Knowledge und übergibt passende Einträge in den Wissenskontext des Gesprächsmodells. Es war daher keine neue, parallele Gesprächsengine erforderlich.
+- Der bisherige Core Knowledge Pack enthielt nur zwei medizinische und zwei sportwissenschaftliche Einträge. Das war für fachliche Gespräche zu dünn.
+
+### Umsetzung
+- Neues first-party Modul: `backend/messinho-medical-sports-knowledge.js`.
+- 23 zusätzliche, versionierte Grundlagen-Einträge: 11 Medizin/Neurologie/Orthopädie und 12 Sportwissenschaft.
+- Medizinische Themen umfassen Nervensystem, Neuronen/Synapsen, Neuroplastizität, Schlaganfall-Warnzeichen, Gehirnerschütterung, neurologische Warnzeichen, Meniskus, Sehnen, Arthrose, Knochenbruchheilung und Entzündung.
+- Sportwissenschaftliche Themen umfassen Energiebereitstellung, VO₂max, Laktat/Schwellen, progressive Belastungssteigerung, Periodisierung, Kraft/Hypertrophie, Schnelligkeit/Explosivkraft, Regeneration, RPE, Biomechanik, motorisches Lernen und Aufwärmen.
+- Core Knowledge wurde auf Version 1.1.0 angehoben und lädt das neue Modul über den vorhandenen Retrieval-Pfad. Keine neue Wissensdatenbank und keine zweite Suchlogik.
+- Domain-Erkennung wurde um neurologische und orthopädische Begriffe erweitert. Die bestehende persistente Domain-Allowlist und Datenbankstruktur bleiben unverändert.
+- Tests prüfen gezielte Abrufe und medizinische Fachklassifikation.
+
+### Sicherheits- und Qualitätsgrenzen
+- Die Inhalte sind selbst formulierte Grundlagen, keine aktuellen Leitlinien und keine individuelle Diagnose oder Therapieanweisung.
+- Akute Warnzeichen, insbesondere Schlaganfallverdacht oder schwere neurologische Symptome, verweisen ausdrücklich auf sofortige medizinische Hilfe (112).
+- Aktuelle, spezialisierte und personenbezogene medizinische Aussagen müssen weiterhin anhand geeigneter, rechtlich nutzbarer Quellen geprüft werden.
+- Keine externen Texte kopiert, keine ungeprüften Trainingsdaten erzeugt und keine Modellgewichte trainiert.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, kein Testkonto, kein Render-Deploy. Staging AutoDeploy bleibt deaktiviert; Production bleibt unangetastet.
+
+### Pilot- und Betriebsstatus
+- Der vorhandene Core-Wissenspfad ist im normalen Chat vorhanden; diese Erweiterung speist ihn direkt.
+- Diese Codeänderung allein beweist noch keine Live-Verfügbarkeit: nach Commit sind CI, Staging-Deploy, authentifizierter Smoke-Test und die Antwortqualität mit freigegebenem Testkonto separat nachzuweisen.
+- Der eigene Scratch-LLM-Checkpoint/Tokenizer und der freigegebene Trainingskorpus bleiben getrennte Pilot-Blocker. Diese Wissensbasis kann im konfigurierten providerneutralen Gesprächspfad verwendet werden, trainiert aber nicht selbstständig Modellgewichte.
+- Nächste Schritte: CI auf dem neuen HEAD prüfen; danach Fachabdeckung schrittweise um Psychologie, Geographie, Wirtschaft und weitere Medizin-/Sport-Subdisziplinen erweitern; parallel Pilot-Blocker (freigegebene Daten, Checkpoint/Tokenizer, Staging-Smoke-Test) abarbeiten.
