@@ -1,0 +1,32 @@
+name: MESSINHO Staging safe smoke
+
+on:
+  push:
+    branches:
+      - feature/messinho-conversation-engine
+    paths:
+      - scripts/messinho-staging-safe-smoke.mjs
+      - .github/workflows/messinho-staging-safe-smoke.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: messinho-staging-safe-smoke
+  cancel-in-progress: false
+
+jobs:
+  staging-safe-smoke:
+    name: Staging health and unauthenticated chat guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout staging branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/messinho-conversation-engine
+      - name: Run read-only staging smoke test
+        env:
+          MESSINHO_STAGING_URL: https://myscoutingdatabase-messinho-staging.onrender.com
+        run: node scripts/messinho-staging-safe-smoke.mjs
