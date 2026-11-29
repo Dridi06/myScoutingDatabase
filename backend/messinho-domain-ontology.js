@@ -129,7 +129,7 @@ const SUBDOMAIN_RULES = [
   ['psychology','educational_psychology',/\b(pädagogische psychologie|educational psychology|lernpsychologie)\b/u],
   ['psychology','applied_psychology',/\b(psychologie|psychologisch\w*|psychology|psychological|motivation|emotion|verhalten|behaviour|behavior)\b/u],
   ['geography','geospatial_analysis',/\b(geoinformatik|gis|geospatial|geospatial analysis|geodaten|kartenanalyse|räumliche autokorrelation|spatial autocorrelation|morans i|geostatistik)\b/u],
-  ['geography','climatology',/\b(klimaszenario|climate scenario|ssp[ -]?\d|emissionspfad|regional climate risk)\b/u],
+  ['geography','climatology',/\b(klimaszenar\w*|climate scenario\w*|\bssp\b|shared socioeconomic pathways|emissionspfad|regional climate risk)\b/u],
   ['geography','climatology',/\b(klimatologie|climatology|klimawandel|climate change)\b/u],
   ['geography','demographics',/\b(demografie|demographics|bevölkerungsstruktur|population distribution)\b/u],
   ['geography','human_geography',/\b(sozialgeographie|humangeographie|human geography|wirtschaftsgeographie|urban geography|stadtgeographie)\b/u],
