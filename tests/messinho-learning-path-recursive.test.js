@@ -221,3 +221,58 @@ test('database adapter uses only SELECT-style query-builder operations and typed
   assert.ok(operations.some(item => item[1] === 'messinho_knowledge_concepts'));
   assert.ok(operations.some(item => item[1] === 'messinho_knowledge_links'));
 });
+
+
+test('excludes concepts that are not yet valid or have malformed validity windows', async () => {
+  const rows = [
+    concept('future', { valid_from: '2027-01-01T00:00:00.000Z' }),
+    concept('malformed', { valid_from: 'not-a-date' })
+  ];
+  const io = loaders(rows);
+  const result = await resolveMessinhoLearningPath({
+    targetConceptKey: 'target',
+    concepts: [concept('target', { prerequisites: ['future', 'malformed'] })],
+    ...io,
+    now: new Date('2026-11-29T00:00:00.000Z')
+  });
+  assert.equal(result.status, 'blocked');
+  assert.deepEqual(result.unresolved_prerequisites, [
+    { concept_key: 'future', reason: 'not_yet_valid' },
+    { concept_key: 'malformed', reason: 'invalid_validity_window' }
+  ]);
+});
+
+test('bounds missing prerequisite fan-out to 40 unique concepts', async () => {
+  const prerequisites = Array.from({ length: 60 }, (_, index) => 'missing.' + String(index).padStart(2, '0'));
+  const io = loaders([]);
+  const result = await resolveMessinhoLearningPath({
+    targetConceptKey: 'target',
+    concepts: [concept('target', { prerequisites })],
+    ...io
+  });
+  assert.equal(result.status, 'node_limit_exceeded');
+  assert.equal(result.limits.nodes_considered, 40);
+  assert.equal(io.calls.keys.flat().length, 39);
+  assert.equal(result.missing_prerequisites.length, 60);
+  assert.equal(result.unresolved_prerequisites.filter(item => item.reason === 'node_limit_exceeded').length, 21);
+});
+
+test('caps linked prerequisite ID fetches to the remaining node budget', async () => {
+  const target = concept('target', { id: 'target-id' });
+  const dependencies = Array.from({ length: 45 }, (_, index) => concept('linked.' + String(index).padStart(2, '0'), { id: 'linked-id-' + index }));
+  const links = dependencies.map(row => ({
+    from_concept_id: 'target-id',
+    to_concept_id: row.id,
+    relation_type: 'prerequisite'
+  }));
+  const io = loaders([target, ...dependencies], new Map([['target-id', links]]));
+  const result = await resolveMessinhoLearningPath({
+    targetConceptKey: 'target',
+    concepts: [target],
+    ...io
+  });
+  assert.equal(result.status, 'node_limit_exceeded');
+  assert.equal(io.calls.ids.flat().length, 39);
+  assert.equal(result.limits.nodes_considered, 40);
+  assert.equal(result.limits.nodes_loaded, 40);
+});
