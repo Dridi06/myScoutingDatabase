@@ -283,6 +283,13 @@ export function mapMessinhoCapabilityToOntology(capabilityId) {
 
 function classifyMessinhoSubdomainForDomain(text='',domain='general') {
   const value=String(text??'').normalize('NFKC').toLocaleLowerCase('de-DE').slice(0,6000);
+  if(domain==='linguistics'){
+    const hasSemantics=/\\bsemantik\\w*\\b/u.test(value);
+    const hasPragmatics=/\\bpragmatik\\w*\\b/u.test(value);
+    if(hasSemantics&&hasPragmatics) return 'semantics_and_pragmatics';
+    if(hasSemantics) return 'semantics';
+    if(hasPragmatics) return 'pragmatics';
+  }
   for(const [candidateDomain,subdomain,pattern] of SUBDOMAIN_RULES){
     if(candidateDomain===domain&&pattern.test(value)) return subdomain;
   }
