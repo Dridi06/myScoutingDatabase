@@ -3196,3 +3196,52 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 4. Erst danach den eigenen Tokenizer auf dem freigegebenen Trainingssplit fitten, das Modell trainieren, Benchmark v2 mit echten Modellantworten ausführen und einen lokalen Checkpoint freigeben.
 5. Authentifizierten Chat-Smoke nur mit einer bereits autorisierten Sitzung durchführen. Keine Testkonto-Erstellung.
 6. Keine OpenAI-/Fremdmodell-Runtime, keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen oder Secrets-/Umgebungsvariablenänderungen ohne separate Zustimmung. Production bleibt vollständig unangetastet.
+
+
+## 145. Mehrsprachige Semantikqualifikation und feminine Referenzen v1.1 live auf Staging — 2026-11-29
+
+### Semantik und Referenzauflösung
+- Das Semantiklexikon v0.2.0 ergänzt qualifizierte Leistungsvarianten in den sechs Sprachprofilen: pas mal, no esta mal, ليس سيئا und موش خايب.
+- not_yet erkennt nun auch spanische Satzstellung no ... todavía, arabische Formen ليس ... بعد und tunesisch-arabische Formen موش ... جاهز.
+- Die Entity-Resolution-Version wurde auf 1.1.0 angehoben. Sie erkennt zusätzlich englische feminine Formen she/her/hers, französisch elle, spanisch ella, tunesisch-arabisch hiya/heya sowie Arabizi-Formen 3omrha/3omro/3omrou.
+- Die Referenz wird weiterhin nur aufgelöst, wenn genau ein bereits belegter Spieler-Kandidat vorliegt. Bei mehreren Kandidaten bleibt sie ambiguous; es wird kein Geschlecht aus einem Pronomen abgeleitet und kein Spieler erfunden.
+
+### Regressionen und Benchmark
+- Der integrierte 42-Fälle-Sprachbenchmark deckt 30 Konzept-/Sprachkombinationen (5 Konzeptfamilien × 6 Profile), 6 neutrale Sätze und 6 indirekte Informationsfragen ab.
+- Weitere 12 Fälle prüfen not_bad und not_yet/uncertainty über alle sechs Profile.
+- Entity-Resolution-Tests prüfen feminine Singularreferenzen in sechs Profilen, Arabizi und die Ambiguität bei mehreren Spielern.
+- Node-Tests Run 46274548917: **1002/1002 bestanden, 0 fehlgeschlagen**.
+- Backend-Syntax einschließlich npm test Run 46274548873: **1002/1002 bestanden, 0 fehlgeschlagen**.
+- Staging-Branch-CI einschließlich Vite-Build Run 46274548828: **success**.
+- Pull-Request-Läufe Node 46274552104, Backend 46274552108, Staging-CI 46274552229 sowie Python-v5-Vertragsworkflow 46274552125: **success**.
+- Die zuletzt erfolgreichen From-scratch-Modelltests und Python-v5-Validierung bleiben gültig; an den Python-Modell-/Trainingsdateien wurde in diesem Schritt nichts geändert.
+- Die Benchmarkfälle sind deterministische, erstautorisierte Testfixtures. Sie sind keine unabhängige Muttersprachlerbewertung und keine Trainingsdaten.
+
+### Tatsächlicher Staging-Deploy
+- Service: myscoutingdatabase-messinho-staging, ID srv-dc3chlqjnfac73acd6ig; Workspace My Workspace.
+- Branch feature/messinho-conversation-engine; Auto-Deploy aus; Production unangetastet.
+- Live-Anwendungscommit: 988bb5f496e832e2b5fef4d860cf6cd1773c3d96.
+- Deployment dep-dc63l9ec6qcc73b071mg: **live**; Build bld-dc63l9ec6qcc73b071ng: **succeeded**.
+- Render-Startlogs bestätigen API-Port 10000, Supabase Data API HTTP 200 und Your service is live.
+- Runtime meldet MESSINHO local scratch configured=false und Tavily=true. Es wurde kein externes Sprachmodell als Runtime eingebunden.
+- Das autonome Engineering-Review bleibt wegen des expliziten STAGING-Gates deaktiviert.
+
+### Post-Deploy-Smoke
+- Dieser PROJECTSCOUT-Push löst den read-only Staging-Smoke erneut aus.
+- Nachzuweisen sind Health HTTP 200, Datenbank/Auth bereit, MESSINHO-Core provider-independent, Chat ohne Anmeldung HTTP 401 und keine Datenbankmutation.
+- Authentifizierte Modellgenerierung bleibt not_tested, solange kein eigener Checkpoint konfiguriert ist. Es wird kein Testkonto angelegt.
+
+### Modell- und Datenfreigabe
+- local_model_status=not_configured; kein trainierter Checkpoint und kein echtes Modelltraining.
+- 65 Draft-/Review-Dialoge, rund 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords.
+- synthetic_dialogue_v0_1: 639 geschätzte Tokens, Rechte pending, fehlende Sprachprofile; Governance-Mindestumfang 5.000.000 Tokens.
+- FineWeb2 Tunisian Arabic bleibt ein nicht freigegebener Kandidat; Ursprungsseitenrechte, Datenschutz und vollständige Sprachprüfung sind offen.
+- Für den eigentlichen Modellpilot ist eine dokumentierte menschliche Rechte-/Datenschutzfreigabe und Sprachprüfung des finalen Korpus in allen sechs Profilen erforderlich. Ohne diese Freigabe kein Tokenizer-Fit und kein Training.
+
+### Nächste Schritte und Grenzen
+1. Post-Deploy-Smoke verifizieren.
+2. Referenzauflösung um Ellipsen und mehrstufige Referenzketten erweitern, weiterhin mit Ambiguitäts- und Nichtauflösungsfällen.
+3. Menschliche Quellen-/Datenschutzfreigabe, Sprachreview und Freigabe der endgültigen Datenaufteilung einholen.
+4. Danach ausschließlich das eigene MESSINHO-Modell trainieren, Benchmark v2 mit echten Modellantworten ausführen und einen lokalen Checkpoint freigeben.
+5. Authentifizierten Chat-Smoke nur mit einer bereits autorisierten Sitzung durchführen. Keine Testkonto-Erstellung.
+6. Keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen oder Secrets-/Umgebungsvariablenänderungen ohne separate Zustimmung. Keine OpenAI-/Fremdmodell-Runtime. Production bleibt unangetastet.
