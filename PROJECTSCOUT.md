@@ -928,3 +928,28 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 3. Mit authentifiziertem Testkonto verifizieren, dass nur aktive, gültige und rechtegeprüfte Konzepte sowie prerequisite-Links zwischen sichtbaren Endpunkten lesbar sind.
 4. Danach echte rekursive Staging-Smoke-Tests für mehrstufige Voraussetzungen, Kandidaten, fehlende Konzepte, Zyklen und beide Grenzen ausführen.
 5. Kein Render-Deployment ohne separate Freigabe; Production bleibt unangetastet.
+
+
+## 66. Staging-RLS-Freigabe umgesetzt und verifiziert — 2026-11-29
+
+### Ausdrückliche Freigabe und Ausführung
+- Der Nutzer hat die zuvor konkret benannte Änderung ausdrücklich freigegeben: zwei SELECT-Grants und zwei RLS-Policies ausschließlich auf Supabase Staging.
+- Zielprojekt vor Ausführung erneut geprüft: `myScoutingDatabase-staging`, Project-ID `nwqwnrhupbyhshsprxjt`, Status `ACTIVE_HEALTHY`.
+- Direkt vor Ausführung erneut geprüft: beide Tabellen hatten RLS aktiviert, keine bestehenden Policies und kein SELECT-Recht für `authenticated`.
+- In einer Transaktion wurden ausschließlich folgende Änderungen vorgenommen:
+  1. `GRANT SELECT` auf `public.messinho_knowledge_concepts` und `public.messinho_knowledge_links` für `authenticated`.
+  2. SELECT-Policy für Konzepte: nur `knowledge_status='active'`, `rights.status='verified_permitted'`, `rights.ai_tdm=true`, `valid_from <= now()` und `valid_until IS NULL OR valid_until > now()`.
+  3. SELECT-Policy für Links: ausschließlich `relation_type='prerequisite'`; beide Endpunkte müssen über die Konzept-Tabelle sichtbar sein. Die Konzept-RLS-Policy wirkt auch auf diese EXISTS-Prüfungen.
+- Keine Rechte für `anon`, keine INSERT-/UPDATE-/DELETE-Rechte, keine Datenänderungen und keine Schema-Migration.
+
+### Verifikation
+- Katalog-Nachprüfung bestätigt für beide Tabellen: RLS weiterhin aktiv, `authenticated_select=true`, exakt die jeweils vorgesehene SELECT-Policy vorhanden.
+- Testabfrage unter der Datenbankrolle `authenticated` (Transaktion anschließend zurückgerollt): 1 sichtbares Konzept, 0 sichtbare Links. Dies stimmt mit dem aktuellen Staging-Datenbestand überein.
+- Supabase Security Advisor meldet keine fehlenden Policies mehr für diese beiden Tabellen. Er zeigt weiterhin unabhängige bestehende Befunde auf anderen Tabellen sowie eine bestehende SECURITY DEFINER-Funktion und deaktivierten Leaked-Password-Schutz. Diese Punkte wurden nicht verändert und benötigen separate Prüfung/Freigabe.
+- Wichtig: Der Rollen-Test simuliert die Postgres-Rolle `authenticated`; er ersetzt noch keinen echten HTTP-Aufruf mit einem angemeldeten Staging-Testkonto.
+
+### Nächste Schritte
+1. Authentifizierten HTTP-/Data-API-Smoke-Test mit einem freigegebenen Staging-Testkonto ausführen.
+2. Rekursive Staging-Tests mit mehrstufigen prerequisite-Ketten, fehlenden/nicht sichtbaren Voraussetzungen, Zyklen, Tiefe-6- und 40-Knoten-Grenzen ausführen.
+3. Ergebnis und etwaige neue Blocker dokumentieren.
+4. Kein Render-Deployment ohne separate Freigabe; Production bleibt unangetastet.
