@@ -117,7 +117,7 @@ class ScratchWorkerValidationTests(unittest.TestCase):
             (root / "memory.current").write_text(str(128 * 1024 * 1024), encoding="ascii")
             meminfo = Path(tmp) / "meminfo"
             meminfo.write_text(
-                "MemTotal: 1048576 kB\\nMemAvailable: 999999 kB\\n",
+                "MemTotal: 1048576 kB\nMemAvailable: 999999 kB\n",
                 encoding="ascii",
             )
             self.assertEqual(
@@ -130,7 +130,7 @@ class ScratchWorkerValidationTests(unittest.TestCase):
             root.mkdir()
             (root / "memory.max").write_text(str(512 * 1024 * 1024), encoding="ascii")
             meminfo = Path(tmp) / "meminfo"
-            meminfo.write_text("MemAvailable: 999999 kB\\n", encoding="ascii")
+            meminfo.write_text("MemAvailable: 999999 kB\n", encoding="ascii")
             self.assertEqual(available_memory_bytes(root, meminfo), 0)
 
     def test_memory_probe_checks_nested_cgroup_and_tighter_ancestor_limits(self):
@@ -147,9 +147,9 @@ class ScratchWorkerValidationTests(unittest.TestCase):
             (nested / "memory.max").write_text(str(768 * 1024 * 1024), encoding="ascii")
             (nested / "memory.current").write_text(str(256 * 1024 * 1024), encoding="ascii")
             meminfo = Path(tmp) / "meminfo"
-            meminfo.write_text("MemAvailable: 999999 kB\\n", encoding="ascii")
+            meminfo.write_text("MemAvailable: 999999 kB\n", encoding="ascii")
             proc_cgroup = Path(tmp) / "self.cgroup"
-            proc_cgroup.write_text("0::/slice/user.slice\\n", encoding="ascii")
+            proc_cgroup.write_text("0::/slice/user.slice\n", encoding="ascii")
             self.assertEqual(
                 available_memory_bytes(root, meminfo, proc_cgroup),
                 256 * 1024 * 1024,
@@ -167,10 +167,10 @@ class ScratchWorkerValidationTests(unittest.TestCase):
                 str(124 * 1024 * 1024), encoding="ascii"
             )
             meminfo = Path(tmp) / "meminfo"
-            meminfo.write_text("MemAvailable: 999999 kB\\n", encoding="ascii")
+            meminfo.write_text("MemAvailable: 999999 kB\n", encoding="ascii")
             proc_cgroup = Path(tmp) / "self.cgroup"
             proc_cgroup.write_text(
-                "5:cpu,memory:/docker/container-id\\n", encoding="ascii"
+                "5:cpu,memory:/docker/container-id\n", encoding="ascii"
             )
             self.assertEqual(
                 available_memory_bytes(root, meminfo, proc_cgroup),
@@ -184,7 +184,7 @@ class ScratchWorkerValidationTests(unittest.TestCase):
             (root / "memory.max").write_text("max", encoding="ascii")
             (root / "memory.current").write_text("0", encoding="ascii")
             meminfo = Path(tmp) / "meminfo"
-            meminfo.write_text("MemAvailable: 1234 kB\\n", encoding="ascii")
+            meminfo.write_text("MemAvailable: 1234 kB\n", encoding="ascii")
             self.assertEqual(available_memory_bytes(root, meminfo), 1234 * 1024)
 
     def test_request_validation_bounds_messages_and_generation(self):
