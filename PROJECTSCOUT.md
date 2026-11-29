@@ -3580,7 +3580,7 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Authentifizierter Live-Chat mit echter Modellgenerierung bleibt deshalb offen. Dafür darf ausschließlich eine bereits vorhandene, ausdrücklich autorisierte Sitzung verwendet werden. Es werden keine neuen Testkonten, Testtokens oder Sitzungen angelegt oder simuliert. Zugangsdaten dürfen niemals in Git oder Dokumentation abgelegt werden. Unabhängig davon bleibt echte Modellgenerierung blockiert, solange `local_model_status=not_configured` ist.
 
 ### Unveränderte Grenzen und nächste Schritte
-1. Einen authentifizierten, owner-scoped Live-HTTP-Smoke mit freigegebenem Staging-Testkonto durchführen; zuerst Auth/Conversation-Persistenz, danach Modellverfügbarkeit und Antwortpfad getrennt prüfen.
+1. Einen authentifizierten, owner-scoped Live-HTTP-Smoke ausschließlich mit einer bereits vorhandenen, ausdrücklich autorisierten Sitzung durchführen; kein neues Testkonto, Testtoken oder Session-Artefakt erzeugen. Zuerst Auth/Conversation-Persistenz, danach Modellverfügbarkeit und Antwortpfad getrennt prüfen.
 2. Eigenen Tokenizer und eigenen trainierten MESSINHO-Checkpoint bereitstellen und deren Hashes/Manifest im Staging verifizieren. Bis dahin bleibt der lokale Modellstatus `not_configured`.
 3. Danach den Live-Chat erneut mit einer Testkonversation prüfen, einschließlich Antwortverknüpfung, Zeitstempeln, Kontextfortsetzung und Datenisolation.
 4. Production, echte Nutzer-/Spielerdaten, Supabase-Schema/RLS und Secrets bleiben außerhalb dieses Checkpoints unverändert.
@@ -3782,3 +3782,22 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - **Die sieben Punkte sind nicht sämtlich fachlich abgeschlossen:** Punkte 3–7 bleiben abhängig von echten Sprach-/Rechtefreigaben, ausreichendem Trainingskorpus, genehmigter Compute-Ressource, eigenem trainierten Checkpoint, tatsächlichen Modellantworten und einer bereits autorisierten Staging-Sitzung.
 - Es wird kein künstlicher Trainingsstatus, Checkpoint, Benchmarkscore oder Pilotfreigabe behauptet.
 - Production bleibt unangetastet.
+
+
+## 162. Korrektur des Auth-Test-Gates und abschließender CI-/Sandbox-Abgleich — 2026-11-29
+
+### Verbindliche Auth-Test-Regel
+- Die ältere Formulierung in Abschnitt 154, die ein freigegebenes Staging-Testkonto nahelegte, wurde präzisiert: zulässig ist ausschließlich eine bereits existierende, ausdrücklich autorisierte Sitzung. Es werden keine neuen Testkonten, Testtokens oder Sessions angelegt oder simuliert.
+- Der aktuelle Chat-Kontext stellt keine solche Sitzung als verwendbares Auth-Artefakt bereit. Daher bleibt der authentifizierte Live-Chat-Test offen. Es werden keine Zugangsdaten angefordert oder in Git/Dokumentation gespeichert.
+- Auch eine vorhandene Sitzung würde die Modellantwort derzeit nicht ermöglichen, weil `local_model_status=not_configured` und keine eigenen Artefakte bereitgestellt sind.
+
+### Finaler CI-Status
+- Für den Checkpoint `57b0360cd8c81f2db97661d623e8ab035ac24366` sind Staging-Branch-CI, Node-Tests, Backend-Syntax, From-scratch-Model-Tests und Safe-Smoke erfolgreich. Die zugehörigen PR-Prüfungen sind ebenfalls erfolgreich.
+- Safe-Smoke `46282911265`: Health HTTP 200, DB `ok`, Auth `ready`, MESSINHO-Core provider-independent, externe Recherche `ready`, lokales Modell `not_configured`; unauthentifizierter Chat HTTP 401; keine Datenbankmutation; authentifizierte Modellgenerierung ausdrücklich nicht getestet.
+- Isolated Engineering Sandbox Run `46282911276` für genau diesen Checkpoint wurde **cancelled** (nicht bestanden und nicht als bestanden zu werten). Ein älterer Run `46282385316` war auf einem Vorgängercheckpoint erfolgreich; das ersetzt keinen Sandbox-Nachweis für den finalen Checkpoint. Ein separater älterer Sandboxlauf `46282865595` auf Commit `bf8d8dd192feae1da90c879c8ad1e8e35a75cfab` war beim letzten Abruf noch in progress und ist ebenfalls kein Nachweis für den finalen Checkpoint.
+- Keine Render-Neuauslieferung der reinen Dokumentationsänderungen. Der live ausgerollte Runtime-Commit bleibt `005d35847fbd290fe2ddca54feb6b2621192e732`.
+
+### Abschluss der sieben Punkte
+- Die sieben Prüfpunkte sind einzeln dokumentiert und die jeweils sicheren technischen Teilprüfungen ausgeführt.
+- Fachlich bleibt der Gesamtpilot **nicht abgenommen**: fehlende menschliche Sprachreviews, Rechte-/Privacy-Freigaben, ausreichende Datenmenge, finaler Korpus-Hash, realer Tokenizer-Fit, eigenes Training/Checkpoint, authentifizierte Modellantworten, 100-Fälle-Live-Evaluation und visuelle iPhone-Abnahme.
+- Keine Modell- oder Pilotfähigkeit wird aus bestandenen Unit-/CI-Tests abgeleitet. Production und produktive Daten bleiben unverändert.
