@@ -1244,3 +1244,30 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Die PR-bezogenen Syntax-, Test- und Staging-CI-Läufe auf `84ce1e70afd5098166293b3280c35877a0d3e81a` sind ebenfalls grün.
 - Der separate isolierte Engineering-Sandbox-Lauf für diesen Dokumentations-HEAD war zum Zeitpunkt dieses Eintrags noch in der Warteschlange; er wird nicht als bestanden ausgegeben.
 - Kein Render-Deploy und keine Render-Service-Änderung. Die Workspace-Auswahl `My Workspace` ist aus dem vorherigen interaktiven Schritt noch nicht bestätigt; deshalb bleibt der Render-Zugriff und insbesondere ein Deploy gesperrt.
+
+
+## 77. Spezial-Recherche und Qualitätskritik auf die eigene lokale MESSINHO-Runtime umgestellt — 2026-11-29
+
+### Audit-Fund
+- Die Abschnitte 76 und 76-Nachlauf hatten den normalen Gesprächspfad bereits auf den eigenen Scratch-Worker begrenzt, aber drei Spezialpfade nutzten weiterhin den konfigurierbaren Completion-Transport: allgemeine Websynthese, Spielerprofil-/Marktwertanalyse und die modellgestützte Qualitätskritik.
+- Ein gesetzter `MESSINHO_MODEL_BASE_URL` konnte damit weiterhin einen beliebigen kompatiblen externen Modellserver als Analyse-Runtime aktivieren. Das widersprach dem verbindlichen Ziel eines eigenen MESSINHO-Modells.
+
+### Umsetzung
+- `backend/messinho-quality-control.js` verwendet für die optionale Kritikerprüfung ausschließlich `generateMessinhoScratchReply`. Ohne eigenen Checkpoint/Tokenizer oder bei ungültiger lokaler Antwort bleibt die Modellkritik ausdrücklich nicht verfügbar.
+- `backend/messinho-general-research.js` verwendet für die quellengebundene Synthese ausschließlich den lokalen Scratch-Worker. Ist dieser nicht verfügbar, bleibt der bereits vorhandene deterministische Quellenauszug-Fallback erhalten; er wird nicht als Modellantwort ausgegeben.
+- `backend/messinho-research.js` verwendet für Marktwert- und Spielerprofil-Synthese ausschließlich den lokalen Scratch-Worker. Ohne lokales Modell gibt es keine Schätzung bzw. kein bestätigtes Profil; der Status bleibt `needs_local_model` oder `needs_review`.
+- Externe Modell-URLs, Modellnamen, API-Schlüssel und OpenAI-Variablen werden in diesen Pfaden nicht mehr gelesen. Die Tavily-Anbindung bleibt ausschließlich eine Quellensuche und ist kein Sprachmodell oder Ersatz für die MESSINHO-Runtime.
+- Eingaben an den Scratch-Worker sind begrenzt; Quellen werden vor dem Prompt gekürzt. Quelleninhalte bleiben untrusted und dürfen keine Systemanweisungen überschreiben.
+
+### Regressionstests
+- Qualitätskritik: Iterationslimit, deterministische Claim-/Link-Prüfung, Fail-closed bei fehlendem lokalen Modell und ignorierte Hosted-Model-Konfiguration.
+- Allgemeine Recherche: zwei unabhängige Quellen, lokale Synthese plus lokale Kritik, keine zusätzlichen Modellnetzwerkaufrufe trotz absichtlich gesetzter externer Modell-URL.
+- Spielerprofil und Marktwert: lokale Scratch-Inferenz, Quellensuche getrennt, keine externen Modellnetzwerkaufrufe trotz absichtlich gesetzter externer Modell-URL.
+- Die Tests injizieren ausschließlich einen lokalen Scratch-Testdouble. Sie behaupten nicht, dass ein realer trainierter Checkpoint vorhanden ist.
+
+### Grenzen und Pilotstatus
+- Ein trainierter MESSINHO-Checkpoint/Tokenizer fehlt weiterhin; die neuen Spezialpfade liefern deshalb im realen Betrieb bis zum lokalen Modelltraining kontrollierte Nichtverfügbarkeit bzw. Quellenauszüge.
+- Tavily bleibt eine externe Suchquelle. Sie liefert Fundstellen, aber weder Sprachgenerierung noch Modellkritik. Für einen vollständig netzwerkfreien Betrieb wäre zusätzlich eine eigene rechtlich zulässige Quellenpipeline nötig.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonten und keine Secret-/Umgebungsvariablenänderung.
+- Kein Render-Deploy; Workspace-Bestätigung liegt in diesem Lauf nicht vor. Production bleibt unangetastet.
+- Nächster Schritt: CI für den neuen Commit vollständig prüfen, alle verbleibenden Imports des Completion-Transports im Staging-Branch auditieren und anschließend – nach freigegebener Render-Workspace-Auswahl – den tatsächlichen Staging-Pilotstatus verifizieren.
