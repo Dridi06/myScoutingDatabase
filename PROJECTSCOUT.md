@@ -812,3 +812,38 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Der Trainingskorpus-Readiness-Audit war ausdrücklich **report-only**. Die erfolgreichen Tests beweisen weder ein abgeschlossenes Training noch akademische Kompetenz oder eine produktionsreife eigene Sprachintelligenz.
 - Isolierte Engineering-Sandbox: Run `46208664374` war beim Checkpoint noch pending; kein Erfolg behauptet.
 - Keine Modellgewichte trainiert/aktiviert, keine DB-Migration, keine Datenmutation, kein Render-Deployment und keine Production-Änderung.
+
+
+## 64. Übergabe-Checkpoint – Lernpfad-Engine und nächste Entwicklungspriorität — 2026-11-29
+
+### Gesicherter Ist-Stand
+- Projekt: `myScoutingDatabase`; MESSINHO bleibt das eigenständige, providerunabhängige ASI-Modul.
+- Repository: `Dridi06/myScoutingDatabase`; ausschließlich Branch `feature/messinho-conversation-engine`.
+- Der zuletzt dokumentierte Lernpfad-Code-/Teststand ist Commit `47e8daac64421a819c7bc9051be5aadc398717eb`; der vorherige Checkpoint dokumentiert zusätzlich den Ontologie-/API- und Knowledge-Graph-Stand.
+- Die aktuelle Knowledge-Ontology v2 bleibt eine Metadatenprojektion. Die vorgeschlagene Migration `20261129010000_messinho_ontology_v2_fields` wurde nicht angewendet.
+- Die prerequisite-first Learning-Path Engine ist read-only integriert. Sie ordnet explizite Voraussetzungen, Elternkonzepte und typisierte `prerequisite`-Links deterministisch vor dem Zielkonzept ein. Fehlende/inaktive Voraussetzungen und Zyklen blockieren die Bereitschaft.
+- Die derzeitige Lernpfadberechnung verwendet nur die bereits gelesenen Graphdaten (bestehendes Retrieval-Limit: 8 Konzepte). Daher kann eine Voraussetzung als fehlend erscheinen, obwohl sie in der Datenbank existiert, aber nicht in der aktuellen Antwort enthalten ist.
+
+### Verifizierte CI auf dem Code-/Teststand
+- Vollständige Node-Test-Suite: 912 bestanden, 0 fehlgeschlagen (Run `46208664417`).
+- Backend-Syntax und ergänzender Testlauf: erfolgreich (Run `46208664388`).
+- Staging-Branch-CI einschließlich Regression und Vite-Build: erfolgreich (Run `46208664339`).
+- From-scratch-Modellverifikation: alle zugehörigen Testjobs erfolgreich (Run `46208664438`); der Trainingsdaten-Readiness-Audit war report-only.
+- Isolierte Engineering-Sandbox Run `46208664374` war beim letzten dokumentierten Prüfzeitpunkt noch pending. Er darf nicht als bestanden gewertet werden.
+- Ein späterer Dokumentationscommit ist kein neuer Code-/Testnachweis; CI-Aussagen sind stets dem jeweils geprüften Commit zuzuordnen.
+
+### Nächster verbindlicher Entwicklungsschritt
+- Bounded recursive prerequisite resolution implementieren, damit fehlende aktive Voraussetzungen gezielt aus dem Knowledge Graph nachgeladen werden können.
+- Sicherheitsgrenzen: nur aktive Konzepte, tenant-/org-scope und bestehende RLS respektieren, ausschließlich lesende Abfragen, keine Schreiboperationen.
+- Harte Grenzen für maximale Knotenzahl und Rekursionstiefe; Vorschlagswerte: maximal 40 Knoten und Tiefe 6.
+- Typisierte prerequisite-Links auch für nachgeladene Konzepte berücksichtigen; Linkrichtung bleibt: `from_concept_id` ist abhängig von `to_concept_id`.
+- `extends`-, `related`- und sonstige Linktypen dürfen nicht als Voraussetzungen interpretiert werden.
+- Bei Query-Fehler, Tiefen-/Knotengrenze oder nicht auflösbarer/inaktiver Voraussetzung muss der Lernpfad transparent partiell bzw. blockiert bleiben; niemals stillschweigend überspringen.
+- Tests für mehrstufige vollständige Auflösung, fehlende/inaktive Konzepte, Depth-/Node-Limits, Query-Fehler, deterministische Sortierung und Tenant-/RLS-sichere Query-Schnittstellen ergänzen.
+- Vor der Implementierung die aktuelle Datei `PROJECTSCOUT.md`, `backend/messinho-learning-path.js`, `backend/messinho-knowledge-graph.js` und die kanonische Knowledge-Graph-Abfrage in `backend/server.js` erneut prüfen.
+
+### Unveränderte Freigabegrenzen
+- Keine Datenbankmigration und keine Live-Datenmutation ohne separate ausdrückliche Freigabe.
+- Kein Render-Deployment; Staging AutoDeploy bleibt deaktiviert.
+- Production bleibt unangetastet.
+- Keine Modellgewichte trainieren oder aktivieren. Es liegen weiterhin keine freigegebenen Trainingsdatensätze vor; erfolgreiche CI- und Scratch-Worker-Tests sind kein Nachweis eines trainierten, kompetenten LLM.
