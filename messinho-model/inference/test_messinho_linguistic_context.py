@@ -137,10 +137,6 @@ class LinguisticContextContractTests(unittest.TestCase):
             validate_linguistic_context(context)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_accepts_expanded_discourse_cues_and_relation_candidates(self):
         context = sample_context()
         result = validate_linguistic_context(context)
@@ -155,3 +151,7 @@ if __name__ == "__main__":
         context["semantic_cues"]["causal_cues"] = ["cause_is_true"]
         with self.assertRaises(ValueError):
             validate_linguistic_context(context)
+
+
+if __name__ == "__main__":
+    unittest.main()
