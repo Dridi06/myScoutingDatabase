@@ -182,7 +182,7 @@ export async function resolveMessinhoLearningPath({
     const wanted = candidates.slice(0, remaining);
     if (candidates.length > wanted.length) {
       nodeLimitHit = true;
-      for (const id of candidates.slice(wanted.length)) markUnresolved(id, 'node_limit_exceeded');
+      for (const id of candidates.slice(wanted.length)) { loadedIds.add(id); markUnresolved(id, 'node_limit_exceeded'); }
     }
     if (!wanted.length) return;
     const fresh = await loadConceptsByIds(wanted);
@@ -288,7 +288,7 @@ export async function resolveMessinhoLearningPath({
       if (link?.relation_type !== 'prerequisite') continue;
       const linkedKey = idToKey.get(String(link.to_concept_id ?? ''));
       if (linkedKey) prerequisiteKeys.add(linkedKey);
-      else markUnresolved(String(link.to_concept_id ?? ''), 'missing_link_target');
+      else markUnresolved(String(link.to_concept_id ?? ''), 'not_found_or_not_visible');
     }
 
     for (const prerequisite of [...prerequisiteKeys].sort()) await visit(prerequisite, depth + 1);
