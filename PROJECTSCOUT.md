@@ -589,3 +589,30 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - No candidate activation, bulk ingestion or model training without rights/review/readiness gates.
 - Do not claim a capability or academic level as achieved without measured evaluation evidence.
 - Live staging DB row counts and migration state remain unverified in this source-only audit.
+
+
+## 57. Domain Ontology v2 – fachübergreifende Wissensstruktur vorgeschlagen — 2026-11-29
+
+### Dokumente
+- Vollständiger Ist-Audit: `docs/MESSINHO_KNOWLEDGE_ARCHITECTURE_AUDIT_2026-11-29.md` (Commit `f3545192fb7cfb9259d0da9ae4102127ec0a7f02`).
+- Ontologie-Vorschlag: `docs/MESSINHO_DOMAIN_ONTOLOGY_V2_PROPOSAL.md` (Commit `2d1ea60de0505fa044b6bb816c665a22507a74ae`).
+
+### Architekturentscheidung
+- Bestehende 14 Domain-IDs bleiben unverändert.
+- Vier neue Top-Level-Domains werden vorgeschlagen: `geography`, `psychology`, `neuroscience`, `linguistics`.
+- Medizinische Fachrichtungen werden unter `medicine.*` als kontrollierte Subdomains strukturiert: Anatomie, Physiologie, Neurologie, Orthopädie, Innere Medizin, Chirurgie, Pathologie, Pharmakologie, Sportmedizin und evidenzbasierte Medizin.
+- Scouting erhält eine eigene fachliche Subdomain-Taxonomie für Rollenmodelle, Technik, Taktik, Athletik, Kognition, Torwartanalyse, Video, Jugend, Prognose, Kaderplanung, Transfer und Scout-Kalibrierung.
+- Lexikographie wird als strukturierter Bedeutungs-/Lemma-/Flexions-/Kollokationsbestand entworfen, nicht als unstrukturierte Wortliste.
+- Akademische Zielstufen werden getrennt von Wissensstufen modelliert; Zielniveau ist kein Kompetenznachweis.
+
+### Status und Grenzen
+- Dies sind Spezifikationen, keine Runtime-Integration.
+- Keine Domain-IDs in der Datenbank erweitert, keine Migration erstellt oder ausgeführt.
+- Keine Inhalte importiert oder aktiviert.
+- Keine Player-Ratings, Modellgewichte, Staging-Daten oder Production-Systeme verändert.
+- Vor Integration müssen bestehende Tabellen, API-Projektionen, Constraints und Live-Staging-Migrationsstände geprüft werden.
+
+### Nächster Schritt
+- Ontologie-IDs gegen den bestehenden Knowledge-Graph-Schema-/API-Vertrag abgleichen.
+- Danach additive Migrationsvorlage und reinen Ontologie-Classifier mit Backward-Compatibility-Tests erstellen.
+- Anschließend die 23 Core-Konzepte, 25 technischen Kandidaten und 100 Scouting-Capability-IDs auf Domains, Subdomains und Voraussetzungen abbilden.
