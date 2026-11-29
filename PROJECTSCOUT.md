@@ -1174,3 +1174,32 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonten und kein Render-Deployment.
 - Staging bleibt auf dem bisherigen Live-Commit; Production bleibt unangetastet.
 - Nächste Schritte: verbleibende CI-Läufe auf dem aktuellen HEAD abwarten, anschließend Staging-Workspace bestätigen lassen, Staging gezielt deployen und Health-/Chat-Smoke-Tests durchführen. Danach Modell- und Trainingsdaten-Readiness sowie die noch partiellen der 100 Capabilities weiterbearbeiten.
+
+
+## 75. Lokaler Wissens-Fallback und Fortsetzungsautomation — 2026-11-29
+
+### Funktionale Chat-Verbesserung
+- Der normale Chat beantwortet einfache soziale Gesprächseinstiege bereits deterministisch und ohne externen Sprachdienst.
+- Zusätzlich kann der Chat bei fehlendem eigenem Scratch-Checkpoint jetzt explizite Grundlagenfragen aus dem versionierten first-party Core Knowledge beantworten.
+- Der Fallback ist eng begrenzt: Er wird nur bei klaren Wissensfrage-Einstiegen verwendet und nur, wenn der Core Retrieval tatsächlich passende Einträge findet.
+- Vage Arbeitsaufträge wie „Setze die Entwicklung fort“ dürfen nicht versehentlich als Fachwissensfrage klassifiziert werden. Dafür gibt es einen HTTP-Regressionstest.
+- Die Antwort kennzeichnet die Grenze ausdrücklich: kuratiertes Grundlagenwissen ist kein frei formulierendes eigenes Sprachmodell. Es gibt keinen OpenAI- oder anderen externen Ersatzdienst.
+
+### Tests
+- Der HTTP-Test prüft weiterhin Authentifizierung, owner-scoped Persistenz und Zeitstempel.
+- Zusätzlich wird geprüft, dass „Was ist Neuroplastizität?“ bei nicht verfügbarem lokalen Modell aus dem internen Grundlagenwissen beantwortet wird.
+- „Setze die Entwicklung fort“ bleibt dagegen im lokalen Modell-Fehlerpfad und wird nicht durch einen zufälligen Wissens-Treffer beantwortet.
+- Auf Commit `6e77a5c9ad68168dd35f7641b1b3aa891ca8ee8b`: **952/952 Tests bestanden**, Backend-Syntax erfolgreich und ein vollständiger CI-Lauf inklusive Vite-Build erfolgreich. Ein paralleler doppelter Build-Lauf war bei der Dokumentation noch in Bearbeitung.
+
+### Automatische Fortsetzung
+- Eine stündliche Condition-Watch-Automation wurde eingerichtet, die den aktuellen `PROJECTSCOUT.md`-Checkpoint und Branch `feature/messinho-conversation-engine` liest und die Entwicklung ohne erneute „Los“-Anweisung fortsetzt.
+- Die Automation ist ausdrücklich auf Staging beschränkt. Production bleibt unangetastet.
+- Sie darf keine Datenbankmigrationen, RLS-/Grant-Änderungen, Datenmutationen, Testkonto-Erstellungen oder Secret-/Umgebungsvariablenänderungen ohne gesonderte Zustimmung vornehmen.
+- Bei fehlender Freigabe oder Workspace-Auswahl soll sie gezielt nachfragen und andere sichere Entwicklungsarbeiten fortsetzen.
+- Bei erfüllten Pilot-Abnahmekriterien soll sie den Abschluss dokumentieren und sich selbst deaktivieren.
+
+### Weiterhin offene Pilot-Gates
+- Kein trainierter eigener MESSINHO-Checkpoint und kein freigegebener Trainingskorpus sind nachgewiesen. Die lokalen Grundlagenantworten machen das eigene Sprachmodell nicht fertig.
+- Render-Staging ist noch auf dem älteren Live-Commit; die neuen Änderungen sind noch nicht deployed.
+- Vor dem Staging-Deploy sind die laufenden CI-Prüfungen abzuschließen. Für Render ist die Workspace-Auswahl zu bestätigen.
+- Danach: tatsächlichen Staging-Live-Commit, Health-Status und authentifizierten Chat-Smoke-Test nachweisen. Der vollständige 100-Fälle-Modellbenchmark bleibt an einen freigegebenen Modell-Checkpoint gebunden.
