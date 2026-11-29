@@ -85,3 +85,11 @@ Folgende Remote-Namen lassen sich anhand von SQL-Inhalt und vorhandenen Objekten
 ## Sicherheit
 
 Diese Prüfung war read-only. Keine Migration, kein SQL-Write, kein RLS-/Grant-Update, keine Datenmutation, keine Testkonto-Erstellung, kein Render-Deploy und keine Production-Aktion.
+
+## Nachprüfung der sechs historischen Quelltext-Lücken
+
+Für die sechs oben genannten Namen wurden zusätzlich die GitHub-Commit-Historien der erwarteten kanonischen Dateipfade unter `supabase/migrations/` abgefragt. Für alle sechs erwarteten Dateinamen lieferte GitHub eine leere Commitliste (`[]`). Damit gibt es unter diesen erwarteten Pfaden keine nachweisbare frühere Datei-/Löschhistorie im zugänglichen Repository.
+
+Das schließt nicht aus, dass SQL ursprünglich manuell, über einen anderen Dateinamen, aus einem nicht mehr erreichbaren Branch oder außerhalb dieses Repositories angewandt wurde. Die Lücken bleiben daher **nicht rekonstruierte historische Migrationen**, keine automatisch fehlenden Schemaobjekte.
+
+Konsequenz: Keine Migration aus dem aktuellen Schema rückwärts „nachbauen“ und als Original ausgeben. Für jede Lücke müssen die tatsächliche damalige SQL-Quelle oder ein verlässlicher Export/Backup gefunden werden; bis dahin bleibt die Provenienz ausdrücklich unbekannt.
