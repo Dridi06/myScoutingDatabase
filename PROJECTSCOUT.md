@@ -1288,3 +1288,17 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 ### Grenzen
 - Ein lokaler Checkpoint/Tokenizer ist weiterhin nicht nachgewiesen. Der Scheduler bleibt deshalb im echten Betrieb gesperrt; ein externer Modell-Endpunkt kann diese Sperre nicht umgehen.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Kein Render-Deploy; Production bleibt unangetastet.
+
+
+## 80. Generischer Hosted-Model-Transport endgültig deaktiviert — 2026-11-29
+
+### Abschluss des Runtime-Audits
+- Alle 88 Backend-JavaScript-Dateien wurden nach `requestMessinhoModelCompletion`, `resolveMessinhoModelConfig`, `MESSINHO_MODEL_BASE_URL`, OpenAI-Hosts und Chat-Completion-Endpunkten durchsucht.
+- Die aktiven Aufrufer in Gespräch, allgemeiner Recherche, Spielerprofil/Marktwert, Qualitätskritik, ASI-Discovery/Folgefragen, MyKI-Engineering, Engineering-Scheduler und Full-Stack-Audit wurden auf den eigenen Scratch-Worker umgestellt oder bei fehlenden lokalen Artefakten fail-closed gesperrt.
+- `backend/messinho-model-runtime.js` ist jetzt nur noch ein Legacy-Kompatibilitäts-Shim. Konfigurationsauflösung, Readiness und Completion geben kontrolliert `hosted_model_runtime_disabled` zurück und führen niemals Netzwerkaufrufe aus.
+- Die zugehörigen Regressionstests beweisen, dass selbst bei absichtlich gesetzten Hosted-Model- und OpenAI-Variablen kein `fetch` ausgeführt wird.
+
+### Verbleibende externe Verbindungen
+- Tavily bleibt eine reine Recherche-Quelle; GitHub bleibt eine Quellcode-Lesequelle für den Engineering-Reviewer. Beide sind keine Modell-Runtime und generieren keine MESSINHO-Antworten.
+- Es gibt weiterhin keinen trainierten eigenen Checkpoint/Tokenizer. Deshalb bleiben modellgestützte MESSINHO-Funktionen bis zum freigegebenen Training kontrolliert nicht verfügbar. Die Pipeline darf diese Sperre nicht mit einem Hosted-Model umgehen.
+- Keine Render-Aktion, keine Supabase-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Production bleibt unangetastet.
