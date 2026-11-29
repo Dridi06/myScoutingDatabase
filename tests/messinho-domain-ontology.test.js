@@ -9,6 +9,7 @@ import {
   mapMessinhoKnowledgeRecordToOntology,
   getMessinhoOntologyCoverage
 } from '../backend/messinho-domain-ontology.js';
+import { getMessinhoCoreKnowledgeManifest } from '../backend/messinho-core-knowledge.js';
 import { MESSINHO_KNOWLEDGE_DOMAINS, classifyMessinhoKnowledgeDomain } from '../backend/messinho-domain-knowledge.js';
 import { MESSINHO_GENERAL_WORLD_KNOWLEDGE } from '../backend/messinho-general-world-knowledge.js';
 import { MESSINHO_MEDICAL_SPORTS_KNOWLEDGE } from '../backend/messinho-medical-sports-knowledge.js';
@@ -160,11 +161,24 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   const coreSource=await readFile(new URL('../backend/messinho-core-knowledge.js',import.meta.url),'utf8');
   const core=[...coreSource.matchAll(/\{key:'([^']+)',domain:'([^']+)',level:'([^']+)',title:'([^']+)'/g)]
     .map(match=>({key:match[1],domain:match[2],level:match[3],title:match[4],status:'active'}));
-  assert.equal(core.length,23);
+  assert.ok(core.length>=23);
+  assert.equal(new Set(core.map(item=>item.key)).size,core.length,'core knowledge keys must be unique');
+  const coreManifest=getMessinhoCoreKnowledgeManifest();
+  assert.equal(coreManifest.entry_count,core.length);
+  assert.deepEqual(coreManifest.levels,['foundational','intermediate']);
   const mappedCore=core.map(mapMessinhoKnowledgeRecordToOntology);
   assert.ok(mappedCore.every(item=>item.domain&&item.mapping_status==='metadata_mapping_only_not_activated'));
   assert.ok(mappedCore.some(item=>item.subdomain==='orthopaedics'));
   assert.ok(mappedCore.some(item=>item.subdomain==='evidence_based_medicine'));
+  for(const item of mappedCore){
+    if(item.subdomain) assert.ok(MESSINHO_ONTOLOGY_SUBDOMAINS[item.domain]?.includes(item.subdomain),item.concept_key+' has an undeclared subdomain '+item.subdomain);
+  }
+  const coreByKey=new Map(mappedCore.map(item=>[item.concept_key,item]));
+  assert.equal(coreByKey.get('math.linear-algebra').subdomain,'linear_algebra');
+  assert.equal(coreByKey.get('math.calculus').subdomain,'calculus');
+  assert.equal(coreByKey.get('physics.thermodynamics').subdomain,'thermodynamics');
+  assert.equal(coreByKey.get('biology.evolution').subdomain,'evolution');
+  assert.equal(coreByKey.get('computer.data-structures').subdomain,'data_structures');
 
   const mappedWorld=MESSINHO_GENERAL_WORLD_KNOWLEDGE.map(item=>mapMessinhoKnowledgeRecordToOntology({...item,status:'active'}));
   const mappedMedical=MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.map(item=>mapMessinhoKnowledgeRecordToOntology({...item,status:'active'}));
