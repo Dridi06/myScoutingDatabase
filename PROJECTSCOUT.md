@@ -1504,3 +1504,30 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Der Staging-Service bleibt unverändert auf dem zuvor verifizierten Live-Code-Commit `c44dd42e36540c07b2260a9f43f6ac62783d0f2f`. AutoDeploy ist deaktiviert. Die neue Änderung betrifft ausschließlich den Offline-Trainingsrunner und seine Tests; daher wurde kein neuer Render-Deploy ausgelöst.
 - Die neuesten Render-Startup-Logs vom `2026-11-29T04:54:56Z` melden weiterhin `MESSINHO local scratch configured=false`; das eigene Modell ist nicht im Staging konfiguriert. Der zuvor bestandene datenmutationsfreie Health-/401-Smoke bleibt der letzte bestätigte Live-Routen-Nachweis. Ein authentifizierter Chat-Smoke würde Datenbankeinträge erzeugen und bleibt ohne gesonderte Zustimmung gesperrt.
 - Kein Render-Deploy in diesem Meilenstein, keine Supabase-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Production bleibt unangetastet.
+
+
+## 89. Checkpoint-Sidecar-Metadaten an den geschützten Payload gebunden — 2026-11-29
+
+### Audit-Fund
+- verify_checkpoint prüfte bisher Datei-Hash und Dateigröße, aber nicht die semantische Übereinstimmung der Sidecar-Metadaten mit dem serialisierten Checkpoint-Payload.
+- Der Scratch-Worker vergleicht den vom Sidecar gemeldeten Tokenizer-Hash mit dem bereitgestellten Tokenizer. Ein nachträglich verändertes Sidecar hätte dadurch eine falsche Tokenizer-Bindung vortäuschen können, obwohl der geschützte Payload weiterhin den ursprünglichen Tokenizer-Hash enthielt.
+- Ebenso waren manipulierte Step- oder Modellkonfigurationsangaben im Sidecar nicht vor dem Restore abgeglichen.
+
+### Umsetzung
+- messinho_checkpoints.py: strikte Typ-/Formatprüfung für Manifest-Dateiname, Step, Dateigröße, SHA-256, optionalen Tokenizer-SHA, Modellkonfiguration und Zeitstempel.
+- load_checkpoint vergleicht vor dem Restore step, created_at, model_config und tokenizer_sha256 des Payloads mit dem Sidecar.
+- Nicht-dictionary Payloads werden kontrolliert abgewiesen.
+- Hashintegrität und Sidecar/Payload-Konsistenz sind getrennte Prüfungen: der Datei-Hash schützt den Payload; die neue Bindungsprüfung verhindert, dass unabhängige Sidecar-Metadaten als vertrauenswürdig behandelt werden.
+
+### Regressionstests
+- Tampering am Tokenizer-Hash wird selbst dann abgewiesen, wenn der Sidecar syntaktisch plausibel bleibt.
+- Manipulierte Step- und Modellkonfigurationsfelder werden vor dem Modell-Restore abgewiesen.
+- Falscher Manifest-Dateiname und ungültiger SHA-256-Identifier werden abgewiesen.
+- Tests verwenden ausschließlich temporäre synthetische Checkpoints; kein Projektkorpus und kein Staging-Datensatz werden verändert.
+- CI wird auf dem neuen Commit ausgewertet; Ergebnisse werden erst nach Abschluss als bestanden dokumentiert.
+
+### Sicherheits- und Betriebsgrenzen
+- Die Änderung betrifft den gemeinsamen Checkpoint-Loader und damit auch den lokalen Inference-Pfad; sie ist erst nach grüner CI für einen Staging-Deploy vorgesehen.
+- Es wurde kein Modell trainiert, kein Checkpoint erzeugt oder im Staging konfiguriert.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung.
+- Production bleibt unangetastet.

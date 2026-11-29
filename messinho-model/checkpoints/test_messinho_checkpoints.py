@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -54,6 +55,52 @@ class CheckpointTests(unittest.TestCase):
             save_checkpoint(path, model, 3)
             with self.assertRaisesRegex(ValueError, "configuration mismatch"):
                 load_checkpoint(path, other)
+
+    def test_manifest_tokenizer_binding_tampering_is_rejected(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bound.pt"
+            save_checkpoint(path, model, 4, tokenizer_sha256="a" * 64)
+            manifest_path = path.with_suffix(path.suffix + ".json")
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            manifest["tokenizer_sha256"] = "b" * 64
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "manifest tokenizer_sha256 mismatch"):
+                load_checkpoint(path, model)
+
+    def test_manifest_step_and_model_configuration_tampering_are_rejected(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "metadata.pt"
+            save_checkpoint(path, model, 7)
+            manifest_path = path.with_suffix(path.suffix + ".json")
+            original = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+            changed_step = {**original, "step": 8}
+            manifest_path.write_text(json.dumps(changed_step), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "manifest step mismatch"):
+                load_checkpoint(path, model)
+
+            changed_config = {**original, "model_config": {**original["model_config"], "d_model": 32}}
+            manifest_path.write_text(json.dumps(changed_config), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "manifest model_config mismatch"):
+                load_checkpoint(path, model)
+
+    def test_manifest_rejects_invalid_file_and_digest_metadata(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "metadata.pt"
+            save_checkpoint(path, model, 2)
+            manifest_path = path.with_suffix(path.suffix + ".json")
+            original = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+            manifest_path.write_text(json.dumps({**original, "file": "other.pt"}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "manifest file mismatch"):
+                verify_checkpoint(path)
+
+            manifest_path.write_text(json.dumps({**original, "sha256": "not-a-digest"}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "invalid checkpoint manifest SHA-256"):
+                verify_checkpoint(path)
 
     def test_invalid_step_and_tokenizer_hash_are_rejected(self):
         model = MessinhoTransformer(self.config(), seed=1)
