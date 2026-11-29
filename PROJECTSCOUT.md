@@ -3078,39 +3078,58 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 4. Anschließend Pronomenauflösung, Ellipsen und mehrstufige Referenzketten über denselben v5-Vertrag integrieren.
 
 
-## 143. Scratch-Kontext v5 auf Render Staging — 2026-11-29
 
-### Deployment
-- Zielservice: `myscoutingdatabase-messinho-staging` (`srv-dc3chlqjnfac73acd6ig`), bestätigter Workspace `My Workspace`.
-- Render-Branch: `feature/messinho-conversation-engine`; Auto-Deploy bleibt deaktiviert.
-- Deployment-Commit: `c14e445472664264d799c6367838fe11e1a629b1`.
-- Deploy `dep-dc63fc6c6qcc73avllr0`: **live**, Build erfolgreich.
-- Ein zweiter Deploy desselben Commits (`dep-dc63foqinacc73acfetg`) wurde unmittelbar danach registriert und ist ebenfalls **live**; beide Deploys desselben Commits endeten erfolgreich. Keine weiteren Deploy-Trigger erforderlich.
-- Production wurde nicht angesprochen.
+## 143. Scratch-Kontext v5 auf Render Staging live und read-only verifiziert — 2026-11-29
 
-### Staging-Build und Startbelege
-- Render-Build-Logs: Node-Suite **994/994 bestanden**, 0 fehlgeschlagen; Vite-Build erfolgreich (1643 Module transformiert).
-- Runtime-Logs: `npm start` und `node backend/server.js` starteten; API lauschte auf Port 10000.
-- Supabase Data API lieferte HTTP 200.
-- Render meldete den Service als live.
-- Ein unabhängiger externer HTTP-Smoke auf die URL konnte aus der aktuellen Ausführungsumgebung nicht durchgeführt werden; keine HTTP-Statuscodes für öffentliche App-Routen behaupten.
-- Es liegen in diesem Lauf keine neuen Request-Logs für einen gezielten Auth-/Health-Smoke vor.
+### Python-v5-Fehleranalyse und Korrektur
+- Der erste vollständige v5-Python-Lauf (46273155316) deckte echte veraltete Testfixtures auf:
+  - Das Chat-Testfixture enthielt noch den Vertrag v4 und kein semantic_concept_types.
+  - Zwei zusätzliche Validator-Tests standen hinter dem unittest.main()-Block und wurden deshalb nicht als Klassenmethoden entdeckt.
+  - Der lokale Scratch-Worker-Test verwendete ebenfalls noch einen v4-Payload; dadurch erreichten zwei Worker-Integrationstests ihre eigentliche Inferenz-/Hash-Prüfung nicht.
+- Korrekturen:
+  - c6352bc7a2af672cb40ad6aeec5b2ae6c9868153: Chat-Fixture auf v5.
+  - d0a0dd6bc48f65af89b711aed4d727b1905f73b3: Validator-Tests wieder in die Testklasse aufgenommen.
+  - c14e445472664264d799c6367838fe11e1a629b1: Scratch-Worker-Fixture auf v5 mit semantic_concept_types.
+- Vollständige From-scratch-Modelltests Run 46273410917: alle drei Jobs erfolgreich (Dataset-Governance, Tokenizer, Architektur/Training/Checkpoint/Evaluation/Benchmark/Inference/Chat/Scratch-Worker).
+- Wiederholung auf dem Dokumentationscheckpoint Run 46273678270: alle drei Jobs erfolgreich.
+- Separater Python-v5-Vertragsworkflow:
+  - Push Run 46273652184: success.
+  - Pull-Request Run 46273657688: success.
+- Node-Tests Run 46273410786: 994/994 bestanden.
+- Backend-Syntax Run 46273410765: success.
+- Staging-Branch-CI einschließlich Vite-Production-Build Run 46273410967: success.
+- Zugehörige Pull-Request-Läufe: Node 46273417218, Backend 46273417315, Staging-CI 46273417216: alle success.
+- Die späteren Dokumentations-/Workflow-Commits lösten zusätzliche CI-Läufe aus. Die Node- und Backend-Prüfungen blieben erfolgreich; einzelne doppelte Staging-CI- und Sandbox-Läufe wurden wegen konkurrierender Ausführungen abgebrochen. Für den deployten Anwendungscode bleibt der oben genannte vollständig erfolgreiche CI-Satz maßgeblich.
 
-### Wichtige Laufzeitgrenze
-- Runtime-Log meldet weiterhin `MESSINHO local scratch configured=false`.
-- Der Code verlangt explizit beide Umgebungsvariablen `MESSINHO_SCRATCH_CHECKPOINT` und `MESSINHO_SCRATCH_TOKENIZER`; außerdem müssen Checkpoint, Tokenizer und die Checkpoint-Manifestdatei `.json` vorhanden und größenbegrenzt sein. Der Worker prüft anschließend Integrität, Tokenizer-Hash und Modellkonfiguration.
-- `local_model_status=not_configured` bleibt damit der maßgebliche Zustand: Der v5-Kontextvertrag und seine Vorverarbeitung sind deployed, aber ein eigener trainierter lokaler Modell-Checkpoint ist nicht geladen. Wegen des fehlenden freigegebenen Trainingskorpus darf hier kein zufälliger oder fremder Checkpoint eingetragen werden.
-- Der erfolgreiche Node-Testlauf beweist Vertrags-/Regressionsverhalten, nicht autonome freie Sprachgenerierung oder Modelltraining.
-- Das autonome Engineering-Review bleibt wegen des expliziten Staging-Gates deaktiviert; keine Sicherheitsfreigabe wurde umgangen.
+### Tatsächlicher Render-Staging-Deploy
+- Service: myscoutingdatabase-messinho-staging, ID srv-dc3chlqjnfac73acd6ig.
+- Workspace: My Workspace; Service-Branch: feature/messinho-conversation-engine; Auto-Deploy: aus.
+- Live-Anwendungscommit: c14e445472664264d799c6367838fe11e1a629b1.
+- Deployment dep-dc63foqinacc73acfetg: live; Build bld-dc63fop98bns73eok140: succeeded.
+- Ein zweiter Deploy desselben Commits wurde nach einem bereits erfolgreichen Deploy registriert. Der zweite Deploy ist inzwischen ebenfalls live; der erste wurde regulär deactivated. Beide verwendeten exakt denselben Commit.
+- Branch-HEAD zum Dokumentationscheckpoint: 75e1ac3dd42df88b6bf7674f5c78da5432054d1f. Die Commits nach dem Live-Anwendungscommit enthalten nur die neue Python-v5-CI-Workflowdatei und Dokumentation; keine weiteren Backend-/Runtime-Anwendungsdateien. Auto-Deploy ist aus, daher bleibt der geprüfte Live-Code eindeutig c14e445.
+- Render-Startlogs: npm start, node backend/server.js, API lauscht auf Port 10000; Supabase Data API HTTP 200; Service meldet Your service is live.
+- Runtime meldet weiterhin MESSINHO local scratch configured=false; das ist kein Deployfehler, sondern der fehlende lokale Modellcheckpoint.
+- Das autonome Engineering-Review bleibt wegen des expliziten STAGING-Gates deaktiviert. Keine Gate-Umgehung.
 
-### Python-Testabsicherung
-- Neuer Workflow `.github/workflows/messinho-linguistic-context-python.yml` ergänzt: Python 3.12, `py_compile` und `unittest` für den v5-Kontrakt.
-- Workflow-Datei wurde committed; ein zugehöriger abgeschlossener GitHub-Workflow-Lauf ist in der aktuellen Abfrage noch nicht nachgewiesen. Nicht als bestanden markieren.
-- Die eigenständige Python-v5-Prüfung bleibt offen.
+### Post-Deploy-Health- und Chat-Smoke
+- Read-only Smoke Run 46273678225: success, Checkout des Branch-HEAD 75e1ac3, Ziel myscoutingdatabase-messinho-staging.onrender.com.
+- Health: HTTP 200; Datenbank ok; Authentifizierung ready; MESSINHO-Core provider_independent; externe Recherche ready.
+- Modellstatus: local_model_status=not_configured.
+- Chatroute ohne Anmeldung: HTTP 401; unauthenticated_request_rejected=true; database_mutation_attempted=false.
+- authenticated_model_generation=not_tested: Der Smoke erzeugte keine Testkonten und verwendete keine fremden oder neu angelegten Sitzungen.
+- Damit sind v5-Code-Deploy, Build, Runtime-Start, Health und Auth-Guard im Staging nachgewiesen. Das ist noch keine vollständige Pilotabnahme, weil keine authentifizierte Generierung mit einem trainierten eigenen Modell getestet werden konnte.
 
-### Nächste Schritte
-1. Den doppelten Render-Deploy-Status abwarten/klären; keine weiteren Deploys starten.
-2. Python-v5-Workflow-Ausführung nachweisen.
-3. Scratch-Konfiguration untersuchen: erforderliche lokale Modellartefakte, Worker-Pfad, Konfiguration und sichere Staging-Bereitstellung; keine externen Provider als Fallback.
-4. Sobald der lokale Worker konfiguriert ist, read-only Health-/Auth-Smoke und einen echten v5-Payload-End-to-End-Test durchführen.
-5. Erst danach Pronomenauflösung, Ellipsen und mehrstufige Referenzketten weiter integrieren.
+### Unveränderter Trainings- und Freigabestatus
+- Kein trainierter MESSINHO-Checkpoint; local_model_status=not_configured.
+- Weiterhin 65 Draft-/Review-Dialoge mit rund 2.576 geschätzten Whitespace-Tokens und 0 freigegebenen Trainingsrecords.
+- Der CI-Readiness-Audit für synthetic_dialogue_v0_1 meldet 639 geschätzte Tokens, Rechte pending, fehlende Sprachprofile und einen Projekt-Mindestumfang von 5.000.000 Tokens.
+- FineWeb2 Tunisian Arabic bleibt lediglich ein Kandidat; Rechte der Ursprungsseiten, Datenschutz und Lizenzpflichten sind nicht freigegeben.
+- Kein echtes Training, kein Checkpoint-Release und keine automatische Freigabe von Drafts.
+
+### Nächste Schritte und harte Betriebsgrenzen
+1. Den gemeinsamen mehrsprachigen Semantik-Benchmark für Paraphrasen, indirekte Fragen, Bedeutungsvarianten und Mehrdeutigkeiten vervollständigen; danach Pronomen, Ellipsen und mehrstufige Referenzketten messen.
+2. Für den eigentlichen Modellpilot braucht es eine dokumentierte menschliche Rechte-/Datenschutzfreigabe und Sprachprüfung des Trainingskorpus in allen sechs Profilen sowie die Freigabe der endgültigen Datenaufteilung.
+3. Erst danach den eigenen Tokenizer auf dem freigegebenen Trainingssplit fitten, das eigene Modell trainieren, Benchmark v2 ausführen und einen lokalen Checkpoint freigeben.
+4. Authentifizierten Chat-Smoke nur mit einer bereits autorisierten Sitzung durchführen; kein Testkonto erstellen.
+5. Keine OpenAI-/Fremdmodell-Runtime, keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen oder Secrets-/Umgebungsvariablenänderungen ohne separate Zustimmung. Production bleibt vollständig unangetastet.
