@@ -126,7 +126,7 @@ export async function findMessinhoKnowledgeConcepts(db,question,{limit=6}={}){
  try{
   const {data,error}=await db.from('messinho_knowledge_concepts')
    .select('id,concept_key,domain,topic,title,definition,knowledge_level,knowledge_status,knowledge_type,parent_concept_key,prerequisites,formula,formula_variables,applicability,limitations,claims,sources,rights,evidence_grade,confidence,version,valid_from,valid_until,review_due_at')
-   .eq('knowledge_status','active').in('domain',[domain,'general']).or('valid_until.is.null,valid_until.gt.'+new Date().toISOString())
+   .eq('knowledge_status','active').contains('rights',permittedRights).lte('valid_from',nowIso).in('domain',[domain,'general']).or('valid_until.is.null,valid_until.gt.'+nowIso)
    .order('confidence',{ascending:false}).limit(150);
   if(error)throw error;
   const ranked=rank(question,data||[],limit);
@@ -137,13 +137,13 @@ export async function findMessinhoKnowledgeConcepts(db,question,{limit=6}={}){
   if(canonical){
    const {data:exact,error:exactError}=await db.from('messinho_knowledge_concepts')
     .select('id,concept_key,domain,topic,title,definition,knowledge_level,knowledge_status,knowledge_type,parent_concept_key,prerequisites,formula,formula_variables,applicability,limitations,claims,sources,rights,evidence_grade,confidence,version,valid_from,valid_until,review_due_at')
-    .eq('knowledge_status','active').eq('concept_key',canonical.key).limit(1);
+    .eq('knowledge_status','active').contains('rights',permittedRights).lte('valid_from',nowIso).eq('concept_key',canonical.key).or('valid_until.is.null,valid_until.gt.'+nowIso).limit(1);
    if(exactError){
     console.warn('MESSINHO canonical exact lookup query failed:',exactError.code||'unknown');
     throw exactError;
    }
    const exactRows=Array.isArray(exact)?exact:[];
-   const exactActive=exactRows.find(record=>record.knowledge_status==='active'&&(!record.valid_until||new Date(record.valid_until).getTime()>Date.now()));
+   const exactActive=exactRows.find(record=>record.knowledge_status==='active'&&record.rights?.status==='verified_permitted'&&record.rights?.ai_tdm===true&&(!record.valid_from||new Date(record.valid_from).getTime()<=Date.now())&&(!record.valid_until||new Date(record.valid_until).getTime()>Date.now()));
    console.info('MESSINHO canonical exact lookup diagnostic:',JSON.stringify({
     concept_key:canonical.key,rows:exactRows.length,
     statuses:exactRows.map(record=>record.knowledge_status||'missing'),
