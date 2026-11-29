@@ -75,7 +75,7 @@ test('forwards adapter-generated linguistic context v2 unchanged to the Python w
   });
   assert.equal(result.status, 'completed');
   assert.deepEqual(workerPayload.linguistic_context, linguisticContext);
-  assert.equal(workerPayload.linguistic_context.version, 'messinho-linguistic-context-v2');
+  assert.equal(workerPayload.linguistic_context.version, 'messinho-linguistic-context-v3');
   assert.equal(workerPayload.messages[0].content, 'Bitte übersetze diesen Bericht ins Englische.');
 });
 
