@@ -3,6 +3,7 @@
  * into the existing scouting parser. It never persists data or authorizes actions.
  */
 import { classifyMessinhoClarificationReply } from './messinho-dialogue-engine.js';
+import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 const MAX_HISTORY = 60;
 const MAX_CONTEXT_MESSAGES = 10;
 const GOAL_PATTERN = /(?:^|[^\p{L}\p{N}])(?:suche|such|finde|identifiziere|scoute|recherchiere|analysiere|vergleiche|stelle|ermittle|need|find|search|scout|research|analyse|analyze|compare|cherche|trouve|busca|encuentra|investiga|قلب|نلوّج|نبحث)(?=$|[^\p{L}\p{N}])/iu;
@@ -80,7 +81,7 @@ function findGoalIndex(history) {
 export function buildMessinhoClarificationContinuity({message,history=[],dialogueState=null}={}) {
   const current=clean(message,1200);
   const safeHistory=(Array.isArray(history)?history:[]).slice(-MAX_HISTORY).filter(item=>
-    item&&['user','assistant'].includes(item.role)&&typeof item.text==='string'
+    item&&['user','assistant'].includes(item.role)&&typeof item.text==='string'&&!isSensitiveMessinhoMemoryText(item.text)
   );
   const signal=dialogueState?.continuity?.clarification_reply||{status:'none',question_kind:null,matched_option:null};
   const lastAssistant=[...safeHistory].reverse().find(item=>item.role==='assistant');
