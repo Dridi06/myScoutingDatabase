@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-CONTRACT_VERSION = "messinho-linguistic-context-v3"
+CONTRACT_VERSION = "messinho-linguistic-context-v4"
 LANGUAGES = {"de", "en", "fr", "es", "ar", "ar-tn"}
 SCRIPTS = {"Latin", "Arabic", "unknown"}
 CUE_KEYS = {
@@ -32,6 +32,7 @@ SENTENCE_STRUCTURE_CODES = {
     "word_subordinate_verb_position_uncertain", "word_subject_verb_order_candidate",
     "word_noncanonical_subject_verb_order_candidate", "word_verb_subject_order_candidate",
 }
+QUESTION_FORMS = {"none", "direct", "indirect"}
 FOLLOW_UP_SIGNALS = {
     "none", "discourse_connector", "referential_question",
     "short_reply", "pending_question_reply",
@@ -150,11 +151,12 @@ def validate_linguistic_context(value: Any) -> dict:
 
     dialogue = value["dialogue"]
     if not isinstance(dialogue, dict) or set(dialogue) != {
-        "follow_up_signal", "assistant_awaiting_answer"
+        "follow_up_signal", "assistant_awaiting_answer", "question_form"
     }:
         raise ValueError("invalid dialogue context shape")
     signal = _bounded_string(dialogue["follow_up_signal"], FOLLOW_UP_SIGNALS, "follow-up signal")
     awaiting = dialogue["assistant_awaiting_answer"]
+    question_form = _bounded_string(dialogue["question_form"], QUESTION_FORMS, "question form")
     if not isinstance(awaiting, bool):
         raise ValueError("assistant_awaiting_answer must be boolean")
 
@@ -178,6 +180,7 @@ def validate_linguistic_context(value: Any) -> dict:
         "dialogue": {
             "follow_up_signal": signal,
             "assistant_awaiting_answer": awaiting,
+            "question_form": question_form,
         },
     }
 
