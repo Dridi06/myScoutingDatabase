@@ -37,6 +37,7 @@ test('player profile synthesis and critic review use only the local scratch runt
  const claim='Test Player is a central midfielder for Example FC.';
  const fakeFetch=async(url)=>{if(url==='https://api.tavily.com/search'){searchCalls++;return {ok:true,status:200,json:async()=>({results:searchSources})};}unexpectedNetworkCalls++;throw new Error('External model endpoint must never be called');};
  const scratchReplyImpl=async({messages})=>{localCalls++;const critic=messages[0].content.includes('unabhängige Qualitätsprüfer');return {status:'completed',content:critic?JSON.stringify({passed:true,score:9,feedback:'Die belegte Aussage ist nachvollziehbar.'}):JSON.stringify({identity_status:'confirmed',summary:claim,facts:[{text:claim,source_urls:searchSources.map(x=>x.url)}],career:[],recent_performance:{},missing_data:[]})};};
+ const {researchMessinhoPlayerProfile}=await import('../backend/messinho-research.js');
  const result=await researchMessinhoPlayerProfile('Test Player',{TAVILY_API_KEY:'search-key',MESSINHO_MODEL_BASE_URL:'https://external.example/v1',MESSINHO_MODEL_API_KEY:'must-not-be-used',MESSINHO_MODEL_NAME:'external-profile-model'},fakeFetch,scratchReplyImpl);
  assert.equal(result.status,'completed');assert.equal(result.quality_control.passed,true);assert.equal(result.provider.analysis,'messinho-scratch');
  assert.equal(searchCalls,1);assert.equal(localCalls,2);assert.equal(unexpectedNetworkCalls,0);

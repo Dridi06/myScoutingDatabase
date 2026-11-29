@@ -61,3 +61,10 @@ test('HTTP chat response persists assistant linkage and returns the event timest
   assert.match(route, /output_persisted_at:storedAssistantMessage\?\.created_at\|\|null/);
   assert.match(route, /return res\.json\(\{\.\.\.payload,conversation_id:conversationId/);
 });
+
+test('ASI research, player follow-ups and diagnostics do not use hosted model runtime', async () => {
+  const source = await sourcePromise;
+  assert.match(source, /generateMessinhoScratchReply/);
+  assert.match(source, /inspectMessinhoScratchArtifacts/);
+  assert.doesNotMatch(source, /resolveMessinhoModelConfig|requestMessinhoModelCompletion/);
+});
