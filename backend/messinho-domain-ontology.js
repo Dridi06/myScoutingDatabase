@@ -78,7 +78,7 @@ const SUBDOMAIN_RULES = [
   ['medicine','surgery',/\b(chirurgie|chirurg\w*|surgery|surgical|operation|perioperativ)\b/u],
   ['medicine','pharmacology',/\b(pharmakologie|pharmakologisch\w*|pharmacology|pharmacological|arzneimittel|wirkstoff|drug interaction)\b/u],
   ['medicine','pathology',/\b(pathologie|pathologisch\w*|pathology|pathological|entzündung|inflammation|histopathologie)\b/u],
-  ['medicine','sports_medicine',/\b(sportmedizin|sports medicine|return to sport|return to play|rehabilitation|rehab|sportverletzung|belastbarkeit|gewebekapazität)\b/u],
+  ['medicine','sports_medicine',/\b(sportmedizin|sports medicine|return[- ]to[- ]sport|return[- ]to[- ]play|rückkehr zum sport|rehabilitation|rehab|sportverletzung|belastbarkeit|gewebekapazität)\b/u],
   ['medicine','evidence_based_medicine',/\b(evidenzbasierte medizin|medizinische evidenz|medical evidence|evidence based medicine|clinical guideline|klinische leitlinie|diagnostische güte)\b/u],
   ['medicine','anatomy',/\b(anatomie|anatomisch\w*|anatomy|anatomical)\b/u],
   ['medicine','physiology',/\b(physiologie|physiologisch\w*|physiology|physiological|homöostase|homeostasis)\b/u],
