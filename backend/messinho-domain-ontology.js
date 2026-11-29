@@ -104,7 +104,18 @@ const SUBDOMAIN_RULES = [
   ['linguistics','syntax',/\b(syntax|syntaktisch\w*|satzbau|word order|clause structure)\b/u],
   ['linguistics','semantics',/\b(semantik|semantisch\w*|semantics|lexical semantics|bedeutungslehre)\b/u],
   ['linguistics','pragmatics',/\b(pragmatik|pragmatisch\w*|pragmatics|sprechakt|speech act|konversationsimplikatur)\b/u],
-  ['linguistics','grammar',/\b(grammatik|grammatikalisch\w*|grammar|grammatical)\b/u]
+  ['linguistics','grammar',/\b(grammatik|grammatikalisch\w*|grammar|grammatical)\b/u],
+  ['economics','supply_and_demand',/\b(angebot und nachfrage|supply and demand|marktgleichgewicht|market equilibrium|preisbildung)\b/u],
+  ['economics','inflation_and_price_indices',/\b(inflation|teuerung|verbraucherpreisindex|consumer price index|kaufkraft)\b/u],
+  ['economics','gross_domestic_product',/\b(bruttoinlandsprodukt|\bbip\b|gross domestic product|\bgdp\b|wertschöpfung)\b/u],
+  ['economics','monetary_policy',/\b(geldpolitik|monetary policy|zentralbank|central bank|leitzins|policy rate)\b/u],
+  ['economics','scarcity_and_choice',/\b(opportunitätskosten|opportunity cost|knappheit|scarcity|alternativkosten)\b/u],
+  ['economics','macroeconomics',/\b(volkswirtschaft|makroökonomie|makroökonomisch|macroeconomics|economic growth|wirtschaftswachstum)\b/u],
+  ['research_methods','source_criticism',/\b(quellenkritik|source criticism|source evaluation|quellenbewertung)\b/u],
+  ['research_methods','research_design',/\b(studiendesign|research design|randomisierung|randomization|kontrollgruppe|control group)\b/u],
+  ['research_methods','causal_inference',/\b(kausale inferenz|kausalität|causal inference|confounding|störvariable)\b/u],
+  ['research_methods','forecasting_and_calibration',/\b(prognose|prognostiz|forecast|kalibrierung|calibration|szenarioanalyse)\b/u],
+  ['research_methods','evidence_appraisal',/\b(evidenzbewertung|evidence appraisal|evidenzbasierte|peer review|systematic review|metaanalyse|meta analysis)\b/u]
 ];
 
 const DOMAIN_RULES = [
@@ -121,7 +132,12 @@ const DOMAIN_RULES = [
   ['sports_science',/\b(sportwissenschaft|sport science|biomechanik|trainingslehre|training load|regeneration|vo\s*2\s*max)\b/u],
   ['football',/\b(fußball|fussball|football|spieler|player scouting|scouting|transfer|mannschaft|club squad)\b/u],
   ['computer_science',/\b(informatik|computer science|programmier\w*|programming|software|algorithm|datenbank|database|machine learning|neural network|ki-architektur)\b/u],
-  ['linguistics',/\b(sprachwissenschaft|linguistik|linguistics|language science|lexikographie|lexicography|grammatik|grammar|morphologie|morphology)\b/u]
+  ['linguistics',/\b(sprachwissenschaft|linguistik|linguistics|language science|lexikographie|lexicography|grammatik|grammar|morphologie|morphology)\b/u],
+  ['economics',/\b(wirtschaft|ökonomie|economics|economy|volkswirtschaft|angebot|nachfrage|inflation|bruttoinlandsprodukt|geldpolitik)\b/u],
+  ['research_methods',/\b(wissenschaft|forschung|evidenz|quellenkritik|studiendesign|research methods|research design|evidence appraisal|kausalität|prognose)\b/u],
+  ['psychology',/\b(psychologie|psychologisch|psychology|psychological|motivation|gedächtnis|kognition|aufmerksamkeit|verhalten|behavior)\b/u],
+  ['geography',/\b(geographie|geografie|geography|klimatologie|demographie|geodaten|bevölkerung)\b/u],
+  ['neuroscience',/\b(neurowissenschaft|neuroscience|neuroanatomie|neurophysiologie|neuroplastizität|synapse|neuron)\b/u]
 ];
 
 export function classifyMessinhoKnowledgeOntology(text='') {
