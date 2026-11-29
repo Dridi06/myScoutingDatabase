@@ -62,7 +62,7 @@ const SUBDOMAIN_RULES = [
   ['statistics','descriptive_statistics',/\b(mittelwert|median|varianz|standardabweichung|descriptive statistics)\b/u],
   ['statistics','regression',/\b(regression|lineare regression|logistische regression)\b/u],
   ['statistics','causal_inference',/\b(kausalität|confounder|confounding)\b/u],
-  ['biology','ecology',/\b(ökologie|ökosystem|ecosystem|ökosystemdynamik|nahrungsnetz|trophische ebene|stoffkreislauf)\b/u],
+  ['biology','ecology',/\b(ökologie\w*|ökosystem\w*|ecosystem\w*|nahrungsnetz\w*|trophische ebene\w*|stoffkreislauf\w*)\b/u],
   ['physics','classical_mechanics',/\b(klassische mechanik|classical mechanics|kraft|newton|beschleunigung|bewegung|impuls|momentum|stoß|kollision)\b/u],
   ['physics','thermodynamics',/\b(thermodynamik|thermodynamics|innere energie|wärmekapazität|entropie)\b/u],
   ['physics','fluid_mechanics',/\b(strömungsmechanik|fluid mechanics|kontinuitätsgleichung|bernoulli|laminar|turbulent)\b/u],
