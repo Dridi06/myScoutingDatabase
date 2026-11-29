@@ -123,16 +123,27 @@ test('retrieval coverage includes every curated entry across all three runtime p
  assert.deepEqual(misses,[]);
 });
 
-test('retrieves linguistic foundations and classifies them in the shared knowledge ontology',()=>{
+test('retrieves all existing and newly added linguistic knowledge without duplicate keys',()=>{
  const cases=[
-  ['Was ist der Unterschied zwischen Phonetik und Phonologie?','linguistics.phonetics-phonology'],
-  ['Wie funktionieren Morpheme und Flexion?','linguistics.morphology'],
-  ['Was untersucht die Syntax bei der Wortstellung?','linguistics.syntax'],
-  ['Erkläre Semantik und Pragmatik im Kontext.','linguistics.semantics-pragmatics'],
+  ['Erkläre Phonetik: Artikulation, Akustik und Lautwahrnehmung.','linguistics.phonetics'],
+  ['Was beschreibt Phonologie bei Phonemen und Allophonen?','linguistics.phonology'],
+  ['Wie funktionieren Wortbildung, Flexion und Morpheme?','linguistics.morphology'],
+  ['Wie analysiert man Satzstruktur und grammatische Beziehungen?','linguistics.syntax'],
+  ['Was untersucht Semantik bei Wort- und Satzbedeutung?','linguistics.semantics'],
+  ['Was bedeutet Pragmatik im Gesprächskontext?','linguistics.pragmatics'],
+  ['Wie erstellt man Wörterbücher und Bedeutungsbeschreibungen?','linguistics.lexicography'],
+  ['Wie nutzt Korpuslinguistik empirische Sprachbeobachtung?','linguistics.corpus-methods'],
+  ['Was ist Zweitspracherwerb und wie übt man wirksam?','linguistics.second-language-acquisition'],
+  ['Wie funktioniert Mehrsprachigkeit und Code-Switching?','linguistics.multilingual-code-switching'],
+  ['Was ist der Unterschied zwischen Hocharabisch und gesprochenen Varietäten?','linguistics.arabic-diglossia'],
+  ['Wie verarbeitet man Arabizi mit mehreren Schriftsystemen?','linguistics.arabizi-normalization'],
+  ['Erkläre arabische Wurzelmuster, Klitika und Kongruenz.','linguistics.arabic-morphosyntax'],
+  ['Was ist Transfer zwischen verschiedenen Sprachsystemen?','linguistics.cross-language-transfer'],
+  ['Wie evaluiert man sprachliche Kompetenz in KI-Systemen?','linguistics.language-competence-evaluation'],
+  ['Erkläre Semantik und Pragmatik gemeinsam im Kontext.','linguistics.semantics-pragmatics'],
   ['Was bedeutet Sprachtypologie im Sprachvergleich?','linguistics.typology'],
-  ['Warum wechseln mehrsprachige Sprecher beim Code-Switching?','linguistics.multilingual-code-switching'],
   ['Wie unterscheiden sich Erst- und Zweitspracherwerb?','linguistics.language-acquisition'],
-  ['Wie untersucht Korpuslinguistik Kollokationen und Häufigkeiten?','linguistics.corpus-methods']
+  ['Wie untersucht Korpuslinguistik Kollokationen und Häufigkeiten?','linguistics.corpus-analysis-advanced']
  ];
  for(const [question,key] of cases){
   const result=getMessinhoCoreKnowledgeContext(question,{limit:10});
@@ -142,5 +153,5 @@ test('retrieves linguistic foundations and classifies them in the shared knowled
  }
  const manifest=getMessinhoCoreKnowledgeManifest();
  assert.ok(manifest.domains.includes('linguistics'));
- assert.equal(manifest.entry_count,147);
+ assert.equal(manifest.entry_count,158);
 });
