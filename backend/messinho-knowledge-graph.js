@@ -165,7 +165,7 @@ export async function findMessinhoKnowledgeConcepts(db,question,{limit=6}={}){
 }
 
 
-const MESSINHO_LEARNING_CONCEPT_FIELDS = 'id,concept_key,title,knowledge_level,knowledge_status,parent_concept_key,prerequisites,valid_until';
+const MESSINHO_LEARNING_CONCEPT_FIELDS = 'id,concept_key,title,knowledge_level,knowledge_status,parent_concept_key,prerequisites,valid_from,valid_until';
 
 /**
  * Resolve the target's full prerequisite graph through the caller's
