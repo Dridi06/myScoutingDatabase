@@ -223,7 +223,7 @@ export async function resolveMessinhoLearningPath({
     const row = activeByKey.get(normalized);
     if (!row) {
       const known = allByKey.get(normalized);
-      markUnresolved(normalized, classifyRow(known));
+      markUnresolved(normalized, known ? classifyRow(known) : 'not_found_or_not_visible');
       return;
     }
     if (nodesLoaded >= nodeLimit && !state.has(normalized)) {
@@ -290,6 +290,7 @@ export async function resolveMessinhoLearningPath({
     unresolved_prerequisites: unresolvedDetails,
     cycles,
     query_error: queryFailure,
+    visibility_note: missing.some(key => unresolved.get(key) === 'not_found_or_not_visible') ? 'No row was visible to the authenticated read. The prerequisite may be absent or hidden by RLS; it was not skipped.' : null,
     limits: { max_nodes: nodeLimit, max_depth: depthLimit, nodes_loaded: nodesLoaded, node_limit_reached: nodeLimitHit, depth_limit_reached: depthLimitHit }
   };
 }
