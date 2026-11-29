@@ -2324,3 +2324,32 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Diese Prüfungen belegen Abrufbarkeit und Mindeststruktur, nicht automatisch fachliche Fehlerfreiheit oder Specialist-Expertise. Fachliche Tiefenprüfung und unabhängige Spezialistenreviews bleiben erforderlich.
 - Keine Render-Deployment-Aktion, keine Supabase-Migration oder -Schreiboperation, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
 - Eigener Modell-Lernstatus bleibt unverändert: 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+## 121. Trainingsdaten-Inventar und Review-Gates erneut geprüft — 2026-11-29
+
+### Tatsächlicher Bestand
+- 17 ursprüngliche synthetische Dialoge (synthetic_dialogue_v0_1.jsonl): 639 geschätzte Whitespace-Tokens; alte Datei ohne die aktuelle Record-Metadatenstruktur.
+- 24 projektgeschriebene Dialogentwürfe (authored_dialogue_draft_v0_1.jsonl): 996 geschätzte Whitespace-Tokens.
+- 24 mehrsprachige Entwürfe (multilingual_dialogue_draft_v0_1.jsonl): 941 geschätzte Whitespace-Tokens.
+- Insgesamt **65 unterschiedliche Draft-Beispiele und ca. 2.576 Whitespace-Tokens**. Die separate 17er Legacy-Review-Queue ist eine Metadaten-/TASK-Kopie der ursprünglichen 17 Beispiele und wird nicht als weitere unabhängige Datenmenge addiert.
+
+### Sprach-/Aufgabenabdeckung und Reviewstatus
+- Die 48 neueren Entwürfe decken alle 36 Kombinationen aus sechs Sprachprofilen und sechs Aufgabenbereichen ab.
+- Die 17 Legacy-Records in der Review-Queue: de 14, en 1, ar 1, ar-tn 1; Französisch und Spanisch fehlen in diesem Legacy-Teil.
+- Alle 65 Beispiele bleiben pending_review; Reviewer- und Review-Referenzfelder sind leer.
+- Die vier betroffenen Dataset-Manifeste bleiben rights_status=pending; approved_by und approval_reference sind leer. Die Hash-Platzhalter der beiden neueren Draft-Manifeste wurden bewusst nicht finalisiert, weil der Inhalt noch nicht menschlich geprüft ist.
+- Die ursprüngliche 17er JSONL-Datei wurde nicht verändert. Die Legacy-Queue bleibt eine separate Review-Kopie mit vorgeschlagenen Metadaten, keine Freigabe.
+
+### Neue Governance-Regression
+- Neuer Test stellt sicher, dass alle 36 Sprach-/Aufgabenpaare in den 48 neueren Entwürfen vorhanden sind, alle Draft-Records pending bleiben und alle betroffenen Manifeste weiterhin nicht trainierbar sind.
+- Dataset-Governance: **42 Tests erfolgreich**; Review-Queue: **8 Tests erfolgreich**; Tokenizer: **9 Tests erfolgreich**.
+- MESSINHO Node Tests: **967/967 bestanden, 0 fehlgeschlagen** (Run 46264245007).
+- Backend-Syntax und vollständiger Vite-Production-Build: erfolgreich (Runs 46264244977 und 46264245026).
+- From-scratch architecture-/tokenizer-/dataset-governance workflow: completed/success (Run 46264241066).
+
+### Verbindliche Grenze
+- 2.576 geschätzte Whitespace-Tokens sind weit unter dem geplanten 5M-Pilotumfang und kein exakter BPE-Tokenwert.
+- Kein Datensatz wurde freigegeben, kein Tokenizer gefittet, kein Training gestartet und kein Checkpoint erzeugt.
+- Der nächste Schritt ist echte sprachliche/fachliche menschliche Prüfung und separate Rechtefreigabe. Die technischen Tests dürfen diese Freigaben nicht ersetzen.
+- Keine Render-Deployment-Aktion, keine Supabase-Migration oder -Schreiboperation, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
