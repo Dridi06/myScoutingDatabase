@@ -37,6 +37,7 @@ class DatasetManifest:
     contains_personal_data: bool = False
     approved_by: str = ""
     approval_reference: str = ""
+    record_level_rights_required: bool = False
 
     def validate_metadata(self) -> None:
         required = {
@@ -61,6 +62,8 @@ class DatasetManifest:
             raise ValueError("content_sha256 must be hexadecimal") from exc
         if self.record_count < 0:
             raise ValueError("record_count cannot be negative")
+        if not isinstance(self.record_level_rights_required, bool):
+            raise ValueError("record_level_rights_required must be a boolean")
         if not self.language_tags:
             raise ValueError("at least one language tag is required")
         if self.rights_status == RightsStatus.APPROVED:
