@@ -241,6 +241,7 @@ class GovernedPretrainingRunTests(unittest.TestCase):
                     "privacy_review_reference": "PRIVACY-FIXTURE-001",
                     "source_dataset_id": f"fixture-source-{language}",
                     "source_record_id": f"{language}-{index:03d}",
+                    "source_language_tag": "aeb" if language == "ar-tn" else language,
                     "source_uri": f"https://example.invalid/source/{language}/{index}",
                     "source_license_identifiers": ["ODC-BY-1.0"],
                     "source_license_evidence_uri": "https://example.invalid/licenses/ODC-BY-1.0",
@@ -322,6 +323,10 @@ class GovernedPretrainingRunTests(unittest.TestCase):
         self.assertTrue(report["dataset"]["record_level_rights_required"])
         self.assertEqual(set(report["dataset"]["train_language_counts"]), set(self.languages))
         self.assertEqual(set(report["dataset"]["validation_language_counts"]), set(self.languages))
+        self.assertEqual(
+            sum(report["dataset"]["language_token_counts"].values()),
+            report["dataset"]["approximate_whitespace_tokens"],
+        )
         self.assertEqual(
             report["checkpoint"]["tokenizer_sha256"],
             report["tokenizer"]["sha256"],
