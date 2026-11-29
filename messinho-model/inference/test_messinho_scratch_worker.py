@@ -25,7 +25,10 @@ sys.path[:0] = [
 from messinho_tokenizer import MessinhoTokenizer
 from messinho_transformer import MessinhoTransformer, ModelConfig
 from messinho_checkpoints import save_checkpoint
-from messinho_scratch_worker import validate_model_config, validate_request
+from messinho_scratch_worker import (
+    available_memory_bytes, ensure_inference_memory_budget,
+    estimate_inference_memory_bytes, validate_model_config, validate_request,
+)
 
 WORKER = ROOT / "messinho-model" / "inference" / "messinho_scratch_worker.py"
 
@@ -79,6 +82,57 @@ class ScratchWorkerValidationTests(unittest.TestCase):
             validate_model_config({**base, "unexpected": True})
         with self.assertRaises(ValueError):
             validate_model_config({**base, "dropout": float("nan")})
+
+    def test_memory_estimate_grows_with_context_and_includes_checkpoint(self):
+        base = {
+            "vocab_size": 280, "context_length": 64, "n_layers": 1,
+            "d_model": 16, "n_heads": 2, "d_ff": 32, "dropout": 0.0
+        }
+        short = validate_model_config(base)
+        long = validate_model_config({**base, "context_length": 128})
+        short_required = estimate_inference_memory_bytes(short, checkpoint_bytes=1024)
+        long_required = estimate_inference_memory_bytes(long, checkpoint_bytes=1024)
+        self.assertGreater(short_required, 1024)
+        self.assertGreater(long_required, short_required)
+
+    def test_memory_budget_fails_closed_when_probe_is_missing_or_too_small(self):
+        config = validate_model_config({
+            "vocab_size": 280, "context_length": 64, "n_layers": 1,
+            "d_model": 16, "n_heads": 2, "d_ff": 32, "dropout": 0.0
+        })
+        required = estimate_inference_memory_bytes(config, checkpoint_bytes=4096)
+        with self.assertRaisesRegex(ValueError, "scratch_memory_probe_unavailable"):
+            ensure_inference_memory_budget(config, 4096, None)
+        with self.assertRaisesRegex(ValueError, "scratch_model_memory_budget_exceeded"):
+            ensure_inference_memory_budget(config, 4096, required - 1)
+        self.assertEqual(
+            ensure_inference_memory_budget(config, 4096, required), required
+        )
+
+    def test_memory_probe_uses_cgroup_v2_remaining_budget(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "cgroup"
+            root.mkdir()
+            (root / "memory.max").write_text(str(512 * 1024 * 1024), encoding="ascii")
+            (root / "memory.current").write_text(str(128 * 1024 * 1024), encoding="ascii")
+            meminfo = Path(tmp) / "meminfo"
+            meminfo.write_text(
+                "MemTotal: 1048576 kB\\nMemAvailable: 999999 kB\\n",
+                encoding="ascii",
+            )
+            self.assertEqual(
+                available_memory_bytes(root, meminfo), 384 * 1024 * 1024
+            )
+
+    def test_memory_probe_falls_back_to_host_memavailable_for_unlimited_cgroup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "cgroup"
+            root.mkdir()
+            (root / "memory.max").write_text("max", encoding="ascii")
+            (root / "memory.current").write_text("0", encoding="ascii")
+            meminfo = Path(tmp) / "meminfo"
+            meminfo.write_text("MemAvailable: 1234 kB\\n", encoding="ascii")
+            self.assertEqual(available_memory_bytes(root, meminfo), 1234 * 1024)
 
     def test_request_validation_bounds_messages_and_generation(self):
         messages, max_tokens, context = validate_request({
