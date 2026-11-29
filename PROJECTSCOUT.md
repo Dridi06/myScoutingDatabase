@@ -3313,3 +3313,14 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 3. Den integrierten Kontext in einem read-only Staging-Health-/Auth-Smoke verifizieren; authentifizierte Modellgenerierung erst mit einer bereits autorisierten Sitzung.
 4. Trainingskorpus-Rechte, Datenschutz und menschliche Sprachreviews aller sechs Profile bleiben Voraussetzung für Tokenizer-Fit und eigenes Modelltraining.
 5. Keine Fremdmodell-Runtime, keine Freigabeumgehung und keine Production-Änderung.
+
+## 147. Menschliches Trainingsdaten-Review operationalisiert — 2026-11-29
+
+- Neue Arbeitsanweisung: `docs/MESSINHO_HUMAN_REVIEW_PROTOCOL.md`.
+- Definiert die sechs Sprachprofile und sechs Aufgabenbereiche, verbindliche Prüfcheckliste je Record, erlaubte Review-Ergebnisse, Hash-/Versionsbindung und den getrennten Rechte-/Datenschutzfreigabeprozess.
+- Legt ausdrücklich fest: Sprachreview ist keine Rechtefreigabe; Rechtefreigabe ist keine Sprachprüfung; CI-Erfolg ist keine Trainingsfreigabe.
+- Für Arabizi/Derja wird ein eigener kompetenter tunesischer Reviewer verlangt; Dialektformen dürfen nicht allein wegen Abweichung von MSA als falsch markiert werden.
+- Ein Textwechsel macht die bisherige Review ungültig, da der Review an den Record-Hash gebunden sein muss.
+- Die aktuelle Review-Queue bleibt read-only. Das Protokoll ändert weder Draft-Dateien noch Manifeste, Reviewstatus oder Rechte.
+- Datenstand unverändert: 65 eindeutige Draft-Beispiele, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords. Kein Tokenizer-Fit, kein Training, kein Checkpoint.
+- Nächster Schritt ist die tatsächliche Durchführung der Reviews durch qualifizierte Menschen und die separate Rechte-/Datenschutzentscheidung. Diese Handlungen werden nicht durch das Entwicklungssystem simuliert.
