@@ -2254,3 +2254,19 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Die 166 Wissenseinträge bleiben unverändert: 71 foundational, 68 intermediate, 27 advanced, 0 specialist.
 - Kein Supabase-Schreibzugriff, keine Migration, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
 - Eigener Modell-Lernstatus bleibt unverändert: 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+
+## 118. Vollständige Runtime-Curriculum-Abdeckung und CI erfolgreich — 2026-11-29
+
+- Final geprüfter Code-Commit: `ad65c5686182a90692a1e5ff7ee46e5c81f0d128`.
+- Runtime-Curricula: **20/20 Domains und 166/166 Konzepte** zugeordnet; alle 166 Lernpfade sind prerequisite-first, ohne fehlende Voraussetzungen und ohne Zyklen.
+- Domänenübergreifende Voraussetzungen werden im gemeinsamen Runtime-Inventar aufgelöst (u. a. Statistik → Forschungsmethoden und Psychometrie).
+- Der Regressionstest `all 166 runtime knowledge concepts have ready prerequisite-first paths` ist erfolgreich.
+- Linguistik- und Ontologie-Regressionen wurden durch gezielte Prioritätsregeln korrigiert (u. a. Lexikographie vs. Soziolinguistik, Diglossie, Arabizi, sensorisch-motorische Bahnen vs. Brain Systems, Fluid Mechanics und Monetary Policy).
+- MESSINHO Node Tests: **964/964 bestanden, 0 fehlgeschlagen** (Run `46262711343`; zusätzlich `46262716408` erfolgreich).
+- Backend-Syntax: erfolgreich (Runs `46262711271` und `46262716429`).
+- Vollständige Tests-/Syntax-/Production-Build-Workflows: erfolgreich (Runs `46262711285` und `46262716501`; Vite Build eingeschlossen).
+- Der Runtime-Curriculum-Adapter ist read-only und erzeugt keine Supabase-Datensätze. Er ist eine strukturierte Lernprogression über kuratierte Inhalte, **kein Training der Modellgewichte**. Die Einbindung als eigener Chat-/UI-Lernmodus ist weiterhin ein separater Integrationsschritt.
+- Keine Render-Deployment-Aktion, keine Supabase-Migration oder -Schreiboperation, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+- Modellstatus bleibt offen: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
