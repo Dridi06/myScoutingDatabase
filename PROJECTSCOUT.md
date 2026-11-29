@@ -1559,3 +1559,43 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Diese Änderung betrifft den Tokenizer-Ladepfad des lokalen Scratch-Workers. Ein neuer Staging-Deploy ist erst nach grüner CI auf dem resultierenden Commit vorgesehen.
 - Kein Modell-Checkpoint oder freigegebenes Tokenizer-Artefakt vorhanden; der letzte bestätigte Live-Health-Payload meldet local_model_status: not_configured.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Production bleibt unangetastet.
+
+
+## 91. Tokenizer-Härtung live im Staging und datenmutationsfreier Health-/Chat-Smoke — 2026-11-29
+
+### CI-Nachweis für den Runtime-Commit
+- Code-/Test-Commit: 836ddeb5a84edbf7791a99112588a75e3f1a9a9e.
+- Alle 10/10 Check-Runs dieses Commits wurden completed/success.
+- Node-Suite: 944/944 bestanden; Backend-Syntax und Vite-Production-Build erfolgreich (1.643 Module).
+- Tokenizer-Suite: 9/9 bestanden, einschließlich der neuen Schema-, Merge-Referenz-, Größen- und Duplicate-Key-Regressionen.
+- From-scratch-Architektur-/Pipeline-Suite: erfolgreich; Training, Checkpoint, 100-Fälle-Harness, Inference, Tokenizer-Bridge und echter temporärer Scratch-Worker-Integrationslauf bestanden.
+- Isolierte Engineering-Sandbox: erfolgreich; Compiler-Image, isolierter Baseline-Build und Toolchain-/Disposable-PostgreSQL-Smoke bestanden. Der Workflow lief als Push-Validierung ohne Staging-Evidence-Callback.
+
+### Tatsächlicher Render-Staging-Deploy
+- Service: myscoutingdatabase-messinho-staging (srv-dc3chlqjnfac73acd6ig), Branch feature/messinho-conversation-engine, AutoDeploy weiterhin deaktiviert.
+- Deploy: dep-dc5tgsu1egvs73d8elsg.
+- Render-Status: live; Build und Deploy erfolgreich.
+- Tatsächlich bereitgestellter Runtime-Commit: 836ddeb5a84edbf7791a99112588a75e3f1a9a9e.
+- Server-Startprotokoll: API lauscht auf Port 10000; Supabase Data API lieferte HTTP 200.
+- Keine Production-Ressource wurde verwendet oder verändert.
+
+### Live-Smoke nach genau diesem Deploy
+- Workflow: MESSINHO Staging safe smoke, Run 46239655131, erfolgreich.
+- GET /api/health: HTTP 200; Datenbank ok; Authentifizierung ready; MESSINHO-Core provider_independent.
+- local_model_status: not_configured.
+- POST /api/agent/chat ohne Authorization: HTTP 401 wie erwartet; keine Konversations-/Nachrichtenmutation durch den Smoke-Test.
+- Authentifizierte Modellgenerierung: ausdrücklich nicht getestet. Der Smoke bestätigt Health und Auth-Grenze, nicht die tatsächliche Antwort eines trainierten Modells.
+- Render-Startup-Log bestätigt zusätzlich MESSINHO local scratch configured=false. Die externe Recherche-Komponente ist als Recherche-Schnittstelle bereit; sie ist kein Sprachmodell-Fallback und ersetzt nicht das eigene MESSINHO-Modell.
+
+### Verbleibende Pilot-Gates
+- Kein trainierter eigener MESSINHO-Checkpoint und kein bereitgestelltes, passendes Tokenizer-Artefakt.
+- Kein freigegebener Trainingskorpus. Der dokumentierte Entwurfsbestand umfasst 65 Beispiele und ungefähr 2.576 geschätzte Whitespace-Tokens gegenüber dem Ziel von 5.000.000; diese Schätzung ist keine MESSINHO-Tokenmessung.
+- Die Trainingsquellenprüfung bleibt ein Kandidatenreview, keine Rechte- oder Trainingsfreigabe. Kein externer Datensatz wurde heruntergeladen oder importiert; kein Training wurde gestartet.
+- Ein authentifizierter Chat-Smoke mit echter Generierung bleibt aus, weil der bestehende Chat-Endpunkt Konversation und Nachrichten persistiert. Ohne gesonderte Freigabe werden weder Testkonten erstellt noch Daten geschrieben.
+- Nächste zwingende Voraussetzungen: ein exakt abgegrenzter, rechtlich belegter und durch einen Reviewer freigegebener Korpus; danach Tokenizer-Erstellung und echtes Training; anschließend Checkpoint-/Tokenizer-Bereitstellung im Staging sowie ein genehmigter, authentifizierter oder ausdrücklich nicht-persistierender Live-Chat-Test und der 100-Fälle-Modellbenchmark.
+
+### Sicherheitsgrenzen
+- Kein OpenAI-Modell und kein externer Sprachmodell-Ersatzdienst als Runtime.
+- Keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen, Testkonto-Erstellungen oder Secret-/Umgebungsvariablenänderungen.
+- Production bleibt unangetastet.
+- Der nachfolgende Commit ef78ba66e53f0c5b19ef45251a7101cd5422b4dc änderte nur den Smoke-Workflow-Trigger; er enthält keine Runtime-Änderung und wurde nicht nach Render deployed.
