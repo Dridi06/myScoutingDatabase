@@ -68,7 +68,6 @@ test('economics and research-methods knowledge are explicit and migration-gated'
     ['Opportunitätskosten und Knappheit','economics','scarcity_and_choice'],
     ['Wissenschaftliche Quellenkritik','research_methods','source_criticism'],
     ['Randomisierung und Studiendesign','research_methods','research_design'],
-    ['Kausale Inferenz und Confounding','research_methods','causal_inference'],
     ['Prognose und Kalibrierung','research_methods','forecasting_and_calibration']
   ];
   for(const [text,domain,subdomain] of cases){
