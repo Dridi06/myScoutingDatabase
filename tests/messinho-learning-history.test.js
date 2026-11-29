@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizeMessinhoLearningAssessmentInput,
-  buildMessinhoLearningProgressFromHistory
+  buildMessinhoLearningProgressFromHistory,
+  verifyMessinhoLearningAssessment,
+  buildMessinhoLearningIdempotencyScope
 } from '../backend/messinho-learning-history.js';
 
 const now = new Date('2026-11-29T12:00:00.000Z');
@@ -75,4 +77,63 @@ test('a later pending event does not replace an earlier verified event', () => {
     { owner_id: 'user-a', concept_key: 'root', score: 20, verification_status: 'pending', assessed_at: '2026-11-29T11:00:00Z' }
   ], { ownerId: 'user-a', now });
   assert.deepEqual(result.assessments, [{ concept_key: 'root', score: 85, verified: true, assessed_at: '2026-11-28T09:00:00Z' }]);
+});
+
+
+test('only an approved server-loaded admin profile can approve an assessment', () => {
+  const pending = { id: 'assessment-1', verification_status: 'pending', rubric_version: 'math-v1' };
+  const denied = verifyMessinhoLearningAssessment({
+    assessment: pending,
+    method: 'approved_admin',
+    reviewerProfile: { id: 'user-scout', role: 'scout', approved: true, approval_status: 'approved' },
+    now
+  });
+  assert.equal(denied.ok, false);
+  assert.equal(denied.error, 'approved_admin_required');
+
+  const approved = verifyMessinhoLearningAssessment({
+    assessment: pending,
+    method: 'approved_admin',
+    reviewerProfile: { id: 'user-admin', role: 'admin', approved: true, approval_status: 'approved' },
+    now
+  });
+  assert.equal(approved.ok, true);
+  assert.equal(approved.record.verification_status, 'verified');
+  assert.equal(approved.record.verified_by, 'user-admin');
+  assert.equal(approved.record.verified_at, now.toISOString());
+});
+
+test('deterministic verification requires a completed server evaluation for the exact rubric version', () => {
+  const pending = { id: 'assessment-2', verification_status: 'pending', rubric_version: 'math-v1' };
+  assert.equal(verifyMessinhoLearningAssessment({
+    assessment: pending,
+    method: 'deterministic_rubric',
+    rubricEvaluation: { execution_context: 'client', status: 'completed', passed: true, rubric_version: 'math-v1' },
+    now
+  }).ok, false);
+  assert.equal(verifyMessinhoLearningAssessment({
+    assessment: pending,
+    method: 'deterministic_rubric',
+    rubricEvaluation: { execution_context: 'server', status: 'completed', passed: true, rubric_version: 'other-v2' },
+    now
+  }).ok, false);
+  const accepted = verifyMessinhoLearningAssessment({
+    assessment: pending,
+    method: 'deterministic_rubric',
+    rubricEvaluation: { execution_context: 'server', status: 'completed', passed: true, rubric_version: 'math-v1' },
+    now
+  });
+  assert.equal(accepted.ok, true);
+  assert.equal(accepted.record.verified_by, null);
+});
+
+test('idempotency scope is unique to an owner and rejects malformed keys', () => {
+  assert.deepEqual(buildMessinhoLearningIdempotencyScope('user-a', 'request_123456'), {
+    owner_id: 'user-a', idempotency_key: 'request_123456'
+  });
+  assert.notDeepEqual(
+    buildMessinhoLearningIdempotencyScope('user-a', 'request_123456'),
+    buildMessinhoLearningIdempotencyScope('user-b', 'request_123456')
+  );
+  assert.equal(buildMessinhoLearningIdempotencyScope('', 'request_123456'), null);
 });
