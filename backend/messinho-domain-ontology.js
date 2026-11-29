@@ -33,48 +33,7 @@ export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
 });
 
 const RULES = [
-  ['medicine','neurology',/\b(neurologie|neurologisch|neurology|neurological|epilepsie|parkinson|schlaganfall|stroke)\b/u],
-  ['medicine','orthopaedics',/\b(orthopädie|orthopädisch|orthopaedics?|orthopedic|ligament|sehne|meniskus|kreuzband|acl|mcl)\b/u],
-  ['medicine','internal_medicine',/\b(innere medizin|internal medicine|kardiologie|cardiology|pneumologie|endokrinologie|nephrologie|gastroenterologie)\b/u],
-  ['medicine','surgery',/\b(chirurgie|chirurgisch|surgery|surgical|operation|perioperativ)\b/u],
-  ['medicine','pharmacology',/\b(pharmakologie|pharmakologisch|pharmacology|pharmacological|arzneimittel|wirkstoff|drug interaction)\b/u],
-  ['medicine','pathology',/\b(pathologie|pathologisch|pathology|pathological|entzündung|inflammation|histopathologie)\b/u],
-  ['medicine','sports_medicine',/\b(sportmedizin|sports medicine|return to sport|return to play|rehabilitation|rehab|sportverletzung)\b/u],
-  ['medicine','evidence_based_medicine',/\b(evidenzbasierte medizin|evidence based medicine|clinical guideline|klinische leitlinie|diagnostische güte)\b/u],
-  ['medicine','anatomy',/\b(anatomie|anatomisch|anatomy|anatomical)\b/u],
-  ['medicine','physiology',/\b(physiologie|physiologisch|physiology|physiological|homöostase|homeostasis)\b/u],
-  ['neuroscience','neuroanatomy',/\b(neuroanatomie|neuroanatomy)\b/u],
-  ['neuroscience','neurophysiology',/\b(neurophysiologie|neurophysiology|aktionspotential|action potential|synapse|neurotransmitter)\b/u],
-  ['neuroscience','neuroplasticity',/\b(neuroplastizität|neuroplasticity|synaptische plastizität)\b/u],
-  ['neuroscience','memory',/\b(gedächtnis|memory consolidation|working memory|arbeitsgedächtnis)\b/u],
-  ['neuroscience','cognition',/\b(neurowissenschaft|neuroscience|kognition|cognition|gehirn|brain|neuronal)\b/u],
-  ['psychology','cognitive_psychology',/\b(kognitive psychologie|kognitionspsychologie|cognitive psychology|aufmerksamkeit|attention|wahrnehmung|perception)\b/u],
-  ['psychology','developmental_psychology',/\b(entwicklungspsychologie|developmental psychology)\b/u],
-  ['psychology','social_psychology',/\b(sozialpsychologie|social psychology|gruppenverhalten|group behaviour|group behavior)\b/u],
-  ['psychology','personality_psychology',/\b(persönlichkeitspsychologie|personality psychology|persönlichkeitstheorie)\b/u],
-  ['psychology','educational_psychology',/\b(pädagogische psychologie|educational psychology|lernpsychologie)\b/u],
-  ['psychology','applied_psychology',/\b(psychologie|psychologisch|psychology|psychological|motivation|emotion|verhalten|behaviour|behavior)\b/u],
-  ['geography','geospatial_analysis',/\b(geoinformatik|gis|geospatial|geospatial analysis|geodaten|kartenanalyse)\b/u],
-  ['geography','climatology',/\b(klimatologie|climatology|klimawandel|climate change|wetterklima)\b/u],
-  ['geography','demographics',/\b(demografie|demographics|bevölkerungsstruktur|population distribution)\b/u],
-  ['geography','human_geography',/\b(sozialgeographie|humangeographie|human geography|wirtschaftsgeographie|urban geography|stadtgeographie)\b/u],
-  ['geography','physical_geography',/\b(physische geographie|physical geography|geomorphologie|hydrologie|ozeanographie|geographie|geografie|geography)\b/u],
-  ['linguistics','lexicography',/\b(lexikographie|lexikografie|lexicography|wörterbuch|dictionary|lemma|headword|kollokation|collocation)\b/u],
-  ['linguistics','phonetics',/\b(phonetik|phonetisch|phonetics|phonetic|phonologie|phonology|ipa transcription)\b/u],
-  ['linguistics','morphology',/\b(morphologie|morphology|flexion|konjugation|deklination|wortbildung)\b/u],
-  ['linguistics','syntax',/\b(syntax|syntaktisch|satzbau|word order|clause structure)\b/u],
-  ['linguistics','semantics',/\b(semantik|semantisch|semantics|lexical semantics|bedeutungslehre)\b/u],
-  ['linguistics','pragmatics',/\b(pragmatik|pragmatisch|pragmatics|sprechakt|speech act|konversationsimplikatur)\b/u],
-  ['linguistics','grammar',/\b(grammatik|grammatikalisch|grammar|grammatical)\b/u]
-];
-
-const ROOT_RULES = [
-  ['mathematics',/\b(mathematik|algebra|geometrie|analysis|integral|ableitung|prozentrechnung|mathematics|equation|calculus)\b/u],
-  ['statistics',/\b(statistik|statistical|regression|korrelation|wahrscheinlichkeit|probability|bayesian|kausalität|causal inference)\b/u],
-  ['physics',/\b(physik|physikal|physics|force|kraft|energie|energy|beschleunigung|acceleration|mechanics)\b/u],
-  ['chemistry',/\b(chemie|chemisch|chemistry|chemical|molekül|molecule|reaktion|reaction|stoichiometrie|pH)\b/u],
-  ['biology',/\b(biologie|biologisch|biology|biological|zelle|cell biology|genetik|genetics|photosynthese)\b/u],
-  ['medicine',/\\b(medizin|medizinisch|medicine|medical|klinisch|clinical|diagnostik|diagnosis)\\b/u],\n  ['ethics',/\b(ethik|ethisch|ethics|ethical|deontologie|utilitarismus|virtue ethics|forschungsethik)\b/u],
+  ['medicine',/\b(medizin|medizinisch|medicine|medical|klinisch\w*|clinical|diagnostik|diagnosis)\b/u],\n  ['ethics',/\b(ethik|ethisch|ethics|ethical|deontologie|utilitarismus|virtue ethics|forschungsethik)\b/u],
   ['risk_management',/\b(risikomanagement|risikoanalyse|risk management|value at risk|expected shortfall|stresstest)\b/u],
   ['banking',/\b(bank|banken|banking|kredit|einlage|liquidität|eigenkapital|central bank)\b/u],
   ['financial_markets',/\b(finanzmarkt|financial market|börse|aktie|aktien|anleihe|etf|derivat|orderbuch)\b/u],
@@ -196,4 +155,5 @@ export function mapMessinhoKnowledgeRecordToOntology(record={}) {
     unmapped_capability_ids:capabilities.filter(item=>!mapMessinhoCapabilityToOntology(item.id)).map(item=>item.id),
     mapping_is_execution_proof:false
   });
-},\n  ['linguistics',/\\b(sprachwissenschaft|linguistik|linguistics|language science|lexikographie|lexicography|grammatik|grammar|morphologie|morphology)\\b/u]
+},\n  ['linguistics',/\\b(sprachwissenschaft|linguistik|linguistics|language science|lexikographie|lexicography|grammatik|grammar|morphologie|morphology)\\b/u],
+  ['linguistics',/\b(sprachwissenschaft|linguistik|linguistics|language science|lexikographie|lexicography|grammatik|grammar|morphologie|morphology)\b/u]
