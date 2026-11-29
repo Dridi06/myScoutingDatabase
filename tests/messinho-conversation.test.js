@@ -15,10 +15,17 @@ test('chat display removes an orphan closing brace but preserves code with balan
  assert.equal(cleanMyKiMessageText('```js\nif (ok) {\n  run();\n}\n```'),'```js\nif (ok) {\n  run();\n}\n```');
 });
 
-test('server routes simple greetings through deterministic conversation before provider calls',async()=>{
+test('server routes simple greetings through local cognition before deterministic fallback',async()=>{
  const source=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
- assert.ok(source.includes('getMessinhoSocialReply(interpretedMessage,history,new Date())'));
- assert.ok(source.indexOf('const socialReply=getMessinhoSocialReply')<source.indexOf('const cognitiveResult=await classifyMessinhoTurn'));
+ const authorization=source.indexOf("if(profile.role==='scout'&&isMessinhoAdminOnlyCommand(interpretedMessage))");
+ const cognitive=source.indexOf('const cognitiveResult=await classifyMessinhoTurn');
+ const localModel=source.indexOf('const localReply=await generateMessinhoScratchReply',cognitive);
+ const social=source.indexOf('const socialReply=getMessinhoSocialReply',localModel);
+ assert.ok(authorization>=0);
+ assert.ok(cognitive>authorization);
+ assert.ok(localModel>cognitive);
+ assert.ok(social>localModel);
+ assert.match(source.slice(social,source.indexOf('const deterministicFollowUp',social)),/actions_dispatched:false/);
 });
 
 test('MESSINHO recognizes greetings and answers naturally without an AI provider', () => {
