@@ -405,6 +405,7 @@ class PretrainingDatasetPipelineTests(unittest.TestCase):
         self.assertEqual(prepared.metadata["tokenizer_trained_on"], "train_split_only")
         self.assertEqual(set(prepared.metadata["train_language_counts"]), set(self.languages))
         self.assertEqual(set(prepared.metadata["validation_language_counts"]), set(self.languages))
+        self.assertEqual(prepared.metadata["source_language_tag_counts"]["aeb"], 2)
         self.assertEqual(
             sum(prepared.metadata["language_token_counts"].values()),
             prepared.metadata["approximate_whitespace_tokens"],
