@@ -1722,6 +1722,10 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Korrektur der JSONL-Testfixture-Newlines: `51a1c6781e2334f54b0ea02653dae2045c435a27`.
 - Dokumentationscommit: wird durch diesen Eintrag erstellt.
 
+- Nach dem initialen Parser-Push wurde die vollständige Datei erneut gelesen und ein Escaping-/Validator-Integrationsfehler entdeckt: Die arabische Skriptprüfung war an der falschen Validierungsstelle gelandet. Das wurde vor Abschluss korrigiert; die ursprüngliche Prüfung `required_script in (None, "arabic")` ist wieder an der Schema-Validierungsstelle, die Regex für arabische Zeichen steht ausschließlich in `evaluate_response`, und die numerische Regex-Escapesequenz ist kanonisch.
+- Abschließender Parser-Korrekturcommit: `78572b9297d8b7bc42d22dc20a73d0609981c0b0`. Dieser ersetzt die Zwischenstände der Commitfolge als maßgeblicher Parserstand.
+
+
 ### Verifikation und Grenzen
 - CI für den finalen Code-/Teststand muss auf dem Branch abgeschlossen und ausgewertet werden; bis dahin keine Staging-Freigabe und kein Deploy.
 - Diese Tests validieren nur die Integrität des Benchmark-Formats und die deterministischen Rubrikprüfungen. Sie sind kein Modellleistungsnachweis und ersetzen keine menschliche Blindbewertung.
