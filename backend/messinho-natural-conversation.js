@@ -6,6 +6,7 @@
  */
 import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
+import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 
 export const MESSINHO_NATURAL_CONVERSATION_VERSION = '1.3.0';
 const MAX_HISTORY = 12;
@@ -43,7 +44,7 @@ function safeVerificationFeedback(value) {
 
 function safeHistory(history) {
   return (Array.isArray(history) ? history : []).slice(-MAX_HISTORY).flatMap(item => {
-    if (!['user', 'assistant'].includes(item?.role)) return [];
+    if (!['user', 'assistant'].includes(item?.role) || isSensitiveMessinhoMemoryText(item?.text)) return [];
     const text = safeText(item.text);
     return text ? [{ role: item.role, content: text }] : [];
   });
@@ -92,7 +93,9 @@ export function buildMessinhoNaturalConversationMessages({
     current_user_message: safeText(message),
     recent_conversation: safeHistory(history),
     conversation_memory_context: Array.isArray(conversationMemoryContext?.items)
-      ? conversationMemoryContext.items.slice(-8).map(item => ({
+      ? conversationMemoryContext.items.slice(-8)
+       .filter(item => typeof item?.text === 'string' && !isSensitiveMessinhoMemoryText(item.text))
+       .map(item => ({
         role: item?.role === 'assistant' ? 'assistant' : 'user',
         text: safeText(item?.text, 320)
       })) : [],
