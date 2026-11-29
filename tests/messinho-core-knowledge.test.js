@@ -1,6 +1,9 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {MESSINHO_CORE_KNOWLEDGE_VERSION,getMessinhoCoreKnowledgeManifest,getMessinhoCoreKnowledgeContext,formatMessinhoCoreKnowledgeFallback} from '../backend/messinho-core-knowledge.js';
+import {MESSINHO_GENERAL_WORLD_KNOWLEDGE} from '../backend/messinho-general-world-knowledge.js';
+import {MESSINHO_MEDICAL_SPORTS_KNOWLEDGE} from '../backend/messinho-medical-sports-knowledge.js';
 
 test('core knowledge is loaded and versioned at runtime',()=>{
  const manifest=getMessinhoCoreKnowledgeManifest();
@@ -91,4 +94,20 @@ test('retrieves newly expanded intermediate and advanced knowledge from all runt
   assert.equal(result.status,'hit',question);
   assert.ok(result.items.some(item=>item.key===key),question+' must retrieve '+key);
  }
+});
+
+
+test('retrieval coverage includes every curated entry across all three runtime packs',()=>{
+ const coreSource=readFileSync(new URL('../backend/messinho-core-knowledge.js',import.meta.url),'utf8');
+ const coreEntries=[...coreSource.matchAll(/\{key:'([^']+)',domain:'([^']+)',level:'([^']+)',title:'([^']+)'/g)]
+  .map(match=>({key:match[1],domain:match[2],level:match[3],title:match[4]}));
+ const records=[...coreEntries,...MESSINHO_GENERAL_WORLD_KNOWLEDGE,...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE];
+ const manifest=getMessinhoCoreKnowledgeManifest();
+ assert.equal(records.length,manifest.entry_count);
+ const misses=[];
+ for(const item of records){
+  const result=getMessinhoCoreKnowledgeContext(item.title,{limit:10});
+  if(!result.items.some(found=>found.key===item.key)) misses.push({key:item.key,title:item.title});
+ }
+ assert.deepEqual(misses,[]);
 });
