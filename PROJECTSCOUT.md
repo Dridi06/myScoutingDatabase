@@ -1302,3 +1302,11 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Tavily bleibt eine reine Recherche-Quelle; GitHub bleibt eine Quellcode-Lesequelle für den Engineering-Reviewer. Beide sind keine Modell-Runtime und generieren keine MESSINHO-Antworten.
 - Es gibt weiterhin keinen trainierten eigenen Checkpoint/Tokenizer. Deshalb bleiben modellgestützte MESSINHO-Funktionen bis zum freigegebenen Training kontrolliert nicht verfügbar. Die Pipeline darf diese Sperre nicht mit einem Hosted-Model umgehen.
 - Keine Render-Aktion, keine Supabase-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Production bleibt unangetastet.
+
+
+## 81. Letzte Hosted-Model-Konfigurationsreste aus dem Chat-Aufruf entfernt — 2026-11-29
+
+- Die letzten drei Übergaben von `MESSINHO_MODEL_API_KEY` aus `server.js` an Cognitive Router und Natural Conversation wurden entfernt. Diese lokalen Module benötigen keinen Hosted-Model-Schlüssel.
+- Der Cognitive-Router-Vertragstest prüft jetzt, dass die Legacy-Kompatibilitätsschicht Netzwerkaufrufe hart deaktiviert, statt einen konfigurierbaren Endpoint zu verlangen.
+- Der Chat-Routenvertrag und das Repository-Provider-Audit verlangen nun ausdrücklich, dass keine aktiven Hosted-Model-Konfigurationsdateien oder Modellschlüssel im Backend-Runtimepfad verbleiben.
+- Das ist eine Code-/Teständerung ohne Deployment, Datenbankzugriff oder Secret-Veränderung. Der eigene Checkpoint und die Trainingsfreigabe fehlen weiterhin.

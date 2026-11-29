@@ -36,7 +36,7 @@ test('HTTP chat route passes the explicit process runtime mode into router and c
   for (const call of [routerCall, composerCall, revisionCall]) {
     assert.match(call, /env:process\.env/);
   }
-  assert.match(route, /process\.env\.MESSINHO_MODEL_API_KEY/);
+  assert.doesNotMatch(route, /MESSINHO_MODEL_API_KEY|MESSINHO_MODEL_BASE_URL|OPENAI_API_KEY/);
 });
 
 test('ordinary conversation intent returns through local composer and answer guard before feature dispatch', async () => {

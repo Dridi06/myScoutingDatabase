@@ -2467,7 +2467,6 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       conversationContinuityContext,
       userRole:profile.role,
       dialogueAdaptationContext,
-      apiKey:process.env.MESSINHO_MODEL_API_KEY,
       env:process.env
     });
     if(cognitiveResult.status!=='completed'||!cognitiveResult.decision){
@@ -2576,7 +2575,6 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
         conversationContinuityContext,
         userRole:profile.role,
         dialogueAdaptationContext,
-        apiKey:process.env.MESSINHO_MODEL_API_KEY,
         env:process.env
       });
       let finalReply=naturalReply.status==='completed'?naturalReply.reply:cognitive.reply;
@@ -2593,7 +2591,6 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
           conversationContinuityContext,userRole:profile.role,dialogueAdaptationContext,
           verificationFeedback:{draft_reply:finalReply,findings:answerVerification.findings,correction:answerVerification.correction},
           conversationContinuityContext,userRole:profile.role,
-          apiKey:process.env.MESSINHO_MODEL_API_KEY,
           env:process.env
         });
         if(revisedReply.status==='completed'){
