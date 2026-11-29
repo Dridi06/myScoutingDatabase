@@ -37,7 +37,7 @@ test('rejects client attempts to set ownership, verification or server timestamp
 test('rejects unknown fields, invalid score, type, concept and idempotency key', () => {
   assert.ok(normalizeMessinhoLearningAssessmentInput({ ...validInput, prompt: 'raw answer' }, { now, allowedRubricKeys }).errors.includes('unknown_field'));
   assert.ok(normalizeMessinhoLearningAssessmentInput({ ...validInput, score: 101 }, { now, allowedRubricKeys }).errors.includes('invalid_score'));
-  assert.ok(normalizeMessinhoLearningAssessmentInput({ ...validInput, assessment_type: 'self_approval' }, { now, allowedRubricKeys }).errors.includes('invalid_assessment_type'));
+  assert.ok(normalizeMessinhoLearningAssessmentInput({ ...validInput, assessment_type: 'self_approval' }, { now, allowedRubricKeys }).errors.includes('invalid_assessment_type'));\n  assert.ok(normalizeMessinhoLearningAssessmentInput({ ...validInput, assessment_type: 'admin_review' }, { now, allowedRubricKeys }).errors.includes('invalid_assessment_type'));
   assert.ok(normalizeMessinhoLearningAssessmentInput({ ...validInput, concept_key: '../admin' }, { now, allowedRubricKeys }).errors.includes('invalid_concept_key'));
   assert.ok(normalizeMessinhoLearningAssessmentInput({ ...validInput, idempotency_key: 'x' }, { now, allowedRubricKeys }).errors.includes('invalid_idempotency_key'));
 });
