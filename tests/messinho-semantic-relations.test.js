@@ -60,3 +60,20 @@ test('returns a clear empty state when no semantic frames are supplied', () => {
   assert.equal(result.relation_count, 0);
   assert.deepEqual(result.relations, []);
 });
+
+
+test('emits bounded causal, conditional, comparative and temporal relation candidates', () => {
+  const result = buildMessinhoSemanticRelationAnalysis([
+    { concepts: ['player_readiness'], cues: { causal_cues: ['causal'] } },
+    { concepts: ['performance_quality'], cues: { conditional_cues: ['conditional'] } },
+    { concepts: ['development'], cues: { comparative_cues: ['comparative'] } },
+    { concepts: ['availability'], cues: { temporal_cues: ['temporal'] } }
+  ]);
+  assert.deepEqual(
+    result.relations.map(item => item.type),
+    ['causal_candidate', 'conditional_candidate', 'comparative_candidate', 'temporal_candidate']
+  );
+  assert.ok(result.relations.every(item => item.scope === 'segment_level_relation_candidate'));
+  assert.ok(result.relations.every(item => item.confidence <= 0.35));
+  assert.match(result.limitations.join(' '), /does not establish/i);
+});
