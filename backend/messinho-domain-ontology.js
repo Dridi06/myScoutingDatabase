@@ -1,9 +1,9 @@
 /**
  * MESSINHO Domain Ontology v2 – additive classification and capability mapping.
  *
- * This module is deliberately separate from the persisted domain contract.
- * It may classify proposed domains/subdomains, but it does not write them to
- * the database or silently coerce new domains into legacy values.
+ * The ontology proposal is intentionally separate from persisted domain values.
+ * It can classify proposed domains/subdomains, but it never writes to the DB
+ * and never silently coerces a new domain into an existing value.
  */
 import { getMessinhoCapabilityCatalog } from './messinho-capabilities.js';
 import { MESSINHO_KNOWLEDGE_DOMAINS as LEGACY_DOMAINS } from './messinho-domain-knowledge.js';
@@ -32,22 +32,66 @@ export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
   ])
 });
 
-const RULES = [
-  ['medicine',/\b(medizin|medizinisch|medicine|medical|klinisch\w*|clinical|diagnostik|diagnosis)\b/u],\n  ['ethics',/\b(ethik|ethisch|ethics|ethical|deontologie|utilitarismus|virtue ethics|forschungsethik)\b/u],
+// Specific subdomains are evaluated before broad domains to avoid losing detail.
+const SUBDOMAIN_RULES = [
+  ['medicine','neurology',/\b(neurologie|neurologisch\w*|neurology|neurological|epilepsie|parkinson|schlaganfall|stroke)\b/u],
+  ['medicine','orthopaedics',/\b(orthopädie|orthopädisch\w*|orthopaedics?|orthopedic|ligament|sehne|meniskus|kreuzband|acl|mcl)\b/u],
+  ['medicine','internal_medicine',/\b(innere medizin|internal medicine|kardiologie|cardiology|pneumologie|endokrinologie|nephrologie|gastroenterologie)\b/u],
+  ['medicine','surgery',/\b(chirurgie|chirurg\w*|surgery|surgical|operation|perioperativ)\b/u],
+  ['medicine','pharmacology',/\b(pharmakologie|pharmakologisch\w*|pharmacology|pharmacological|arzneimittel|wirkstoff|drug interaction)\b/u],
+  ['medicine','pathology',/\b(pathologie|pathologisch\w*|pathology|pathological|entzündung|inflammation|histopathologie)\b/u],
+  ['medicine','sports_medicine',/\b(sportmedizin|sports medicine|return to sport|return to play|rehabilitation|rehab|sportverletzung)\b/u],
+  ['medicine','evidence_based_medicine',/\b(evidenzbasierte medizin|evidence based medicine|clinical guideline|klinische leitlinie|diagnostische güte)\b/u],
+  ['medicine','anatomy',/\b(anatomie|anatomisch\w*|anatomy|anatomical)\b/u],
+  ['medicine','physiology',/\b(physiologie|physiologisch\w*|physiology|physiological|homöostase|homeostasis)\b/u],
+  ['neuroscience','neuroanatomy',/\b(neuroanatomie|neuroanatomy)\b/u],
+  ['neuroscience','neurophysiology',/\b(neurophysiologie|neurophysiology|aktionspotential|action potential|synapse|neurotransmitter)\b/u],
+  ['neuroscience','neuroplasticity',/\b(neuroplastizität|neuroplasticity|synaptische plastizität)\b/u],
+  ['neuroscience','memory',/\b(gedächtnis|memory consolidation|working memory|arbeitsgedächtnis)\b/u],
+  ['neuroscience','cognition',/\b(neurowissenschaft\w*|neuroscience|kognition|cognition|gehirn|brain|neuronal)\b/u],
+  ['psychology','cognitive_psychology',/\b(kognitive psychologie|kognitionspsychologie|cognitive psychology|aufmerksamkeit|attention|wahrnehmung|perception)\b/u],
+  ['psychology','developmental_psychology',/\b(entwicklungspsychologie|developmental psychology)\b/u],
+  ['psychology','social_psychology',/\b(sozialpsychologie|social psychology|gruppenverhalten|group behaviour|group behavior)\b/u],
+  ['psychology','personality_psychology',/\b(persönlichkeitspsychologie|personality psychology|persönlichkeitstheorie)\b/u],
+  ['psychology','educational_psychology',/\b(pädagogische psychologie|educational psychology|lernpsychologie)\b/u],
+  ['psychology','applied_psychology',/\b(psychologie|psychologisch\w*|psychology|psychological|motivation|emotion|verhalten|behaviour|behavior)\b/u],
+  ['geography','geospatial_analysis',/\b(geoinformatik|gis|geospatial|geospatial analysis|geodaten|kartenanalyse)\b/u],
+  ['geography','climatology',/\b(klimatologie|climatology|klimawandel|climate change)\b/u],
+  ['geography','demographics',/\b(demografie|demographics|bevölkerungsstruktur|population distribution)\b/u],
+  ['geography','human_geography',/\b(sozialgeographie|humangeographie|human geography|wirtschaftsgeographie|urban geography|stadtgeographie)\b/u],
+  ['geography','physical_geography',/\b(physische geographie|physical geography|geomorphologie|hydrologie|ozeanographie|geographie|geografie|geography)\b/u],
+  ['linguistics','lexicography',/\b(lexikographie|lexikografie|lexicography|wörterbuch|dictionary|lemma|headword|kollokation|collocation)\b/u],
+  ['linguistics','phonetics',/\b(phonetik|phonetisch\w*|phonetics|phonetic|phonologie|phonology|ipa transcription)\b/u],
+  ['linguistics','morphology',/\b(morphologie|morphology|flexion|konjugation|deklination|wortbildung)\b/u],
+  ['linguistics','syntax',/\b(syntax|syntaktisch\w*|satzbau|word order|clause structure)\b/u],
+  ['linguistics','semantics',/\b(semantik|semantisch\w*|semantics|lexical semantics|bedeutungslehre)\b/u],
+  ['linguistics','pragmatics',/\b(pragmatik|pragmatisch\w*|pragmatics|sprechakt|speech act|konversationsimplikatur)\b/u],
+  ['linguistics','grammar',/\b(grammatik|grammatikalisch\w*|grammar|grammatical)\b/u]
+];
+
+const DOMAIN_RULES = [
+  ['mathematics',/\b(mathematik|algebra|geometrie|analysis|integral|ableitung|prozentrechnung|mathematics|equation|calculus)\b/u],
+  ['statistics',/\b(statistik|statistical|regression|korrelation|wahrscheinlichkeit|probability|bayesian|kausalität|causal inference)\b/u],
+  ['physics',/\b(physik|physikal\w*|physics|force|kraft|energie|energy|beschleunigung|acceleration|mechanics)\b/u],
+  ['chemistry',/\b(chemie|chemisch\w*|chemistry|chemical|molekül|molecule|reaktion|reaction|stoichiometrie|pH)\b/u],
+  ['biology',/\b(biologie|biologisch\w*|biology|biological|zelle|cell biology|genetik|genetics|photosynthese)\b/u],
+  ['medicine',/\b(medizin|medizinisch\w*|medicine|medical|klinisch\w*|clinical|diagnostik|diagnosis)\b/u],
+  ['ethics',/\b(ethik|ethisch\w*|ethics|ethical|deontologie|utilitarismus|virtue ethics|forschungsethik)\b/u],
   ['risk_management',/\b(risikomanagement|risikoanalyse|risk management|value at risk|expected shortfall|stresstest)\b/u],
   ['banking',/\b(bank|banken|banking|kredit|einlage|liquidität|eigenkapital|central bank)\b/u],
   ['financial_markets',/\b(finanzmarkt|financial market|börse|aktie|aktien|anleihe|etf|derivat|orderbuch)\b/u],
   ['sports_science',/\b(sportwissenschaft|sport science|biomechanik|trainingslehre|training load|regeneration|vo\s*2\s*max)\b/u],
   ['football',/\b(fußball|fussball|football|spieler|player scouting|scouting|transfer|mannschaft|club squad)\b/u],
-  ['computer_science',/\b(informatik|computer science|programmier|programming|software|algorithm|datenbank|database|machine learning|neural network|ki-architektur)\b/u]
+  ['computer_science',/\b(informatik|computer science|programmier\w*|programming|software|algorithm|datenbank|database|machine learning|neural network|ki-architektur)\b/u],
+  ['linguistics',/\b(sprachwissenschaft|linguistik|linguistics|language science|lexikographie|lexicography|grammatik|grammar|morphologie|morphology)\b/u]
 ];
 
 export function classifyMessinhoKnowledgeOntology(text='') {
   const value=String(text??'').normalize('NFKC').toLocaleLowerCase('de-DE').slice(0,6000);
-  for (const [domain,subdomain,pattern] of RULES) {
-    if (pattern.test(value)) return buildResult(domain,subdomain,'specialist_rule');
+  for (const [domain,subdomain,pattern] of SUBDOMAIN_RULES) {
+    if (pattern.test(value)) return buildResult(domain,subdomain,'subdomain_rule');
   }
-  for (const [domain,pattern] of ROOT_RULES) {
+  for (const [domain,pattern] of DOMAIN_RULES) {
     if (pattern.test(value)) return buildResult(domain,null,'domain_rule');
   }
   return buildResult('general',null,'fallback');
@@ -67,7 +111,7 @@ function buildResult(domain,subdomain,match_type) {
   });
 }
 
-const CAPABILITY_SUBDOMAINS = Object.freeze({
+const CAPABILITY_GROUP_SUBDOMAINS = Object.freeze({
   analysis:'player_performance_analysis',
   evaluation:'player_evaluation_and_projection',
   learning:'scout_calibration_and_controlled_learning',
@@ -91,7 +135,7 @@ function capabilitySubdomain(id,group) {
   if (/automated_talent|hidden_gem|underdog|new_talent/.test(id)) return 'talent_identification';
   if (/projection|probability|risk|anomaly/.test(id)) return 'player_projection_and_uncertainty';
   if (/statistics|prediction|model|dataset|learning|weight|regression|false_positive|error_pattern/.test(id)) return 'scout_calibration_and_quality';
-  return CAPABILITY_SUBDOMAINS[group] || 'player_performance_analysis';
+  return CAPABILITY_GROUP_SUBDOMAINS[group] || 'player_performance_analysis';
 }
 
 export function mapMessinhoCapabilityToOntology(capabilityId) {
@@ -103,9 +147,7 @@ export function mapMessinhoCapabilityToOntology(capabilityId) {
       ? ['sports_science','statistics','psychology','medicine']
       : group.id==='evaluation'
         ? ['statistics','risk_management','sports_science']
-        : group.id==='learning'
-          ? ['computer_science','statistics','football']
-          : ['computer_science','statistics','football'];
+        : ['computer_science','statistics','football'];
     return Object.freeze({
       capability_id:capabilityId,
       capability_group:group.id,
@@ -119,7 +161,6 @@ export function mapMessinhoCapabilityToOntology(capabilityId) {
   }
   return null;
 }
-
 
 export function mapMessinhoKnowledgeRecordToOntology(record={}) {
   const originalDomain=String(record.domain||'').trim();
@@ -142,7 +183,8 @@ export function mapMessinhoKnowledgeRecordToOntology(record={}) {
     mapping_status:'metadata_mapping_only_not_activated'
   });
 }
-\nexport function getMessinhoOntologyCoverage() {
+
+export function getMessinhoOntologyCoverage() {
   const capabilities=getMessinhoCapabilityCatalog().flatMap(group=>group.functions);
   const mapped=capabilities.map(item=>mapMessinhoCapabilityToOntology(item.id)).filter(Boolean);
   return Object.freeze({
@@ -155,5 +197,4 @@ export function mapMessinhoKnowledgeRecordToOntology(record={}) {
     unmapped_capability_ids:capabilities.filter(item=>!mapMessinhoCapabilityToOntology(item.id)).map(item=>item.id),
     mapping_is_execution_proof:false
   });
-},\n  ['linguistics',/\\b(sprachwissenschaft|linguistik|linguistics|language science|lexikographie|lexicography|grammatik|grammar|morphologie|morphology)\\b/u],
-  ['linguistics',/\b(sprachwissenschaft|linguistik|linguistics|language science|lexikographie|lexicography|grammatik|grammar|morphologie|morphology)\b/u]
+}
