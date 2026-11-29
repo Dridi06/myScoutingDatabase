@@ -57,7 +57,7 @@ const SUBDOMAIN_RULES = [
   ['mathematics','geometry',/\b(geometrie|geometry|winkel|dreieck|circle geometry)\b/u],
   ['mathematics','calculus',/\b(differentialrechnung|integralrechnung|calculus|derivative|integral|ableitung|änderungsrate)\b/u],
   ['research_methods','statistical_inference',/\b(p[ -]?wert\w*|p-value|p value|konfidenzintervall\w*|confidence interval|statistische signifikanz|statistical significance|signifikanztest|hypothesentest)\b/u],
-  ['statistics','time_series_and_forecasting',/\b(zeitreihenanalyse|zeitreihe|time series|autokorrelation|saisonalität|trendkomponente)\b/u],
+  ['statistics','time_series_and_forecasting',/\b(zeitreihen\w*|zeitreihe|time series|autokorrelation|saisonalität|trendkomponente|rolling.origin|walk.forward validation|backtesting)\b/u],
   ['statistics','probability',/\b(wahrscheinlichkeit|probability|bayes|zufallsvariable)\b/u],
   ['statistics','descriptive_statistics',/\b(mittelwert|median|varianz|standardabweichung|descriptive statistics)\b/u],
   ['statistics','regression',/\b(regression|lineare regression|logistische regression)\b/u],
