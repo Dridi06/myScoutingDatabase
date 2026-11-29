@@ -14,18 +14,18 @@ Es wurden keine SQL-Migrationen, DDL/DML-Änderungen, Grants, Policies oder Date
 | Messpunkt | Ergebnis |
 |---|---:|
 | Remote-Migrationseinträge | 74 |
-| SQL-Dateien unter `supabase/migrations/` | 65 |
+| SQL-Dateien unter `supabase/migrations/` (nach Wiederherstellung historischer Quellen) | 70 |
 | eindeutige Remote-Migrationsversionen | 74 |
 | eindeutige Remote-Migrationsnamen | 73 |
 | Exakt doppelt verwendeter Remote-Name | 1 |
-| Remote-Namen ohne direkte Dateinamen-Entsprechung nach Datumspräfix-Normalisierung | 13 |
+| Remote-Namen ohne direkte Dateinamen-Entsprechung nach Datumspräfix-Normalisierung | 8 |
 | Repository-Dateien ohne exakten Remote-Namensgegenpart | 7 |
 
 Die Zahlen 13 und 7 sind **keine** Zahl nachgewiesener fehlender Datenbankänderungen. Ein Teil der Unterschiede ist auf abweichende Namen, zusammengefasste Dateien und historische Umbenennungen zurückzuführen.
 
 ## Remote-Einträge ohne direkten Quelldateinamen
 
-Die folgenden sechs Remote-Namen haben im aktuellen Repository keine eindeutig zuordenbare eigene SQL-Datei:
+**Korrektur nach Wiederherstellung historischer Quellen:** Von den sechs ursprünglich nicht zugeordneten Namen wurden fünf in `feature/messinho-agent-workspace` wiedergefunden und in den aktuellen Branch zurückgeführt. Der einzige verbleibende Remote-Name ohne wiedergefundenen Quelltext ist `messinho_model_approval_metadata`. Die ursprüngliche Liste darunter dokumentiert den Erstbefund, nicht mehr den aktuellen Stand.
 
 1. `20261125030000_asi_core_schema`
 2. `20261126150000_staging_rls_performance_hardening`
@@ -36,7 +36,7 @@ Die folgenden sechs Remote-Namen haben im aktuellen Repository keine eindeutig z
 
 Befund: Im aktuellen Schema sind die ASI-Kerntabellen `asi_model_versions`, `asi_player_candidates`, `asi_external_sources` und `asi_external_evidence` vorhanden. Die Spalten `asi_model_versions.approved_by` und `approved_at` sind vorhanden. Die Funktion `handle_new_user()` sowie der Trigger `on_auth_user_created_myscouting_private` auf `auth.users` sind vorhanden. Die Profile-Policies `profiles_read_self_or_admin` und `profiles_update_own_presence` sind vorhanden. Diese Objektbefunde beweisen jedoch nicht, dass die ursprüngliche Remote-Migration exakt dem heutigen Zustand entspricht oder aus welchem SQL-Quelltext sie stammt.
 
-**Klassifikation:** Historische Quelltext-/Provenienz-Lücke; nicht automatisch ein fehlendes Schema. Die ursprünglichen Migrationen müssen aus Git-Historie/Backups rekonstruiert oder als bewusst verlorene historische Quellen dokumentiert werden. Keine Ersatzmigration erstellen, bevor die ursprüngliche Absicht und die tatsächlichen Objektdefinitionen verglichen sind.
+**Aktuelle Klassifikation:** Nur `messinho_model_approval_metadata` bleibt eine nicht rekonstruierte historische Quelltext-/Provenienz-Lücke. Die anderen fünf Quellen wurden wiederhergestellt (siehe Nachtrag unten). Keine Ersatzmigration erstellen, bevor die ursprüngliche Absicht und die tatsächlichen Objektdefinitionen verglichen sind.
 
 ## Semantisch zuordenbare Namensabweichungen
 
@@ -93,3 +93,48 @@ Für die sechs oben genannten Namen wurden zusätzlich die GitHub-Commit-Histori
 Das schließt nicht aus, dass SQL ursprünglich manuell, über einen anderen Dateinamen, aus einem nicht mehr erreichbaren Branch oder außerhalb dieses Repositories angewandt wurde. Die Lücken bleiben daher **nicht rekonstruierte historische Migrationen**, keine automatisch fehlenden Schemaobjekte.
 
 Konsequenz: Keine Migration aus dem aktuellen Schema rückwärts „nachbauen“ und als Original ausgeben. Für jede Lücke müssen die tatsächliche damalige SQL-Quelle oder ein verlässlicher Export/Backup gefunden werden; bis dahin bleibt die Provenienz ausdrücklich unbekannt.
+
+
+## Nachtrag: fünf historische Migrationen wiederhergestellt — 2026-11-29
+
+### Wiederherstellungsquelle und Integrität
+
+Die fünf zuvor fehlenden SQL-Dateien wurden in der älteren Repository-Branch `feature/messinho-agent-workspace` wiedergefunden. Für jede Datei wurde zusätzlich die GitHub-Commit-Historie auf dieser Branch geprüft. Die Quell-Blob-SHA und die neu in den aktuellen Branch geschriebenen Blob-SHA sind jeweils identisch:
+
+| Datei | Historischer Quell-Commit | Blob-SHA |
+|---|---|---|
+| `20261125030000_asi_core_schema.sql` | `89433aded9c7987fe799d9ce20041f308a854ec0` | `14e835767bfbd305f593317c1ee8aefdcbe8fd90` |
+| `20261126150000_staging_rls_performance_hardening.sql` | `14fb7f6f7948a30b7bdc329b0c09e7c9439abc2b` | `ae3e4a8912bd6ca9cbad863a8812e4d8aac586aa` |
+| `20261126151000_profiles_update_policy_merge.sql` | `953361251e4e9ffaafdb9cade874e8cad4149c82` | `53132db8fa524a0f748dc3b7091e66544b12d6ca` |
+| `20261126152000_revoke_default_api_grants.sql` | `e9e5157abf38b9f98514a5020bf910bfbb7fbeb0` | `c9b4bae12e94fd7e81913fe1cfd0d5282e77f0a5` |
+| `20261126170000_auth_signup_username_fallback.sql` | `9589d02055361e0a0064a5d521ec71fe3b93d6ca` | `26e2fff7ad343a54ab7b223604ffb93485146979` |
+
+### Integration in den aktuellen Entwicklungsbranch
+
+- Aktueller Wiederherstellungscommit: `8eac7fa3bf36ec50caf0d6241fa87479e6d28c6b`.
+- Die fünf Dateien wurden als ein einzelner Git-Commit in `feature/messinho-conversation-engine` aufgenommen.
+- Es wurden keine Dateien aus der alten Branch gemergt; nur die fünf exakt passenden historischen SQL-Dateien wurden kopiert.
+- Keine Migration wurde ausgeführt, keine Remote-Historie geändert und keine Datenbankobjekte verändert.
+
+### Neu berechneter Abgleich
+
+| Messpunkt | Aktueller Wert |
+|---|---:|
+| Remote-Migrationseinträge | 74 |
+| Repository-Migrationsdateien | 70 |
+| Eindeutige Remote-Namen | 73 |
+| Remote-Namen ohne direkte Normalisierungszuordnung | 8 |
+| Repository-Dateien ohne exakten Remote-Namensgegenpart | 7 |
+| Identisch doppelt verwendeter Remote-Name | 1 |
+
+Die acht Remote-Namen ohne direkte Normalisierungszuordnung bestehen nun aus sieben plausiblen Alias-/Zusammenfassungsfällen und einer verbleibenden Quelltextlücke: `messinho_model_approval_metadata`. Die sieben Fälle sind `019_system_diagnostic_retention`, `messinho_diagnostic_history`, `messinho_myki_tickets_20261127`, `messinho_engineering_review_scheduler_20261127`, `messinho_engineering_review_runs_20261127`, `messinho_engineering_memory_review_gate` und `messinho_conversational_memory_20261127`.
+
+Die sieben Repository-Dateien ohne exakten Remote-Namensgegenpart bleiben: zwei Diagnose-Retention-Dateien mit historischen Aliasnamen, `messinho_knowledge_memory` (Tabelle vorhanden, kein passender Remote-Historieneintrag), MYKI-/Scheduler-/Conversation-Dateien mit abweichenden Remote-Aliasnamen und der ausdrücklich nicht angewandte Ontology-v2-Vorschlag. Sie sind nicht pauschal als fehlende Migrationen zu behandeln.
+
+### Verbleibende Arbeit
+
+1. Nur noch die Provenienz von `messinho_model_approval_metadata` weiter untersuchen. Der Quelltext wurde auf den geprüften Branches `main`, `backup/live-before-messinho-completion-2026-11-25`, `release/messinho-live-20261125`, `feature/messinho-agent-workspace`, `feature/messinho-autonomous-agent-core-4`, `feature/messinho-autonomous-agent-semantic-planner`, `feature/messinho-reliable-agent-runtime`, `feature/messinho-unified-ai-integration` und `feature/messinho-unified-capability-agent` nicht gefunden; GitHub-Code-Suche lieferte ebenfalls null Treffer.
+2. Die sieben Aliasgruppen durch vollständigen Vergleich von Constraints, Indizes, Policies, Grants und Funktionsdefinitionen abschließen.
+3. Doppelte Hypothesis-Versionen erklären.
+4. MYKI-Draft-Kommentar gegen Remote-Historie und tatsächliche Objektdefinition abgleichen.
+5. Keine Migration ausführen, kein `migration repair`, kein Reset und keine manuelle Änderung an `schema_migrations`.
