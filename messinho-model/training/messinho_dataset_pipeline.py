@@ -28,7 +28,9 @@ class PreparedDataset:
     metadata: dict[str, Any]
 
 
-def _read_jsonl_documents(path: Path) -> list[str]:
+def _read_jsonl_documents(
+    path: Path, *, require_source_metadata: bool = False
+) -> list[str]:
     if not path.is_file():
         raise FileNotFoundError("dataset file does not exist")
     if path.stat().st_size > MAX_DATASET_BYTES:
@@ -50,7 +52,9 @@ def _read_jsonl_documents(path: Path) -> list[str]:
                     f"record at line {line_number} contains unsupported fields: "
                     + ",".join(sorted(unexpected))
                 )
-            errors = record_metadata_errors(record)
+            errors = record_metadata_errors(
+                record, require_source_metadata=require_source_metadata
+            )
             if errors:
                 raise ValueError(
                     f"record at line {line_number} failed governance: {','.join(errors)}"
@@ -84,7 +88,10 @@ def prepare_training_dataset(
     if actual_hash != manifest.content_sha256:
         raise ValueError("dataset content hash does not match the approved manifest")
 
-    documents = _read_jsonl_documents(dataset_file)
+    documents = _read_jsonl_documents(
+        dataset_file,
+        require_source_metadata=manifest.record_level_rights_required,
+    )
     if len(documents) != manifest.record_count:
         raise ValueError("dataset record count does not match the approved manifest")
     if vocab_size < 259 or vocab_size > model_vocab_size:
@@ -131,6 +138,7 @@ def prepare_training_dataset(
         "tokenizer_vocab_size": tokenizer.vocab_size,
         "tokenizer_sha256": tokenizer_hash,
         "personal_data": False,
+        "record_level_rights_required": manifest.record_level_rights_required,
         "training_started": False,
     }
     return PreparedDataset(
