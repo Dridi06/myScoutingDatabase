@@ -29,8 +29,10 @@ function normalizeMessages(messages) {
   let totalChars = 0;
   for (const item of messages) {
     if (!item || !['system', 'user', 'assistant'].includes(item.role)) throw new TypeError('invalid_message_role');
-    const content = boundedText(item.content, 12000).trim();
+    if (typeof item.content !== 'string') throw new TypeError('empty_message');
+    const content = item.content.trim();
     if (!content) throw new TypeError('empty_message');
+    if (content.length > 12000) throw new TypeError('input_too_large');
     totalChars += content.length;
     if (totalChars > MAX_INPUT_CHARS) throw new TypeError('input_too_large');
     if (item.role === 'system') { system.push(content); continue; }
