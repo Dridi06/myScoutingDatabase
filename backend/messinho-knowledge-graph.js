@@ -123,6 +123,8 @@ export function getMessinhoCanonicalConceptKey(question){
 export async function findMessinhoKnowledgeConcepts(db,question,{limit=6}={}){
  if(!db)return {status:'unavailable',items:[]};
  const domain=classifyMessinhoKnowledgeDomain(question);
+  const nowIso=new Date().toISOString();
+  const permittedRights={status:'verified_permitted',ai_tdm:true};
  try{
   const {data,error}=await db.from('messinho_knowledge_concepts')
    .select('id,concept_key,domain,topic,title,definition,knowledge_level,knowledge_status,knowledge_type,parent_concept_key,prerequisites,formula,formula_variables,applicability,limitations,claims,sources,rights,evidence_grade,confidence,version,valid_from,valid_until,review_due_at')
