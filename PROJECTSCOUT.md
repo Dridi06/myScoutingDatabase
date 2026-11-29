@@ -1961,3 +1961,43 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Staging Branch CI wurde wegen konkurrierender Workflow-Ausführungen abgebrochen; nicht als erfolgreich werten.
 - Diese Prüfungen bestätigen Code-/Architektur-/Tokenizer-Readiness, aber **keinen trainierten Checkpoint** und keinen abgeschlossenen Lernprozess.
 - Keine Render-Deployment-Aktion, keine Supabase-Schreiboperation, keine Production-Änderung.
+
+
+## 106. Wissensbestand auf 139 Einträge erweitert und Klassifikation regressionsgeprüft — 2026-11-29
+
+### Bestand und Tiefenverteilung
+- Der aktuelle Runtime-Wissensbestand umfasst **139 eindeutige, kuratierte Einträge** aus den drei bestehenden Packs:
+  - Core Knowledge: 54 Einträge.
+  - General World Knowledge: 41 Einträge.
+  - Medical & Sports Science: 44 Einträge.
+- Verteilung nach Wissensstufe: **62 foundational, 60 intermediate, 17 advanced**. Ein Specialist-Level ist noch nicht ausreichend abgedeckt; 139 Einträge sind kein Abschluss der fachlichen Wissensabdeckung.
+- Die 17 Advanced-Einträge vertiefen unter anderem numerische Optimierung, Zeitreihen-Backtesting, Strömungsmechanik, chemisches Gleichgewicht, Populationsgenetik, Transformer/Self-Attention, geldpolitische Transmission, Präregistrierung, Psychometrie, räumliche Autokorrelation, Inflationserwartungen, probabilistische Prognosekalibrierung, neuronale Netzwerke, Sehnenmechanobiologie, neurologische Warnzeichen, Kniebiomechanik und Ermüdungsmonitoring.
+- Weitere 12 Intermediate-Einträge wurden in den bestehenden World- und Medical/Sports-Packs ergänzt: Elektrizität/Stromkreise, Wellen/Optik, Säure-Base-Gleichgewicht, Reaktionskinetik, Homöostase, Ökosysteme, Zeitreihen, kausale Inferenz, synaptische Übertragung, Neuroplastizität, Meniskusbiomechanik und Knochenbruchheilung.
+- Die Knowledge-Pack-Versionen wurden auf Core 1.4.0, General World 1.3.0 und Medical/Sports 1.3.0 angehoben.
+
+### Integration und Zuordnung
+- Die Runtime lädt die bestehenden drei Wissenspacks gemeinsam. Der Manifest-Zähler wurde so korrigiert, dass importierte Packs nicht doppelt gezählt werden und die Core-/World-/Medical-Teilzahlen getrennt ausgewiesen werden.
+- Die Ontologie umfasst 20 Domains; das Chemistry-Subdomain-Inventar enthält zusätzlich chemical_equilibrium.
+- Neue Klassifikationsfälle decken u. a. Elektrizität, Wellen/Optik, chemische Kinetik/Gleichgewicht, Ökologie, Zeitreihen-Backtesting, Populationsgenetik, kausale Inferenz, Neuro-/Orthopädie und Prognosekalibrierung ab.
+- Regressionen durch zusammengesetzte Wörter, Pluralformen und konkurrierende Klassifikationsregeln wurden behoben (z. B. Ökosysteme, Inflationserwartungen, Prognosekalibrierung, Kausale Inferenz und Sehnenbiomechanik).
+- Die Zuordnung bleibt reine Metadatenklassifikation. Es wurden keine neuen Datenbank-Domains migriert und keine Kandidaten automatisch aktiviert.
+
+### Code- und Testnachweise
+- Aktueller Code-HEAD: 1c4a9b18f6e268fc4fd74f6c0114fc7fbdd4205c.
+- MESSINHO Node Tests Run 46259284995: completed/success, **946/946 bestanden, 0 fehlgeschlagen**.
+- Backend-Syntax Run 46259284953: completed/success.
+- Staging Branch CI Push-Run 46259280653: completed/success.
+- Staging Branch CI Pull-Request-Run 46259284926: zum Zeitpunkt dieses Checkpoints noch in Arbeit.
+- Isolated Engineering Sandbox Run 46259280600: pending; nicht als bestanden werten.
+
+### Verbindliche nächste Schritte
+1. Die noch offenen Domain-/Tiefenlücken anhand einer vollständigen Coverage-Matrix schließen; insbesondere Specialist-Level und bislang dünn belegte Fachgebiete prüfen. Keine Duplikate oder bloße Eintragszahl-Optimierung.
+2. Runtime-Retrieval für alle 139 Einträge prüfen: Suchbegriffe, Domainzuordnung, Priorisierung, Antwortkontext, Rollen-/Datenisolation und Grenzen.
+3. Erst nach fachlicher Vollständigkeitsprüfung die Trainingsdaten-Governance abschließen: Quellenrechte, menschliche Review-Freigaben, Datensatzaufteilung und Leakage-Prüfung.
+4. Tokenizer ausschließlich auf dem freigegebenen Trainingssplit fitten; anschließend das eigene Modell trainieren, Checkpoint erzeugen und mit Benchmark v2 evaluieren.
+5. Kein Training aus unfreigegebenen Drafts. Kein Render-Deploy, keine Supabase-Schreiboperation, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung in diesem Wissensblock.
+
+### Unveränderter Lernstatus
+- 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords.
+- Kein trainierter eigener Checkpoint; local_model_status=not_configured.
+- Die Wissenspakete sind erweitert, aber der eigentliche Modell-Lernprozess ist weiterhin **nicht abgeschlossen**.
