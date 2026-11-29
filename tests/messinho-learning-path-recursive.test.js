@@ -100,7 +100,8 @@ test('reports genuinely missing prerequisites without silently skipping them', a
   });
   assert.equal(result.status, 'blocked');
   assert.deepEqual(result.missing_prerequisites, ['not-found']);
-  assert.equal(result.unresolved_prerequisites[0].reason, 'missing');
+  assert.equal(result.unresolved_prerequisites[0].reason, 'not_found_or_not_visible');
+  assert.match(result.visibility_note, /hidden by RLS/);
 });
 
 test('enforces a hard maximum of 40 distinct nodes', async () => {
