@@ -3980,3 +3980,15 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Safe-Smoke Run `46287106559` und Linguistik-Contract Run `46287113402` erfolgreich.
 - Node-Tests, Backend-Syntax, From-scratch-Modelltests und Staging Branch CI waren bei letzter Abfrage noch in Bearbeitung; Sandbox Run `46287106388` war queued. Diese Läufe erst nach terminalem Status bewerten.
 - Kein Render-Deploy; AutoDeploy deaktiviert; Production unberührt.
+
+## 171. Fünf historische Supabase-Migrationen aus älterer Branch wiederhergestellt — 2026-11-29
+
+- Der initiale Abgleich hatte sechs Remote-Migrationsnamen ohne aktuelle Quelldatei identifiziert. Durch read-only Prüfung der älteren Branch `feature/messinho-agent-workspace` wurden fünf Originaldateien wiedergefunden.
+- Dateien: `20261125030000_asi_core_schema.sql`, `20261126150000_staging_rls_performance_hardening.sql`, `20261126151000_profiles_update_policy_merge.sql`, `20261126152000_revoke_default_api_grants.sql`, `20261126170000_auth_signup_username_fallback.sql`.
+- Für alle fünf stimmen Quell-Blob-SHA und neu geschriebene Blob-SHA exakt überein. Die historischen Commits und Blob-SHAs sind im Reconciliation-Bericht aufgeführt.
+- Nur diese fünf Dateien wurden kopiert; kein Merge der alten Branch und keine Ausführung der SQL-Dateien.
+- Wiederherstellungscommit: `8eac7fa3bf36ec50caf0d6241fa87479e6d28c6b`.
+- Neuer Bestand: 70 SQL-Migrationsdateien gegenüber 74 Remote-Einträgen. Acht Remote-Namen bleiben ohne direkte Normalisierungszuordnung; sieben sind plausible Alias-/Zusammenfassungsfälle, nur `messinho_model_approval_metadata` hat aktuell keine wiedergefundene Quelldatei.
+- Die Quelltextsuche für die verbleibende Datei umfasste neun benannte Branches und die GitHub-Code-Suche; keine Treffer. Dies ist kein Beweis, dass sie nie extern existiert hat.
+- Reconciliation-Bericht aktualisiert: `docs/MIGRATION_HISTORY_RECONCILIATION_2026-11-29.md`.
+- Nächste Schritte: Aliasgruppen objektgenau abgleichen, doppelte Hypothesis-Historie untersuchen, MYKI-Draft-/Remote-Konflikt klären. Keine Migration, kein `migration repair`, kein Reset und keine Datenbankmutation.
