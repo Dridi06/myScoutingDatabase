@@ -119,7 +119,7 @@ test('server applies semantic cognitive routing before fixed scouting and extern
   const router=await readFile(new URL('../backend/messinho-conversational-intelligence.js',import.meta.url),'utf8');
   assert.match(router,/generateMessinhoScratchReply/);
   assert.doesNotMatch(router,/requestMessinhoModelCompletion|resolveMessinhoModelConfig/,'the cognitive chat router must not have a hosted-model fallback');
-  const languageLookup=source.indexOf('const linguisticKnowledgeResult=await findMessinhoLanguageKnowledge(db,message,history)');
+  const languageLookup=source.indexOf('const linguisticKnowledgeResult=await findMessinhoLanguageKnowledge(db,interpretedMessage,safeContextHistory)');
   assert.ok(languageLookup>0&&languageLookup<route,'approved language knowledge must be loaded before semantic routing');
   assert.match(source,/linguisticKnowledgeContext,/,'approved language knowledge must be passed into the cognitive turn');
 });
@@ -230,7 +230,7 @@ test('scratch cognitive mode validates local intent output without calling a mod
   assert.equal(result.decision.intent, 'conversation');
   assert.equal(result.model_runtime, 'messinho-scratch');
   assert.equal(result.provider_independent, true);
-  assert.equal(workerPayload.linguisticContext.version, 'messinho-linguistic-context-v2');
+  assert.equal(workerPayload.linguisticContext.version, 'messinho-linguistic-context-v3');
   assert.equal(workerPayload.messages[0].role, 'system');
   assert.match(workerPayload.messages[0].content, /Required JSON schema/);
   assert.match(workerPayload.messages[0].content, /memory_items/);
