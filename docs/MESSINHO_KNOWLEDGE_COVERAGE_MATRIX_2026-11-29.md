@@ -97,8 +97,8 @@ Jeder neue Eintrag benötigt:
 
 - Ontologie-Mapping ist Metadatenklassifikation und keine automatische Datenbankaktivierung.
 - Runtime-Manifest und Regressionstests müssen Gesamtzahl, Packzahlen, Levelverteilung, Domain-Verteilung und globale Schlüssel-Eindeutigkeit prüfen.
-- Der generische Retrieval-Test prüft alle kuratierten Einträge; Linguistik wird über 19 natürliche Fragen geprüft.
-- Ontologie-Prioritätsregressionen (Fluid Mechanics/Classical Mechanics, Monetary Policy/Supply and Demand sowie Brain Systems/Sensory-Motor Systems) wurden gezielt korrigiert. Die Vollabdeckung der Lernpfade prüft alle 166 Konzepte einschließlich domänenübergreifender Voraussetzungen. Der letzte beobachtete Testlauf hatte zwei Fehler, die nachfolgend korrigiert wurden; ein erfolgreicher CI-Lauf auf dem finalen Commit ist noch nicht bestätigt.
+- Der generische Retrieval-Test prüft alle kuratierten Einträge; Linguistik wird über 19 natürliche Fragen geprüft. Die Runtime-Lerncurricula decken 166/166 Konzepte ab; der vollständige Pfadtest prüft fehlende Voraussetzungen und Zyklen.
+- Ontologie-Prioritätsregressionen (Fluid Mechanics/Classical Mechanics, Monetary Policy/Supply and Demand, Brain Systems/Sensory-Motor Systems sowie linguistische Überschneidungen bei Lexikographie, Diglossie und Arabizi) wurden gezielt korrigiert. Die Vollabdeckung der Lernpfade prüft alle 166 Konzepte einschließlich domänenübergreifender Voraussetzungen. Finaler Teststand: **964/964 bestanden, 0 fehlgeschlagen**; Backend-Syntax und vollständiger Vite-Build erfolgreich (Code-Commit `ad65c5686182a90692a1e5ff7ee46e5c81f0d128`).
 - Keine Supabase-Migration, keine Live-Datenänderung, kein Render-Deploy und keine Production-Änderung.
 
 ## Lernstatus
