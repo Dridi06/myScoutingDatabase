@@ -335,7 +335,10 @@ class GovernedPretrainingRunTests(unittest.TestCase):
         self.assertTrue(self.tokenizer.is_file())
         self.assertTrue(self.checkpoint.is_file())
         self.assertTrue(Path(report["run_report_path"]).is_file())
-        checkpoint_manifest = verify_checkpoint(self.checkpoint)
+        # Import locally at the pretraining assertion boundary so the test is
+        # independent of module-level import ordering in unittest discovery.
+        from messinho_checkpoints import verify_checkpoint as verify_pretraining_checkpoint
+        checkpoint_manifest = verify_pretraining_checkpoint(self.checkpoint)
         self.assertEqual(
             checkpoint_manifest["tokenizer_sha256"],
             report["tokenizer"]["sha256"],
