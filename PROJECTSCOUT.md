@@ -2638,3 +2638,31 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Keine App-Codeänderung, keine Supabase-Migration oder Datenmutation, keine Trainingsdatenfreigabe, kein Tokenizer-Fit, kein Modelltraining.
 - Kein Render-Deploy, keine Secrets-/Environment-Änderung und kein Production-Zugriff.
 - Dieser Abschnitt ist der neue verbindliche Ausgangspunkt für die Sprachverständnis-Arbeit. Bestehende Linguistik, Sprachdatenbank, Dialog- und Kontextmodule sind zu erweitern und zu verbinden, nicht neu zu erstellen.
+
+
+
+## 130. Lexikalischer Abruf über Synonyme und Flexionsformen erweitert — 2026-11-29
+
+### Umsetzung
+- `backend/messinho-language-knowledge.js` erweitert die Index-/Suchtextbildung für jeden lexikalischen Eintrag.
+- Neben `term`, `meaning_de` und `transliteration` werden nun auch first-party gepflegte `synonyms`, `variants`, `inflections`, `aliases` sowie Bedeutungs-/Beispielangaben aus `senses` in den Suchraum aufgenommen.
+- Die eigentlichen Einträge bleiben unverändert und werden weiterhin nur aus aktiven, versionierten und sprachlich passenden Wissensdatensätzen gelesen.
+- Die Formatierung gibt die strukturierten Zusatzfelder unverändert an den kognitiven Router weiter. Es werden keine Synonyme automatisch erfunden und keine Spracheinträge aktiviert.
+
+### Regressionstests
+- `tests/messinho-language-knowledge.test.js` enthält zwei zusätzliche Fälle:
+  1. Abruf eines Eintrags über ein Synonym, obwohl der Nutzer nicht das Wörterbuch-Stichwort verwendet.
+  2. Abruf über eine Flexionsform, ohne dass der Nutzer die Grundform nennt.
+- Code-Commit: `9a05ca4e2cb99de86c6b6dd93baebd67b2b891c5`.
+- Test-Commit: `995fb3e88d337ca043be423a8de791538f666fd3`.
+- Die Änderungen liegen ausschließlich auf `feature/messinho-conversation-engine`.
+- GitHub CI wurde durch die Commits ausgelöst; beim letzten Statusabruf waren Test-, Backend-Syntax- und Staging-Build-Jobs noch `in_progress`. Ein erfolgreicher Abschluss wird erst nach abgeschlossenen Check-Runs dokumentiert.
+
+### Fachliche Grenze
+- Diese Änderung verbessert das Auffinden vorhandener Bedeutungsdatensätze anhand alternativer Wortformen. Sie erzeugt noch kein freies semantisches Sprachverständnis und ersetzt weder den fehlenden eigenen Modell-Checkpoint noch einen vollständigen Parser.
+- Die nächste Erweiterung muss auf einem ausgewogenen semantischen Dialogbenchmark beruhen. Erst danach werden weitere Wortfamilien und Bedeutungsfelder gezielt ergänzt.
+
+### Betriebsgrenzen
+- Keine Supabase-Migration ausgeführt; keine Wissensdatensätze aktiviert oder verändert.
+- Kein Tokenizer-Fit, kein Modelltraining, kein Render-Deploy.
+- Kein Production-Zugriff oder Production-Eingriff.
