@@ -2912,3 +2912,37 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Post-Deploy-Smoke Run `46271036001` auf Branch-Checkpoint `96acf8f8`: **success**.
 - Health: HTTP 200; Datenbank `ok`; Authentifizierung `ready`; Chatroute ohne Anmeldung HTTP 401; `database_mutation_attempted=false`.
 - Authentifizierte Modellgenerierung: `not_tested`, weil `local_model_status=not_configured`.
+
+## 138. Semantisches Sprachverständnis: indirekte Fragen — 2026-11-29
+
+### Umsetzung
+- Die gemeinsame Sprachintelligenz erkennt nun zusätzlich indirekte Informationsfragen ohne Fragezeichen.
+- Neue Erkennungssignale in `backend/messinho-linguistic-intelligence.js`:
+  - `questions`: semantischer Fragemodus, auch wenn die Satzform deklarativ ist.
+  - `question_form`: `direct`, `indirect` oder `none`.
+  - `question_evidence`: nachvollziehbare Erkennungsgrundlage.
+- Beispiele:
+  - Deutsch: „Ich würde gern wissen, ob …“, „Kannst du mir sagen …“
+  - Englisch: „I was wondering whether …“, „Could you tell me …“
+  - Französisch: „J'aimerais savoir si …“
+  - Spanisch: „Quisiera saber si …“
+  - Hocharabisch: „أود أن أعرف هل …“
+  - Tunesische Derja/Arabizi: „Nheb na3ref ken …“
+- Die Erkennung ergänzt die bestehende gemeinsame Spracharchitektur. Es wurden keine zusätzlichen Sprachsysteme angelegt, keine Texte übersetzt und keine Originalformulierungen überschrieben.
+- Die Tests prüfen außerdem negative Beispiele: normale Absichten wie „Ich möchte den Spieler weiterentwickeln“ dürfen nicht als indirekte Frage fehlklassifiziert werden.
+
+### Test- und Fehlernachweis
+- Der erste Testlauf deckte einen Fehler in den neu eingefügten regulären Ausdrücken auf: doppelt escapte Wortgrenzen verhinderten die deutsche Erkennung.
+- Die Regex-Grenzen wurden korrigiert; der erneute vollständige Node-Testlauf bestätigt **989/989 bestanden, 0 fehlgeschlagen**.
+- Node-Tests: Run `46271216870`, success.
+- Backend-Syntax: Run `46271216853`, success.
+- Staging-Branch-CI einschließlich Regression und Vite-Production-Build: Run `46271216878`, success.
+- From-scratch-Modelltest und isolierte Sandbox sind in diesem Checkpoint nicht als erfolgreich gewertet; die Sandbox hatte noch keinen abgeschlossenen Job.
+- Read-only Staging-Smoke Run `46271140507`: Health/Auth/unauthenticated-chat guard success. Dieser Smoke prüft die bereits live geschaltete ältere Version, nicht den neuen indirekte-Fragen-Code.
+
+### Grenzen und nächster Schritt
+- Dies ist eine erklärbare Mustererkennung für ausgewählte indirekte Frageformen, kein allgemeines semantisches Sprachverständnis und kein trainiertes Modell.
+- Noch offen bleiben freie Paraphrasen, elliptische Fragen, mehrdeutige Satzbezüge und robuste indirekte Fragen außerhalb der erfassten Formulierungen.
+- Nächste Arbeit: Frage-/Sprechakt-Erkennung und Bedeutungsvarianten mit paraphrasierten, mehrsprachigen Minimalpaaren erweitern; danach Pronomen, Ellipsen und mehrstufige Referenzketten prüfen.
+- Der eigene Modellstatus bleibt `not_configured`; Korpus-Rechte- und Review-Gates bleiben unverändert gesperrt.
+- Kein Render-Deploy dieses neuen Codes, keine Supabase-Migration und keine Produktionsänderung.
