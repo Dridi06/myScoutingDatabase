@@ -3948,3 +3948,13 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Das beweist nicht, dass die SQL-Änderungen nie existiert haben: anderer Dateiname/Branch, manuelle Anwendung oder externe Quelle bleiben möglich. Provenienz bleibt unbekannt.
 - Keine Migration aus dem aktuellen Schema rückwärts rekonstruiert oder als Original ausgegeben.
 - Der Reconciliation-Bericht wurde um diese Evidenz ergänzt: `docs/MIGRATION_HISTORY_RECONCILIATION_2026-11-29.md`.
+
+## 169. Menschliche Trainingsdatenprüfung vorbereitet — 2026-11-29
+
+- Vorhandenen deterministischen Exporter `messinho-model/datasets/messinho_review_queue.py` und das dokumentierte Feldschema geprüft; keine neue Review-Logik parallel gebaut.
+- Eine unveränderte Review-Arbeitsliste aus den drei bestehenden JSONL-Drafts erstellt: `messinho-model/datasets/review_queue_v0_1.csv`.
+- Enthält 65 Datensätze: 17 Legacy-Synthetic-Beispiele, 24 deutsch-/englische Originalentwürfe und 24 mehrsprachige Entwürfe. Der Export enthält stabile Record-IDs, SHA-256 über kanonisches vollständiges JSON, separaten Text-SHA-256, Quelldatei/Zeile, Reviewfelder für Inhalt/Sprache/Datenschutz/Quellenrechte und vollständigen Reviewtext.
+- SHA-256-Implementierung vor dem Export mit bekanntem Testvektor `abc` geprüft. CSV-Erstellung war deterministisch; 65 Datenzeilen plus Kopfzeile.
+- Die Quell-JSONL-Dateien und Manifeste wurden nicht verändert. Kein Reviewer, keine Reviewreferenz, keine Rechtefreigabe und kein Status wurde erfunden oder gesetzt. Die 65 Drafts bleiben nicht trainierbar.
+- `messinho-model/datasets/README.md` dokumentiert jetzt den vorbereiteten Export und dessen Snapshot-/Regenerierungsgrenze.
+- Nächster menschlicher Schritt: fachkundige Reviewer verwenden die CSV, tragen echte Nachweise ein und geben jeden Datensatz einzeln frei oder lehnen ihn ab. Erst danach Quellrecords kontrolliert aktualisieren, Manifesthashes neu berechnen und Readiness-Audit ausführen.
