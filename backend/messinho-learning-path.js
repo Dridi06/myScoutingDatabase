@@ -138,7 +138,16 @@ export async function resolveMessinhoLearningPath({
   const classifyRow = row => {
     if (!row || typeof row !== 'object') return 'missing';
     if (row.knowledge_status !== 'active') return 'inactive';
-    if (row.valid_until && Number.isFinite(Date.parse(row.valid_until)) && Date.parse(row.valid_until) <= nowMs) return 'expired';
+    if (row.valid_from) {
+      const validFrom = Date.parse(row.valid_from);
+      if (!Number.isFinite(validFrom)) return 'invalid_validity_window';
+      if (validFrom > nowMs) return 'not_yet_valid';
+    }
+    if (row.valid_until) {
+      const validUntil = Date.parse(row.valid_until);
+      if (!Number.isFinite(validUntil)) return 'invalid_validity_window';
+      if (validUntil <= nowMs) return 'expired';
+    }
     return 'active';
   };
   const rememberRows = rows => {
@@ -164,8 +173,15 @@ export async function resolveMessinhoLearningPath({
     for (const key of wanted) loadedKeys.add(key);
   }
   async function loadIds(ids) {
-    const wanted = [...new Set(ids.map(value => String(value ?? '')).filter(Boolean).filter(id => !idToKey.has(id) && !loadedIds.has(id)))].sort();
-    if (!wanted.length || typeof loadConceptsByIds !== 'function') return;
+    const candidates = [...new Set(ids.map(value => String(value ?? '')).filter(Boolean).filter(id => !idToKey.has(id) && !loadedIds.has(id)))].sort();
+    if (!candidates.length || typeof loadConceptsByIds !== 'function') return;
+    const remaining = Math.max(0, nodeLimit - nodesLoaded);
+    const wanted = candidates.slice(0, remaining);
+    if (candidates.length > wanted.length) {
+      nodeLimitHit = true;
+      for (const id of candidates.slice(wanted.length)) markUnresolved(id, 'node_limit_exceeded');
+    }
+    if (!wanted.length) return;
     const fresh = await loadConceptsByIds(wanted);
     rememberRows(fresh);
     for (const id of wanted) loadedIds.add(id);
