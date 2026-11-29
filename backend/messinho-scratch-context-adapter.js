@@ -1,12 +1,13 @@
 import { buildMessinhoLinguisticContext } from './messinho-linguistic-intelligence.js';
 import { buildMessinhoDialogueState, buildMessinhoSafeDialogueHistory } from './messinho-dialogue-engine.js';
 
-export const MESSINHO_SCRATCH_CONTEXT_VERSION = 'messinho-linguistic-context-v4';
+export const MESSINHO_SCRATCH_CONTEXT_VERSION = 'messinho-linguistic-context-v5';
 
 const LANGUAGES = new Set(['de', 'en', 'fr', 'es', 'ar', 'ar-tn']);
 const SCRIPTS = new Set(['Latin', 'Arabic', 'unknown']);
 const ACTION_MODES = new Set(['answer', 'translate', 'correct', 'explain', 'rephrase']);
 const SEMANTIC_RELATIONS = new Set(['qualification_candidate', 'contrast_candidate', 'concept_recurrence_candidate', 'causal_candidate', 'conditional_candidate', 'comparative_candidate', 'temporal_candidate']);
+const SEMANTIC_CONCEPTS = new Set(['player_readiness', 'performance_quality', 'development', 'capability', 'availability']);
 const CLAUSE_TYPES = new Set(['main_or_initial', 'subordinate', 'coordinate', 'unclassified']);
 const ORDER_PATTERNS = new Set(['verb_not_detected', 'verb_detected_subject_uncertain', 'subject_before_verb_candidate', 'verb_before_subject_candidate']);
 const WORD_ORDER_EVIDENCE = new Set(['insufficient_lexical_evidence', 'finite_verb_final_candidate', 'subordinate_verb_position_uncertain', 'subject_verb_order_candidate', 'noncanonical_subject_verb_order_candidate', 'verb_subject_order_candidate']);
@@ -97,6 +98,11 @@ export function buildMessinhoScratchLinguisticContext(message, history = [], use
       if (WORD_ORDER_EVIDENCE.has(clause?.word_order_evidence)) sentence_structure_codes.push(`word_${clause.word_order_evidence}`);
     }
   }
+  const semanticConceptTypes = uniqueBounded(
+    (Array.isArray(linguistic.semantic_frames) ? linguistic.semantic_frames : [])
+      .flatMap(frame => Array.isArray(frame?.concepts) ? frame.concepts : []),
+    SEMANTIC_CONCEPTS, 10
+  );
   const relationTypes = uniqueBounded(
     (Array.isArray(linguistic.semantic_relations?.relations) ? linguistic.semantic_relations.relations : [])
       .map(item => item?.type), SEMANTIC_RELATIONS, 8
@@ -123,6 +129,7 @@ export function buildMessinhoScratchLinguisticContext(message, history = [], use
     semantic_cues,
     grammar_finding_codes,
     sentence_structure_codes: [...new Set(sentence_structure_codes)].slice(0, 24),
+    semantic_concept_types: semanticConceptTypes,
     semantic_relation_types: relationTypes,
     action: {
       mode: actionMode,
