@@ -40,6 +40,40 @@ def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
         raise
 
 
+def _assert_safe_artifact_targets(
+    dataset_file: Path,
+    manifest_file: Path,
+    tokenizer_file: Path,
+    checkpoint_file: Path,
+    report_file: Path,
+) -> None:
+    """Reject output collisions and every existing checkpoint artifact path."""
+    input_paths = {
+        dataset_file.resolve(strict=False),
+        manifest_file.resolve(strict=False),
+    }
+    output_targets = (
+        ("tokenizer", tokenizer_file),
+        ("checkpoint", checkpoint_file),
+        ("checkpoint manifest", checkpoint_file.with_suffix(checkpoint_file.suffix + ".json")),
+        ("run report", report_file),
+    )
+    seen: dict[Path, str] = {}
+    for label, target in output_targets:
+        resolved = target.resolve(strict=False)
+        if resolved in input_paths:
+            raise ValueError(f"{label} path collides with a training input: {resolved}")
+        previous = seen.get(resolved)
+        if previous:
+            raise ValueError(
+                f"training artifact paths collide: {previous} and {label}: {resolved}"
+            )
+        seen[resolved] = label
+        # lexists also catches dangling symlinks, which Path.exists() misses.
+        if os.path.lexists(str(target)):
+            raise FileExistsError(f"refusing to overwrite existing {label}: {target}")
+
+
 def run_governed_training(
     dataset_path: str | Path,
     manifest_path: str | Path,
@@ -54,7 +88,7 @@ def run_governed_training(
 ) -> dict[str, Any]:
     """Audit rights and corpus readiness, then prepare and train one new checkpoint.
 
-    Existing tokenizer, checkpoint, or run-report paths are never overwritten.
+    Existing tokenizer, checkpoint, checkpoint-manifest, or run-report paths are never overwritten.
     The minimum-token gate uses the corpus auditor's documented whitespace
     estimate; it is a readiness threshold, not the model tokenizer's token count.
     """
@@ -66,9 +100,9 @@ def run_governed_training(
 
     if min_tokens < 1:
         raise ValueError("min_tokens must be positive")
-    for target in (tokenizer_file, checkpoint_file, report_file):
-        if target.exists():
-            raise FileExistsError(f"refusing to overwrite existing artifact: {target}")
+    _assert_safe_artifact_targets(
+        dataset, manifest, tokenizer_file, checkpoint_file, report_file
+    )
 
     readiness = audit(dataset, manifest, min_tokens=min_tokens)
     if not readiness.get("trainable"):

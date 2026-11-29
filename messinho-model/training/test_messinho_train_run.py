@@ -160,5 +160,58 @@ class GovernedTrainingRunTests(unittest.TestCase):
         self.assertEqual(self.tokenizer.read_text(encoding="utf-8"), "existing")
 
 
+    def test_existing_checkpoint_manifest_is_never_overwritten(self):
+        sidecar = self.checkpoint.with_suffix(self.checkpoint.suffix + ".json")
+        sidecar.write_text("pre-existing manifest", encoding="utf-8")
+        model_config, training_config = self._configs()
+        with self.assertRaisesRegex(FileExistsError, "checkpoint manifest"):
+            run_governed_training(
+                self.dataset, self.manifest, self.tokenizer, self.checkpoint,
+                min_tokens=1, model_config=model_config,
+                training_config=training_config,
+            )
+        self.assertEqual(sidecar.read_text(encoding="utf-8"), "pre-existing manifest")
+        self.assertFalse(self.tokenizer.exists())
+        self.assertFalse(self.checkpoint.exists())
+
+    def test_artifact_path_collisions_are_rejected_before_training(self):
+        sidecar = self.checkpoint.with_suffix(self.checkpoint.suffix + ".json")
+        model_config, training_config = self._configs()
+        with self.assertRaisesRegex(ValueError, "training artifact paths collide"):
+            run_governed_training(
+                self.dataset, self.manifest, self.tokenizer, self.checkpoint,
+                min_tokens=1, model_config=model_config,
+                training_config=training_config,
+            )
+        with self.assertRaisesRegex(ValueError, "training artifact paths collide"):
+            run_governed_training(
+                self.dataset, self.manifest, sidecar, self.checkpoint,
+                min_tokens=1, model_config=model_config,
+                training_config=training_config,
+            )
+        self.assertFalse(self.tokenizer.exists())
+        self.assertFalse(self.checkpoint.exists())
+        self.assertFalse(sidecar.exists())
+
+    def test_training_outputs_cannot_overwrite_dataset_or_manifest_inputs(self):
+        original_dataset = self.dataset.read_bytes()
+        original_manifest = self.manifest.read_bytes()
+        model_config, training_config = self._configs()
+        with self.assertRaisesRegex(ValueError, "collides with a training input"):
+            run_governed_training(
+                self.dataset, self.manifest, self.dataset, self.checkpoint,
+                min_tokens=1, model_config=model_config,
+                training_config=training_config,
+            )
+        with self.assertRaisesRegex(ValueError, "collides with a training input"):
+            run_governed_training(
+                self.dataset, self.manifest, self.manifest, self.checkpoint,
+                min_tokens=1, model_config=model_config,
+                training_config=training_config,
+            )
+        self.assertEqual(self.dataset.read_bytes(), original_dataset)
+        self.assertEqual(self.manifest.read_bytes(), original_manifest)
+
+
 if __name__ == "__main__":
     unittest.main()

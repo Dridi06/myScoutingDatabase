@@ -1472,3 +1472,30 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - CI auf diesem Commit: **944/944 Node-Tests bestanden**, Backend-Syntax und Staging-Branch-Build erfolgreich; die vier neuen Host-Guard-Tests sind einzeln als `ok` protokolliert.
 - Der Live-Staging-Deploy bleibt unverändert auf `c44dd42e36540c07b2260a9f43f6ac62783d0f2f`, da die Folge-Commits ausschließlich Dokumentation, Smoke-Harness und Tests enthalten und keine Backend-Runtime ändern.
 - Kein Zugriff auf Production, keine Datenmutation und keine Secret-/Umgebungsvariablenänderung.
+
+
+
+## 88. Trainingsrunner schützt Checkpoint-Sidecar und Artefaktpfade — 2026-11-29
+
+### Audit-Fund
+- Der governed Training-Runner prüfte bisher, ob Tokenizer, Checkpoint und Run-Report bereits existieren.
+- Der Checkpoint-Manager schreibt zusätzlich zwingend `<checkpoint>.json` als Integritätsmanifest. Dieses Sidecar fehlte in der Vorabprüfung und hätte bei einem vorhandenen Manifest überschrieben werden können.
+- Außerdem waren identische Ausgabepfade sowie Ausgabepfade, die auf Dataset oder Manifest zeigen, nicht ausdrücklich ausgeschlossen.
+
+### Umsetzung
+- Neue zentrale Vorabprüfung in `messinho-model/training/messinho_train_run.py`.
+- Geschützt werden jetzt vier Artefakte: Tokenizer, Checkpoint, Checkpoint-Integritätsmanifest und Run-Report.
+- Pfade werden vor dem Training normalisiert; Kollisionen zwischen Ausgaben und Eingabe-Dataset/-Manifest sowie zwischen zwei Ausgaben werden abgewiesen.
+- `os.path.lexists` erkennt auch dangling symlinks; bestehende Artefakte werden nicht ersetzt.
+- Die Prüfung läuft vor Corpus-Audit, Tokenizer-Fit und Modellinitialisierung. Sie erzeugt keine Dateien und verändert keine Daten.
+
+### Regressionstests
+- Vorhandenes Checkpoint-Sidecar bleibt bytegenau erhalten; Tokenizer und Checkpoint werden nicht erzeugt.
+- Tokenizer-/Checkpoint-Manifest-Pfadkollision wird vor dem Training blockiert.
+- Dataset und Manifest können nicht als Tokenizer-Ausgabepfad verwendet oder überschrieben werden.
+- Tests verwenden ausschließlich temporäre synthetische Fixtures. Kein Projektkorpus wurde freigegeben oder trainiert.
+
+### Prüfstatus
+- Code-/Test-Commit wird nach dem Push durch die Staging-Branch-CI und den From-scratch-Modelltest geprüft.
+- Bis zu abgeschlossenen Check-Runs wird kein Testergebnis behauptet.
+- Kein Render-Deploy, keine Supabase-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Production bleibt unangetastet.
