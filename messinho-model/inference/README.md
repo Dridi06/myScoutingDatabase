@@ -14,7 +14,7 @@ This folder contains MESSINHO's project-owned autoregressive generation, role-aw
 
 The technical inference path is implemented, but this does **not** mean MESSINHO has a trained language model. No approved trained checkpoint/tokenizer pair has been delivered for the Staging runtime. Until that exists, Staging must continue to report the local model as unavailable. Randomly initialized temporary weights are used only by isolated integration tests and produce arbitrary tokens; they are not evidence of language competence.
 
-The inference memory estimate is deliberately conservative. It accounts for model weights, checkpoint loading duplication, attention buffers, full-sequence logits, activations, and a fixed process reserve. The worker uses the tightest available reading from cgroup limits and host memory information. If a configured cgroup limit is present but its current usage cannot be read, the memory probe fails closed rather than trusting host-wide RAM.
+The inference memory estimate is deliberately conservative. It accounts for model weights, checkpoint loading duplication, attention buffers, full-sequence logits, activations, and a fixed process reserve. The worker resolves the current cgroup and its ancestors for both cgroup v1 and v2, then uses the tightest container/host memory reading. If a configured cgroup limit is present but its current usage cannot be read, the memory probe fails closed rather than trusting host-wide RAM.
 
 ## Tests
 
