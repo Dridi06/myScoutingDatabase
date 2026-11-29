@@ -2843,9 +2843,9 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Der autonome Engineering-Worker blieb deaktiviert, weil die explizite STAGING-Freigabebedingung nicht erfüllt war. Diese Sperre wurde nicht umgangen.
 
 ### Live-Smoke
-- Der sichere Staging-Smoke unmittelbar vor diesem Deploy war erfolgreich, bezog sich aber noch auf die vorherige Live-Version. Er darf nicht als Post-Deploy-Abnahme ausgegeben werden.
-- Ein erneuter read-only Staging-Smoke wird nach diesem Deploy durch den Dokumentations-Push ausgelöst. Er muss Health, Datenbank-/Auth-Bereitschaft und den 401-Schutz der nicht authentifizierten Chatroute gegen die neue Live-Version bestätigen.
-- Eine authentifizierte Modellgenerierung bleibt ausdrücklich ungetestet, weil kein lokaler Modell-Checkpoint konfiguriert ist und kein autorisierter Testzugang in diesem Arbeitsschritt verwendet wurde.
+- Post-Deploy-Smoke Run `46270830153` wurde nach diesem ersten Deploy ausgeführt und war erfolgreich: Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, unauthentifizierte Chatroute HTTP 401 und keine Datenbankmutation.
+- Dieser erste Smoke prüfte den ersten Live-Stand `86b5183e`; die später ergänzte kognitive-first Dialogroute wurde separat im zweiten Deploy und mit dem Smoke Run `46271036001` verifiziert.
+- Eine authentifizierte Modellgenerierung blieb ausdrücklich ungetestet, weil kein lokaler Modell-Checkpoint konfiguriert ist und kein autorisierter Testzugang in diesem Arbeitsschritt verwendet wurde.
 
 ### Nächster Freigabepunkt
 - Post-Deploy-Smoke auf Live-Version bestätigen.
