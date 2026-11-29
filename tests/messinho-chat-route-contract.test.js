@@ -80,7 +80,9 @@ test('read-only runtime learning path is routed before ordinary conversation', a
   const route = chatRoute(await sourcePromise);
   const learningAt = route.indexOf('parseMessinhoRuntimeLearningPathRequest');
   const conversationAt = route.indexOf("if(cognitive.intent==='conversation')");
-  assert.ok(learningAt >= 0 && conversationAt > learningAt);
+  const routerUnavailableAt = route.indexOf("if(cognitiveResult.status!=='completed'");
+  assert.ok(learningAt >= 0 && routerUnavailableAt > learningAt);
+  assert.ok(conversationAt > learningAt);
   const branch = route.slice(learningAt, conversationAt);
   assert.match(branch, /buildMessinhoRuntimeLearningPath/);
   assert.match(branch, /read_only_runtime_curriculum/);

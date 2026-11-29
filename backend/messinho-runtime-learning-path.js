@@ -295,12 +295,41 @@ export function resolveMessinhoRuntimeLearningTarget(query) {
   const targetQuery = cleanLearningTarget(query);
   if (targetQuery.length < 3) return {status:'invalid_query',query:targetQuery,candidates:[]};
   const normalized = normalizeLearningText(targetQuery);
+  const broadDomains = Object.freeze({
+    'mathematik':'mathematics','mathematics':'mathematics','math':'mathematics',
+    'statistik':'statistics','statistics':'statistics',
+    'physik':'physics','physics':'physics',
+    'chemie':'chemistry','chemistry':'chemistry',
+    'biologie':'biology','biology':'biology',
+    'geographie':'geography','geography':'geography',
+    'psychologie':'psychology','psychology':'psychology',
+    'neurowissenschaft':'neuroscience','neurowissenschaften':'neuroscience','neuroscience':'neuroscience',
+    'medizin':'medicine','medicine':'medicine',
+    'sportwissenschaft':'sports_science','sportwissenschaften':'sports_science','sports science':'sports_science',
+    'bankwesen':'banking','banking':'banking',
+    'finanzmärkte':'financial_markets','finanzmarkt':'financial_markets','financial markets':'financial_markets',
+    'risikomanagement':'risk_management','risk management':'risk_management',
+    'ethik':'ethics','ethics':'ethics',
+    'informatik':'computer_science','computer science':'computer_science',
+    'fußball':'football','fussball':'football','football':'football',
+    'wirtschaft':'economics','ökonomie':'economics','economics':'economics',
+    'forschungsmethoden':'research_methods','research methods':'research_methods',
+    'linguistik':'linguistics','sprachwissenschaft':'linguistics','linguistics':'linguistics'
+  });
+  const broadDomain = broadDomains[normalized];
+  if (broadDomain) {
+    const domainCandidates = RUNTIME_ENTRIES.filter(entry => entry.domain === broadDomain).slice(0,5);
+    return domainCandidates.length
+      ? {status:'needs_clarification',query:targetQuery,candidates:domainCandidates.map(toLearningTarget)}
+      : {status:'not_found',query:targetQuery,candidates:[]};
+  }
+  const containsPhrase = (text, phrase) => text === phrase || (' ' + text + ' ').includes(' ' + phrase + ' ');
   const exactMatches = RUNTIME_ENTRIES.filter(entry => {
     const title = normalizeLearningText(entry.title);
-    if (normalized === title || normalized.includes(title)) return true;
+    if (containsPhrase(normalized, title)) return true;
     return (entry.keywords || []).some(keyword => {
       const value = normalizeLearningText(keyword);
-      return value.length >= 4 && (normalized === value || normalized.includes(value));
+      return value.length >= 4 && containsPhrase(normalized, value);
     });
   });
   const candidates = exactMatches.length

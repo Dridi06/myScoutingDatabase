@@ -2472,6 +2472,49 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       dialogueAdaptationContext,
       env:process.env
     });
+    const learningPathRequest=parseMessinhoRuntimeLearningPathRequest(interpretedMessage);
+    if(learningPathRequest){
+      const targetResolution=resolveMessinhoRuntimeLearningTarget(learningPathRequest.query);
+      if(targetResolution.status==='needs_clarification'){
+        const choices=targetResolution.candidates.map(item=>item.title).join(' · ');
+        return respond({
+          reply:'Ich habe mehrere passende Themen gefunden. Welches davon meinst du? '+choices,
+          intent:'runtime_learning_path_clarification',
+          items:targetResolution.candidates.map(item=>({id:item.key,name:item.title,kind:item.domain+' · '+item.level})),
+          pending:true,
+          learning_path:{status:'needs_clarification',query:targetResolution.query,candidates:targetResolution.candidates},
+          cognitive_routing:{status:'read_only_runtime_curriculum',actions_dispatched:false,provider_required:false}
+        });
+      }
+      if(targetResolution.status!=='ready'){
+        return respond({
+          reply:'Ich finde im kuratierten Wissensbestand noch keinen eindeutigen Lernpfad für „'+learningPathRequest.query+'“. Bitte nenne ein konkretes Fachthema oder einen Begriff.',
+          intent:'runtime_learning_path_not_found',
+          items:[],
+          learning_path:{status:targetResolution.status,query:learningPathRequest.query,steps:[]},
+          cognitive_routing:{status:'read_only_runtime_curriculum',actions_dispatched:false,provider_required:false}
+        });
+      }
+      const learningPath=buildMessinhoRuntimeLearningPath(targetResolution.target.key);
+      if(!learningPath.ready){
+        return respond({
+          reply:'Der Lernpfad ist noch nicht vollständig auflösbar. Ich werde keine fehlenden Voraussetzungen erfinden.',
+          intent:'runtime_learning_path_blocked',
+          items:[],
+          learning_path:learningPath,
+          cognitive_routing:{status:'read_only_runtime_curriculum',actions_dispatched:false,provider_required:false}
+        });
+      }
+      const stepLines=learningPath.steps.map(step=>step.order+'. '+step.title+' ('+step.knowledge_level+')').join('\n');
+      return respond({
+        reply:'Hier ist dein Lernpfad für „'+targetResolution.target.title+'“. Die Voraussetzungen kommen zuerst:\n\n'+stepLines+'\n\nArbeite die Schritte in dieser Reihenfolge durch. Jeder Schritt enthält die zugehörigen Grundlagen, Formeln und Grenzen. Dieser Curriculum-Pfad ist read-only: Er verändert keine Modellgewichte und schreibt keine Wissensdatenbank.',
+        intent:'runtime_learning_path',
+        items:learningPath.steps.map(step=>({id:'runtime-learning-'+step.concept_key,name:step.title,kind:step.knowledge_level})),
+        learning_path:learningPath,
+        cognitive_routing:{status:'read_only_runtime_curriculum',actions_dispatched:false,provider_required:false},
+        model_weights_changed:false
+      });
+    }
     if(cognitiveResult.status!=='completed'||!cognitiveResult.decision){
       console.warn('MESSINHO cognitive router unavailable:',cognitiveResult.status,'http_status='+String(cognitiveResult.http_status||'n/a'),'error_code='+String(cognitiveResult.error_code||'unknown'));
       // The semantic router is an action/intent planner, not a prerequisite for ordinary dialogue.
@@ -2522,49 +2565,6 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
     if(clarificationContinuity.action_blocked&&['scouting','general_research','engineering'].includes(cognitive.intent)){
       const choices=clarificationContinuity.options?.length?' Bitte wähle '+clarificationContinuity.options.join(' oder ')+'.':'';
       return respond({reply:'Ich möchte deine Antwort noch eindeutig zuordnen. '+(clarificationContinuity.question||'Welche der offenen Fragen meinst du?')+choices,intent:'clarification_continuity_blocked',items:[],pending:true,clarification_continuity:{status:clarificationContinuity.status,reason:clarificationContinuity.reason,action_blocked:true}});
-    }
-    const learningPathRequest=parseMessinhoRuntimeLearningPathRequest(interpretedMessage);
-    if(learningPathRequest){
-      const targetResolution=resolveMessinhoRuntimeLearningTarget(learningPathRequest.query);
-      if(targetResolution.status==='needs_clarification'){
-        const choices=targetResolution.candidates.map(item=>item.title).join(' · ');
-        return respond({
-          reply:'Ich habe mehrere passende Themen gefunden. Welches davon meinst du? '+choices,
-          intent:'runtime_learning_path_clarification',
-          items:targetResolution.candidates.map(item=>({id:item.key,name:item.title,kind:item.domain+' · '+item.level})),
-          pending:true,
-          learning_path:{status:'needs_clarification',query:targetResolution.query,candidates:targetResolution.candidates},
-          cognitive_routing:{status:'read_only_runtime_curriculum',actions_dispatched:false,provider_required:false}
-        });
-      }
-      if(targetResolution.status!=='ready'){
-        return respond({
-          reply:'Ich finde im kuratierten Wissensbestand noch keinen eindeutigen Lernpfad für „'+learningPathRequest.query+'“. Bitte nenne ein konkretes Fachthema oder einen Begriff.',
-          intent:'runtime_learning_path_not_found',
-          items:[],
-          learning_path:{status:targetResolution.status,query:learningPathRequest.query,steps:[]},
-          cognitive_routing:{status:'read_only_runtime_curriculum',actions_dispatched:false,provider_required:false}
-        });
-      }
-      const learningPath=buildMessinhoRuntimeLearningPath(targetResolution.target.key);
-      if(!learningPath.ready){
-        return respond({
-          reply:'Der Lernpfad ist noch nicht vollständig auflösbar. Ich werde keine fehlenden Voraussetzungen erfinden.',
-          intent:'runtime_learning_path_blocked',
-          items:[],
-          learning_path:learningPath,
-          cognitive_routing:{status:'read_only_runtime_curriculum',actions_dispatched:false,provider_required:false}
-        });
-      }
-      const stepLines=learningPath.steps.map(step=>step.order+'. '+step.title+' ('+step.knowledge_level+')').join('\n');
-      return respond({
-        reply:'Hier ist dein Lernpfad für „'+targetResolution.target.title+'“. Die Voraussetzungen kommen zuerst:\n\n'+stepLines+'\n\nArbeite die Schritte in dieser Reihenfolge durch. Jeder Schritt enthält die zugehörigen Grundlagen, Formeln und Grenzen. Dieser Curriculum-Pfad ist read-only: Er verändert keine Modellgewichte und schreibt keine Wissensdatenbank.',
-        intent:'runtime_learning_path',
-        items:learningPath.steps.map(step=>({id:'runtime-learning-'+step.concept_key,name:step.title,kind:step.knowledge_level})),
-        learning_path:learningPath,
-        cognitive_routing:{status:'read_only_runtime_curriculum',actions_dispatched:false,provider_required:false},
-        model_weights_changed:false
-      });
     }
     const actionIntents=['memory_save','scouting','general_research','engineering'];
     if(actionIntents.includes(cognitive.intent)&&cognitive.confidence<0.72){
