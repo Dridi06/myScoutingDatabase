@@ -1,17 +1,202 @@
 /**
  * MESSINHO read-only curriculum adapter for curated runtime knowledge.
  *
- * The static curriculum is intentionally separate from the rights-reviewed
- * Supabase knowledge graph. It does not write, approve, or activate DB records.
+ * The static curricula are intentionally separate from the rights-reviewed
+ * Supabase knowledge graph. They do not write, approve, or activate DB records.
  */
 import { getMessinhoCoreKnowledgeEntries } from './messinho-core-knowledge.js';
 import { MESSINHO_GENERAL_WORLD_KNOWLEDGE } from './messinho-general-world-knowledge.js';
 import { MESSINHO_MEDICAL_SPORTS_KNOWLEDGE } from './messinho-medical-sports-knowledge.js';
 import { buildMessinhoLearningPath } from './messinho-learning-path.js';
 
-export const MESSINHO_RUNTIME_CURRICULUM_VERSION = '1.0.0';
+export const MESSINHO_RUNTIME_CURRICULUM_VERSION = '1.1.0';
 
 const CURRICULA = Object.freeze({
+  mathematics: Object.freeze({
+    'math.percentage': [],
+    'math.proportion': [],
+    'math.algebra-functions': ['math.proportion'],
+    'math.linear-algebra': ['math.algebra-functions'],
+    'math.calculus': ['math.algebra-functions'],
+    'math.integral': ['math.calculus'],
+    'math.numerical-optimization': ['math.calculus','math.linear-algebra']
+  }),
+  statistics: Object.freeze({
+    'math.statistics': [],
+    'statistics.correlation': ['math.statistics'],
+    'statistics.probability': [],
+    'statistics.regression': ['math.statistics','statistics.probability','statistics.correlation'],
+    'statistics.bayes': ['statistics.probability'],
+    'statistics.time-series': ['math.statistics','statistics.probability'],
+    'statistics.time-series-backtesting': ['statistics.time-series','statistics.regression','statistics.probability']
+  }),
+  physics: Object.freeze({
+    'physics.newton': [],
+    'physics.energy': ['physics.newton'],
+    'physics.momentum': ['physics.newton'],
+    'physics.thermodynamics': ['physics.energy'],
+    'physics.electricity-circuits': ['physics.energy'],
+    'physics.waves-optics': ['physics.energy'],
+    'physics.fluid-mechanics': ['physics.newton','physics.energy','physics.thermodynamics']
+  }),
+  chemistry: Object.freeze({
+    'chemistry.conservation': [],
+    'chemistry.ph': [],
+    'chemistry.stoichiometry': ['chemistry.conservation'],
+    'chemistry.acid-base-equilibrium': ['chemistry.ph','chemistry.stoichiometry'],
+    'chemistry.chemical-kinetics': ['chemistry.conservation','chemistry.stoichiometry'],
+    'chemistry.chemical-equilibrium': ['chemistry.stoichiometry','chemistry.chemical-kinetics']
+  }),
+  biology: Object.freeze({
+    'biology.cell': [],
+    'biology.homeostasis': ['biology.cell'],
+    'biology.genetics': ['biology.cell'],
+    'biology.evolution': ['biology.genetics'],
+    'biology.population-genetics': ['biology.genetics','biology.evolution'],
+    'biology.physiology-homeostasis': ['biology.homeostasis'],
+    'biology.ecology-systems': ['biology.cell','biology.evolution']
+  }),
+  medicine: Object.freeze({
+    'medicine.acl': [],
+    'medicine.evidence': [],
+    'medicine.nervous-system': [],
+    'medicine.neuron-signalling': ['medicine.nervous-system'],
+    'medicine.neuroplasticity': ['medicine.neuron-signalling'],
+    'medicine.stroke': ['medicine.nervous-system','medicine.evidence'],
+    'medicine.concussion': ['medicine.nervous-system','medicine.evidence'],
+    'medicine.meningeal-red-flags': ['medicine.nervous-system','medicine.evidence'],
+    'medicine.meniscus': [],
+    'medicine.tendon': [],
+    'medicine.osteoarthritis': [],
+    'medicine.fracture-healing': [],
+    'medicine.inflammation': [],
+    'medicine.ischaemic-haemorrhagic-stroke': ['medicine.stroke'],
+    'medicine.seizure-basics': ['medicine.nervous-system','medicine.neuron-signalling'],
+    'medicine.peripheral-nerve-root': ['medicine.nervous-system','medicine.neuron-signalling'],
+    'medicine.acl-biomechanics': ['medicine.acl'],
+    'medicine.rotator-cuff': ['medicine.tendon'],
+    'medicine.articular-cartilage': ['medicine.osteoarthritis'],
+    'medicine.tissue-load-tolerance': ['medicine.tendon','medicine.inflammation'],
+    'medicine.return-to-sport-criteria': ['medicine.acl-biomechanics','medicine.tissue-load-tolerance'],
+    'medicine.meniscus-biomechanics': ['medicine.meniscus'],
+    'medicine.fracture-healing-phases': ['medicine.fracture-healing','medicine.inflammation'],
+    'medicine.tendon-mechanobiology': ['medicine.tendon','medicine.tissue-load-tolerance'],
+    'medicine.neurological-red-flag-differentiation': ['medicine.meningeal-red-flags','medicine.stroke','medicine.seizure-basics'],
+    'medicine.knee-load-biomechanics': ['medicine.acl-biomechanics','medicine.meniscus-biomechanics','medicine.articular-cartilage']
+  }),
+  sports_science: Object.freeze({
+    'sports.training': [],
+    'sports.specificity': [],
+    'sports.energy-systems': [],
+    'sports.vo2max': ['sports.energy-systems'],
+    'sports.lactate-threshold': ['sports.energy-systems'],
+    'sports.progressive-overload': ['sports.training'],
+    'sports.periodization': ['sports.training','sports.progressive-overload'],
+    'sports.strength-hypertrophy': ['sports.training','sports.progressive-overload'],
+    'sports.speed-power': ['sports.training','sports.biomechanics'],
+    'sports.recovery': ['sports.training'],
+    'sports.rpe-load': ['sports.training'],
+    'sports.biomechanics': [],
+    'sports.motor-learning': ['sports.specificity'],
+    'sports.warmup': ['sports.training'],
+    'sports.force-velocity': ['sports.speed-power','sports.biomechanics'],
+    'sports.endurance-adaptation': ['sports.energy-systems','sports.vo2max','sports.lactate-threshold'],
+    'sports.training-intensity-zones': ['sports.vo2max','sports.lactate-threshold'],
+    'sports.workload-monitoring': ['sports.training','sports.rpe-load','sports.recovery'],
+    'sports_science.fatigue-monitoring': ['sports.workload-monitoring','sports.recovery']
+  }),
+  banking: Object.freeze({
+    'banking.liquidity': [],
+    'banking.credit-risk': ['banking.liquidity'],
+    'banking.capital-adequacy': ['banking.credit-risk'],
+    'banking.liquidity-risk-framework': ['banking.liquidity','banking.capital-adequacy']
+  }),
+  financial_markets: Object.freeze({
+    'finance.compounding': [],
+    'financial-markets.bond-duration': ['finance.compounding'],
+    'financial-markets.diversification': ['finance.compounding'],
+    'financial-markets.derivatives-hedging': ['financial-markets.bond-duration','financial-markets.diversification']
+  }),
+  risk_management: Object.freeze({
+    'finance.risk-return': [],
+    'risk-management.var-es': ['finance.risk-return'],
+    'risk-management.stress-testing': ['risk-management.var-es'],
+    'risk-management.model-risk-governance': ['risk-management.var-es','risk-management.stress-testing']
+  }),
+  ethics: Object.freeze({
+    'ethics.autonomy': [],
+    'ethics.normative-frameworks': ['ethics.autonomy'],
+    'ethics.ai-fairness': ['ethics.normative-frameworks'],
+    'ethics.impact-assessment': ['ethics.normative-frameworks','ethics.ai-fairness']
+  }),
+  computer_science: Object.freeze({
+    'computer.complexity': [],
+    'computer.testing': [],
+    'computer.data-structures': ['computer.complexity'],
+    'computer.database-normalization': ['computer.data-structures'],
+    'computer.machine-learning': ['computer.complexity','computer.data-structures'],
+    'computer.transformer-attention': ['computer.machine-learning']
+  }),
+  football: Object.freeze({
+    'football.scouting-context': [],
+    'football.tactical-analysis': ['football.scouting-context'],
+    'football.scouting-evidence-integration': ['football.scouting-context','football.tactical-analysis']
+  }),
+  general: Object.freeze({
+    'general.systems-thinking': []
+  }),
+  economics: Object.freeze({
+    'economics.supply-demand': ['economics.opportunity-cost'],
+    'economics.inflation': [],
+    'economics.gdp': [],
+    'economics.opportunity-cost': [],
+    'economics.monetary-policy': [],
+    'economics.elasticity': ['economics.supply-demand'],
+    'economics.market-structures': ['economics.supply-demand'],
+    'economics.real-nominal': ['economics.inflation','economics.gdp'],
+    'economics.fiscal-policy': ['economics.gdp','economics.opportunity-cost'],
+    'economics.inflation-expectations': ['economics.inflation','economics.monetary-policy'],
+    'economics.monetary-transmission': ['economics.monetary-policy','economics.inflation-expectations']
+  }),
+  research_methods: Object.freeze({
+    'research.evidence': [],
+    'research.causality': [],
+    'research.forecasting': [],
+    'research.p-values-intervals': ['research.evidence'],
+    'research.forecast-scoring': ['research.forecasting','statistics.probability'],
+    'research.causal-inference': ['research.causality','statistics.regression'],
+    'research.preregistration': ['research.causality','research.evidence','research.p-values-intervals'],
+    'research.forecast-calibration': ['research.forecast-scoring','research.forecasting','statistics.probability']
+  }),
+  psychology: Object.freeze({
+    'psychology.learning': [],
+    'psychology.cognition': [],
+    'psychology.motivation': [],
+    'psychology.stress': [],
+    'psychology.working-memory': ['psychology.cognition'],
+    'psychology.operant-learning': ['psychology.learning'],
+    'psychology.cognitive-biases': ['psychology.cognition'],
+    'psychology.emotion-regulation': ['psychology.stress','psychology.cognition'],
+    'psychology.psychometric-validity': ['psychology.cognition','math.statistics']
+  }),
+  geography: Object.freeze({
+    'geography.earth-systems': [],
+    'geography.coordinates': [],
+    'geography.population': [],
+    'geography.human': ['geography.population'],
+    'geography.climate-feedback': ['geography.earth-systems'],
+    'geography.hydrological-cycle': ['geography.earth-systems'],
+    'geography.gis': ['geography.coordinates','geography.earth-systems'],
+    'geography.spatial-autocorrelation': ['geography.gis','geography.population']
+  }),
+  neuroscience: Object.freeze({
+    'neuroscience.brain-organization': [],
+    'neuroscience.sensory-motor-pathways': ['neuroscience.brain-organization'],
+    'neuroscience.autonomic-regulation': ['neuroscience.brain-organization'],
+    'neuroscience.synaptic-transmission': ['neuroscience.sensory-motor-pathways'],
+    'neuroscience.neuroplasticity': ['neuroscience.synaptic-transmission'],
+    'neuroscience.neural-network-localization': ['neuroscience.brain-organization','neuroscience.sensory-motor-pathways','neuroscience.neuroplasticity']
+  }),
   linguistics: Object.freeze({
     'linguistics.phonetics': [],
     'linguistics.phonology': ['linguistics.phonetics'],
@@ -40,18 +225,23 @@ const RUNTIME_ENTRIES = Object.freeze([
   ...MESSINHO_GENERAL_WORLD_KNOWLEDGE,
   ...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE
 ]);
-
 const BY_KEY = new Map(RUNTIME_ENTRIES.map(item => [item.key,item]));
 
 export function getMessinhoRuntimeCurriculumSummary() {
-  const keys = Object.keys(CURRICULA.linguistics);
+  const keys = Object.values(CURRICULA).flatMap(map => Object.keys(map));
+  const uniqueKeys = new Set(keys);
+  const mappedKeys = keys.filter(key => BY_KEY.has(key));
+  const mappedRuntimeKeys = new Set(mappedKeys);
   return Object.freeze({
     version: MESSINHO_RUNTIME_CURRICULUM_VERSION,
     curriculum_count: Object.keys(CURRICULA).length,
     curricula: Object.keys(CURRICULA),
-    linguistics_concept_count: keys.length,
-    mapped_concept_count: keys.filter(key => BY_KEY.has(key)).length,
-    unmapped_concepts: keys.filter(key => !BY_KEY.has(key))
+    runtime_entry_count: RUNTIME_ENTRIES.length,
+    curriculum_concept_count: keys.length,
+    unique_curriculum_concept_count: uniqueKeys.size,
+    mapped_concept_count: mappedKeys.length,
+    unmapped_concepts: keys.filter(key => !BY_KEY.has(key)),
+    runtime_entries_without_curriculum: RUNTIME_ENTRIES.filter(item => !mappedRuntimeKeys.has(item.key)).map(item => item.key)
   });
 }
 
