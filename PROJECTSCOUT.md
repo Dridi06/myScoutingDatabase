@@ -3403,3 +3403,36 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 2. Die Rohtext-Pretraining-Gates einschließlich Rechte-, Sprach-, Datenschutz- und Duplikatprüfungen mit zusätzlichen synthetischen Negativtests absichern.
 3. Menschliche Review- und Rechtefreigaben tatsächlich einholen; bis dahin bleibt jeder reale Tokenizer-Fit und Trainingslauf gesperrt.
 4. Nach Freigabe den Korpus einfrieren, Tokenizer ausschließlich auf dem Trainingssplit fitten, das eigene Modell trainieren, Benchmark v2 mit echten Modellantworten ausführen und erst danach den Pilot abnehmen.
+
+
+## 150. Raw-Pretraining-Governance mit direkten Negativtests gehärtet — 2026-11-29
+
+### Fehlerbehebung
+- Bei der erneuten Prüfung von `messinho_pretraining_pipeline.py` wurde eine Lücke entdeckt: `minhash_cluster_size` wurde zwar auf einen gültigen Integer geprüft, ein ausdrücklich als Near-Duplicate-Cluster markierter Record mit Clustergröße größer 1 wurde aber nicht ausgeschlossen.
+- Die Pipeline weist solche Records jetzt fail-closed zurück. Der Record muss vor einem späteren Trainingslauf aus dem freigegebenen Korpus ausgeschlossen oder fachlich neu geprüft werden.
+- Ein fehlender Clusterwert wird weiterhin nicht als Nachweis eines Near-Duplicate-Screenings ausgegeben; die Prüfung ist nur für ausdrücklich deklarierte Cluster verbindlich.
+
+### Neue Tests und CI
+- Neue Datei: `messinho-model/training/test_messinho_pretraining_pipeline.py` mit 19 direkten Fällen.
+- Abgedeckt: sechs Sprachprofile und stratifizierter Split, deterministische Tokenizer-Vorbereitung, Tokenizer-Overwrite-Schutz, Dataset-Rechte, per-record source rights, Inhalts-/Sprach-/Datenschutzreview, Reviewer-Nachweise, Lizenz-Allowlist, doppelte Source-IDs, exakte Textduplikate, deklarierte MinHash-Cluster, Manifest-Hash, Token-Untergrenze, Sprachabdeckung, Vokabulargrenzen und unzulässige Felder.
+- Die beiden Workflows `.github/workflows/messinho-governed-pretraining.yml` und `.github/workflows/messinho-model-tests.yml` führen die neuen Tests jetzt explizit aus.
+- Governed-pretraining Run 46276297595: **success**, 57 Python-Tests über Dataset-Pipeline, neue Raw-Pretraining-Gates und Trainingsrunner.
+- From-scratch model tests Run 46276297567: **success**.
+- Node-Tests Push Run 46276297570 und PR Run 46276303663: **success**.
+- Backend-Syntax Push Run 46276297681 und PR Run 46276303718: **success**.
+- Staging Branch CI Push Run 46276297576 und PR Run 46276303697: **success**.
+- Linguistic Context Python Contract PR Run 46276303693: **success**.
+- Isolated Engineering Sandbox Run 46276297530 war beim letzten Abruf pending; nicht als bestanden gewertet.
+
+### Laufzeit- und Datenabgrenzung
+- Die Änderung betrifft ausschließlich die Offline-Pretraining-Vorbereitung, Tests und CI. Es wurden keine Server-Runtime-Dateien geändert; deshalb wurde kein zusätzlicher Render-Deploy ausgelöst.
+- Staging bleibt auf dem zuvor verifizierten Anwendungscommit `978a4d58a800315299140f37cbf31f10eee03e4a`; der letzte read-only Post-Deploy-Smoke bleibt erfolgreich.
+- Tests verwendeten ausschließlich temporäre, originale synthetische Fixtures. Kein externer Korpus und keine der 65 Projekt-Drafts wurden tokenisiert oder trainiert.
+- Unverändert: 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Umgebungsvariablenänderung und keine Production-Änderung.
+
+### Nächste Schritte
+1. Menschliche Inhalts-/Sprachreviews aller sechs Profile und separate Rechte-/Datenschutzfreigabe tatsächlich durchführen lassen.
+2. Nach Freigabe den Korpus auf Record-Hash-Ebene einfrieren und erst dann Tokenizer-Fit sowie eigenes Pretraining zulassen.
+3. Den lokalen Checkpoint mit dem realen MESSINHO-Chatpfad testen und Benchmark v2 mit echten Modellantworten ausführen.
+4. Die Referenztypen Person/Team/Club/Sachverhalt und Code-Switching weiter differenzieren, ohne Kandidaten zu bestätigten Identitäten aufzuwerten.
