@@ -2101,14 +2101,14 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Lernstatus weiterhin: 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, local_model_status=not_configured. Keine Live-Datenbankänderung, kein Deployment und keine Production-Änderung.
 
 
-## 108. Linguistik-Wissensbasis ergänzt und in Runtime-Ontologie integriert — 2026-11-29
+## 108. Linguistik-Wissensbasis integriert und Inventur korrigiert — 2026-11-29
 
-- Acht first-party Einträge wurden in das vorhandene General-World-Knowledge-Pack aufgenommen: Phonetik/Phonologie, Morphologie, Syntax, Semantik/Pragmatik, Sprachtypologie, Mehrsprachigkeit/Code-Switching einschließlich Arabizi, Erst-/Zweitspracherwerb und Korpuslinguistik.
-- Level: 3 foundational, 4 intermediate, 1 advanced. Specialist bleibt bewusst leer.
-- Die Domain linguistics wurde in die bestehende Domain-Klassifikation aufgenommen; die Core-Klassifikation erkennt linguistische Fragestellungen vor allgemeinen Fallback-Domains.
-- Acht natürlich formulierte Retrieval-Regressionen prüfen den konkreten Eintrag und die erkannte Domain; Manifest-Sollwert ist 147 Runtime-Einträge.
-- General World Knowledge Version 1.4.0, Core Knowledge Version 1.5.0.
-- Die sechs bestehenden Sprachprofile (Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesische Derja) sowie die vorhandene Language-Knowledge-Datenbank bleiben die sprachspezifische Lern- und Grammatikbasis. Die neuen Einträge ergänzen das allgemeine Fachwissen und duplizieren keine sprachspezifischen Curriculum-Datensätze.
-- Keine Migration, Datenbankänderung, Render-Deployment-, Secrets- oder Produktionsänderung.
-- Trainingsstatus unverändert: keine freigegebenen Trainingsrecords, kein trainierter eigener Checkpoint, local_model_status=not_configured.
-- Nächster Schritt: sprachspezifische Retrieval-Fälle für alle sechs Profile sowie Verknüpfung der Linguistik-Konzepte mit Knowledge-Graph-/Learning-Path-Abhängigkeiten; danach Neurowissenschaft und medizinisch-sportwissenschaftliche Vertiefung.
+- Das vorhandene General-World-Knowledge-Pack enthielt bereits 15 Linguistik-Einträge. Die vorherige Matrix hatte diesen Bestand nicht vollständig abgebildet.
+- Vier zusätzliche, nicht duplizierende Vertiefungseinträge ergänzen Semantik/Pragmatik, Sprachtypologie, Erst-/Zweitspracherwerb und fortgeschrittene Korpusmethoden. Doppelte Schlüssel/Konzepte aus einem Zwischenversuch wurden entfernt.
+- Aktueller Quellcode-Bestand: Core 54, General World 60, Medical/Sports 44, zusammen **158 eindeutige Einträge**. Levelverteilung: **68 foundational, 69 intermediate, 21 advanced, 0 specialist**.
+- Linguistik umfasst 19 Einträge: 6 foundational, 9 intermediate und 4 advanced.
+- Die Domain-Klassifikation erkennt nun neben Phonetik, Phonologie, Morphologie, Syntax, Semantik und Pragmatik auch Lexikographie, Arabizi, Diglossie, arabische Morphosyntax, Mehrsprachigkeit, Spracherwerb, Sprachtransfer und Kompetenz-Evaluation.
+- Die sechs bestehenden Sprachprofile (Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesische Derja) sowie die vorhandene Language-Knowledge-Datenbank bleiben die sprachspezifische Lern- und Grammatikbasis.
+- Eine Regression prüft die tatsächliche Retrieval-Zuordnung für alle 19 Linguistik-Einträge anhand natürlich formulierter Fragen und erwartet 158 Runtime-Einträge.
+- Keine Migration, Datenbankmutation, Render-Deployment-, Secrets- oder Produktionsänderung. Trainingsstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, local_model_status=not_configured.
+- Vorherige CI-Läufe für den zwischenzeitlichen Doppelbestand sind fehlgeschlagen und gelten nicht als Nachweis. Der korrigierte Stand benötigt neue CI-Läufe.
