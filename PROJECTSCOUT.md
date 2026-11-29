@@ -847,3 +847,43 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Kein Render-Deployment; Staging AutoDeploy bleibt deaktiviert.
 - Production bleibt unangetastet.
 - Keine Modellgewichte trainieren oder aktivieren. Es liegen weiterhin keine freigegebenen Trainingsdatensätze vor; erfolgreiche CI- und Scratch-Worker-Tests sind kein Nachweis eines trainierten, kompetenten LLM.
+
+
+## 65. Bounded Recursive Prerequisite Resolution — 2026-11-29
+
+### Implementierung auf dem Staging-Branch
+- Branch: feature/messinho-conversation-engine.
+- Ausgangscheckpoint: 81da381943adeb3e551b1254a1e687625a423775.
+- Letzter Implementierungs-/Testcommit zum Eintrag: da3e8919c07b1e140173f477cf5a419d1e326a3f.
+- backend/messinho-learning-path.js ergänzt resolveMessinhoLearningPath als asynchrone, deterministische und begrenzte Graphauflösung.
+- Harte, intern gekappte Obergrenzen: 40 unterschiedliche aktive Knoten und sechs Voraussetzungskanten Rekursionstiefe. Konfigurationswerte oberhalb der Grenzen können die Obergrenzen nicht erhöhen.
+- Explizite prerequisites, parent_concept_key und typisierte prerequisite-Links werden rekursiv verarbeitet. Linkrichtung bleibt: from_concept_id hängt von to_concept_id ab.
+- related, extends und sonstige Linktypen werden ignoriert. Sortierung erfolgt stabil nach concept_key.
+- Nicht aktive und abgelaufene Konzepte werden nicht als Lernschritte aufgenommen. Zyklen, fehlende/nicht sichtbare Ziele, Query-Fehler sowie Knoten-/Tiefengrenzen blockieren ready; partiell ermittelte Schritte und konkrete Blocker bleiben sichtbar.
+- Wiederholte fehlgeschlagene Schlüsselabfragen werden innerhalb eines Laufs gecacht.
+- backend/messinho-knowledge-graph.js ergänzt resolveMessinhoKnowledgeLearningPath mit ausschließlich lesenden SELECT-Abfragen auf Konzept- und Linktabellen.
+- backend/server.js erzeugt für Knowledge-Graph-Abfragen einen Supabase-Client mit dem authentifizierten Benutzer-JWT; der rekursive Loader verwendet nicht den globalen Service-Role-Client.
+- tests/messinho-learning-path-recursive.test.js deckt mehrstufige Schlüssel-/Elternauflösung, typisierte Linkauflösung, Kandidaten-/Stale-/Expired-Ausschluss, fehlende Voraussetzungen, 40-Knoten-Grenze, Tiefe 6, Query-Fehler, Zyklen, Determinismus und nicht relevante Linktypen ab.
+- tests/messinho-learning-path-rls.test.js prüft JWT-gebundene Lesezugriffe und das Fehlen von Mutationsmethoden im Resolver-Adapter.
+
+### Staging-Schema- und RLS-Befund
+- Geprüft wurde ausschließlich myScoutingDatabase-staging (nwqwnrhupbyhshsprxjt).
+- messinho_knowledge_concepts und messinho_knowledge_links haben RLS aktiviert.
+- Die Tabellen enthalten keine owner_id-/Tenant-Spalte; sie sind als gemeinsamer, rechtegeprüfter Referenz-Wissensbestand angelegt. Der Resolver lädt keine tenantprivaten Spieler-, Scout-, Profil- oder Gesprächsdaten.
+- Die read-only Abfrage von pg_policies ergab für beide Tabellen keine RLS-Policies. Ein authentifizierter JWT-Client erhält deshalb derzeit keine sichtbaren Zeilen. Der Resolver meldet fehlende oder durch RLS nicht sichtbare Voraussetzungen ausdrücklich als not_found_or_not_visible; er überspringt sie nicht.
+- Das ist ein echter Freigabeblocker für die produktive Nutzung der rekursiven Nachladung. Eine SELECT-Policy für authentifizierte, aktive und rechtegeprüfte gemeinsame Wissenseinträge muss separat entworfen und ausdrücklich freigegeben werden.
+- Keine Migration erstellt oder angewendet. Keine Tabellen, Policies oder Daten verändert. Kein Render-Deployment, keine Production-Änderung.
+
+### CI-Status
+- Frühe Node-/Syntax-Läufe auf Zwischenständen (d5e9b63, a4d8715, ea3a95b) waren teilweise erfolgreich; der vollständige Staging-Branch-Lauf wurde durch Folge-Pushes abgebrochen und ist kein finaler Nachweis.
+- Auf Commit 22674a7166c91f43e32d7ccb3bbbcac985d5cdc2 schlugen zwei neue Regressionstests fehl: Der Knotengrenzentest erreichte zuerst die Tiefengrenze; ein statischer Test erwartete eine abweichende Formatierung der Query-Kette.
+- Korrekturen: ed96805bd522aeb3f3c0d91d81d8d2034a0e5873, d771fbca106a53dcf6fa5e42a393f31456f0075c und da3e8919c07b1e140173f477cf5a419d1e326a3f.
+- Für den aktuellen Stand wurde noch kein abgeschlossener vollständiger CI-Nachweis zurückgegeben. Node-Tests, Backend-Syntax und Staging-Build sind deshalb nicht als bestanden zu markieren.
+- Kein Training, keine Modellgewichte, keine Provider-/OpenAI-Kernabhängigkeit geändert.
+
+### Nächste verbindliche Schritte
+1. Vollständige Node-Tests, Backend-Syntax und Staging-Branch-CI auf dem finalen Branch-HEAD ausführen und alle Regressionen beheben.
+2. RLS-SELECT-Policy-Vorschlag für den gemeinsamen, rechtegeprüften Wissensbestand vorbereiten und dem Nutzer zur ausdrücklichen Freigabe vorlegen. Bis zur Freigabe bleibt die JWT-Abfrage fail-closed.
+3. Nach Policy-Freigabe ausschließlich auf Staging anwenden und die Sichtbarkeit mit einem authentifizierten Testkonto verifizieren.
+4. Danach echte rekursive Staging-Smoke-Tests für mehrstufige Voraussetzungen, Kandidaten, fehlende Konzepte, Zyklen und beide Grenzen ausführen.
+5. Kein Render-Deployment ohne separate Freigabe; Production bleibt unangetastet.
