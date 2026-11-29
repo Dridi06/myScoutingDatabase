@@ -121,24 +121,100 @@ function collectMessinhoSemanticCues(input) {
   };
 }
 
-const SEMANTIC_CONCEPT_PATTERNS = Object.freeze({
-  player_readiness: /(?:\b(?:ready|readiness|prepared|fit for selection|bereit|einsatzbereit|spielbereit|pret|prets|disponible|listo|lista|preparado|preparada)\b|جاهز|جاهزة|مستعد|مستعدة|حاضر|حاضرة)/u,
-  performance_quality: /(?:\b(?:good|bad|strong|weak|promising|schlecht|stark|schwach|gut|bon|mauvais|fort|faible|bueno|malo|fuerte|debil|débil)\b|جيد|سيئ|قوي|ضعيف|باهي|خايب)/u,
-  development: /(?:\b(?:improve|improving|progress|develop|development|verbessern|entwickeln|progresser|ameliorer|mejorar|desarrollar)\b|يتحسن|يتطور|يتقدم|يتحسّن|يتطوّر)/u,
-  capability: /(?:\b(?:can|could|able to|capable|kann|könnte|koennen|peut|pouvoir|puede|podria|podría)\b|يستطيع|يمكن|ينجم|تنجم)/u,
-  availability: /(?:\b(?:available|availability|verfuegbar|verfügbar|einsatzfaehig|einsatzfähig|disponible|disponibilidad)\b|متاح|متاحة|موجود|حاضر)/u
+export const MESSINHO_SEMANTIC_LEXICON_VERSION = '0.1.0';
+
+// Curated phrase variants are evidence hints, not dictionary coverage or verified facts.
+// Keep language and dialect labels separate; do not collapse Tunisian Derja into MSA.
+const SEMANTIC_CONCEPT_LEXICON = Object.freeze({
+  player_readiness: Object.freeze({
+    de: ['bereit', 'einsatzbereit', 'spielbereit', 'fit für den einsatz', 'fit zum spielen', 'kann spielen'],
+    en: ['ready', 'ready to play', 'fit to play', 'match fit', 'ready for selection', 'cleared to play'],
+    fr: ['pret a jouer', 'apte a jouer', 'disponible pour jouer', 'en forme pour jouer'],
+    es: ['listo para jugar', 'apto para jugar', 'disponible para jugar', 'en forma para jugar'],
+    ar: ['جاهز', 'جاهز للعب', 'مستعد للعب', 'لائق للعب'],
+    'ar-tn': ['mrigel', 'mrigel lel match', 'ynajem يلعب', 'ينجم يلعب', 'جاهز للعب']
+  }),
+  performance_quality: Object.freeze({
+    de: ['gut', 'stark', 'schwach', 'schlecht', 'solide', 'überzeugend', 'unterdurchschnittlich'],
+    en: ['good', 'strong', 'weak', 'poor', 'solid', 'impressive', 'below average'],
+    fr: ['bon', 'fort', 'faible', 'mauvais', 'solide', 'convaincant', 'sous la moyenne'],
+    es: ['bueno', 'fuerte', 'debil', 'malo', 'solido', 'convincente', 'por debajo de la media'],
+    ar: ['جيد', 'قوي', 'ضعيف', 'سيئ', 'ممتاز', 'مقنع', 'دون المتوسط'],
+    'ar-tn': ['behi', 'khayeb', '9wi', 'dh3if', 'barcha behi', 'باهي', 'خايب', 'قوي', 'ضعيف']
+  }),
+  development: Object.freeze({
+    de: ['verbessern', 'entwickeln', 'macht fortschritte', 'entwickelt sich weiter', 'steigerungspotenzial'],
+    en: ['improve', 'make progress', 'develop further', 'is developing', 'room to improve'],
+    fr: ['progresser', 's ameliorer', 'se developper', 'marge de progression'],
+    es: ['mejorar', 'progresar', 'desarrollarse', 'margen de mejora'],
+    ar: ['يتحسن', 'يتطور', 'يتقدم', 'قابل للتطور', 'هامش للتحسن'],
+    'ar-tn': ['yet7assen', 'yet7assen barcha', 'يتحسن', 'يتطور', 'ينجم يتطور']
+  }),
+  capability: Object.freeze({
+    de: ['kann', 'könnte', 'ist in der lage', 'schafft es', 'vermag'],
+    en: ['can', 'could', 'is able to', 'capable of', 'has the ability'],
+    fr: ['peut', 'pourrait', 'est capable de', 'a la capacite de'],
+    es: ['puede', 'podria', 'es capaz de', 'tiene capacidad para'],
+    ar: ['يستطيع', 'يمكنه', 'قادر على', 'بإمكانه'],
+    'ar-tn': ['ynajem', 'tnajem', 'ينجم', 'تنجم', 'يقدر']
+  }),
+  availability: Object.freeze({
+    de: ['verfügbar', 'steht zur verfügung', 'einsatzfähig', 'nicht verfügbar', 'fällt aus'],
+    en: ['available', 'unavailable', 'stands available', 'out injured', 'ruled out'],
+    fr: ['disponible', 'indisponible', 'forfait', 'blesse et indisponible'],
+    es: ['disponible', 'no disponible', 'baja', 'lesionado y no disponible'],
+    ar: ['متاح', 'متاحة', 'غير متاح', 'غير متاحة', 'مصاب وغير جاهز'],
+    'ar-tn': ['mawjoud', 'mouch mawjoud', 'موش متاح', 'موجود', 'مصاب']
+  })
 });
+
+function normalizeSemanticLexiconText(value) {
+  return normalizeMessinhoArabicForAnalysis(String(value ?? '').toLocaleLowerCase())
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[’‘]/gu, "'")
+    .replace(/\s+/gu, ' ')
+    .trim();
+}
+
+function escapeSemanticPhrase(phrase) {
+  return phrase.split('').map(character => {
+    if (/[.*+?^()|[\]\\]/u.test(character) || character === '$' || character === '{' || character === '}') {
+      return '\\' + character;
+    }
+    return character;
+  }).join('').replace(/\s+/gu, '\\s+');
+}
+
+function matchSemanticConceptPhrases(sourceText, languageId) {
+  const normalizedText = normalizeSemanticLexiconText(sourceText);
+  const matched = [];
+  for (const [concept, languageEntries] of Object.entries(SEMANTIC_CONCEPT_LEXICON)) {
+    const languageIds = languageId && languageEntries[languageId]
+      ? [languageId]
+      : Object.keys(languageEntries);
+    for (const id of languageIds) {
+      for (const rawPhrase of languageEntries[id]) {
+        const phrase = normalizeSemanticLexiconText(rawPhrase);
+        const escaped = escapeSemanticPhrase(phrase);
+        const boundaryPattern = new RegExp('(?:^|[^\\p{L}\\p{N}])' + escaped + '(?=$|[^\\p{L}\\p{N}])', 'u');
+        if (boundaryPattern.test(normalizedText)) {
+          matched.push({ concept, language_id: id, phrase: rawPhrase });
+        }
+      }
+    }
+  }
+  return matched.slice(0, 20);
+}
 
 function buildMessinhoSemanticFrames(segments) {
   const frames=[];
   for(const segment of Array.isArray(segments)?segments:[]) {
     const sourceText=String(segment?.text??'');
     if(!sourceText.trim())continue;
-    const normalized=normalizeMessinhoArabicForAnalysis(sourceText.toLocaleLowerCase())
-      .normalize('NFD').replace(/[\u0300-\u036f]/gu,'');
-    const concepts=Object.entries(SEMANTIC_CONCEPT_PATTERNS)
-      .filter(([,pattern])=>pattern.test(normalized))
-      .map(([concept])=>concept);
+    const languageId=segment.language_analysis?.primary_language||segment.language_hint||null;
+    const matchedPhrases=matchSemanticConceptPhrases(sourceText,languageId);
+    const concepts=[...new Set(matchedPhrases.map(item=>item.concept))];
     const cues=collectMessinhoSemanticCues(sourceText);
     const hasCues=Object.values(cues).some(values=>values.length>0);
     if(!concepts.length&&!hasCues)continue;
@@ -170,7 +246,7 @@ function buildMessinhoSemanticSummary(frames) {
     cross_language:languageIds.length>1,
     concepts,
     source_text_preserved:true,
-    limitation:'Lexical and discourse evidence only; reference resolution, sarcasm, implied meaning and full clause-level negation scope are not established.'
+    limitation:'Curated phrase and discourse evidence only; phrase matches are candidates, not verified meaning. Reference resolution, sarcasm, implied meaning and full clause-level negation scope are not established.'
   };
 }
 
