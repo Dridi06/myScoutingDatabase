@@ -43,7 +43,6 @@ export function buildMessinhoLearningPath({ targetConceptKey, concepts = [], lin
   }
 
   const state = new Map();
-  const processedKeys = new Set();
   const ordered = [];
   const missing = new Set();
   const cycles = [];
@@ -122,6 +121,7 @@ export async function resolveMessinhoLearningPath({
   const idToKey = new Map();
   const duplicateKeys = new Set();
   const state = new Map();
+  const processedKeys = new Set();
   const ordered = [];
   const unresolved = new Map();
   const cycles = [];
