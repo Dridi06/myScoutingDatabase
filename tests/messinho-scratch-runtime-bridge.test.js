@@ -58,7 +58,7 @@ test('returns only validated local worker output', async () => {
 });
 
 
-test('forwards adapter-generated linguistic context v4 unchanged to the Python worker', async () => {
+test('forwards adapter-generated linguistic context v5 unchanged to the Python worker', async () => {
   const linguisticContext = buildMessinhoScratchLinguisticContext(
     'Bitte übersetze diesen Bericht ins Englische. Der Spieler ist vielleicht bereit, aber noch nicht konstant.'
   );
@@ -75,7 +75,8 @@ test('forwards adapter-generated linguistic context v4 unchanged to the Python w
   });
   assert.equal(result.status, 'completed');
   assert.deepEqual(workerPayload.linguistic_context, linguisticContext);
-  assert.equal(workerPayload.linguistic_context.version, 'messinho-linguistic-context-v4');
+  assert.equal(workerPayload.linguistic_context.version, 'messinho-linguistic-context-v5');
+  assert.ok(Array.isArray(workerPayload.linguistic_context.semantic_concept_types));
   assert.equal(workerPayload.linguistic_context.dialogue.question_form, 'none');
   assert.equal(workerPayload.messages[0].content, 'Bitte übersetze diesen Bericht ins Englische.');
 });
