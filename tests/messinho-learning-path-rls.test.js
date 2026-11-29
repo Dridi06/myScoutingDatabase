@@ -24,5 +24,5 @@ test('recursive learning-path adapter never invokes database mutation methods', 
   assert.match(adapter, /readDb\.from\('messinho_knowledge_concepts'\)/);
   assert.match(adapter, /readDb\.from\('messinho_knowledge_links'\)/);
   assert.doesNotMatch(adapter, /\.(?:insert|upsert|update|delete|rpc)\s*\(/);
-  assert.match(adapter, /\.eq\('relation_type','prerequisite'\)/);
+  assert.match(adapter, /\.eq\('relation_type',\s*'prerequisite'\)/);
 });
