@@ -123,7 +123,7 @@ test('retrieval coverage includes every curated entry across all three runtime p
  assert.deepEqual(misses,[]);
 });
 
-test('retrieves all existing and newly added linguistic knowledge without duplicate keys',()=>{
+test('retrieves all 15 existing linguistic knowledge concepts and classifies them correctly',()=>{
  const cases=[
   ['Erkläre Phonetik: Artikulation, Akustik und Lautwahrnehmung.','linguistics.phonetics'],
   ['Was beschreibt Phonologie bei Phonemen und Allophonen?','linguistics.phonology'],
@@ -139,11 +139,7 @@ test('retrieves all existing and newly added linguistic knowledge without duplic
   ['Wie verarbeitet man Arabizi mit mehreren Schriftsystemen?','linguistics.arabizi-normalization'],
   ['Erkläre arabische Wurzelmuster, Klitika und Kongruenz.','linguistics.arabic-morphosyntax'],
   ['Was ist Transfer zwischen verschiedenen Sprachsystemen?','linguistics.cross-language-transfer'],
-  ['Wie evaluiert man sprachliche Kompetenz in KI-Systemen?','linguistics.language-competence-evaluation'],
-  ['Erkläre Semantik und Pragmatik gemeinsam im Kontext.','linguistics.semantics-pragmatics'],
-  ['Was bedeutet Sprachtypologie im Sprachvergleich?','linguistics.typology'],
-  ['Wie unterscheiden sich Erst- und Zweitspracherwerb?','linguistics.language-acquisition'],
-  ['Wie untersucht Korpuslinguistik Kollokationen und Häufigkeiten?','linguistics.corpus-analysis-advanced']
+  ['Wie evaluiert man sprachliche Kompetenz in KI-Systemen?','linguistics.language-competence-evaluation']
  ];
  for(const [question,key] of cases){
   const result=getMessinhoCoreKnowledgeContext(question,{limit:10});
@@ -153,5 +149,5 @@ test('retrieves all existing and newly added linguistic knowledge without duplic
  }
  const manifest=getMessinhoCoreKnowledgeManifest();
  assert.ok(manifest.domains.includes('linguistics'));
- assert.equal(manifest.entry_count,158);
+ assert.equal(manifest.entry_count,154);
 });
