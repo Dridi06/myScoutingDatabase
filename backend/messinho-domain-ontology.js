@@ -128,7 +128,7 @@ const SUBDOMAIN_RULES = [
   ['economics','market_structures',/\b(marktformen|marktstruktur|monopol|oligopol|marktmacht|market structure)\b/u],
   ['economics','real_and_nominal_values',/\b(nominale größen|reale größen|reallohn|realeinkommen|real versus nominal|price adjusted)\b/u],
   ['economics','fiscal_policy',/\b(fiskalpolitik|fiscal policy|automatische stabilisatoren|staatsausgaben|steuerpolitik)\b/u],
-  ['research_methods','statistical_inference',/\b(p.wert|p-value|p value|konfidenzintervall|confidence interval|signifikanztest|hypothesentest)\b/u],
+  ['research_methods','statistical_inference',/\b(p[ -]?wert\w*|p-value|p value|konfidenzintervall\w*|confidence interval|signifikanztest|hypothesentest)\b/u],
   ['research_methods','forecast_evaluation',/\b(brier score|prognosegüte|forecast evaluation|wahrscheinlichkeitsprognose|kalibrierung)\b/u],
   ['sports_science','force_velocity_and_power',/\b(kraft.geschwindigkeits.beziehung|force.velocity|mechanische leistung|explosivkraft)\b/u],
   ['sports_science','endurance_physiology',/\b(ausdaueranpassung|mitochondrien|kapillarisierung|oxidative kapazität)\b/u],
