@@ -1654,3 +1654,44 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen, Testkonto-Erstellungen oder Secret-/Umgebungsvariablenänderungen.
 - Kein OpenAI-Modell und kein externer Sprachmodell-Ersatzdienst als Runtime.
 - Production bleibt unangetastet.
+
+## 94. Dataset-Governance: doppelte JSON-Schlüssel und Manifest-Typen fail-closed geprüft — 2026-11-29
+
+### Audit-Fund
+- Die JSON-Standardparser akzeptierten doppelte Objekt-Schlüssel stillschweigend; bei json.loads gewinnt üblicherweise der letzte Wert. Dadurch konnte ein Record z. B. einen ausstehenden Review-Status und anschließend einen genehmigten Status unter demselben Schlüssel enthalten, ohne dass der Parser die Mehrdeutigkeit meldete.
+- Die erste Härtung deckte Corpus-Readiness und Manifest-Laden ab. Ein zweiter Audit-Schritt fand denselben permissiven Parser noch im eigentlichen prepare_training_dataset-Pfad und im Review-Queue-Exporter. Ohne die zweite Änderung hätte der direkte Trainingsvorbereitungspfad die strenge Audit-Prüfung umgehen können.
+- Die Manifest-Typprüfung akzeptierte außerdem nicht ausdrücklich nur ganzzahlige Record-Counts und eindeutige, unterstützte Sprachprofile; der Readiness-Report wandelte nicht-stringförmige Freigabefelder über str(...) in scheinbar gültige Werte um.
+
+### Umsetzung
+- Gemeinsamer Parser loads_json_strict in messinho_dataset_schema.py: doppelte JSON-Schlüssel werden auf jeder Objektebene abgewiesen.
+- Strikte Nutzung in messinho_dataset_manifest.load_manifest, messinho_corpus_readiness.load_records/audit, messinho_dataset_pipeline._read_jsonl_documents vor Tokenizer-Erstellung und messinho_review_queue.build_rows.
+- Die Trainingsvorbereitung gibt den konkreten Parserfehler mit Dateizeilennummer weiter; sie erstellt bei einem doppelten Record-Schlüssel keinen Tokenizer.
+- Manifestvalidierung verlangt jetzt echte nichtnegative Integer für record_count (Booleans und Floats sind ausgeschlossen), kanonische kleingeschriebene SHA-256-Werte, bekannte RightsStatus-Enumwerte, boolesche Privacy-/Rights-Flags sowie ein nichtleeres Tupel eindeutiger unterstützter Sprachprofile.
+- Pflichtmetadaten und Freigabe-Nachweise müssen Strings sein. Der Readiness-Audit weist nicht-stringförmige Approver-/Referenzfelder, nicht-ganzzahlige Record-Counts, doppelte und unbekannte Sprachprofile explizit ab.
+
+### Regressionstests und Korrekturverlauf
+- Neue Tests für doppelte rights_status- und review_status-Schlüssel in Manifest und JSONL, einschließlich des direkten Trainingsvorbereitungspfads und des Review-Queue-Exporters.
+- Die erste Trainingspipeline-Testfassung zeigte, dass der Wrapper den inneren Duplicate-Key-Fehlertext nicht weitergab. Der Fehler wurde im Commit f4171d233879f0488001250c1975f0273bef2bc0 so korrigiert, dass die Ursache erhalten bleibt. Der Review-Queue-Test wurde anschließend auf einen einzelnen JSONL-Datensatz ohne Fixture-Escaping-Mehrdeutigkeit vereinfacht.
+- Typregressionen prüfen Bool-/Float-/String-Record-Counts, nicht unterstützte bzw. doppelte Sprachprofile und nicht-stringförmige Freigaben.
+- Alle Tests verwenden temporäre synthetische Fixtures. Kein Projektkorpus wurde geändert, genehmigt, tokenisiert oder trainiert.
+
+### Verifizierte CI auf Code-/Test-Commit
+- Code-/Test-Commit: 9200d167ae9938de0f46be412ead676fc93bd78b.
+- Alle 9 regulären Check-Runs: completed/success.
+- Node-Suite: 944/944; Backend-Syntax erfolgreich; Staging-Branch-CI einschließlich Vite-Build erfolgreich (1.643 Module).
+- Dataset-Governance: 41/41; Review-Queue: 8/8; Tokenizer: 9/9.
+- Architektur-/Trainingssuite: der Trainings-/Dataset-Pipeline-/Runner-Block umfasst 33/33 bestandene Tests; die übrigen Architektur-, Checkpoint-, Evaluations-, Benchmark-, Inference- und Worker-Blöcke wurden ebenfalls erfolgreich ausgeführt.
+- Der separate Workflow MESSINHO isolated engineering sandbox (Run 46243425126) war beim Dokumentationszeitpunkt noch pending; der vorherige Sandbox-Lauf auf dem vorherigen Testcheckpoint war noch in Arbeit. Kein Sandbox-Ergebnis wird als bestanden behauptet.
+
+### Betriebs- und Freigabegrenzen
+- Die Änderung betrifft Offline-Dataset-Intake, Readiness und Trainingsvorbereitung; keine Backend-Runtime- oder Frontend-Runtime-Datei wurde geändert. Deshalb kein Render-Deploy.
+- Der letzte in Abschnitt 93 dokumentierte Live-Runtime-Commit bleibt fd6ff99d4bc130ce827c013b3b55383c4f27f9c8; Render wurde in diesem Offline-Meilenstein nicht erneut abgefragt.
+- Der Projektbestand bleibt bei 65 Entwurfsbeispielen und ungefähr 2.576 geschätzten Whitespace-Tokens; es gibt weiterhin null freigegebene Trainingsdatensätze. Das Fünf-Millionen-Token-Ziel ist nicht erreicht.
+- Kein Training gestartet, kein Checkpoint erzeugt und kein Tokenizer-Artefakt für das Projekt freigegeben.
+- Keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen, Testkonto-Erstellungen oder Secret-/Umgebungsvariablenänderungen. Production bleibt unangetastet.
+
+### Nächster Schritt
+1. Den separaten Engineering-Sandbox-Lauf bis zu einem terminalen Status beobachten.
+2. Rechte- und Sprachreviews für einen exakt abgegrenzten, mindestens fünf Millionen Tokens umfassenden Korpus durch autorisierte Reviewer dokumentieren; keine Freigabe durch technische Tests ersetzen.
+3. Danach den echten MESSINHO-Tokenizer auf dem freigegebenen Trainingssplit fitten, das Modell trainieren, Checkpoint/Tokenizer verifizieren und erst dann den 100-Fälle-Modellbenchmark ausführen.
+4. Erst nach echter Modellgenerierung und passender Freigabe einen Staging-Deploy des eigenen Modells und einen authentifizierten Live-Chat-Smoke durchführen.
