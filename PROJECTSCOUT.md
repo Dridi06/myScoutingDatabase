@@ -2715,7 +2715,7 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Nächster Freigabepunkt: vollständige Node-, Staging-Build- und Python-Modell-CI grün bestätigen. Danach gezielt nur den dedizierten Staging-Service deployen und Live-SHA, Health sowie Auth-Sicherheitsverhalten prüfen. Production bleibt unangetastet.
 
 
-## 131. Chat-Sprachverständnis: integrierte Discourse-Erweiterung und CI-Nachweis — 2026-11-29
+## 132. Chat-Sprachverständnis: integrierte Discourse-Erweiterung und CI-Nachweis — 2026-11-29
 
 ### Umsetzung im maßgeblichen Branch
 - `backend/server.js`: Nach hochkonfidenter deutscher Eingabekorrektur wird der tatsächlich interpretierte Text erneut linguistisch analysiert. Derselbe interpretierte Text und die bereinigte Verlaufshistorie werden für den Sprachwissensabruf verwendet. Damit laufen Korrektur, Linguistikanalyse und Lexikon-Retrieval nicht mehr mit voneinander abweichenden Textständen.
@@ -2775,3 +2775,47 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 2. Den vollständigen mehrsprachigen Mehrturn-Benchmark für echte freie Dialogaufgaben vervollständigen und ausführen.
 3. Den tatsächlichen Korpus-Readiness-Report prüfen; offene menschliche Sprachreviews und Rechtefreigaben dürfen nicht durch Test-Fixtures ersetzt werden.
 4. Erst mit genehmigtem Korpus ein echtes eigenes Modell trainieren, Checkpoint und Tokenizer unabhängig verifizieren und danach den dedizierten Staging-Service kontrolliert aktualisieren.
+
+
+
+## 133. Vollständige CI-Verifikation und Staging-Freigabestatus — 2026-11-29
+
+### Verifizierter Branch-Stand
+- Branch: `feature/messinho-conversation-engine`
+- Letzter geprüfter Code-/Test-Commit: `ffe9f66e86956f55d32a4eb2e76d16c5d290dde3`
+- Node-Testlauf: **986 bestanden, 0 fehlgeschlagen**.
+- Backend-Syntaxprüfung: erfolgreich.
+- Staging-Branch-CI einschließlich Regression, Syntax und Vite-Production-Build: erfolgreich.
+- Governed-Pretraining-Tests: erfolgreich.
+- From-scratch model tests: Tokenizer, Dataset-Governance, Transformer, synthetische Trainingspipeline, Checkpoint-Integrität, 25-Fälle- und 100-Fälle-Benchmark-Verträge, Evaluator, Improvement Planner, Inferenz, Chat-/Linguistikvertrag und echter lokaler Worker-Smoke: erfolgreich.
+- Die Worker-Smokes trainieren und laden nur temporäre, zufällig initialisierte Miniaturmodelle. Sie bestätigen den technischen Pfad, nicht die Qualität eines trainierten Sprachmodells.
+
+### Während der CI gefundene Fehler und Korrekturen
+1. Ein Pretraining-Test hatte `verify_checkpoint` nicht importiert; der Testimport wurde ergänzt.
+2. Der Chat-Test verwendete noch den v2-Cue-Satz; er wurde auf den v3-Vertrag aktualisiert.
+3. Der Scratch-Worker-Test verwendete ebenfalls noch das v2-Format; die Fixture wurde auf v3 und alle acht Cue-Felder aktualisiert.
+4. Die Worker-Smoke-Assertions geben bei künftigen Fehlern die begrenzte stderr-Diagnose aus, damit Fehlerursachen nicht verborgen bleiben.
+5. Danach liefen die vollständigen Node- und Python-Testpakete erfolgreich.
+
+### Trainingsdaten-Readiness — tatsächliche Sperre bleibt bestehen
+- Der CI-Readiness-Report für `synthetic_dialogue_v0_1.jsonl` weist 17 Datensätze und rund 639 Whitespace-Tokens aus.
+- Der Mindestumfang für den Pilot-Gate beträgt 5.000.000 Tokens.
+- Der Dataset-Status ist `pending`; 17 Datensätze sind nicht für Training freigegeben.
+- Der Report weist unter anderem fehlende Review-Freigaben aus. Der erfolgreiche Governance-Test bestätigt gerade, dass diese Sperren wirksam bleiben.
+- Die 36 mehrsprachigen Projekt-Curriculum-Paare sind Review-Kandidaten, aber ebenfalls keine Trainingsfreigabe.
+- Daher wurde kein echter Korpus vorbereitet, kein produktiver Tokenizer gefittet und kein echter Modell-Checkpoint trainiert. `local_model_status` bleibt `not_configured`.
+
+### Deployment-Entscheidung
+- Die Code-/Build-/Modell-Pipeline-Tests sind erfolgreich; damit ist ein kontrollierter Staging-Deploy technisch freigegeben.
+- Render Staging ist weiterhin auf Auto-Deploy `off` konfiguriert und lief zuletzt auf `5c659c4a5b355f5aa56c3876176837b2d1f55428`.
+- Ein Deployment wird nur auf `myscoutingdatabase-messinho-staging` ausgelöst. Production bleibt auf `main` und wird nicht berührt.
+- Nach dem Deploy müssen Live-Commit-SHA, Service-Status, Health und unauthentifizierter Chat-Schutz geprüft werden. Eine authentifizierte Gesprächsprobe mit eigenem Modell ist erst nach gültigem Checkpoint und vorhandenen autorisierten Testzugangsdaten möglich.
+
+### Abschlussbewertung der fünf Bausteine
+1. Bestandsinventar und Integrationspfad: umgesetzt.
+2. Mehrsprachiger semantischer Vorverarbeitungs-Benchmark: 24/24 Fälle in der grünen Node-Suite, zusätzlich bestehende 100-Fälle-Modellbenchmark-Verträge.
+3. Chat-Handler-Diagnose: implementiert, Admin-only und datensparsam; Route-/Regressionstests grün.
+4. Erste semantische Lücken: kausal, konditional, vergleichend und temporal in sechs Profilen ergänzt; vollständige Pronomen-/Ellipsen-/Paraphrasen-Semantik bleibt offen.
+5. Eigenes Modell: Trainings- und Inferenzpfad technisch erfolgreich im synthetischen Test; echtes Modelltraining und produktive Laufzeit bleiben wegen fehlender Rechtefreigabe und 5-Mio.-Token-Mindestgate blockiert.
+
+**Wichtig:** CI-Grün ist keine Fertigmeldung für MESSINHOs freies Sprachverständnis. Die Staging-Version erhält die verbesserte Sprachvorverarbeitung und Diagnose, aber ohne eigenen Checkpoint kann sie noch keine verlässlichen freien Modellantworten liefern.
