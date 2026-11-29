@@ -133,6 +133,50 @@ class ScratchWorkerValidationTests(unittest.TestCase):
             meminfo.write_text("MemAvailable: 999999 kB\\n", encoding="ascii")
             self.assertEqual(available_memory_bytes(root, meminfo), 0)
 
+    def test_memory_probe_checks_nested_cgroup_and_tighter_ancestor_limits(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "cgroup"
+            nested = root / "slice" / "user.slice"
+            nested.mkdir(parents=True)
+            (root / "memory.max").write_text("max", encoding="ascii")
+            (root / "memory.current").write_text("0", encoding="ascii")
+            parent = root / "slice"
+            parent.mkdir()
+            (parent / "memory.max").write_text(str(512 * 1024 * 1024), encoding="ascii")
+            (parent / "memory.current").write_text(str(256 * 1024 * 1024), encoding="ascii")
+            (nested / "memory.max").write_text(str(768 * 1024 * 1024), encoding="ascii")
+            (nested / "memory.current").write_text(str(256 * 1024 * 1024), encoding="ascii")
+            meminfo = Path(tmp) / "meminfo"
+            meminfo.write_text("MemAvailable: 999999 kB\\n", encoding="ascii")
+            proc_cgroup = Path(tmp) / "self.cgroup"
+            proc_cgroup.write_text("0::/slice/user.slice\\n", encoding="ascii")
+            self.assertEqual(
+                available_memory_bytes(root, meminfo, proc_cgroup),
+                256 * 1024 * 1024,
+            )
+
+    def test_memory_probe_resolves_nested_cgroup_v1_memory_controller(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "cgroup"
+            nested = root / "memory" / "docker" / "container-id"
+            nested.mkdir(parents=True)
+            (nested / "memory.limit_in_bytes").write_text(
+                str(1024 * 1024 * 1024), encoding="ascii"
+            )
+            (nested / "memory.usage_in_bytes").write_text(
+                str(124 * 1024 * 1024), encoding="ascii"
+            )
+            meminfo = Path(tmp) / "meminfo"
+            meminfo.write_text("MemAvailable: 999999 kB\\n", encoding="ascii")
+            proc_cgroup = Path(tmp) / "self.cgroup"
+            proc_cgroup.write_text(
+                "5:cpu,memory:/docker/container-id\\n", encoding="ascii"
+            )
+            self.assertEqual(
+                available_memory_bytes(root, meminfo, proc_cgroup),
+                900 * 1024 * 1024,
+            )
+
     def test_memory_probe_falls_back_to_host_memavailable_for_unlimited_cgroup(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "cgroup"
