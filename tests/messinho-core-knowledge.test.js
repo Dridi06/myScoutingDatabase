@@ -6,15 +6,15 @@ import {MESSINHO_MEDICAL_SPORTS_KNOWLEDGE} from '../backend/messinho-medical-spo
 
 test('runtime manifest reports exact pack, level and domain counts',()=>{
  const manifest=getMessinhoCoreKnowledgeManifest();
- assert.equal(manifest.entry_count,166);
- assert.equal(manifest.core_entry_count,55);
- assert.equal(manifest.general_world_entry_count,64);
- assert.equal(manifest.medical_sports_entry_count,47);
- assert.deepEqual(manifest.level_counts,{foundational:71,intermediate:68,advanced:27,specialist:0});
+ assert.equal(manifest.entry_count,185);
+ assert.equal(manifest.core_entry_count,67);
+ assert.equal(manifest.general_world_entry_count,68);
+ assert.equal(manifest.medical_sports_entry_count,50);
+ assert.deepEqual(manifest.level_counts,{foundational:71,intermediate:68,advanced:46,specialist:0});
  assert.equal(Object.values(manifest.domain_counts).reduce((sum,count)=>sum+count,0),166);
  assert.equal(Object.keys(manifest.domain_counts).length,20);
  assert.equal(manifest.domain_counts.linguistics,19);
- assert.equal(manifest.domain_counts.neuroscience,6);
+ assert.equal(manifest.domain_counts.neuroscience,7);
 });
 
 test('core knowledge is loaded and versioned at runtime',()=>{
@@ -193,5 +193,34 @@ test('retrieves advanced knowledge in banking, financial markets, risk, ethics a
   assert.equal(result.status,'hit',question);
   assert.ok(result.items.some(item=>item.key===key),question+' must retrieve '+key);
   assert.equal(result.detected_domain,domain,question);
+ }
+});
+
+test('retrieves the expanded advanced knowledge across all newly deepened domains',()=>{
+ const cases=[
+  ['Erkläre diskrete Mathematik mit Graphentheorie und Kombinatorik.','math.discrete-mathematics'],
+  ['Was bedeutet Partial Pooling in hierarchischen Bayes-Modellen?','statistics.bayesian-hierarchical-models'],
+  ['Wie lauten die Maxwell-Gleichungen für elektromagnetische Felder?','physics.maxwell-electromagnetism'],
+  ['Wie verknüpft Gibbs-Energie Enthalpie und Entropie in der chemischen Thermodynamik?','chemistry.chemical-thermodynamics'],
+  ['Wie beeinflussen DNA-Methylierung und Histonmodifikationen die Genexpression?','biology.epigenetic-regulation'],
+  ['Wie funktionieren Raft und Paxos als Konsensverfahren in verteilten Systemen?','computer.distributed-consensus'],
+  ['Wie misst eine Bank IRRBB mit EVE und NII?','banking.interest-rate-risk'],
+  ['Wie funktioniert Black-Scholes und was messen Delta, Gamma und Vega?','financial-markets.option-pricing'],
+  ['Wie steuert man operationelles Risiko über Verlustereignisse und Szenarioanalyse?','risk-management.operational-risk'],
+  ['Wie analysiert man einen ethischen Wertkonflikt mit Verhältnismäßigkeit?','ethics.value-conflict-analysis'],
+  ['Wie schätzt man Spielerentwicklung mit Unsicherheitsintervallen im Scouting?','football.player-projection-uncertainty'],
+  ['Wie kontrolliert Benjamini-Hochberg die False Discovery Rate bei multiplen Tests?','research.multiple-testing'],
+  ['Wie wirkt Wechselkurs-Pass-through auf importierte Inflation?','economics.exchange-rate-transmission'],
+  ['Wie helfen Basisraten und Erwartungsnutzen bei Entscheidungen unter Unsicherheit?','psychology.decision-under-uncertainty'],
+  ['Wie analysiert man regionale Klimarisiken mit SSP-Klimaszenarien?','geography.climate-scenario-analysis'],
+  ['Wie erstellt man eine domänenübergreifende Synthese mit Evidenzintegration?','general.cross-domain-synthesis'],
+  ['Wie unterscheidet man zentrale und periphere neurologische Läsionen anhand klinischer Muster?','medicine.neurological-localization'],
+  ['Wie optimiert man Trainingsperiodisierung mit adaptiver Belastungssteuerung?','sports_science.periodization-optimization'],
+  ['Was sind Langzeitpotenzierung und neuronale Schaltkreisplastizität?','neuroscience.neural-circuit-plasticity']
+ ];
+ for(const [question,key] of cases){
+  const result=getMessinhoCoreKnowledgeContext(question,{limit:10});
+  assert.equal(result.status,'hit',question);
+  assert.ok(result.items.some(item=>item.key===key),question+' must retrieve '+key);
  }
 });
