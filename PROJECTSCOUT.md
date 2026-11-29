@@ -3480,3 +3480,46 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 3. Das eigene MESSINHO-Modell lokal trainieren, Checkpoint und Tokenizer-Hash verifizieren und Benchmark v2 mit echten Modellantworten ausführen.
 4. Erst nach grüner CI und Änderungen an der Server-Runtime Staging neu deployen; anschließend den tatsächlichen Live-Commit, Health und Chat-Smoke erneut prüfen. Authentifizierte Modellgenerierung nur mit einer bereits autorisierten Sitzung.
 5. Pilot erst nach bestandenem Modellbenchmark und verifiziertem Staging-Chatpfad abnehmen.
+
+
+## 152. Human-Review-Queue an vollständige Record-Hashes und getrennte Freigabefelder gebunden — 2026-11-29
+
+### Befund
+- Die bisherige CSV-Review-Queue berechnete `record_sha256` nur über den Text. Änderungen an `language_profile`, `task_category` oder anderen JSON-Metadaten hätten damit dieselbe Review-Identität behalten können.
+- Außerdem fehlten in der CSV eigenständige Felder für Sprachprüfung, Datenschutz und Quellenrechte, obwohl die Trainingspipeline diese Freigaben separat prüft.
+
+### Umsetzung
+- `messinho-model/datasets/messinho_review_queue.py` verwendet jetzt `sha256-canonical-json-v1` über den vollständigen, kanonisch serialisierten JSON-Record.
+- `record_id` ist an Quelle, Zeilennummer und den vollständigen Record-Hash gebunden. Ein Text- oder Metadatenwechsel erzeugt eine neue Review-Identität.
+- Ein separater `text_sha256` bleibt für Textvergleiche erhalten.
+- Die CSV enthält nun getrennte Felder für Content Review, Language Review, Privacy Review und Source Rights einschließlich Reviewer, Referenz, Datum, Ergebnis und Notizen.
+- Fehlende Felder werden ausdrücklich als `missing` bzw. leer ausgewiesen. Die Exportfunktion füllt keine Freigaben, Reviewer oder Referenzen aus und verändert weder JSONL noch Manifeste.
+- Die bestehende Schutzfunktion gegen versehentliches Überschreiben einer bereits bearbeiteten CSV bleibt erhalten.
+- `docs/MESSINHO_HUMAN_REVIEW_PROTOCOL.md` stellt klar, dass jede Record-Feldänderung die bisherige Review ungültig macht.
+
+### Tests und CI für Code-HEAD `e7c5409b0f1328bde0896a548c1f323e0ed8bd22`
+- Neue Regressionen prüfen, dass Metadatenänderungen Record-ID und vollständigen Hash ändern, der Text-Hash unverändert bleibt und fehlende unabhängige Freigabefelder nicht als approved erscheinen.
+- Review-Queue-Tests: **9/9 bestanden**; enthalten im Dataset-Governance-Job des From-scratch-Workflows.
+- Dataset-Governance-Job Run `46277434214`: **43 Python-Tests bestanden**, einschließlich der Review-Queue.
+- Governed-pretraining Run `46277434056`: **success, 61 Python-Tests, 0 fehlgeschlagen**.
+- From-scratch model tests Run `46277434214`: alle drei Jobs (Dataset Governance, Tokenizer, Architektur/Training/Inference) **success**.
+- Node tests Run `46277434077`: **1.025/1.025 bestanden, 0 fehlgeschlagen**.
+- Backend syntax Run `46277434048`: **success**.
+- Staging branch CI Run `46277434059`: **success**.
+- Linguistic Context Python Contract PR Run `46277440219`: **success**.
+- Pull-Request Node/Backend/Staging Runs `46277440175`, `46277440114`, `46277440100`: **success**.
+- Isolated Engineering Sandbox Run `46277434113`: beim Checkpoint noch **pending**; nicht als bestanden gewertet.
+
+### Staging- und Modellstatus
+- Render-Staging-Service bleibt auf dem zuvor verifizierten Anwendungscommit `978a4d58a800315299140f37cbf31f10eee03e4a`. Die neuen Änderungen betreffen ausschließlich Offline-Review-/Pretraining-Tools, Tests und Dokumentation; kein neuer Render-Deploy wurde ausgelöst.
+- Read-only Staging-Smoke nach dem vorherigen Dokumentationscheckpoint `0d5b53b39b1d9e3b368b53951b70997fad4b0472`, Run `46277258665`: Health HTTP 200, Datenbank ok, Auth ready, Core provider-independent, unauthentifizierter Chat HTTP 401, keine Datenbankmutation; authentifizierte Modellgenerierung nicht getestet.
+- Branch `feature/messinho-conversation-engine` liegt neun Commits vor dem Live-Commit; die Differenz enthält nur Workflows, Dokumentation, Offline-Daten-/Review-/Pretraining-Tools und Tests, keine Server-Runtime-Datei.
+- Die Review-Queue hat keine menschliche Prüfung durchgeführt. Der Bestand bleibt 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens und 0 freigegebene Trainingsrecords.
+- Kein Tokenizer-Fit auf Projektkorpus, kein reales Modelltraining, kein trainierter Checkpoint; `local_model_status=not_configured`.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secrets-/Umgebungsvariablenänderung, kein Fremdmodell und keine Production-Änderung.
+
+### Nächste Schritte
+1. Die CSV mit allen drei bestehenden Draft-Dateien exportieren und durch qualifizierte Reviewer ausfüllen lassen; Reviewergebnisse müssen auf dem vollständigen Record-Hash basieren.
+2. Rechte-/Provenienz- und Datenschutzfreigabe getrennt mit echten Nachweisen abschließen. Keine Review-CSV-Zeile gilt allein durch Export als genehmigt.
+3. Den genehmigten Korpus auf Hash-Ebene einfrieren, ausreichenden Umfang und alle sechs Sprachprofile prüfen und erst danach Tokenizer-Fit/Training zulassen.
+4. Eigenes MESSINHO-Modell trainieren, Checkpoint/Tokenizer verifizieren, Benchmark v2 mit echten Modellantworten ausführen und erst danach die Staging-Runtime konfigurieren und authentifiziert testen.
