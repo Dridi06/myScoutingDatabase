@@ -10,7 +10,7 @@ import { classifyMessinhoKnowledgeDomain } from './messinho-domain-knowledge.js'
 import { MESSINHO_MEDICAL_SPORTS_KNOWLEDGE } from './messinho-medical-sports-knowledge.js';
 import { MESSINHO_GENERAL_WORLD_KNOWLEDGE } from './messinho-general-world-knowledge.js';
 
-export const MESSINHO_CORE_KNOWLEDGE_VERSION = '1.5.0';
+export const MESSINHO_CORE_KNOWLEDGE_VERSION = '1.6.0';
 export const MESSINHO_CORE_KNOWLEDGE_UPDATED_AT = '2026-11-29';
 
 const PACK = Object.freeze([
@@ -88,6 +88,7 @@ function classifyCoreKnowledgeDomain(question) {
   const words = new Set(normalize(question).split(' ').filter(Boolean));
   const groups = [
     ['linguistics', ['linguistik','linguistisch','phonetik','phonologie','phonem','allophon','lautsystem','morphologie','morphem','wortbildung','flexion','konjugation','deklination','syntax','satzstruktur','semantik','pragmatik','lexikographie','wörterbuch','wörterbücher','bedeutungsbeschreibung','sprachtypologie','sprachvergleich','korpuslinguistik','korpus','spracherwerb','zweitspracherwerb','sprachentwicklung','mehrsprachigkeit','code-switching','codeswitching','diglossie','hocharabisch','arabisch','arabizi','wurzelmuster','klitika','sprachtransfer','sprachsysteme','kompetenz','kompetenzevaluation','transfer','sprachsystemen']],
+    ['neuroscience', ['neurowissenschaft','neurowissenschaften','neuroanatomie','neurophysiologie','neuron','neuronen','neurotransmitter','synapse','synapsen','hippocampus','basalganglien','kleinhirn','hirnstamm','thalamus','hypothalamus','sensorik','motorik','sympathikus','parasympathikus','afferent','efferent']],
     ['psychology', ['psychologie','psychologisch','motivation','gedächtnis','kognition','aufmerksamkeit','wahrnehmung','stress','resilienz','selbstwirksamkeit']],
     ['geography', ['geographie','geografie','demographie','bevölkerung','klima','kontinent','gebirge','ozean','breitengrad','längengrad','kartenprojektion','urbanisierung']],
     ['economics', ['wirtschaft','ökonomie','inflation','teuerung','bruttoinlandsprodukt','bip','angebot','nachfrage','opportunitätskosten','geldpolitik','zentralbank','leitzins']],
