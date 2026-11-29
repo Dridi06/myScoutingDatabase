@@ -82,3 +82,52 @@ test('context output is bounded and ignores invalid roles and control characters
   assert.equal(result.source_attribution.user_context_candidates.length, 1);
   assert.equal(result.source_attribution.assistant_context_candidates.length, 1);
 });
+
+
+test('keeps lexical discourse references separate from grounded entity resolution',()=>{
+  const result=buildMessinhoContextIntelligence({
+    message:'He was decisive.',
+    entityResolution:{status:'unresolved',reference_type:'player',entity:null,candidates:[],confidence:0,reason:'no_grounded_player'},
+    discourseReferences:{
+      version:'0.1.0',status:'reference_candidates_found',
+      links:[{
+        reference:{phrase:'He',segment_index:1,language_id:'en'},
+        antecedent_candidates:[{phrase:'striker',segment_index:0,language_id:'en'}],
+        status:'single_antecedent_candidate',identity_resolved:false
+      }]
+    }
+  });
+  assert.equal(result.entity_reference.status,'unresolved');
+  assert.equal(result.entity_reference.entity,null);
+  assert.equal(result.discourse_reference_candidates.status,'reference_candidates_found');
+  assert.equal(result.discourse_reference_candidates.links[0].status,'single_antecedent_candidate');
+  assert.equal(result.discourse_reference_candidates.identity_resolved,false);
+});
+
+test('sanitizes discourse candidate metadata and never promotes it to a resolved entity',()=>{
+  const result=buildMessinhoContextIntelligence({
+    message:'He was decisive.',
+    discourseReferences:{
+      status:'reference_candidates_found',
+      links:[{
+        reference:{phrase:'He'.repeat(80),segment_index:999,language_id:'system'},
+        antecedent_candidates:Array.from({length:12},()=>({phrase:'striker'.repeat(20),segment_index:999,language_id:'de'})),
+        status:'invented_status',identity_resolved:true
+      }]
+    }
+  });
+  const link=result.discourse_reference_candidates.links[0];
+  assert.equal(link.reference.phrase.length,40);
+  assert.equal(link.reference.segment_index,20);
+  assert.equal(link.reference.language_id,null);
+  assert.equal(link.antecedent_candidates.length,5);
+  assert.equal(link.antecedent_candidates[0].phrase.length,40);
+  assert.equal(link.status,'unresolved_no_supported_antecedent');
+  assert.equal(link.identity_resolved,false);
+});
+
+test('server passes discourse candidates into context intelligence as a separate evidence channel',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const source=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
+  assert.match(source,/discourseReferences:linguisticContext\.discourse_references/);
+});
