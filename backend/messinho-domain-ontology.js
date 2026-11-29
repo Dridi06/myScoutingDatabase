@@ -115,11 +115,31 @@ const CAPABILITY_SUBDOMAINS = Object.freeze({
   research:'recruitment_and_transfer_research'
 });
 
+function capabilitySubdomain(id,group) {
+  if (/goalkeeper/.test(id)) return 'goalkeeper_analysis';
+  if (/video/.test(id)) return 'video_and_event_analysis';
+  if (/identity|birth_year|data_quality|source_trust/.test(id)) return 'player_identity_and_data_quality';
+  if (/position/.test(id)) return 'position_and_role_models';
+  if (/technical/.test(id)) return 'technical_analysis';
+  if (/tactical|game_phase|duel|defensive|attacking/.test(id)) return 'tactical_analysis';
+  if (/running|speed|athletic|availability|injury/.test(id)) return 'physical_profile';
+  if (/decision|mental|game_intelligence|creativity/.test(id)) return 'cognitive_and_decision_analysis';
+  if (/age_group|age_relative|youth|talent_pathway|breakthrough|potential|development/.test(id)) return 'youth_and_age_relative_development';
+  if (/contract|market_value|value_for_money|market_monitoring|transfer/.test(id)) return 'contract_and_market_analysis';
+  if (/club|squad|club_need|coach_fit|club_fit|system_fit/.test(id)) return 'squad_building_and_team_needs';
+  if (/league|competition|international|cross_league/.test(id)) return 'league_and_competition_context';
+  if (/scout|calibration|feedback|accuracy/.test(id)) return 'scout_calibration_and_quality';
+  if (/automated_talent|hidden_gem|underdog|new_talent/.test(id)) return 'talent_identification';
+  if (/projection|probability|risk|anomaly/.test(id)) return 'player_projection_and_uncertainty';
+  if (/statistics|prediction|model|dataset|learning|weight|regression|false_positive|error_pattern/.test(id)) return 'scout_calibration_and_quality';
+  return CAPABILITY_SUBDOMAINS[group] || 'player_performance_analysis';
+}
+
 export function mapMessinhoCapabilityToOntology(capabilityId) {
   for (const group of getMessinhoCapabilityCatalog()) {
     const item=group.functions.find(fn=>fn.id===capabilityId);
     if (!item) continue;
-    const subdomain=CAPABILITY_SUBDOMAINS[group.id];
+    const subdomain=capabilitySubdomain(capabilityId,group.id);
     const crossDomains=group.id==='analysis'
       ? ['sports_science','statistics','psychology','medicine']
       : group.id==='evaluation'
@@ -141,7 +161,29 @@ export function mapMessinhoCapabilityToOntology(capabilityId) {
   return null;
 }
 
-export function getMessinhoOntologyCoverage() {
+
+export function mapMessinhoKnowledgeRecordToOntology(record={}) {
+  const originalDomain=String(record.domain||'').trim();
+  const text=[record.topic,record.title,record.definition].filter(Boolean).join(' ');
+  const detected=classifyMessinhoKnowledgeOntology(text);
+  const domain=MESSINHO_ONTOLOGY_DOMAINS.includes(originalDomain)?originalDomain:detected.domain;
+  const subdomain=detected.domain===domain?detected.subdomain:null;
+  const legacyDomainAvailable=LEGACY_DOMAINS.includes(domain);
+  return Object.freeze({
+    concept_key:record.concept_key||record.key||null,
+    title:record.title||record.topic||null,
+    domain,
+    subdomain,
+    legacy_domain:legacyDomainAvailable?domain:'general',
+    knowledge_status:record.knowledge_status||record.status||'unknown',
+    knowledge_level:record.knowledge_level||record.level||'unknown',
+    requires_domain_migration:!legacyDomainAvailable,
+    requires_subdomain_column:Boolean(subdomain),
+    persistable_without_schema_change:legacyDomainAvailable&&!subdomain,
+    mapping_status:'metadata_mapping_only_not_activated'
+  });
+}
+\nexport function getMessinhoOntologyCoverage() {
   const capabilities=getMessinhoCapabilityCatalog().flatMap(group=>group.functions);
   const mapped=capabilities.map(item=>mapMessinhoCapabilityToOntology(item.id)).filter(Boolean);
   return Object.freeze({
