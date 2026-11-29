@@ -320,6 +320,7 @@ export function mapMessinhoCapabilityToOntology(capabilityId) {
 function classifyMessinhoSubdomainForDomain(text='',domain='general') {
   const value=String(text??'').normalize('NFKC').toLocaleLowerCase('de-DE').slice(0,6000);
   if(domain==='linguistics'){
+    if(/\b(arabizi|arabische chat-schrift|arabizi transliteration|mehrschriftigkeit|transliteration)\b/u.test(value)) return 'orthography_and_transliteration';
     if(/\b(lexikographie|lexikografie|wörterbuch|dictionary|lemma|headword|kollokation|collocation)\b/u.test(value)) return 'lexicography';
     if(/\b(diglossie|hocharabisch|moderne standardarabisch|tunesische derja|arabische dialekte|arabic varieties)\b/u.test(value)) return 'diglossia_and_varieties';
     if((value.includes('sprachkompetenz')||value.includes('sprachlicher kompetenz'))&&value.includes('evaluation')) return 'language_evaluation';
