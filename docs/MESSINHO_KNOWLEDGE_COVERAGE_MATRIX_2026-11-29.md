@@ -62,7 +62,7 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 - Die sechs Sprachprofile (Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesische Derja) bleiben im bestehenden Linguistic-Intelligence-Modul verankert.
 - `backend/server.js` lädt `findMessinhoLanguageKnowledge()` vor dem semantischen Turn und übergibt den formatierten Sprachwissenskontext an die Dialog-/Antwortpfade.
 - Die sprachspezifische Datenbankabfrage ist read-only und verwendet aktive, first-party verfasste Einträge. Fehlende oder nicht verfügbare Datenbankeinträge werden nicht erfunden.
-- Ein read-only Runtime-Curriculum-Adapter ordnet inzwischen alle 19 statischen Linguistik-Konzepte in explizite Voraussetzungspfade ein. Die Pfade verwenden das bestehende Learning-Path-Modul, erzeugen aber keine Datenbankeinträge und sind kein Ersatz für den geprüften DB-Knowledge-Graph.
+- Ein read-only Runtime-Curriculum-Adapter ordnet inzwischen alle **166 Runtime-Konzepte aus 20 Domains** in explizite Voraussetzungspfade ein. Die Pfade verwenden das bestehende Learning-Path-Modul, lösen auch domänenübergreifende Voraussetzungen auf und erzeugen keine Datenbankeinträge. Das ist kein Ersatz für den geprüften DB-Knowledge-Graph.
 - Die Datenbank-Domain-Enum wird bewusst nicht ohne Migration erweitert; der Runtime-Domain-Label `linguistics` ist davon getrennt.
 
 ## Qualitätsvertrag für jeden weiteren Wissenseintrag
@@ -98,7 +98,7 @@ Jeder neue Eintrag benötigt:
 - Ontologie-Mapping ist Metadatenklassifikation und keine automatische Datenbankaktivierung.
 - Runtime-Manifest und Regressionstests müssen Gesamtzahl, Packzahlen, Levelverteilung, Domain-Verteilung und globale Schlüssel-Eindeutigkeit prüfen.
 - Der generische Retrieval-Test prüft alle kuratierten Einträge; Linguistik wird über 19 natürliche Fragen geprüft.
-- Die Ontologie-Prioritätsregressionen (Fluid Mechanics/Classical Mechanics sowie Monetary Policy/Supply and Demand) wurden gezielt korrigiert. Der letzte beobachtete Node-Testlauf hatte 959/960 bestanden; er lief vor dem finalen Monetary-Policy-Fix. Ein erfolgreicher CI-Lauf auf dem finalen Commit ist noch nicht bestätigt.
+- Ontologie-Prioritätsregressionen (Fluid Mechanics/Classical Mechanics, Monetary Policy/Supply and Demand sowie Brain Systems/Sensory-Motor Systems) wurden gezielt korrigiert. Die Vollabdeckung der Lernpfade prüft alle 166 Konzepte einschließlich domänenübergreifender Voraussetzungen. Der letzte beobachtete Testlauf hatte zwei Fehler, die nachfolgend korrigiert wurden; ein erfolgreicher CI-Lauf auf dem finalen Commit ist noch nicht bestätigt.
 - Keine Supabase-Migration, keine Live-Datenänderung, kein Render-Deploy und keine Production-Änderung.
 
 ## Lernstatus
