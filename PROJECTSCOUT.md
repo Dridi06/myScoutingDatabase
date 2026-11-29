@@ -4141,3 +4141,44 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 4. Erst mit einem echten, integritätsgeprüften eigenen Checkpoint und Tokenizer einen authentifizierten Staging-Chat und danach den vollständigen 100-Fälle-Live-Benchmark ausführen.
 5. Staging nur nach grüner CI und nur nach Prüfung des Runtime-Diffs deployen. Production bleibt unangetastet.
 
+
+
+## 178. Lokaler Worker-Hardening und kostenfreie CPU-Host-Readiness — 2026-11-29
+
+### Implementierte Runtime-Sicherheit
+- Commit `dd21436c57d6522f5b186797de8a53372b5f0078`: Der lokale Python-Worker-Bridge-Pfad behandelt asynchrone `stdin`-/`stdout`-Streamfehler kontrolliert. Bei EPIPE bzw. fehlerhaftem Ausgabestream wird der Worker beendet und ein begrenzter Fehlercode zurückgegeben; ein unbehandeltes EventEmitter-Fehlerereignis soll den Node-Server nicht mehr zum Absturz bringen.
+- Commit `51f5d7a2e6f308d3cd27bebbea539f27d6be93b4`: Regressionstests für asynchrones EPIPE, `stdout`-Fehler, Überschreitung der 16-KiB-Ausgabegrenze und Worker-Timeout ergänzt.
+- Commit `9a28a114d7d31a84b83140ad4634990e4d69d086`: Least-Privilege-Umgebung für den Python-Worker. Es werden nur benötigte Pfad-, Home-, Temp-, Locale-, Virtualenv- und CPU-Thread-Variablen weitergegeben. Datenbankzugänge, Supabase-Service-Key, Provider-/Recherche-Keys, Legacy-Model-Keys, `PYTHONPATH` und allgemeine App-Variablen werden nicht vererbt. `PYTHONNOUSERSITE=1`, `PYTHONDONTWRITEBYTECODE=1` und `CUDA_VISIBLE_DEVICES=''` erzwingen den begrenzten CPU-only-Pfad.
+- Die Änderungen enthalten keine Netzwerk- oder Provider-Fallbacks. Sie ändern weder Modellgewichte noch Daten, Supabase, Secrets oder Environment-Konfiguration.
+
+### CI-Nachweis auf funktionalem HEAD 9a28a11
+- Node Tests Push Run `46300789842`: completed/success, **1.036 Tests bestanden, 0 fehlgeschlagen**. Die neuen Tests für Environment-Allowlist, EPIPE, stdout-Fehler, Ausgabelimit und Timeout sind im Log einzeln als erfolgreich bestätigt.
+- Backend-Syntax Push Run `46300789853`: completed/success.
+- Staging Branch CI einschließlich Regression Suite, Backend-Syntax und Vite-Production-Build Push Run `46300789817`: completed/success.
+- Linguistik-Contract Pull-Request Run `46300797195`: completed/success.
+- Zusätzliche Pull-Request-Runs auf demselben Commit: Node `46300797199`, Backend-Syntax `46300797179`, Staging Branch CI `46300797193` — alle completed/success.
+- Isolated Engineering Sandbox Push Run `46300789887` war bei diesem Dokumentationsstand noch in progress. Der vorherige Sandbox-Run `46300399737` auf Commit `51f5d7a` endete erfolgreich, aber ohne validierten Kandidaten-Payload und ohne STAGING-Evidence-Callback. Er ist daher nur ein isolierter Baseline-/Toolchain-Nachweis, kein Kandidaten-Patch-Nachweis.
+- Die vollständigen From-scratch-Modelltests wurden durch diese Backend-/Bridge-Änderungen nicht neu ausgelöst; der letzte vollständige Modelltest-Nachweis bleibt Abschnitt 177.
+
+### 0-Euro- und No-PC/No-GPU-Rahmenbedingungen
+- Neue verbindliche Betriebsanforderung: kein eigener PC, keine eigene GPU, keine kostenpflichtige Modell-API und keine laufenden Zusatzkosten. Das Ziel bleibt eine selbst gehostete MESSINHO-Runtime; ein externer LLM-Provider wird nicht als Ersatz eingesetzt.
+- Aktuell verifizierte dauerhafte Free-Compute-Kandidatur: Oracle Cloud Always Free Ampere A1 mit insgesamt **2 OCPU und 12 GB RAM** sowie bis zu 200 GB Block-Volume-Speicher. Offizielle Dokumentation: https://docs.oracle.com/de-de/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm
+- Einschränkung: Oracle kann inaktive Always-Free-Compute-Instanzen freigeben, wenn CPU-, Netzwerk- und (bei A1) Speicherauslastung sieben Tage lang jeweils unter 20 % liegen. Always Free bietet keine SLA. Ein seit 30 Tagen inaktives Konto kann suspendiert werden; für die Registrierung wird eine Kredit-/Debitkarte zur Identitätsprüfung verlangt. Offizielle FAQ: https://www.oracle.com/cloud/free/faq/
+- Qwen3.8-27B ist im offiziellen Hugging-Face-Modellrepo als Apache-2.0-Modell mit 27 Milliarden Parametern ausgewiesen: https://huggingface.co/Qwen/Qwen3.8-27B
+- Reine 4-Bit-Gewichte für 27 Milliarden Parameter benötigen rechnerisch mindestens rund 13,5 GB dezimal — noch ohne Quantisierungsmetadaten, Laufzeit, Kontext-/KV-Cache und Betriebssystem. Das überschreitet bereits die 12-GB-Free-Compute-Grenze. Eine 2-Bit-Quantisierung könnte die Gewichte verkleinern, ist für MESSINHOs Zielqualität, ARM-CPU-Durchsatz, Speicher-Spitzen und Langdialog-Benchmark aber nicht geprüft und wird nicht stillschweigend ausgewählt.
+- In dieser Prüfung wurde kein kleineres offizielles Qwen3.8-Open-Weight-Checkpoint verifiziert. Es erfolgt kein stiller Wechsel auf Qwen3.5/Qwen3 oder ein anderes Modell.
+- Die bestehende `messinho_scratch_worker.py` lädt ausschließlich MESSINHOs eigene kleine Scratch-Transformer-Architektur (maximal 12 Mio. Parameter); sie kann Qwen3.8-27B nicht laden. Ein lokaler GGUF-/llama.cpp-Adapter ist noch nicht implementiert. Es gibt weiterhin keinen trainierten MESSINHO-Checkpoint und kein freigegebenes Tokenizer-Artefakt.
+- Oracle Always Free ist damit nur ein möglicher CPU-Host, keine zugesicherte produktionsfähige 24/7-Inferenz. Es wurde kein Oracle-Konto erstellt, keine VM provisioniert und kein Modell heruntergeladen.
+
+### Pilotstatus und unveränderte Grenzen
+- Funktionaler Branch-HEAD vor diesem Dokumentationscommit: `9a28a114d7d31a84b83140ad4634990e4d69d086`; gegenüber dem letzten dokumentierten HEAD `46051a695fdc5d215715b1644e9bec730a7e02de` drei Commits voraus, 0 zurück.
+- Kein Render-Deploy. Der tatsächliche Live-Commit des Render-Service wurde nicht erneut gelesen, weil die Workspace-Auswahl `My Workspace` (ID `tea-dboagk9srm7s73bdor10`) weiterhin nicht ausdrücklich bestätigt ist.
+- Kein authentifizierter Chat-Generierungstest, kein 100-Fälle-Live-Benchmark, kein Modellcheckpoint und keine freigegebenen Trainingsdaten. Der Agent bleibt pausiert.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, kein Testkonto, keine Secret-/Environment-Änderung und keine Production-Aktion.
+
+### Verbindliche nächste Schritte
+1. Nach ausdrücklicher Bestätigung von `My Workspace` Render ausschließlich read-only prüfen: Service-ID, Deploy-/AutoDeploy-Zustand, aktuelle Runtime-Konfiguration, Live-Commit und Health.
+2. Vor einer Modellintegration die offene Hardware-/Qualitätsentscheidung klären: Qwen3.8-27B mit nicht validierter 2-Bit-Quantisierung auf 2 OCPU/12 GB ist kein freigegebener Standard; Modellwechsel oder kostenpflichtige Ressourcen werden nicht ohne Zustimmung vorgenommen.
+3. Den lokalen GGUF-Runtime-Adapter erst nach festgelegtem Modell-/Quantisierungsprofil implementieren und mit CPU-only-Integrationstests absichern.
+4. 65 Review-Drafts bleiben Entwürfe. Vor Tokenizer-Fit/Training sind menschliche Sprachreviews, Rechte-/Datenschutzprüfung und dokumentierte Freigaben erforderlich.
+5. Erst mit echten, integritätsgeprüften lokalen Modellartefakten authentifizierten Staging-Chat, tatsächlichen Live-Commit, Health und vollständigen 100-Fälle-Live-Benchmark verifizieren. Deploy weiterhin nur nach vollständig grüner CI und ohne Production-Eingriff.
