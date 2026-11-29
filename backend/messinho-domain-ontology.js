@@ -204,6 +204,21 @@ const DOMAIN_RULES = [
   ['neuroscience',/\b(neurowissenschaft|neuroscience|neuroanatomie|neurophysiologie|neuroplastizität|synapse|neuron)\b/u]
 ];
 
+export function getMessinhoOntologyRuleDiagnostics() {
+  const inspect=(rules,tupleSize,patternIndex)=>{
+    const invalid_indices=[];
+    if(!Array.isArray(rules)) return Object.freeze({is_array:false,count:0,invalid_indices:Object.freeze(['not_array'])});
+    rules.forEach((rule,index)=>{
+      if(!Array.isArray(rule)||rule.length!==tupleSize||!(rule[patternIndex] instanceof RegExp)) invalid_indices.push(index);
+    });
+    return Object.freeze({is_array:true,count:rules.length,invalid_indices:Object.freeze(invalid_indices)});
+  };
+  return Object.freeze({
+    subdomain_rules:inspect(SUBDOMAIN_RULES,3,2),
+    domain_rules:inspect(DOMAIN_RULES,2,1)
+  });
+}
+
 export function classifyMessinhoKnowledgeOntology(text='') {
   const value=String(text??'').normalize('NFKC').toLocaleLowerCase('de-DE').slice(0,6000);
   if (/\\b(p[ -]?wert\\w*|p-value|p value|konfidenzintervall\\w*|confidence interval|statistische signifikanz|statistical significance|signifikanztest|hypothesentest)\\b/u.test(value)) {
@@ -215,11 +230,23 @@ export function classifyMessinhoKnowledgeOntology(text='') {
   if (/\\b(kraft[- ]geschwindigkeits[- ]beziehung|force[- ]velocity|explosivkraft|mechanische leistung)\\b/u.test(value)) {
     return buildResult('sports_science','force_velocity_and_power','force_velocity_rule');
   }
-  for (const [domain,subdomain,pattern] of SUBDOMAIN_RULES) {
-    if (pattern && typeof pattern.test==='function' && pattern.test(value)) return buildResult(domain,subdomain,'subdomain_rule');
+  if (!Array.isArray(SUBDOMAIN_RULES)) throw new TypeError('MESSINHO_SUBDOMAIN_RULES_NOT_ARRAY');
+  for (let index=0; index<SUBDOMAIN_RULES.length; index+=1) {
+    const rule=SUBDOMAIN_RULES[index];
+    if (!Array.isArray(rule) || rule.length!==3 || !(rule[2] instanceof RegExp)) {
+      throw new TypeError(`MESSINHO_SUBDOMAIN_RULE_INVALID:${index}`);
+    }
+    const [domain,subdomain,pattern]=rule;
+    if (pattern.test(value)) return buildResult(domain,subdomain,'subdomain_rule');
   }
-  for (const [domain,pattern] of DOMAIN_RULES) {
-    if (pattern && typeof pattern.test==='function' && pattern.test(value)) return buildResult(domain,null,'domain_rule');
+  if (!Array.isArray(DOMAIN_RULES)) throw new TypeError('MESSINHO_DOMAIN_RULES_NOT_ARRAY');
+  for (let index=0; index<DOMAIN_RULES.length; index+=1) {
+    const rule=DOMAIN_RULES[index];
+    if (!Array.isArray(rule) || rule.length!==2 || !(rule[1] instanceof RegExp)) {
+      throw new TypeError(`MESSINHO_DOMAIN_RULE_INVALID:${index}`);
+    }
+    const [domain,pattern]=rule;
+    if (pattern.test(value)) return buildResult(domain,null,'domain_rule');
   }
   return buildResult('general',null,'fallback');
 }
