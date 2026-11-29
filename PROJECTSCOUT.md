@@ -2744,3 +2744,34 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Kein Render-Deploy; der Staging-Service läuft daher nicht automatisch mit diesem Branch-HEAD.
 - Keine Supabase-Migration, keine Datenmutation, keine Produktionsänderung.
 - Nächste Schritte: isolierten Sandbox-Lauf abschließen; den End-to-End-Dialogbenchmark vervollständigen; freigegebenen Trainingskorpus bereitstellen; erst nach Modellartefakten und Staging-Freigabe authentifizierte Live-Smokes ausführen.
+
+## 132. Governed-Pretraining- und Scratch-Worker-Regressionen behoben — 2026-11-29
+
+### Fehlerdiagnose und Korrekturen
+- **Pretraining-Test:** Der End-to-End-Test für das genehmigte synthetische Pretraining-Fixture scheiterte beim abschließenden Checkpoint-Nachweis mit `NameError: verify_checkpoint is not defined`. Der Test bindet den Checkpoint-Verifier jetzt unmittelbar an der Prüfgrenze lokal ein. Änderung: Commit `f38d5a36e232338faf5c1844f267924e25723ead`.
+- **Scratch-Worker-Testvertrag:** Der Worker und der Python-Adapter validieren bereits `messinho-linguistic-context-v3`; die zwei echten Subprozess-Smoke-Tests lieferten jedoch noch ein v2-Fixture. Das Fixture wurde auf den vollständigen v3-Vertrag umgestellt: acht Cue-Gruppen, Satzstrukturcodes, Relationsliste, Aktionsobjekt und Dialogzustand. Änderung: Commit `5405d3a208162258a24d43aa4724bb40a6798a08`.
+- **Fehlerdiagnose verbessert:** Beide Worker-Smoke-Tests geben bei einem unerwarteten Prozessende jetzt die letzten 2.000 Zeichen von stderr im Testfehler aus. Dadurch sind spätere Workerfehler direkt nachvollziehbar. Commit `ffe9f66e86956f55d32a4eb2e76d16c5d290dde3`.
+
+### Verifizierte CI auf Branch-HEAD
+- Branch-HEAD: `ffe9f66e86956f55d32a4eb2e76d16c5d290dde3`.
+- MESSINHO Node tests — Run `46270393617`: **success**.
+- MESSINHO backend syntax — Run `46270393616`: **success**.
+- MESSINHO staging branch CI einschließlich Regressionen und Vite-Build — Run `46270393565`: **success**.
+- MESSINHO from-scratch model tests — Run `46270384994`: alle drei Jobs (Tokenizer, Dataset-Governance und Architektur/Inference/Worker) **success**. Insbesondere bestehen jetzt beide echten Scratch-Worker-Subprozess-Tests.
+- Isolated engineering sandbox — Run `46270384956`: zum Zeitpunkt dieses Checkpoints weiterhin `pending`, noch ohne gestartete Jobs; ausdrücklich **nicht** als bestanden gewertet.
+
+### Was dieser Nachweis bedeutet – und was nicht
+- Die governed Training-/Pretraining-Pipeline kann mit kontrollierten, synthetischen Test-Fixtures bis zu einem lokal ladbaren Mini-Checkpoint technisch durchlaufen. Die Tests bestätigen auch Hash-Bindung zwischen Tokenizer und Checkpoint sowie lokale Inferenz ohne externen Provider.
+- Das ist ein Integrationsnachweis mit winzigen, eigens für Tests erzeugten Beispielen und Zufalls-/Fixture-Gewichten. Es ist **kein** Nachweis trainierter Sprachkompetenz und kein freigegebener Produktiv-Checkpoint.
+- Der echte Trainingskorpus bleibt durch die Rechte-, Sprachreview-, Datenschutz- und Mindestumfang-Gates gesperrt, solange die tatsächlichen Nachweise fehlen. Kein echtes Training wurde gestartet.
+
+### Betriebsgrenzen
+- Nur Testdateien auf `feature/messinho-conversation-engine` geändert; keine Änderung am Produktionscode des Workers in diesem Fehlerbehebungsschritt.
+- Kein Render-Deploy; Auto-Deploy des dedizierten Staging-Service bleibt aus.
+- Keine Supabase-Migration, keine Datenmutation, keine Secrets-/Environment-Änderung und kein Production-Zugriff.
+
+### Nächster Schritt
+1. Isolierte Engineering-Sandbox abschließen und Ergebnis separat dokumentieren.
+2. Den vollständigen mehrsprachigen Mehrturn-Benchmark für echte freie Dialogaufgaben vervollständigen und ausführen.
+3. Den tatsächlichen Korpus-Readiness-Report prüfen; offene menschliche Sprachreviews und Rechtefreigaben dürfen nicht durch Test-Fixtures ersetzt werden.
+4. Erst mit genehmigtem Korpus ein echtes eigenes Modell trainieren, Checkpoint und Tokenizer unabhängig verifizieren und danach den dedizierten Staging-Service kontrolliert aktualisieren.
