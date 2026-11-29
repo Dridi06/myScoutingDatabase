@@ -3958,3 +3958,25 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Die Quell-JSONL-Dateien und Manifeste wurden nicht verändert. Kein Reviewer, keine Reviewreferenz, keine Rechtefreigabe und kein Status wurde erfunden oder gesetzt. Die 65 Drafts bleiben nicht trainierbar.
 - `messinho-model/datasets/README.md` dokumentiert jetzt den vorbereiteten Export und dessen Snapshot-/Regenerierungsgrenze.
 - Nächster menschlicher Schritt: fachkundige Reviewer verwenden die CSV, tragen echte Nachweise ein und geben jeden Datensatz einzeln frei oder lehnen ihn ab. Erst danach Quellrecords kontrolliert aktualisieren, Manifesthashes neu berechnen und Readiness-Audit ausführen.
+
+## 170. Sandbox-Baseline erfolgreich und Review-CSV strukturell verifiziert — 2026-11-29
+
+### Isolated Engineering Sandbox
+- Run `46286377207` / Job `141420318452` ist inzwischen `completed/success`.
+- Exaktes geprüftes Source-Commit: `06081f6de39a1c045e56d6bef736b5b1fa2da90c` (vor der anschließenden Review-CSV-/Dokumentationsänderung).
+- Tatsächliche Baseline-Ausführung im isolierten Container erfolgreich: 1.029 Node-Tests bestanden, 0 fehlgeschlagen; Vite-Production-Build erfolgreich; disposable PostgreSQL engineering-memory contract erfolgreich; Toolchain-Smoke für Node 24, Python 3.11, Java 17, Go, Rust, C/C++, PHP, .NET und PostgreSQL erfolgreich.
+- Ressourcenmessung nach Baseline: ca. 138 MB Memory bei 3-GiB-Limit; 3 Prozesse bei 128-PID-Limit.
+- Payload-Prepare wurde übersprungen, weil dies ein Push-/Baseline-Lauf ohne freigegebenes Engineering-Ticket war. Es gab keinen Kandidaten-Patch und keinen STAGING-Evidence-Callback. Ergebnis ist daher ein **erfolgreicher Sandbox-Baseline-/Toolchain-Nachweis**, kein autonomer Engineering-Job und kein Kandidaten-Patch-Nachweis.
+- Die Sandbox-Ausführung hat ausschließlich isolierte temporäre PostgreSQL-Fixtures verwendet; keine Supabase-/Staging-Datenmutation.
+
+### Review-Arbeitsliste
+- `messinho-model/datasets/review_queue_v0_1.csv` wurde committed und anschließend erneut abgerufen und strukturell geparst.
+- Verifikation: 65 Datenrecords, 40 Spalten je Record, 0 fehlerhafte CSV-Zeilen. Verteilung: 17 Legacy-Records ohne vollständige Sprachmetadaten, 11 de, 13 en, 6 fr, 6 es, 6 ar, 6 ar-tn.
+- Die 17 Legacy-Records bleiben bewusst als unvollständig markiert. Alle 65 Beispiele bleiben Review-Drafts; keine Freigabe und kein Training.
+- README und PROJECTSCOUT verweisen auf den Export. Bei jeder Änderung der Quelldateien muss die CSV neu erzeugt werden.
+
+### CI des aktuellen Checkpoint-Heads
+- Aktueller dokumentierter HEAD vor diesem Eintrag: `9331fcb9abe075c8403c0268a84b23e646130c72`.
+- Safe-Smoke Run `46287106559` und Linguistik-Contract Run `46287113402` erfolgreich.
+- Node-Tests, Backend-Syntax, From-scratch-Modelltests und Staging Branch CI waren bei letzter Abfrage noch in Bearbeitung; Sandbox Run `46287106388` war queued. Diese Läufe erst nach terminalem Status bewerten.
+- Kein Render-Deploy; AutoDeploy deaktiviert; Production unberührt.
