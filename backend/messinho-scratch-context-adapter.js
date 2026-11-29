@@ -6,7 +6,7 @@ export const MESSINHO_SCRATCH_CONTEXT_VERSION = 'messinho-linguistic-context-v2'
 const LANGUAGES = new Set(['de', 'en', 'fr', 'es', 'ar', 'ar-tn']);
 const SCRIPTS = new Set(['Latin', 'Arabic', 'unknown']);
 const ACTION_MODES = new Set(['answer', 'translate', 'correct', 'explain', 'rephrase']);
-const SEMANTIC_RELATIONS = new Set(['qualification_candidate', 'contrast_candidate', 'concept_recurrence_candidate']);
+const SEMANTIC_RELATIONS = new Set(['qualification_candidate', 'contrast_candidate', 'concept_recurrence_candidate', 'causal_candidate', 'conditional_candidate', 'comparative_candidate', 'temporal_candidate']);
 const CLAUSE_TYPES = new Set(['main_or_initial', 'subordinate', 'coordinate', 'unclassified']);
 const ORDER_PATTERNS = new Set(['verb_not_detected', 'verb_detected_subject_uncertain', 'subject_before_verb_candidate', 'verb_before_subject_candidate']);
 const WORD_ORDER_EVIDENCE = new Set(['insufficient_lexical_evidence', 'finite_verb_final_candidate', 'subordinate_verb_position_uncertain', 'subject_verb_order_candidate', 'noncanonical_subject_verb_order_candidate', 'verb_subject_order_candidate']);
@@ -18,13 +18,21 @@ const CUE_KEYS = [
   'negation_scope_cues',
   'qualified_evaluation_cues',
   'uncertainty_cues',
-  'contrast_cues'
+  'contrast_cues',
+  'causal_cues',
+  'conditional_cues',
+  'comparative_cues',
+  'temporal_cues'
 ];
 const ALLOWED_CUES = {
   negation_scope_cues: new Set(['not_necessarily', 'not_yet', 'not_bad', 'not_enough', 'not_only']),
   qualified_evaluation_cues: new Set(['not_necessarily', 'not_bad', 'not_enough']),
   uncertainty_cues: new Set(['uncertainty']),
-  contrast_cues: new Set(['contrast'])
+  contrast_cues: new Set(['contrast']),
+  causal_cues: new Set(['causal']),
+  conditional_cues: new Set(['conditional']),
+  comparative_cues: new Set(['comparative']),
+  temporal_cues: new Set(['temporal'])
 };
 
 function uniqueBounded(values, allowed, limit) {
