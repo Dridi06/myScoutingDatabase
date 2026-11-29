@@ -58,6 +58,48 @@ test('returns only validated local worker output', async () => {
 });
 
 
+test('passes only the local worker allowlist and excludes application secrets', async () => {
+  let workerOptions;
+  const result = await generateMessinhoScratchReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    env: {
+      PATH: '/usr/bin',
+      HOME: '/tmp/messinho-home',
+      TMPDIR: '/tmp',
+      LANG: 'C.UTF-8',
+      MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt',
+      MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json',
+      DATABASE_URL: 'database-secret',
+      SUPABASE_SERVICE_ROLE_KEY: 'supabase-secret',
+      OPENAI_API_KEY: 'provider-secret',
+      TAVILY_API_KEY: 'research-secret',
+      MESSINHO_MODEL_API_KEY: 'legacy-secret',
+      PYTHONPATH: '/untrusted/python/path',
+      NODE_ENV: 'production'
+    },
+    spawnImpl: (command, args, options) => {
+      workerOptions = options;
+      return fakeSpawn({ status: 'completed', content: 'Guten Tag.' })(command, args, options);
+    }
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(workerOptions.env.PATH, '/usr/bin');
+  assert.equal(workerOptions.env.HOME, '/tmp/messinho-home');
+  assert.equal(workerOptions.env.TMPDIR, '/tmp');
+  assert.equal(workerOptions.env.MESSINHO_SCRATCH_CHECKPOINT, '/local/model.pt');
+  assert.equal(workerOptions.env.MESSINHO_SCRATCH_TOKENIZER, '/local/tokenizer.json');
+  assert.equal(workerOptions.env.PYTHONUNBUFFERED, '1');
+  assert.equal(workerOptions.env.PYTHONNOUSERSITE, '1');
+  assert.equal(workerOptions.env.PYTHONDONTWRITEBYTECODE, '1');
+  assert.equal(workerOptions.env.CUDA_VISIBLE_DEVICES, '');
+  for (const key of [
+    'DATABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'OPENAI_API_KEY',
+    'TAVILY_API_KEY', 'MESSINHO_MODEL_API_KEY', 'PYTHONPATH', 'NODE_ENV'
+  ]) {
+    assert.equal(Object.hasOwn(workerOptions.env, key), false, key);
+  }
+});
+
 test('forwards adapter-generated linguistic context v5 unchanged to the Python worker', async () => {
   const linguisticContext = buildMessinhoScratchLinguisticContext(
     'Bitte übersetze diesen Bericht ins Englische. Der Spieler ist vielleicht bereit, aber noch nicht konstant.'

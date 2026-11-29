@@ -41,6 +41,29 @@ export async function inspectMessinhoScratchArtifacts({ env = process.env, statI
   }
 }
 
+function buildScratchWorkerEnvironment(env, checkpoint, tokenizer) {
+  // The model worker needs paths, locale and CPU-thread settings only. Do not
+  // inherit database credentials, provider keys, session secrets or app config.
+  const allowedKeys = [
+    'PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL', 'VIRTUAL_ENV',
+    'SYSTEMROOT', 'WINDIR', 'PATHEXT', 'COMSPEC',
+    'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS'
+  ];
+  const clean = {};
+  for (const key of allowedKeys) {
+    if (typeof env[key] === 'string' && env[key].length <= 4096) clean[key] = env[key];
+  }
+  if (!clean.PATH && typeof process.env.PATH === 'string') clean.PATH = process.env.PATH;
+  if (!clean.HOME) clean.HOME = homedir();
+  clean.MESSINHO_SCRATCH_CHECKPOINT = checkpoint;
+  clean.MESSINHO_SCRATCH_TOKENIZER = tokenizer;
+  clean.PYTHONUNBUFFERED = '1';
+  clean.PYTHONNOUSERSITE = '1';
+  clean.PYTHONDONTWRITEBYTECODE = '1';
+  clean.CUDA_VISIBLE_DEVICES = '';
+  return clean;
+}
+
 function boundedText(value, max = 4000) {
   return typeof value === 'string' ? value.slice(0, max) : '';
 }
@@ -107,12 +130,7 @@ export async function generateMessinhoScratchReply({
     try {
       child = spawnImpl(pythonExecutable, ['-u', WORKER], {
         cwd: ROOT,
-        env: {
-          ...env,
-          MESSINHO_SCRATCH_CHECKPOINT: checkpoint,
-          MESSINHO_SCRATCH_TOKENIZER: tokenizer,
-          PYTHONUNBUFFERED: '1'
-        },
+        env: buildScratchWorkerEnvironment(env, checkpoint, tokenizer),
         stdio: ['pipe', 'pipe', 'pipe'],
         windowsHide: true
       });
