@@ -28,6 +28,16 @@ function safeHistory(history, limit = MAX_TURNS) {
     text: cleanText(item?.text, MAX_TEXT)
   })).filter(item => item.role && item.text);
 }
+export function buildMessinhoSafeDialogueHistory(history, {limit = 10} = {}) {
+  const safeLimit = Math.max(1, Math.min(MAX_HISTORY_WINDOW, Number.isInteger(limit) ? limit : 10));
+  return (Array.isArray(history) ? history : [])
+    .map(item => ({
+      role: item?.role === 'assistant' ? 'assistant' : item?.role === 'user' ? 'user' : null,
+      text: cleanText(item?.text, MAX_TEXT)
+    }))
+    .filter(item => item.role && item.text && !isSensitiveMessinhoMemoryText(item.text))
+    .slice(-safeLimit);
+}
 function wordCount(value) {
   return cleanText(value).split(/\s+/u).filter(Boolean).length;
 }

@@ -68,3 +68,10 @@ test('ASI research, player follow-ups and diagnostics do not use hosted model ru
   assert.match(source, /inspectMessinhoScratchArtifacts/);
   assert.doesNotMatch(source, /resolveMessinhoModelConfig|requestMessinhoModelCompletion/);
 });
+
+test('all local scratch prompts use the shared sensitive-history filter', async () => {
+  const route = chatRoute(await sourcePromise);
+  const uses = route.match(/buildMessinhoSafeDialogueHistory\(history,\{limit:10\}\)/g) || [];
+  assert.equal(uses.length, 2);
+  assert.doesNotMatch(route, /history\.slice\(-10\)\.map\(item=>\(\{role:item\.role,content:item\.text\}\)\)/);
+});

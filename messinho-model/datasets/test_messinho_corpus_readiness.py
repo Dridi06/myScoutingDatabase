@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from messinho_corpus_readiness import audit
+from messinho_corpus_readiness import audit, load_records
 from messinho_dataset_schema import LANGUAGE_PROFILES, TASK_CATEGORIES
 
 
@@ -442,10 +442,6 @@ class CorpusReadinessTests(unittest.TestCase):
             self.assertIn("duplicate_language_profiles", result["blocking_reasons"])
             self.assertIn("unsupported_language_profiles:xx", result["blocking_reasons"])
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_project_authored_review_drafts_cover_all_36_pairs_and_remain_blocked(self):
         root = Path(__file__).resolve().parent
         authored_path = root / "authored_dialogue_draft_v0_1.jsonl"
@@ -462,6 +458,12 @@ if __name__ == "__main__":
         self.assertEqual(len(multilingual), 24)
         self.assertEqual(len(legacy), 17)
         self.assertEqual(len(source), 17)
+        training_candidates = source + authored + multilingual
+        self.assertEqual(len(training_candidates), 65)
+        self.assertEqual(sum(len(row["text"].split()) for row in training_candidates), 2576)
+        source_bodies = sorted("\n".join(row["text"].splitlines()[1:]) for row in source)
+        legacy_bodies = sorted("\n".join(row["text"].splitlines()[1:]) for row in legacy)
+        self.assertEqual(source_bodies, legacy_bodies)
 
         expected_pairs = {
             (language, category)
@@ -483,6 +485,7 @@ if __name__ == "__main__":
             "authored_dialogue_draft_v0_1.manifest.json",
             "multilingual_dialogue_draft_v0_1.manifest.json",
             "legacy_dialogue_review_queue_v0_1.manifest.json",
+            "synthetic_dialogue_v0_1.manifest.json",
         ):
             manifest = json.loads((root / filename).read_text(encoding="utf-8"))
             self.assertEqual(manifest["rights_status"], "pending")
@@ -501,3 +504,7 @@ if __name__ == "__main__":
                 any(reason.startswith("rights_status:") for reason in result["blocking_reasons"]),
                 dataset_name,
             )
+
+
+if __name__ == "__main__":
+    unittest.main()

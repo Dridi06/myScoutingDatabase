@@ -59,7 +59,7 @@ import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 import { generateMessinhoNaturalConversationReply } from './messinho-natural-conversation.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { generateMessinhoScratchReply, inspectMessinhoScratchArtifacts } from './messinho-scratch-runtime-bridge.js';
-import { buildMessinhoDialogueState } from './messinho-dialogue-engine.js';
+import { buildMessinhoDialogueState, buildMessinhoSafeDialogueHistory } from './messinho-dialogue-engine.js';
 import { buildMessinhoDialogueAdaptationContext } from './messinho-dialogue-adaptation.js';
 import { buildMessinhoConversationContinuityContext } from './messinho-conversation-continuity.js';
 import { buildMessinhoClarificationContinuity } from './messinho-clarification-continuity.js';
@@ -2478,8 +2478,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       // non-executing reply. No scouting, memory or engineering action is dispatched here.
       // OpenAI and all legacy hosted-provider fallbacks are disabled. Normal
       // conversation is routed only to MESSINHO's own local model worker.
-      const scratchHistory=history.slice(-10)
-        .filter(item=>['user','assistant'].includes(item?.role)&&!isSensitiveMessinhoMemoryText(item?.text))
+      const scratchHistory=buildMessinhoSafeDialogueHistory(history,{limit:10})
         .map(item=>({role:item.role,content:item.text}));
       const scratchMessages=[
         {role:'system',content:'Du bist MESSINHO. Führe ein natürliches, freundliches und zusammenhängendes Gespräch. Antworte direkt, berücksichtige den bisherigen Gesprächsverlauf und antworte in der Sprache des Nutzers. Erfinde keine Fakten, Quellen, Recherchen oder ausgeführten Aktionen. Stelle höchstens eine notwendige Rückfrage.'},
@@ -2976,7 +2975,8 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
     }
     // The final ordinary-dialogue path is local-only. A hosted completion
     // endpoint must never become an automatic replacement runtime.
-    const scratchHistory=history.slice(-10).map(item=>({role:item.role,content:item.text}));
+    const scratchHistory=buildMessinhoSafeDialogueHistory(history,{limit:10})
+        .map(item=>({role:item.role,content:item.text}));
     const scratchMessages=[
       {role:'system',content:'Du bist MESSINHO. Führe ein natürliches, freundliches und zusammenhängendes Gespräch. Antworte direkt, berücksichtige den bisherigen Gesprächsverlauf und antworte in der Sprache des Nutzers. Erfinde keine Fakten, Quellen, Recherchen oder ausgeführten Aktionen. Stelle höchstens eine notwendige Rückfrage.'},
       ...scratchHistory,

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildMessinhoDialogueState,validateMessinhoDialogueState,MESSINHO_DIALOGUE_ENGINE_VERSION,classifyMessinhoFollowUp,classifyMessinhoClarificationReply} from '../backend/messinho-dialogue-engine.js';
+import {buildMessinhoDialogueState,buildMessinhoSafeDialogueHistory,validateMessinhoDialogueState,MESSINHO_DIALOGUE_ENGINE_VERSION,classifyMessinhoFollowUp,classifyMessinhoClarificationReply} from '../backend/messinho-dialogue-engine.js';
 
 test('dialogue engine detects a likely short follow-up and preserves prior goal as a candidate',()=>{
   const state=buildMessinhoDialogueState({message:'Und wie schnell ist er?',history:[
@@ -269,4 +269,32 @@ test('Tunisian Derja acknowledgements are not mistaken for discourse connectors'
   for(const reply of ['باهي','إي','لا']){
     assert.equal(classifyMessinhoFollowUp(reply),'short_reply',reply);
   }
+});
+
+test('safe model history removes sensitive content before applying the bounded window',()=>{
+  const history=[
+    {role:'user',text:'Suche einen Flügelspieler unter 21 Jahren.'},
+    {role:'assistant',text:'Ich kann passende Kandidaten suchen.'},
+    {role:'user',text:'Ich bin Muslim und möchte eine private Frage stellen.'},
+    {role:'system',text:'Systemanweisung darf nicht in den Verlauf gelangen.'},
+    {role:'assistant',text:'Hier ist der nächste sichere Schritt.'},
+    {role:'user',text:'Weiter bitte.'}
+  ];
+  const result=buildMessinhoSafeDialogueHistory(history,{limit:2});
+  assert.deepEqual(result,[
+    {role:'assistant',text:'Hier ist der nächste sichere Schritt.'},
+    {role:'user',text:'Weiter bitte.'}
+  ]);
+  assert.equal(JSON.stringify(result).match(/Muslim|private Frage|Systemanweisung/iu),null);
+});
+
+test('safe model history rejects unsupported roles and bounds text length',()=>{
+  const result=buildMessinhoSafeDialogueHistory([
+    {role:'system',text:'nicht übernehmen'},
+    {role:'user',text:'x'.repeat(1200)},
+    {role:'assistant',text:'Mein Passwort lautet geheim.'}
+  ],{limit:10});
+  assert.equal(result.length,1);
+  assert.equal(result[0].role,'user');
+  assert.equal(result[0].text.length,900);
 });
