@@ -35,6 +35,14 @@ test('resolves a player club relation only from structured research metadata',()
   assert.ok(result.evidence.includes('player_current_club_relation'));
 });
 
+test('normalizes dotted-I entity names deterministically across locale settings',()=>{
+  const history=[{role:'assistant',researchContext:{player:{player_id:91,name:'İbrahim Yılmaz'}}}];
+  const result=resolveMessinhoEntityReferences({message:'Compare Ibrahim Yilmaz please.',history});
+  assert.equal(result.status,'resolved');
+  assert.equal(result.entity.id,'91');
+  assert.equal(result.entity.name,'İbrahim Yılmaz');
+});
+
 test('resolves an explicit name only against entities already present in context',()=>{
   const result=resolveMessinhoEntityReferences({message:'Vergleiche Karim Benzema bitte.',history:onePlayer});
   assert.equal(result.status,'resolved');
