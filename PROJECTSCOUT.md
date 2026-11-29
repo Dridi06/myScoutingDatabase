@@ -299,6 +299,43 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Der JSON-Bericht enthält Benchmark-Hash, Checkpoint-/Tokenizer-Hashes, Checkpoint-Schritt, Antworten, Gesamt- und Dimensionswerte sowie den verpflichtenden Hinweis auf menschliche Prüfung. Vorhandene Ergebnisdateien werden nicht überschrieben.
 - Die neuen Tests prüfen die Trennung von Modellprompt und Referenzantwort, den Auswertungsablauf und die Dimensionsausgabe. Der Modelltest-Workflow führt sie jetzt explizit aus.
 
+
+### Noch nicht freigegebener RLS-/GRANT-Vorschlag (nur Dokumentation)
+Der Staging-Katalog zeigt aktuell genau einen aktiven Konzeptdatensatz mit rights.status = verified_permitted und rights.ai_tdm = true; aktuell existieren keine Knowledge-Graph-Linkzeilen. Daraus folgt noch keine Berechtigung, die Policies anzuwenden. Der folgende Vorschlag muss vor jeder Ausführung separat freigegeben und als kontrollierte Staging-Migration geprüft werden:
+
+```sql
+grant select on public.messinho_knowledge_concepts,
+                public.messinho_knowledge_links
+to authenticated;
+
+create policy messinho_knowledge_concepts_authenticated_active_read
+on public.messinho_knowledge_concepts
+for select to authenticated
+using (
+  knowledge_status = 'active'
+  and rights @> '{"status":"verified_permitted","ai_tdm":true}'::jsonb
+  and valid_from <= now()
+  and (valid_until is null or valid_until > now())
+);
+
+create policy messinho_knowledge_links_authenticated_prerequisite_read
+on public.messinho_knowledge_links
+for select to authenticated
+using (
+  relation_type = 'prerequisite'
+  and exists (
+    select 1 from public.messinho_knowledge_concepts source_concept
+    where source_concept.id = from_concept_id
+  )
+  and exists (
+    select 1 from public.messinho_knowledge_concepts prerequisite_concept
+    where prerequisite_concept.id = to_concept_id
+  )
+);
+```
+
+Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy abhängig: Die EXISTS-Unterabfragen sehen aufgrund der Konzept-RLS-Policy nur aktive, gültige und rechtegeprüfte Endpunkte. Anon erhält weder GRANT noch Policy. Keine dieser SQL-Anweisungen wurde ausgeführt.
+
 ### CI-Status zum dokumentierten HEAD
 - Aktueller Branch-HEAD bei Erstellung dieses Abschnitts: `302b94fe2de5de942f1b4f332f0c2da7b73f0655`.
 - From-scratch-Modelltests Run `46200634767`: Dataset-Governance und Tokenizer erfolgreich; Architektur-/Evaluationstestjob noch in Arbeit.
@@ -870,7 +907,7 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Geprüft wurde ausschließlich myScoutingDatabase-staging (nwqwnrhupbyhshsprxjt).
 - messinho_knowledge_concepts und messinho_knowledge_links haben RLS aktiviert.
 - Die Tabellen enthalten keine owner_id-/Tenant-Spalte; sie sind als gemeinsamer, rechtegeprüfter Referenz-Wissensbestand angelegt. Der Resolver lädt keine tenantprivaten Spieler-, Scout-, Profil- oder Gesprächsdaten.
-- Die read-only Abfrage von pg_policies ergab für beide Tabellen keine RLS-Policies. Ein authentifizierter JWT-Client erhält deshalb derzeit keine sichtbaren Zeilen. Der Resolver meldet fehlende oder durch RLS nicht sichtbare Voraussetzungen ausdrücklich als not_found_or_not_visible; er überspringt sie nicht.
+- Die read-only Abfrage von pg_policies ergab für beide Tabellen keine RLS-Policies. Zusätzlich ergab has_table_privilege, dass authenticated auf beiden Tabellen kein SELECT-Recht besitzt. Ein authentifizierter JWT-Client erhält deshalb derzeit keine sichtbaren Zeilen. Der Resolver meldet fehlende oder durch RLS nicht sichtbare Voraussetzungen ausdrücklich als not_found_or_not_visible; er überspringt sie nicht.
 - Das ist ein echter Freigabeblocker für die produktive Nutzung der rekursiven Nachladung. Eine SELECT-Policy für authentifizierte, aktive und rechtegeprüfte gemeinsame Wissenseinträge muss separat entworfen und ausdrücklich freigegeben werden.
 - Keine Migration erstellt oder angewendet. Keine Tabellen, Policies oder Daten verändert. Kein Render-Deployment, keine Production-Änderung.
 
