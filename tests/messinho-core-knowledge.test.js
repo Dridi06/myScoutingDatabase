@@ -4,6 +4,19 @@ import {MESSINHO_CORE_KNOWLEDGE_VERSION,getMessinhoCoreKnowledgeManifest,getMess
 import {MESSINHO_GENERAL_WORLD_KNOWLEDGE} from '../backend/messinho-general-world-knowledge.js';
 import {MESSINHO_MEDICAL_SPORTS_KNOWLEDGE} from '../backend/messinho-medical-sports-knowledge.js';
 
+test('runtime manifest reports exact pack, level and domain counts',()=>{
+ const manifest=getMessinhoCoreKnowledgeManifest();
+ assert.equal(manifest.entry_count,166);
+ assert.equal(manifest.core_entry_count,55);
+ assert.equal(manifest.general_world_entry_count,64);
+ assert.equal(manifest.medical_sports_entry_count,47);
+ assert.deepEqual(manifest.level_counts,{foundational:71,intermediate:68,advanced:27,specialist:0});
+ assert.equal(Object.values(manifest.domain_counts).reduce((sum,count)=>sum+count,0),166);
+ assert.equal(Object.keys(manifest.domain_counts).length,20);
+ assert.equal(manifest.domain_counts.linguistics,19);
+ assert.equal(manifest.domain_counts.neuroscience,6);
+});
+
 test('core knowledge is loaded and versioned at runtime',()=>{
  const manifest=getMessinhoCoreKnowledgeManifest();
  assert.equal(manifest.loaded,true);
