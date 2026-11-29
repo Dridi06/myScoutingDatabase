@@ -916,8 +916,9 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 - Zwischenstände 22674a7, 37fcf2f und b979ed8 deckten Fehler in Testaufbau und Scope des neuen Arbeitszählers auf; diese wurden mit ed96805, d771fbc und bd05e93 korrigiert.
 - Auf Code-Commit bd05e93: Node-Tests erfolgreich (Run 46210132034; 928/928) und Backend-Syntax plus ergänzender npm-Testlauf erfolgreich (Run 46210131997).
 - Auf Dokumentationscommit da2f88c: Node-Tests erfolgreich (Run 46210198068), Backend-Syntax/npm test erfolgreich (Run 46210198076). Im Staging-Branch-CI-Lauf 46210198070 wurde der Schritt Regression suite + Syntax + Vite build erfolgreich abgeschlossen; der Job wurde anschließend im Cleanup als cancelled markiert. Das ist kein formal grüner Gesamtjob.
-- Auf dem neueren Commit 016bea7 schlugen fünf bestehende Knowledge-Graph-Tests fehl, weil ihre Mock-Query-Builder die ergänzten contains-/lte-Filter noch nicht abbildeten (929 Tests, 924 bestanden, 5 fehlgeschlagen). Das war ein Test-Fixture-Vertragsproblem, kein Grund, die Rechte-/Gültigkeitsfilter zu entfernen.
-- Die Fixtures wurden mit e348132, b0ed99d und 7354362 um die beiden Filtermethoden sowie rechtegeprüfte und gültige Datensätze ergänzt. Für Commit 7354362 steht der erneute CI-Lauf noch aus.
+- Auf dem Zwischencommit 016bea7 schlugen fünf bestehende Knowledge-Graph-Tests fehl, weil ihre Mock-Query-Builder die ergänzten contains-/lte-Filter noch nicht abbildeten (929 Tests, 924 bestanden, 5 fehlgeschlagen). Das war ein Test-Fixture-Vertragsproblem, kein Grund, die Rechte-/Gültigkeitsfilter zu entfernen.
+- Die Fixtures wurden mit e348132, b0ed99d und 7354362 um die beiden Filtermethoden sowie rechtegeprüfte und gültige Datensätze ergänzt.
+- Vollständige erfolgreiche Prüfung auf dem finalen Code-/Dokumentationsstand 43077734: Node-Tests Run 46210433290 (929/929 bestanden); Backend-Syntax plus npm test Run 46210433313 erfolgreich; vollständige Staging-Branch-CI einschließlich Regression, Syntax und Vite-Build Run 46210433299 erfolgreich.
 - Kein Training, keine Modellgewichte, keine Provider-/OpenAI-Kernabhängigkeit geändert.
 
 ### Nächste verbindliche Schritte
