@@ -7,12 +7,21 @@ import {
   classifyMessinhoKnowledgeOntology,
   mapMessinhoCapabilityToOntology,
   mapMessinhoKnowledgeRecordToOntology,
-  getMessinhoOntologyCoverage
+  getMessinhoOntologyCoverage,
+  getMessinhoOntologyRuleDiagnostics
 } from '../backend/messinho-domain-ontology.js';
 import { getMessinhoCoreKnowledgeManifest, getMessinhoCoreKnowledgeEntries } from '../backend/messinho-core-knowledge.js';
 import { MESSINHO_KNOWLEDGE_DOMAINS, classifyMessinhoKnowledgeDomain } from '../backend/messinho-domain-knowledge.js';
 import { MESSINHO_GENERAL_WORLD_KNOWLEDGE } from '../backend/messinho-general-world-knowledge.js';
 import { MESSINHO_MEDICAL_SPORTS_KNOWLEDGE } from '../backend/messinho-medical-sports-knowledge.js';
+
+test('ontology rule registry contains only valid domain and subdomain regex tuples',()=>{
+  const diagnostics=getMessinhoOntologyRuleDiagnostics();
+  assert.equal(diagnostics.subdomain_rules.is_array,true);
+  assert.equal(diagnostics.domain_rules.is_array,true);
+  assert.deepEqual(diagnostics.subdomain_rules.invalid_indices,[]);
+  assert.deepEqual(diagnostics.domain_rules.invalid_indices,[]);
+});
 
 test('forecasting and stress-testing classifiers do not match empty text or unrelated domains',()=>{
   const stress=classifyMessinhoKnowledgeOntology('Szenarioanalyse für ein Extremrisiko und Stresstest');
@@ -360,3 +369,13 @@ test('explicit legacy domain is preserved when text points to a different domain
   assert.equal(mapped.requires_subdomain_column,false);
   assert.equal(mapped.persistable_without_schema_change,true);
 });
+
+test('applied ethics and football evidence integration map to their declared subdomains',()=>{
+  const ethics=classifyMessinhoKnowledgeOntology('Ethische Folgenabschätzung für einen Wertkonflikt mit menschlicher Aufsicht');
+  assert.equal(ethics.domain,'ethics');
+  assert.equal(ethics.subdomain,'applied_ethics');
+  const football=classifyMessinhoKnowledgeOntology('Wie integriere ich Spielbeobachtung und Leistungsdaten im Fußballscouting?');
+  assert.equal(football.domain,'football');
+  assert.equal(football.subdomain,'player_evaluation_and_projection');
+});
+
