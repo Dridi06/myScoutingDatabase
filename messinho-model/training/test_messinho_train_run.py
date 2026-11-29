@@ -339,6 +339,24 @@ class GovernedPretrainingRunTests(unittest.TestCase):
             checkpoint_manifest["tokenizer_sha256"],
             report["tokenizer"]["sha256"],
         )
+        worker = Path(__file__).resolve().parents[2] / "messinho-model" / "inference" / "messinho_scratch_worker.py"
+        env = os.environ.copy()
+        env["MESSINHO_SCRATCH_CHECKPOINT"] = str(self.checkpoint)
+        env["MESSINHO_SCRATCH_TOKENIZER"] = str(self.tokenizer)
+        request = {
+            "messages": [{"role": "user", "content": "Hallo MESSINHO."}],
+            "max_new_tokens": 4,
+        }
+        process = subprocess.run(
+            [sys.executable, "-u", str(worker)],
+            input=json.dumps(request, ensure_ascii=False),
+            text=True, capture_output=True, timeout=30,
+            cwd=worker.parents[2], env=env, check=False,
+        )
+        self.assertEqual(process.returncode, 0, msg=process.stderr[-2000:])
+        inference_result = json.loads(process.stdout.strip())
+        self.assertEqual(inference_result.get("status"), "completed")
+        self.assertIsInstance(inference_result.get("content"), str)
 
 
 if __name__ == "__main__":
