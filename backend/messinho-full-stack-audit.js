@@ -264,7 +264,7 @@ export async function runMessinhoFullStackIntelligenceAudit({root=DEFAULT_ROOT,e
  modules.push(check('Evolution und Audit-Trend','Evolution',true,
   'Historische Vergleichsläufe: '+evolution.previous_runs+'; aktueller Teilmodul-Passanteil: '+Math.round(evolution.current_pass_rate*100)+' %; Trend: '+evolution.trend+'.',
   'info',evolution,'Mehrere versionierte Läufe mit gleicher Testbasis speichern und Erfolgsraten, Fehlerwiederholungen und Laufzeiten vergleichen.'));
- const providerCalls=modules.some(item=>item.evidence?.probe_executed===true)?1:0;
+ const localModelCalls=modules.some(item=>item.evidence?.probe_executed===true)?1:0;
  const memoryDatabaseMutations=Number(modules.find(item=>item.category==='Memory-Integrität')?.evidence?.persistence?.evidence?.database_mutations_attempted)||0;
  const failed=modules.filter(item=>!item.ok);
  const critical=failed.filter(item=>item.severity==='critical');
@@ -272,7 +272,7 @@ export async function runMessinhoFullStackIntelligenceAudit({root=DEFAULT_ROOT,e
  return {audit_type:'full_stack_intelligence_sandbox_audit',version:'1.0.0',status,
   started_at:checkedAt,finished_at:new Date().toISOString(),duration_ms:Date.now()-started,
   scope:{source_directories:SOURCE_DIRS,source_file_counts:files.reduce((sum,n)=>sum+n,0),
-   external_provider_calls:providerCalls,tool_executions:0,sandbox_jobs_dispatched:0,database_mutations:memoryDatabaseMutations,
+   external_provider_calls:0,local_model_inference_calls:localModelCalls,tool_executions:0,sandbox_jobs_dispatched:0,database_mutations:memoryDatabaseMutations,
    memory_mutations:memoryDatabaseMutations,model_weight_changes:0,production_access:false},
   modules,summary:{total:modules.length,passed:modules.length-failed.length,failed:failed.length,
    critical_failed:critical.length,warnings:failed.length-critical.length},

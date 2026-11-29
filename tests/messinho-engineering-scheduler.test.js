@@ -62,7 +62,7 @@ test('preserves a safe upstream failure reason in the durable review result',asy
  const result=await runMessinhoScheduledEngineeringReview({db,now:new Date('2026-11-27T18:00:00Z'),getCurrentTime:()=>new Date('2026-11-27T18:00:00Z'),
   generate:async()=>({ok:false,code:'MYKI_ENGINEERING_REVIEW_FAILED',failure_stage:'local_model',failure_reason:'scratch_model_artifacts_missing'})});
  assert.equal(result.ok,false);
- assert.equal(result.failure_reason,'provider_http_429');
+ assert.equal(result.failure_reason,'scratch_model_artifacts_missing');
  assert.equal(db.state.update.error_code,'MYKI_ENGINEERING_REVIEW_FAILED:scratch_model_artifacts_missing');
 });
 
