@@ -105,7 +105,7 @@ const SUBDOMAIN_RULES = [
   ['linguistics','semantics',/\b(semantik|semantisch\w*|semantics|lexical semantics|bedeutungslehre)\b/u],
   ['linguistics','pragmatics',/\b(pragmatik|pragmatisch\w*|pragmatics|sprechakt|speech act|konversationsimplikatur)\b/u],
   ['linguistics','grammar',/\b(grammatik|grammatikalisch\w*|grammar|grammatical)\b/u],
-  ['economics','supply_and_demand',/\b(angebot und nachfrage|supply and demand|marktgleichgewicht|market equilibrium|preisbildung)\b/u],
+  ['economics','supply_and_demand',/\b(angebot.{0,60}nachfrage|nachfrage.{0,60}angebot|supply.{0,40}demand|demand.{0,40}supply|marktgleichgewicht|market equilibrium|preisbildung)\b/u],
   ['economics','inflation_and_price_indices',/\b(inflation|teuerung|verbraucherpreisindex|consumer price index|kaufkraft)\b/u],
   ['economics','gross_domestic_product',/\b(bruttoinlandsprodukt|\bbip\b|gross domestic product|\bgdp\b|wertschöpfung)\b/u],
   ['economics','monetary_policy',/\b(geldpolitik|monetary policy|zentralbank|central bank|leitzins|policy rate)\b/u],
