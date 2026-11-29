@@ -1949,3 +1949,15 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Nächster Wissensblock: vorhandene Packs anhand einer Domain-/Tiefenmatrix weiter vertiefen, beginnend mit den identifizierten Lücken. Einträge müssen Definition, belastbare Abgrenzung, Anwendungsbezug und Limitation enthalten; keine Duplikate und keine ungeprüften medizinischen Handlungsanweisungen.
 - Danach: rechtlich/reviewer-seitig freigegebene Trainingsdaten konsolidieren, Sprach-/Aufgabenabdeckung vervollständigen, Tokenizer ausschließlich auf dem freigegebenen Trainingssplit fitten, eigenes Modell trainieren, Benchmark v2 ausführen und erst nach bestandener Evaluation den lokalen Checkpoint freigeben.
 - Trainingsstatus bleibt unverändert: 65 Draft-/Review-Records, 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+## 105. Nachprüfung des Wissens- und Modell-Toolchains — 2026-11-29
+
+- Aktueller Branch-Dokumentationsstand: `0a1210995761c4d8de0aa62fbda31ad2c25f2202`.
+- MESSINHO Node Tests: 946/946 bestanden, 0 fehlgeschlagen (Run `46258252018`).
+- Backend-Syntax: bestanden (Run `46258252038`).
+- MESSINHO from-scratch model tests: Dataset-Governance, Architektur und Tokenizer alle bestanden (Run `46258248576`).
+- Staging safe smoke: Health-Check und unauthenticated-chat guard bestanden (Run `46258248620`).
+- Staging Branch CI wurde wegen konkurrierender Workflow-Ausführungen abgebrochen; nicht als erfolgreich werten.
+- Diese Prüfungen bestätigen Code-/Architektur-/Tokenizer-Readiness, aber **keinen trainierten Checkpoint** und keinen abgeschlossenen Lernprozess.
+- Keine Render-Deployment-Aktion, keine Supabase-Schreiboperation, keine Production-Änderung.
