@@ -182,7 +182,7 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(new Set(core.map(item=>item.key)).size,core.length,'core knowledge keys must be unique');
   const coreManifest=getMessinhoCoreKnowledgeManifest();
   assert.equal(coreManifest.entry_count,core.length+MESSINHO_GENERAL_WORLD_KNOWLEDGE.length+MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
-  assert.equal(coreManifest.entry_count,110);
+  assert.equal(coreManifest.entry_count,122);
   assert.deepEqual(coreManifest.levels,['foundational','intermediate']);
   const mappedCore=core.map(mapMessinhoKnowledgeRecordToOntology);
   assert.ok(mappedCore.every(item=>item.domain&&item.mapping_status==='metadata_mapping_only_not_activated'));
@@ -224,10 +224,22 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(byKey.get('psychology.working-memory').subdomain,'working_memory');
   assert.equal(byKey.get('economics.elasticity').subdomain,'price_elasticity');
   assert.equal(byKey.get('research.p-values-intervals').subdomain,'statistical_inference');
+  assert.equal(byKey.get('physics.electricity-circuits').subdomain,'electricity_and_magnetism');
+  assert.equal(byKey.get('physics.waves-optics').subdomain,'waves_and_optics');
+  assert.equal(byKey.get('chemistry.acid-base-equilibrium').subdomain,'acid_base_chemistry');
+  assert.equal(byKey.get('chemistry.chemical-kinetics').subdomain,'chemical_kinetics');
+  assert.equal(byKey.get('biology.physiology-homeostasis').subdomain,'homeostasis');
+  assert.equal(byKey.get('biology.ecology-systems').subdomain,'ecology');
+  assert.equal(byKey.get('statistics.time-series').subdomain,'time_series_and_forecasting');
+  assert.equal(byKey.get('research.causal-inference').subdomain,'causal_inference');
   assert.equal(byKey.get('sports.force-velocity').subdomain,'force_velocity_and_power');
   assert.equal(byKey.get('medicine.seizure-basics').subdomain,'neurology');
   assert.equal(byKey.get('medicine.rotator-cuff').subdomain,'orthopaedics');
   assert.equal(byKey.get('medicine.return-to-sport-criteria').subdomain,'sports_medicine');
+  assert.equal(byKey.get('neuroscience.synaptic-transmission').subdomain,'neurophysiology');
+  assert.equal(byKey.get('neuroscience.neuroplasticity').subdomain,'neuroplasticity');
+  assert.equal(byKey.get('medicine.meniscus-biomechanics').subdomain,'orthopaedics');
+  assert.equal(byKey.get('medicine.fracture-healing-phases').subdomain,'orthopaedics');
 
   const candidatePackage=JSON.parse(await readFile(new URL('../knowledge-candidates/messinho-technical-intelligence-foundations.v2.json',import.meta.url),'utf8'));
   assert.equal(candidatePackage.concepts.length,25);
