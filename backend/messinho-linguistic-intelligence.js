@@ -174,16 +174,39 @@ function buildMessinhoSemanticSummary(frames) {
   };
 }
 
+const INDIRECT_QUESTION_PATTERNS = Object.freeze([
+  // German: polite, embedded and indirect information requests.
+  /\\b(?:ich\\s+)?(?:möchte|moechte|würde\\s+gern|wuerde\\s+gern)\\s+(?:gern\\s+)?wissen\\b/u,
+  /\\b(?:kannst|könntest|koenntest)\\s+du\\s+mir\\s+sagen\\b/u,
+  /\\b(?:ich\\s+frage\\s+mich|mich\\s+würde\\s+interessieren|mich\\s+wuerde\\s+interessieren)\\b/u,
+  // English.
+  /\\b(?:i(?:'d|\\s+would)\\s+like\\s+to\\s+know|i\\s+was\\s+wondering|could\\s+you\\s+tell\\s+me|can\\s+you\\s+tell\\s+me)\\b/u,
+  /\\b(?:do\\s+you\\s+know)\\s+(?:if|whether|why|how|what|when|where)\\b/u,
+  // French.
+  /\\b(?:j'aimerais|je\\s+voudrais|je\\s+souhaiterais)\\s+savoir\\b/u,
+  /\\b(?:pourriez-vous|peux-tu|pouvez-vous)\\s+me\\s+dire\\b/u,
+  // Spanish.
+  /\\b(?:me\\s+gustaría|me\\s+gustaria|quisiera|querría|querria)\\s+saber\\b/u,
+  /\\b(?:podrías|podrias|puedes|podría|podria)\\s+decirme\\b/u,
+  // Modern Standard Arabic and Tunisian Derja / Arabizi.
+  /(?:أود\\s+أن\\s+أعرف|اريد\\s+أن\\s+أعرف|أريد\\s+معرفة|هل\\s+يمكنك\\s+أن\\s+تخبرني|هل\\s+تعرف)/u,
+  /(?:نحب\\s+نعرف|نحب\\s+نفهم|تنجم\\s+تقلي|تعرف\\s+(?:كان|اذا|إذا))/u,
+  /\\b(?:nheb\\s+na3ref|n7eb\\s+na3ref|nheb\\s+nefhem|tnajem\\s+t9olli|ta3ref\\s+ken)\\b/u
+]);
+
 function inferConversationSignals(text, tokens, languageId) {
   const lower = text.toLocaleLowerCase();
   const tokenSet = new Set(tokens);
   const has = (...terms) => terms.some(term => tokenSet.has(term));
   const hasPhrase = (...phrases) => phrases.some(phrase => lower.includes(phrase));
-  const questions = /[؟?]/u.test(text) || has(
+  const indirectQuestion = INDIRECT_QUESTION_PATTERNS.some(pattern => pattern.test(lower));
+  const explicitQuestion = /[؟?]/u.test(text) || has(
     'warum','weshalb','wieso','wie','was','wer','wo','wann','why','how','what','who','where','when',
     'pourquoi','comment','quoi','qui','où','cuándo','cómo','qué','quién','dónde',
     'علاش','شنوة','شنو','كيفاش','كيف','وين','متى','أين','لماذا','هل'
   );
+  const questions = explicitQuestion || indirectQuestion;
+  const questionForm = indirectQuestion ? 'indirect' : explicitQuestion ? 'direct' : 'none';
   const politeness = has('bitte','please','merci','شكرا','عافاك','عيشك') || hasPhrase('por favor') ||
     hasPhrase("s'il vous plaît",'من فضلك','لو سمحت');
   const normalizedArabicSignalText=normalizeMessinhoArabicForAnalysis(text);
@@ -205,7 +228,7 @@ function inferConversationSignals(text, tokens, languageId) {
     has('übersetze','translate','traduire','traduce','ترجم','tarjem','tarjemli') ? 'translation_request' :
     has('korrigiere','verbessere','correct','corrige','corrigez','صحح','salla7','sa77a7') ? 'correction_request' :
     'conversation';
-  return { intent, questions, politeness, negation, uncertainty, contrast, ...semanticCues, token_count:tokens.length, language_id:languageId };
+  return { intent, questions, question_form:questionForm, question_evidence:indirectQuestion?'indirect_request_pattern':explicitQuestion?'direct_question_marker_or_interrogative':'none', politeness, negation, uncertainty, contrast, ...semanticCues, token_count:tokens.length, language_id:languageId };
 }
 
 
