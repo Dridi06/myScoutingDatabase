@@ -2437,3 +2437,48 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 2. Unter der bestehenden Lizenzallowlist eine tatsächlich kompatible, provenance-fähige Datenbasis aufbauen; insbesondere Derja bleibt eine offene Lücke.
 3. Freigegebenen Trainingssplit bilden, Tokenizer fitten, eigenes Modell trainieren, Benchmark v2 ausführen und Checkpoint abnehmen.
 4. Nach bestätigter Workspace-Auswahl Staging deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke prüfen.
+
+
+## 125. Staging-Deployment des Runtime-Lernpfad-Commits — 2026-11-29
+
+### CI- und Branch-Nachweis
+- Der geprüfte Anwendungscode enthält Commit `5bdffa496f5dce81656810c4905e073d3fc47de6` (Runtime-Lernpfad vor dem lokalen Modell-Fallback).
+- MESSINHO Node Tests: **974/974 bestanden, 0 fehlgeschlagen** (PR-Run `46265064451`).
+- Backend-Syntax: bestanden (PR-Run `46265064449`).
+- Staging Branch CI einschließlich Regression, Backend-Syntax und Vite-Production-Build: bestanden (PR-Run `46265064571`).
+- Die drei Jobs wurden einzeln als `completed/success` nachgeprüft.
+- Der danach deployte Branch-Commit `5c659c4a5b355f5aa56c3876176837b2d1f55428` enthält den zuvor geprüften Anwendungscode sowie Dokumentationsänderungen; der Deploy-Build führte die bestehende Regression erneut aus.
+
+### Tatsächlicher Render-Staging-Deploy
+- Render-Workspace: `My Workspace`, ID `tea-dboagk9srm7s73bdor10`; die Workspace-Owner-ID stimmt mit dem Owner des ausdrücklich benannten Staging-Service überein.
+- Service: `myscoutingdatabase-messinho-staging`, ID `srv-dc3chlqjnfac73acd6ig`.
+- Service-Konfiguration wurde read-only geprüft: Repository `Dridi06/myScoutingDatabase`, Branch `feature/messinho-conversation-engine`, Auto-Deploy deaktiviert.
+- Manueller Staging-Deploy: `dep-dc629v61egvs73docln0`.
+- Deploy-Commit: `5c659c4a5b355f5aa56c3876176837b2d1f55428`.
+- Render meldet Build erfolgreich und Deploy-Status `live`; Abschlusszeitpunkt `2026-11-29T13:14:31Z`.
+- Der neue App-Prozess startete auf Port 10000. Der Startlog bestätigt einen erfolgreichen Supabase-Data-API-Probeaufruf mit HTTP 200.
+- Die Startlogs melden zugleich ausdrücklich: `MESSINHO local scratch configured=false`. Der eigene Checkpoint/Tokenizer ist auf diesem Service daher weiterhin nicht geladen.
+
+### Verifikationsgrenzen — Pilot noch nicht abgenommen
+- Der Service ist live, aber der direkte HTTP-Aufruf von `/api/health` konnte in dieser Ausführungsumgebung nicht erfolgreich abgesetzt werden. Deshalb wird kein Health-HTTP-Status für den neuen Deploy behauptet.
+- Im aktuellen Render-Request-Log wurden keine Requests gefunden. Ein authentifizierter `POST /api/agent/chat`-Smoke-Test wurde folglich nicht durchgeführt.
+- Die CI enthält einen HTTP-End-to-End-Test des read-only Lernpfad-Routings ohne externen Provider. Das ist ein Test der Code-Route, kein Live-Chat-Test mit einer echten authentifizierten Sitzung.
+- Es wurde kein Testkonto erstellt und kein Zugangstoken erzeugt oder ausgelesen.
+- Der read-only Runtime-Lernpfad ist im ausgelieferten Anwendungscode enthalten. Er ist kein trainiertes Sprachmodell und verändert keine Modellgewichte.
+- Der externe Modellprovider bleibt ungenutzt. `Tavily` ist als Rechercheintegration konfiguriert, aber kein Sprachmodell-Runtime-Ersatz.
+
+### Weiterhin gesperrte Trainings- und Sicherheitsgates
+- Trainingskandidaten: 65 Draft-/Review-Records mit ca. 2.576 geschätzten Whitespace-Tokens.
+- Freigegebene Trainingsrecords: **0**; alle menschlichen Reviews und Rechtefreigaben bleiben pending.
+- Kein Tokenizer-Fit auf einem freigegebenen Trainingssplit, kein echtes Training und kein eigener Checkpoint.
+- `local_model_status=not_configured`; der Pilot ist nicht als eigenständiges Sprachmodell abgenommen.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Umgebungsvariablenänderung.
+- Production wurde nicht angesprochen oder verändert.
+
+### Nächste verbindliche Schritte
+1. Menschliche Sprach- und Fachprüfung der 65 vorhandenen Drafts sowie eine echte, dokumentierte Rechtefreigabe für jeden vorgesehenen Trainingskorpus einholen. Die technische Vorprüfung ersetzt diese Freigaben nicht.
+2. Insbesondere die Derja-Quelle bleibt offen: Die stärksten bisher gefundenen größeren Kandidaten sind wegen ShareAlike bzw. NonCommercial/NoDerivatives ausgeschlossen; OASST1 ist wegen Apache-2.0 außerhalb der aktuellen Allowlist und zudem sprachlich unausgewogen.
+3. Erst nach Freigabe den Korpus außerhalb des Git-Repositories bereitstellen, Provenienz/PII/Hash/Splits prüfen, Tokenizer ausschließlich auf dem Trainingssplit fitten und den eigenen Transformer trainieren.
+4. Den Checkpoint mit passendem Tokenizer-Hash verifizieren und den 100-Fälle-Live-Benchmark ausführen; Ergebnisse blind menschlich bewerten.
+5. Nach erfolgreicher CI den neuen Checkpoint- und Laufzeitcode auf genau diesem Staging-Service deployen. Danach direkten Health-HTTP-Aufruf und authentifizierten Chat-Smoke mit einer bereits autorisierten Sitzung durchführen. Ohne vorhandene autorisierte Sitzung wird kein Testkonto angelegt.
+6. Erst nach erfolgreicher Modell- und Live-Chat-Verifikation den Pilotabschluss dokumentieren und die Entwicklungsautomation deaktivieren.
