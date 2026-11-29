@@ -4295,3 +4295,41 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
   - `1bd1572ec826bfb3567ac747375dc9d4dac33162`: zu lange Anthropic-Nachrichten werden vor jeder Kürzung abgewiesen.
   - `f11fe7e643814fbef9a4b4c0332e30425bf4d261`: lokale Scratch-Aufrufsignatur bleibt exakt erhalten; Anthropic wird nur im explizit aktivierten Zweig verwendet.
 - Für die Korrektur-Commits konnte über die verfügbaren GitHub-Status-/Workflow-Abfragen noch kein neuer CI-Lauf nachgewiesen werden. Die fehlgeschlagenen Läufe auf `60662d2` gelten ausdrücklich nicht als Verifikation der korrigierten Version. Der aktuelle Stand ist daher **CI nicht abschließend verifiziert; kein Deploy**.
+
+## 182. Verbindliche lokale Runtime und cgroup-Testkorrektur — 2026-11-29
+
+### Aktualisierte Runtime-Entscheidung
+- Die aktuelle Nutzeranweisung ist maßgeblich: MESSINHO darf weder ein OpenAI-Modell noch einen anderen externen Hosted-LLM-Dienst als Gesprächs-Runtime verwenden. Ziel bleibt die eigene, lokal ausgeführte MESSINHO-Modellruntime.
+- Abschnitt 181 ist hinsichtlich des optionalen Anthropic-Adapters ausdrücklich überholt. Die externe Runtime-Auswahl wurde vollständig aus dem natürlichen Dialogcomposer entfernt.
+- Commit `930baba0fbea734644c057e0b42fcb85e1912136`: `backend/messinho-natural-conversation.js` verwendet ausschließlich `generateMessinhoScratchReply`; Legacy-Provider-Flags werden ignoriert. Der Contract wurde auf Version `1.4.0` angehoben.
+- Commit `9445db9debc3f0f32c160140175b04e70403bd49`: Regressionstest erweitert. Selbst gesetzte alte Anthropic-/Hosted-Umgebungswerte dürfen die Auswahl der lokalen Runtime nicht verändern.
+- Commits `a5ad9c924b228615d4d5b7fac8142ffa539e8be7` und `c882c3f178eaa8ce9d98da63d70718bd66336f47`: externer Anthropic-Adapter und sein API-Testmodul aus dem Branch entfernt.
+- Es wurden keine API-Aufrufe, Secrets-, Environment-, Supabase- oder Datenänderungen vorgenommen.
+
+### CI-Fehler und Korrektur
+- Auf dem vorherigen Branch-HEAD `7ec3d4947f1cbe130ace000d06eb48c0b7091a73` schlug der dedizierte From-scratch-Modelltestlauf `46312659417` ausschließlich in `test_memory_probe_resolves_nested_cgroup_v1_memory_controller` fehl.
+- Ursache war ein fehlerhaftes Testfixture: Der Inhalt der simulierten `/proc/self/cgroup`-Datei enthielt ein wörtliches Backslash-n statt eines echten Zeilenumbruchs. Dadurch wurde der verschachtelte cgroup-v1-Pfad nicht aufgelöst; der Test fiel irrtümlich auf den Host-`MemAvailable`-Wert zurück.
+- Die Produktionsfunktion wurde nicht verändert. Das Fixture wurde in Commit `bc3dd5bf76ac1db7900cf460878c12d5ecc49673` korrigiert; die cgroup-Testdateien erhalten jetzt tatsächliche Zeilenumbrüche.
+- Auf `7ec3d49` waren Node-Tests `46312659413`, Backend-Syntax `46312659433`, Staging-Branch-CI/Build `46312659478` und Linguistik-Contract `46312665149` erfolgreich. Der Safe Smoke `46312659424` war erfolgreich. Der From-scratch-Modelltest war wegen des beschriebenen Fixture-Fehlers rot; der Sandbox-Lauf `46312659357` war noch nicht abgeschlossen.
+- Für den korrigierten Stand `bc3dd5b` ist die vollständige CI-Auswertung noch offen. Ein laufender oder ausstehender Sandbox-Job darf nicht als bestanden gewertet werden.
+
+### Tatsächlicher Staging-Stand
+- Render-Service: `myscoutingdatabase-messinho-staging`, ID `srv-dc3chlqjnfac73acd6ig`, Branch `feature/messinho-conversation-engine`; AutoDeploy ist deaktiviert.
+- Der letzte in Render als `live` gemeldete Deploy ist `dep-dc65eid6e07s73csf9ug` auf Commit `572f42645453b3b12c85d4d15a5963f447d537f5`.
+- Branch-HEAD nach den lokalen Runtime- und Fixture-Korrekturen: `bc3dd5bf76ac1db7900cf460878c12d5ecc49673`. Der Branch liegt 56 Commits vor dem Live-Commit und ist nicht zurück. Diese Differenz ist noch nicht deployed.
+- Safe-Smoke-Run `46312659424` prüfte den gehosteten Dienst read-only: Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, MESSINHO-Core `provider_independent`, externe Recherche `ready`, lokales Modell `not_configured`. Der unauthentifizierte Chat wurde mit HTTP 401 abgewiesen; es wurde keine Datenbankmutation versucht.
+- Der Safe Smoke ist kein authentifizierter Chat-Test und kein Nachweis einer Modellgenerierung. Er lief außerdem vor den jüngsten Branch-Commits; er bestätigt nicht, dass `bc3dd5b` live ist.
+
+### Pilot-Blocker
+- Für die Staging-Runtime ist weiterhin kein echtes, integritätsgeprüftes MESSINHO-Modellcheckpoint-/Tokenizer-Paar konfiguriert. Der lokale Scratch-Worker ist eine technische Architektur und kein trainiertes Sprachmodell.
+- Weiterhin null freigegebene Trainingsdatensätze; die vorhandenen Dialogbeispiele bleiben Entwürfe bis zur echten sprachlichen/fachlichen Prüfung und Rechtefreigabe. Der Benchmark ist Evaluation und darf nicht als Trainingsmaterial umdeklariert werden.
+- Qwen3.8-27B bleibt als möglicher lokaler Basiskandidat gesondert zu behandeln: 4-Bit-Gewichte benötigen rechnerisch bereits rund 13,5 GB vor Runtime-Overhead und passen damit nicht in die zuvor geprüfte 12-GB-Free-Compute-Grenze. 2-Bit-Quantisierung ist weder qualitätsvalidiert noch freigegeben. Kein stiller Modellwechsel, keine kostenpflichtige Infrastruktur und kein Hosted-LLM-Ersatz.
+- Ohne echten Modellcheckpoint und freigegebenen Tokenizer sind authentifizierte Modellgenerierung und der vollständige 100-Fälle-Live-Benchmark nicht ausführbar. Ein nicht trainierter Zufallscheckpoint darf nicht als Pilotmodell ausgegeben werden.
+- Keine Supabase-Migration, RLS-/Grant-Änderung, Datenmutation, Testkonto-Erstellung, Secret-/Environment-Änderung oder Production-Aktion.
+
+### Verbindliche Fortsetzung
+1. Alle CI-Läufe auf dem korrigierten Branch-HEAD `bc3dd5b` einschließlich From-scratch-Modelltests und Sandbox bis zu einem terminalen Status auswerten; konkrete Regressionen beheben und erneut testen.
+2. Die eigene lokale Modellruntime und den vereinbarten Qwen3.8-Basiskandidaten technisch weiter prüfen, ohne Quantisierung, Ressourcenklasse oder Hosted-Dienst eigenmächtig festzulegen.
+3. Rechtefreigaben und menschliche Reviews für Trainingsdaten getrennt einholen; ungeprüfte Entwürfe nicht trainieren.
+4. Erst mit echten, integritätsgeprüften Modellartefakten und ausdrücklich freigegebenem bestehendem Staging-Testzugang den authentifizierten Chat-Smoke sowie den vollständigen 100-Fälle-Live-Benchmark ausführen.
+5. Staging nur nach vollständig grüner CI deployen. Danach tatsächlichen Live-Commit, Health und Chat-Smoke erneut prüfen. Production bleibt unangetastet.
