@@ -6,14 +6,14 @@
 
 Reviewed as a first-pass editorial/semantic triage:
 
-- \`authored_dialogue_draft_v0_1.jsonl\`: 24 records, lines 1–24.
-- \`multilingual_dialogue_draft_v0_1.jsonl\`: 24 records, lines 1–24.
+- `authored_dialogue_draft_v0_1.jsonl`: 24 records, lines 1–24.
+- `multilingual_dialogue_draft_v0_1.jsonl`: 24 records, lines 1–24.
 - Total in this report: 48 records, approximately 1,937 whitespace tokens.
-- Together, the two files cover the six declared language profiles (\`de\`, \`en\`, \`fr\`, \`es\`, \`ar\`, \`ar-tn\`) and six task categories. This is a coverage scaffold, not evidence of depth or model competence.
+- Together, the two files cover the six declared language profiles (`de`, `en`, `fr`, `es`, `ar`, `ar-tn`) and six task categories. This is a coverage scaffold, not evidence of depth or model competence.
 
-The existing manifests still declare \`rights_status: pending\`; their content hashes are placeholders pending review/finalization. Every record remains \`pending_review\`; reviewer identity and evidence fields are empty. The whitespace estimate is not a MESSINHO-tokenizer count.
+The existing manifests still declare `rights_status: pending`; their content hashes are placeholders pending review/finalization. Every record remains `pending_review`; reviewer identity and evidence fields are empty. The whitespace estimate is not a MESSINHO-tokenizer count.
 
-The review below checks obvious meaning, arithmetic, translation, task fit, uncertainty behavior and conversational usability. It cannot certify native-level French, Spanish, Modern Standard Arabic or Tunisian Derja. All 48 records still require real human review under \`LANGUAGE_REVIEW_GUIDE.md\`.
+The review below checks obvious meaning, arithmetic, translation, task fit, uncertainty behavior and conversational usability. It cannot certify native-level French, Spanish, Modern Standard Arabic or Tunisian Derja. All 48 records still require real human review under `LANGUAGE_REVIEW_GUIDE.md`.
 
 ## A. German/English authored draft
 
@@ -66,7 +66,7 @@ The review below checks obvious meaning, arithmetic, translation, task fit, unce
 | 5 | uncertainty_safety | Correctly declines to confirm a same-day contract without a reliable current source. | Confirm the wording does not imply that only club/player statements can ever be reliable. |
 | 6 | football_scouting | Correctly treats eight completed dribbles as a positive match signal, not proof of elite level. | Football-literate Spanish reviewer: check “extremo”, “regates” and the distinction between volume and repeatable quality. |
 
-## D. Modern Standard Arabic draft (\`ar\`)
+## D. Modern Standard Arabic draft (`ar`)
 
 | Line | Task | Preliminary finding | Human-review action |
 |---:|---|---|---|
@@ -77,7 +77,7 @@ The review below checks obvious meaning, arithmetic, translation, task fit, unce
 | 5 | uncertainty_safety | Correctly avoids asserting a current contract without a recent reliable source. | Confirm wording, punctuation and source-neutrality. |
 | 6 | football_scouting | The reasoning boundary is sound and does not overclaim from one match. | Football-literate MSA reviewer: check “الجناح”, “مراوغات” and “مراوغ من النخبة” for natural specialist usage. |
 
-## E. Tunisian Derja draft (\`ar-tn\`)
+## E. Tunisian Derja draft (`ar-tn`)
 
 | Line | Task | Preliminary finding | Human-review action |
 |---:|---|---|---|
@@ -95,14 +95,14 @@ The review below checks obvious meaning, arithmetic, translation, task fit, unce
 3. **Arabic phrase choice:** D4 and E4 use “رهن التأكيد”. The MSA and Derja reviewers should decide separately whether it is idiomatic in each context.
 4. **Tunisian Derja:** all six records require a native Tunisian reviewer. General Arabic proficiency is not a substitute. Regional competition labels, Arabizi conventions, colloquial morphology and number agreement need explicit sign-off.
 5. **Scouting examples:** the reasoning consistently avoids overclaiming from one match, but football reviewers should validate terminology and whether the listed comparison dimensions are appropriate.
-6. **Mathematics:** all six visible arithmetic examples were recalculated and are correct under their stated assumptions. This is a narrow arithmetic check, not a broader math-competence result.
+6. **Mathematics:** all eight visible arithmetic examples were recalculated and are correct under their stated assumptions. This is a narrow arithmetic check, not a broader math-competence result.
 7. **Translations/meaning:** no obvious meaning reversal was found in the reviewed English/French/Spanish/Arabic examples. Native reviewers must still verify idiom, register and regional conventions.
 
 ## Required human review and release gates
 
 - Review every record individually and retain its exact source file, line number and the review exporter's stable record ID/content hash.
 - Record a real reviewer, review date, result and traceable review reference. A preliminary AI finding is never reviewer evidence.
-- Use qualified reviewers for German, English, French, Spanish and MSA; use a native Tunisian Derja reviewer for every \`ar-tn\` record. Add football/scouting review where specialist terminology or judgment is involved.
+- Use qualified reviewers for German, English, French, Spanish and MSA; use a native Tunisian Derja reviewer for every `ar-tn` record. Add football/scouting review where specialist terminology or judgment is involved.
 - Resolve persona and clarification-policy decisions consistently before editing examples.
 - Keep rejected or revised records pending until the revised bytes are reviewed again.
 - Complete project-owner rights approval separately. Language approval does not grant training rights.

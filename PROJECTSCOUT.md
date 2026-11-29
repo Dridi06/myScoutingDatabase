@@ -1864,7 +1864,7 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Staging Branch CI Run \`46256278329\`: completed/success.
 - From-scratch model tests Run \`46256278312\`: completed/success.
 - Staging safe-smoke Workflow Run \`46256278337\`: completed/success; dies ist ein sicherer Workflow-Test und kein Nachweis eines neuen Render-Deploys oder eines authentifizierten Modell-Chats.
-- Isolated engineering sandbox Run \`46256278340\`: beim Erstellen dieses Checkpoints pending; nicht als bestanden werten. Der ältere Sandbox-Lauf auf \`ce0eff064f6286bc97eb5dc8d4c55851d9f140c9\` (Run \`46255902093\`) war completed/success.
+- Isolated engineering sandbox Run `46256278340`: beim Erstellen dieses Checkpoints pending; nachfolgend durch einen neueren Branch-Push abgebrochen/ersetzt, daher kein positiver Nachweis. Der ältere Sandbox-Lauf auf `ce0eff064f6286bc97eb5dc8d4c55851d9f140c9` (Run `46255902093`) war completed/success. Der neue Dokumentations-HEAD `7f09f73064d67e84c8e3af1f2514410f5bf4ad94` benötigt seine eigenen CI-/Sandbox-Ergebnisse.
 
 ### Nächste Schritte
 1. Menschliche Prüfung aller 48 Records anhand des Review-Guides; insbesondere native/französische, spanische, arabische und tunesische Derja-Kompetenz nachweisen.
