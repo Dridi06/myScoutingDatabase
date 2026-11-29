@@ -152,3 +152,15 @@ Ein weiterer read-only Katalogabgleich in Supabase bestätigt folgende Objektzus
 - **Doppelte Hypothesis-Version:** Remote-Historie führt `messinho_hypothesis_governance` zweimal (Versionen `20261126160315` und `20261126160720`); die aktuelle Tabelle und Governance-Funktion sind vorhanden. Die Historie erklärt nicht, ob die zwei Versionen unterschiedliche SQL-Stände oder eine doppelte Anwendung repräsentieren.
 
 Diese Befunde stützen die Alias-/Zusammenfassungszuordnung, beweisen aber nicht die exakte historische SQL-Reihenfolge oder Gleichheit aller damaligen Funktionsdefinitionen. Die restliche Prüfung muss insbesondere die vollständigen `pg_get_functiondef`-Ergebnisse, Constraints und Grants gegen die Quellblöcke vergleichen. Keine Datenbankänderung.
+
+## Verbleibende Lücke: tatsächlicher Model-Approval-Metadatenzustand
+
+Read-only Katalogprüfung von `public.asi_model_versions` bestätigt:
+
+- `approved_by`: nullable `uuid`, ohne Default.
+- `approved_at`: nullable `timestamp with time zone`, ohne Default.
+- Foreign Key `asi_model_versions_approved_by_fkey`: `approved_by REFERENCES public.profiles(id) ON DELETE SET NULL`.
+- Index `asi_model_versions_approved_by_idx`: vorhanden und explizit in der wiederhergestellten Datei `20261126210000_staging_security_performance_hardening.sql` angelegt.
+- `asi_review_model_candidate(uuid,text,text,uuid)` ist vorhanden, als `SECURITY INVOKER` definiert und setzt diese Approval-Metadaten bei Freigabe.
+
+Damit ist der aktuelle Objektzustand für die fehlende Migration weitgehend beschrieben. Die historische Originaldatei bleibt dennoch nicht gefunden; aus dem heutigen Zustand lässt sich nicht beweisen, ob die ursprüngliche Migration zusätzlich Kommentare, Constraints, weitere Spalten oder einen anderen Ablauf enthielt. Keine rekonstruierte Migration erstellen oder anwenden, solange die Originalquelle nicht verifiziert ist.
