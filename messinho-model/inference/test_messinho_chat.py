@@ -101,7 +101,7 @@ class ChatProtocolTests(unittest.TestCase):
             "sentence_structure_codes": [],
             "semantic_relation_types": [],
             "action": {"mode": "answer", "explicit": False, "target_language": None, "requires_clarification": False},
-            "dialogue": {"follow_up_signal": "none", "assistant_awaiting_answer": False},
+            "dialogue": {"follow_up_signal": "none", "assistant_awaiting_answer": False, "question_form": "none"},
         }
         output = generate_chat(self.model, self.tokenizer, messages,
                                max_new_tokens=2, linguistic_context=context)
