@@ -4451,3 +4451,43 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 2. Nach bestätigter Render-Workspace-Auswahl den Service `myscoutingdatabase-messinho-staging` ausschließlich read-only prüfen.
 3. Separat die Freigabe für die geschützte Chat-Route anfordern, um aktive, rights-geprüfte DB-Wissenskonzepte und Domain-Wissen an den lokalen Router/Composer zu übergeben.
 4. Erst nach allen CI-/Modell-/Workspace-Gates den eigenen Modellpilot auf Staging deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke verifizieren.
+
+
+## 187. Aktueller Branch-HEAD und CI-Lognachweis — 2026-11-30
+
+### Branch-Stand
+- Branch: `feature/messinho-conversation-engine`.
+- HEAD bei Prüfung: `3e9067734546811ec968f73daf3d1e4da7187379`; Parent: `263909b155e9058f8a2268056316c596d5ab1b3b`.
+- Der HEAD-Commit ist dokumentationsbezogen und ändert ausschließlich `PROJECTSCOUT.md`; der letzte funktionale Knowledge-Context-Teststand bleibt damit `263909b`.
+
+### Direkt zugeordnete CI auf HEAD
+- Node-Tests Run `46317674486`, Job `141518214805`: completed/success; Logabschluss **1.044 Tests, 1.044 bestanden, 0 fehlgeschlagen**.
+- Backend-Syntax Run `46317674470`, Job `141518214618`: completed/success.
+- Staging-Branch-CI Run `46317674511`, Job `141518215075`: completed/success; Regression Suite und Vite-Build erfolgreich, **1.643 Module transformed**, Build in 2,28 Sekunden.
+- Linguistik-Contract Run `46317674491`, Job `141518215055`: completed/success; **8 Python-Contract-Tests bestanden**.
+- Die Commit-Check-Suite-Übersicht zeigt zusätzlich 10 abgeschlossene GitHub-Actions-Check-Suites mit success und eine Render-App-Check-Suite im Status queued. Die Render-Check-Suite ist kein Nachweis für einen erfolgreichen Service-Deploy oder einen gesunden Live-Service.
+- Nicht blockierende Runner-Warnungen: Node.js-20-Deprecation-Hinweis für ältere Action-Major-Versionen und Node-`punycode`-Deprecation. Kein Testfehler daraus abgeleitet.
+
+### Separat noch nicht nachgewiesene Modell-CI
+- `.github/workflows/messinho-model-tests.yml` ist für Pushes auf diesen Branch bei Änderungen unter `messinho-model/**`, `PROJECTSCOUT.md` oder an der Workflow-Datei konfiguriert.
+- Die verfügbare Commit-Workflow-Abfrage liefert ausschließlich PR-getriggerte Läufe. Für den dedizierten Push-Lauf des From-scratch-Modellworkflows konnte deshalb in dieser Prüfung keine eindeutige Run-ID samt drei Job-Logs (Dataset-Governance, Tokenizer, Architektur/Worker) zugeordnet werden.
+- Die aggregierte Check-Suite-Anzahl reicht nicht aus, um diesen konkreten Workflow als bestanden zu deklarieren. Dataset-/Tokenizer-/Architektur-Workflow bleibt daher separat offen.
+
+### Verifizierte Integrationslücke im normalen Chat
+- Der normale `cognitive.intent === 'conversation'`-Zweig in `backend/server.js` übergibt Sprach-, Verlaufs-, Gedächtnis- und Dialogkontexte an `generateMessinhoNaturalConversationReply`, aber **kein `projectKnowledgeSources`**.
+- Der Cognitive Router und der Natural Composer können den Projektwissenskontext bereits aufnehmen. Ohne diese Übergabe nutzen sie im normalen Dialog nur den statischen First-party-Core-Kontext; dynamische aktive Wissensgraph-/Domain-Datensätze erreichen diesen Gesprächszweig noch nicht.
+- Die vorhandenen Datenbank-Retrieval-Funktionen sind read-only. Der Knowledge-Graph-Reader filtert aktive Datensätze mit verifizierten AI/TDM-Rechten; der Projektkontext-Builder verwirft zusätzlich Datensätze ohne `rights.status=verified_permitted` und `rights.ai_tdm=true`.
+- Die enge Änderung an `backend/server.js` bleibt durch die dokumentierte Engineering-Sandbox-Governance geschützt. Sie wurde in diesem Lauf nicht vorgenommen. Erforderlich ist eine ausdrückliche Freigabe zur ausschließlich lesenden Übergabe dieser bereits vorhandenen Retrieval-Ergebnisse an Router und Composer; keine Migration, RLS-/Grant-Änderung oder Datenmutation ist Teil des Vorschlags.
+
+### Weiterhin harte Pilot-Gates
+- Weiterhin **0 freigegebene Trainingsdatensätze**; die 65 vorhandenen Beispiele bleiben ungeprüfte Drafts/Kandidaten.
+- Kein freigegebener eigener Modellcheckpoint und kein freigegebenes Tokenizer-/Checkpoint-Paar. Es wurde kein Training ausgeführt und kein Artefakt erfunden.
+- Render-Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) wurde zwar als verfügbare Option aufgelistet, aber nicht ausdrücklich bestätigt. Deshalb keine Render-Service-Leseaktion und kein Deploy.
+- Kein Supabase-Schreibzugriff, keine Migration, keine RLS-/Grant-Änderung, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Dedizierten Push-Lauf des From-scratch-Modellworkflows mit Run-ID und Job-Logs eindeutig nachweisen.
+2. Freigabe für die eng begrenzte, read-only Chat-Route-Änderung in `backend/server.js` einholen und danach Router-/Composer-HTTP-Regression ergänzen.
+3. Menschliche Sprach-/Fachreviews und dokumentierte Rechtefreigaben für Trainingsdaten abwarten; erst danach Korpus-Readiness, Tokenizer und eigenen Modellcheckpoint freigeben.
+4. Render-Workspace ausdrücklich bestätigen lassen und den exakten Staging-Service ausschließlich read-only prüfen.
+5. Erst nach grüner vollständiger CI, freigegebenem eigenem Modellartefakt und allen Staging-Gates deployen; Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
