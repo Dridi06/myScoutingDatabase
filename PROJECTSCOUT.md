@@ -1839,3 +1839,36 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 3. Redaktionelle Entscheidungen zu Record 2 und 16 treffen und nur nach echter Prüfung nachvollziehbar versionieren.
 4. Rechteprüfung getrennt durchführen; anschließend Hash, Schema, Governance und Readiness erneut validieren.
 5. Tokenizer-Fit und Training bleiben bis zur Erfüllung sämtlicher Freigabe- und Korpus-Gates gesperrt.
+
+
+## 101. Vorprüfung der 48 neueren Dialogentwürfe vorbereitet — 2026-11-29
+
+### Umsetzung
+- Neue Datei: \`messinho-model/datasets/AUTHORED_DIALOGUE_PRE_REVIEW_v0_1.md\`.
+- Abgedeckt sind alle 24 deutsch-/englischsprachigen und 24 mehrsprachigen Entwürfe, jeweils mit konkreten Hinweisen pro Datensatz.
+- Die Vorprüfung kontrolliert offensichtliche Bedeutungs-, Übersetzungs-, Rechen-, Aufgabenpassungs-, Unsicherheits- und Gesprächsführungsfehler.
+- Markiert wurden insbesondere die konsistente Assistenten-Persona in Begrüßungen, unnötige bzw. gebündelte Rückfragen, die arabische Formulierung „رهن التأكيد“, Fachterminologie im Fußball sowie die zwingende tunesische Derja-Prüfung.
+- Die sechs Sprachprofile und sechs Aufgabenbereiche sind über die 48 Datensätze abgedeckt; das ist eine Abdeckungsmatrix, kein Nachweis sprachlicher Tiefe oder Modellkompetenz.
+- Die Prüfung ist ausdrücklich KI-gestützte Vorprüfung. Sie ersetzt weder muttersprachliche/fachliche menschliche Prüfung noch Rechtefreigabe.
+
+### Status und Sicherheitsgrenzen
+- Alle 48 Datensätze bleiben \`pending_review\`; beide Manifestrechte bleiben \`pending\`; Hash-Platzhalter bleiben unverändert.
+- Zusammen mit der separaten Legacy-Queue bestehen weiterhin 65 Draft-/Review-Records mit rund 2.576 geschätzten Whitespace-Tokens. Kein freigegebener Trainingskorpus und kein trainierter MESSINHO-Checkpoint.
+- Keine JSONL-/Manifest-/Benchmark-/Trainingsdaten geändert, keine Tokenizer-Fit- oder Trainingsausführung.
+- Keine Supabase-Migration, RLS-/Grant-Änderung, Datenmutation, Testkonto-Erstellung oder Secret-/Umgebungsvariablenänderung. Kein Render-Deploy; Production bleibt unangetastet.
+
+### CI auf dem Vorgänger-HEAD
+- Vorgänger-HEAD: \`75cb418c7422efe03dbafd6144c66afb6b30c77d\`.
+- Node-Tests Run \`46256278307\`: completed/success.
+- Backend-Syntax Run \`46256278315\`: completed/success.
+- Staging Branch CI Run \`46256278329\`: completed/success.
+- From-scratch model tests Run \`46256278312\`: completed/success.
+- Staging safe-smoke Workflow Run \`46256278337\`: completed/success; dies ist ein sicherer Workflow-Test und kein Nachweis eines neuen Render-Deploys oder eines authentifizierten Modell-Chats.
+- Isolated engineering sandbox Run \`46256278340\`: beim Erstellen dieses Checkpoints pending; nicht als bestanden werten. Der ältere Sandbox-Lauf auf \`ce0eff064f6286bc97eb5dc8d4c55851d9f140c9\` (Run \`46255902093\`) war completed/success.
+
+### Nächste Schritte
+1. Menschliche Prüfung aller 48 Records anhand des Review-Guides; insbesondere native/französische, spanische, arabische und tunesische Derja-Kompetenz nachweisen.
+2. Persona-/Clarification-Entscheidungen konsistent treffen und nur nach echter Review versionieren.
+3. Projektinhaber-Rechtefreigabe und Quellenfreigaben getrennt dokumentieren; danach Hashes und Readiness neu berechnen.
+4. Den 5M-Korpus-Gate nicht durch die 65 Drafts umgehen; bis dahin kein Tokenizer-Fit, kein Training und kein Checkpoint.
+5. Für Render fehlt weiterhin die Bestätigung des verfügbaren Workspace \`My Workspace\`; ohne diese Auswahl kein Service-Zugriff und kein Deploy.
