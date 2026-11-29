@@ -256,5 +256,21 @@ class CorpusReadinessTests(unittest.TestCase):
             self.assertIn("record_validation:unsupported_field:license:1",
                           result["blocking_reasons"])
 
+    def test_noncommercial_no_derivatives_and_unclear_licenses_are_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(
+                Path(tmp), record_level_rights_required=True, source_metadata=True
+            )
+            rows = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines()]
+            rows[0]["source_license_identifiers"] = ["https://spdx.org/licenses/CC-BY-NC-ND-4.0.html"]
+            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                               encoding="utf-8")
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertIn("record_validation:source_license_not_allowed_for_training:1",
+                          result["blocking_reasons"])
+
 if __name__ == "__main__":
     unittest.main()
