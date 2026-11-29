@@ -74,5 +74,18 @@ class DatasetManifestTests(unittest.TestCase):
             manifest.assert_trainable()
 
 
+    def test_record_level_rights_flag_must_be_boolean(self):
+        with self.assertRaises(ValueError):
+            sample(record_level_rights_required="yes").validate_metadata()
+
+    def test_save_load_roundtrip_preserves_record_level_rights_flag(self):
+        manifest = sample(record_level_rights_required=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            save_manifest(manifest, path)
+            restored = load_manifest(path)
+            self.assertEqual(restored.record_level_rights_required, True)
+            self.assertEqual(restored, manifest)
+
 if __name__ == "__main__":
     unittest.main()
