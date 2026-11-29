@@ -40,7 +40,7 @@ const PACK = Object.freeze([
 ]);
 
 const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const STOP = new Set(['aber','auch','auf','aus','bei','das','dass','dem','den','der','des','die','ein','eine','einem','einen','einer','eines','für','im','in','ist','mit','oder','und','von','was','wie','the','and','for','with']);
+const STOP = new Set(['aber','auch','auf','aus','bei','das','dass','dem','den','der','des','die','ein','eine','einem','einen','einer','eines','für','im','in','ist','mit','oder','und','von','was','wie','wird','werden','kann','können','nach','über','the','and','for','with','what','how','is','are','was','were','to','of','a','an','in','on']);
 
 export function getMessinhoCoreKnowledgeManifest() {
   const domains = [...new Set(PACK.map(item => item.domain))].sort();
