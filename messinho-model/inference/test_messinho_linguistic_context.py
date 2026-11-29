@@ -33,6 +33,7 @@ def sample_context():
         "dialogue": {
             "follow_up_signal": "pending_question_reply",
             "assistant_awaiting_answer": True,
+            "question_form": "indirect",
         },
     }
 
@@ -46,6 +47,7 @@ class LinguisticContextContractTests(unittest.TestCase):
         self.assertEqual(result["segments"][1]["language"], "de")
         self.assertIsNot(result, source)
         self.assertEqual(result["language"]["confidence"], 0.91)
+        self.assertEqual(result["dialogue"]["question_form"], "indirect")
 
     def test_format_is_deterministic_and_marks_hints_as_heuristic(self):
         context = sample_context()
@@ -89,6 +91,10 @@ class LinguisticContextContractTests(unittest.TestCase):
     def test_rejects_invalid_dialogue_grammar_structure_relation_and_action(self):
         context = sample_context()
         context["dialogue"]["assistant_awaiting_answer"] = "yes"
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+        context = sample_context()
+        context["dialogue"]["question_form"] = "guess"
         with self.assertRaises(ValueError):
             validate_linguistic_context(context)
         context = sample_context()
