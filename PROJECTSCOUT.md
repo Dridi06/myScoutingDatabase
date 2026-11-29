@@ -1143,3 +1143,34 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Diese Codeänderung allein beweist noch keine Live-Verfügbarkeit: nach Commit sind CI, Staging-Deploy, authentifizierter Smoke-Test und die Antwortqualität mit freigegebenem Testkonto separat nachzuweisen.
 - Der eigene Scratch-LLM-Checkpoint/Tokenizer und der freigegebene Trainingskorpus bleiben getrennte Pilot-Blocker. Diese Wissensbasis kann im konfigurierten providerneutralen Gesprächspfad verwendet werden, trainiert aber nicht selbstständig Modellgewichte.
 - Nächste Schritte: CI auf dem neuen HEAD prüfen; danach Fachabdeckung schrittweise um Psychologie, Geographie, Wirtschaft und weitere Medizin-/Sport-Subdisziplinen erweitern; parallel Pilot-Blocker (freigegebene Daten, Checkpoint/Tokenizer, Staging-Smoke-Test) abarbeiten.
+
+
+## 74. CI-Fehlerkorrektur und Ausbau des allgemeinen Weltwissens — 2026-11-29
+
+### CI-Fehleranalyse und Korrekturen
+- Der erste CI-Lauf nach Abschnitt 73 deckte drei konkrete Fehler auf: fehlendes Trennkomma beim Einbinden des medizinisch-sportwissenschaftlichen Packs, Unicode-Regex ohne Unicode-Flag bei flektierten orthopädischen Begriffen und dadurch einen fehlschlagenden Klassifikationstest.
+- Die Syntaxkorrektur im Core Knowledge Pack und die Unicode-sichere medizinische Klassifikation wurden umgesetzt.
+- Der medizinische Klassifikationstest prüft nun unter anderem „Meniskusriss“ als orthopädischen Begriff.
+- Die Korrekturen sind nicht nur dokumentiert, sondern im nachfolgenden CI-Lauf geprüft.
+
+### Neuer Wissensausbau
+- Neues first-party Modul: `backend/messinho-general-world-knowledge.js`.
+- 16 zusätzliche Grundlagen-Einträge aus Psychologie, Geographie, Wirtschaft und wissenschaftlicher Methodik.
+- Psychologie: Lernen/Gedächtnis, Kognition/Entscheidungen, Motivation/Zielsetzung und Stress/Bewältigung.
+- Geographie: Erdsystem, Koordinaten/Kartenprojektionen, Demographie und Humangeographie.
+- Wirtschaft: Angebot/Nachfrage, Inflation/Kaufkraft, BIP/Wertschöpfung, Opportunitätskosten und Geldpolitik.
+- Wissenschaftliche Methodik: Evidenz-/Quellenkritik, kausale Schlussfolgerungen/Studiendesign und Prognosen/Kalibrierung.
+- Die Erweiterung wird über den vorhandenen Core-Retrieval-Pfad geladen. Eine zusätzliche Datenbanktabelle oder Migration ist nicht erforderlich.
+- Für diese Core-only Fachbereiche erfolgt die Klassifikation lokal im Core Knowledge Modul. Die persistente Datenbank-Domain-Allowlist wurde nicht verändert.
+
+### Verifikation
+- Commit mit erfolgreich geprüfter Codebasis: `ee1d592f611cb660c87aa436618d1dbc9581ff29`.
+- GitHub Actions: **952/952 Tests bestanden**, Backend-Syntax erfolgreich und Vite-Build erfolgreich.
+- Separate `test`- und `backend-syntax`-Checks sind ebenfalls erfolgreich abgeschlossen. Weitere doppelte Workflow-Läufe waren bei der Dokumentation noch in Bearbeitung; sie werden nicht vorzeitig als abgeschlossen gewertet.
+
+### Grenzen und nächste Schritte
+- Die Inhalte sind selbst formulierte Grundlagen, keine vollständige Expertenbibliothek. Aktuelle Statistiken, länderspezifische Regeln und Spezialfragen benötigen geeignete, aktuelle Quellen.
+- Die neue Wissensbasis trainiert keine Modellgewichte. Eigener Checkpoint/Tokenizer und rechtlich freigegebener Trainingskorpus bleiben getrennte Modellreife-Blocker.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonten und kein Render-Deployment.
+- Staging bleibt auf dem bisherigen Live-Commit; Production bleibt unangetastet.
+- Nächste Schritte: verbleibende CI-Läufe auf dem aktuellen HEAD abwarten, anschließend Staging-Workspace bestätigen lassen, Staging gezielt deployen und Health-/Chat-Smoke-Tests durchführen. Danach Modell- und Trainingsdaten-Readiness sowie die noch partiellen der 100 Capabilities weiterbearbeiten.
