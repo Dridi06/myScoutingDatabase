@@ -4287,3 +4287,11 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Vor Aktivierung API-Ausgaben in der Anthropic Console auf Prepaid-Guthaben ohne automatische Aufladung begrenzen und eine belastbare tägliche Kostenkontrolle festlegen. Keine Umgebungsvariablen/Secrets ohne gesonderte Zustimmung ändern.
 4. Datenschutz-/Datenminimierungsprüfung für die an Anthropic übertragenen Dialogkontexte abschließen.
 5. Erst nach Freigabe den API-Key als Secret im Staging setzen, Modell-ID konfigurieren, Anthropic-Chat-Smoke mit authentifiziertem Testkonto ausführen und Kosten-/Token-Messung prüfen. Kein Deploy vor grüner CI; Production bleibt unangetastet.
+
+
+### CI-Nachtrag zu Abschnitt 181
+- Die ersten CI-Runs auf dem Integrationscommit `60662d2` wurden abgeschlossen, aber Node-Tests, Backend-Syntax-Workflow und Staging-Branch-CI schlugen wegen zwei Regressionen fehl: Der Eingabegrößentest erkannte eine zu früh abgeschnittene Nachricht nicht; ein bestehender statischer Contract-Test erwartete die bisherige lokale Aufrufsignatur.
+- Korrekturen:
+  - `1bd1572ec826bfb3567ac747375dc9d4dac33162`: zu lange Anthropic-Nachrichten werden vor jeder Kürzung abgewiesen.
+  - `f11fe7e643814fbef9a4b4c0332e30425bf4d261`: lokale Scratch-Aufrufsignatur bleibt exakt erhalten; Anthropic wird nur im explizit aktivierten Zweig verwendet.
+- Für die Korrektur-Commits konnte über die verfügbaren GitHub-Status-/Workflow-Abfragen noch kein neuer CI-Lauf nachgewiesen werden. Die fehlgeschlagenen Läufe auf `60662d2` gelten ausdrücklich nicht als Verifikation der korrigierten Version. Der aktuelle Stand ist daher **CI nicht abschließend verifiziert; kein Deploy**.
