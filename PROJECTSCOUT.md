@@ -2167,3 +2167,22 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Statische Inventur bleibt: 161 Einträge, 71 foundational, 68 intermediate, 22 advanced, 0 specialist; 20 Domains, keine doppelten Schlüssel.
 - Die 19 Linguistik-Fragen und drei Neuroscience-Grundlagenfälle sind als Regressionen im Testcode vorhanden. GitHub Actions hat für den jüngsten Fix-Commit noch keinen auswertbaren Laufstatus geliefert; erfolgreiche Tests werden daher nicht behauptet.
 - Staging-only-Branch; kein Deploy, keine Datenbankmutation, keine Migration, keine Secrets-/Umgebungsvariablenänderung und kein Production-Eingriff.
+
+
+## 113. Fünf bisher dünne Fachdomänen auf Advanced ergänzt — 2026-11-29
+
+- Advanced-Inhalte in fünf bisher ohne Advanced-Eintrag geführten Domänen ergänzt:
+  - Banking: Liquiditätsablauf, LCR und NSFR.
+  - Financial Markets: Derivate, Hedging und Sensitivitätsrisiken.
+  - Risk Management: Modellrisiko, Validierung und Governance.
+  - Ethics: strukturierte ethische Folgenabschätzung und Wertkonflikte.
+  - Football: Kontextualisierung und Evidenzintegration im Spieler-Scouting.
+- General World Knowledge auf Version 1.5.0 (64 Einträge); Core Knowledge auf Version 1.7.0 (55 Einträge).
+- Die fünf neuen Advanced-Fälle sind mit Retrieval- und Domain-Klassifikationsregressionen hinterlegt.
+- Verifizierte statische Quellinventur: Core 55 + General World 64 + Medical/Sports 47 = **166 eindeutige Einträge**.
+- Levelverteilung: **71 foundational, 68 intermediate, 27 advanced, 0 specialist**.
+- Alle 20 Domains besitzen mindestens einen Runtime-Eintrag; fünf bislang dünne Domains haben jetzt je mindestens einen Advanced-Eintrag.
+- Specialist-Level bleibt bewusst leer, bis fachliche Review-Kriterien und unabhängige Prüfer für entsprechende Inhalte vorliegen.
+- GitHub Actions hat für den aktuellen Code-Stand noch keinen auswertbaren erfolgreichen Laufstatus geliefert. Die neuen Regressionen werden nicht als bestanden behauptet.
+- Keine Render-Deployment-Aktion, keine Supabase-Schreiboperation, keine Migration, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+- Lernstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
