@@ -473,3 +473,28 @@
   display:block;margin-top:6px;color:#aab8ca;font-size:10px;line-height:1.45;
   font-variant-numeric:tabular-nums;letter-spacing:.01em
 }
+
+/* Viewport stability: avoid dynamic mobile browser chrome resizing the MESSINHO frame. */
+.messinho-workspace{
+  width:100%;
+  min-width:0;
+}
+.messinho-workspace .messinho-chat-card{
+  box-sizing:border-box;
+  height:clamp(480px,68svh,680px);
+  min-height:0;
+  max-height:680px;
+}
+.messinho-workspace .messinho-chat-card .messinho-messages{
+  flex:1 1 0;
+  min-height:0;
+  height:0;
+  max-height:none;
+}
+@media(max-width:760px){
+  .messinho-workspace .messinho-chat-card{
+    height:min(560px,max(380px,calc(100svh - 220px)));
+    min-height:0;
+    max-height:none;
+  }
+}
