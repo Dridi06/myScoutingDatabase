@@ -24,8 +24,8 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 
 - 20 von 20 Runtime-Domains besitzen mindestens einen Eintrag.
 - Linguistics besitzt 19 Einträge: 6 foundational, 8 intermediate, 5 advanced.
-- Neuroscience besitzt 6 Einträge: 3 foundational, 2 intermediate, 1 advanced.
-- Alle 166 Wissensschlüssel sind global eindeutig.
+- Neuroscience besitzt 7 Einträge: 3 foundational, 2 intermediate, 2 advanced.
+- Alle 185 Wissensschlüssel sind global eindeutig.
 - Die 25 technischen Kandidatenkonzepte bleiben außerhalb des aktiven Wissensbestands.
 - Die Runtime-Manifest-Funktion liefert explizite `level_counts` und `domain_counts`; Tests sichern Packzahlen, Levelsumme und Domainanzahl.
 
