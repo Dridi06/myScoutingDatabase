@@ -3554,3 +3554,33 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Die Fixture wurde auf `İbrahim Yilmaz` korrigiert, sodass ausschließlich das beabsichtigte dotted-capital-I-Verhalten geprüft wird. Korrekturcommit: `ee367534b0913df665295a974461b2e1623f37bf`.
 - Der erste Lauf hatte 1.025/1.026 Tests bestanden; der eine Fehler war genau diese neue Fixture. Backend-Syntax war im zugehörigen Run erfolgreich; die parallele Staging-Branch-CI wurde wegen Folge-Pushes abgebrochen. Diese Ergebnisse zählen nicht als grüne Gesamt-CI.
 - Nach dem Korrekturpush konnten für die Commits `ee367534b0913df665295a974461b2e1623f37bf` und `ec9631acb8ff6c5e399145fb16512f676f84c5ae` keine neuen Workflow-Runs über die verfügbare Actions-Abfrage bestätigt werden; der kombinierte Commit-Status lieferte keine Statuschecks. Die zuvor sichtbaren Runs `46281014340`, `46281014430` und `46281014418` liefen noch mit der fehlerhaften älteren Fixture und endeten mit failure bzw. cancelled. Sie gelten nicht als Verifikation des korrigierten Testcommits. Bis ein neuer terminal grüner CI-Nachweis vorliegt, kein Render-Deploy.
+
+
+## 154. Korrigierter Entity-Teststand: CI grün und Staging-Runtime aktualisiert — 2026-11-29
+
+### CI-Nachweis
+- Der korrigierte dotted-I-Regressionstest aus Commit `ee367534b0913df665295a974461b2e1623f37bf` wurde im nachfolgenden Branch-Checkpoint `37bdc13b031c241c115909887c3de1ffafa3b46a` erneut geprüft.
+- Node Tests Run `46281106486`: **completed / success**.
+- Backend Syntax Run `46281106524`: **completed / success**.
+- Linguistic Context Python Contract Run `46281106470`: **completed / success**.
+- Staging Branch CI Run `46281106538`: **completed / success**; Job `141403252603` meldet Regression Suite, Backend Syntax und Production Build als erfolgreich.
+- Damit ist der zuvor offene CI-Gate für den korrigierten Teststand geschlossen. Die älteren fehlgeschlagenen Läufe mit der falschen Fixture bleiben als historische Fehlversuche dokumentiert und werden nicht als aktueller Status gewertet.
+
+### Render-Staging-Deployment
+- Render-Build `bld-dc64n1ajnfac73dlkmug`: **succeeded**.
+- Deployment `dep-dc64n1ajnfac73dlkmtg`: **live** seit `2026-11-29T15:58:55Z`.
+- Tatsächlich ausgerollter Commit: `37bdc13b031c241c115909887c3de1ffafa3b46a`.
+- Render-Startlogs bestätigen `npm start`, den API-Listener auf Port 10000, erfolgreiche Supabase Data API-Prüfung (HTTP 200) und Render-Meldung `Your service is live`.
+- Service bleibt `myscoutingdatabase-messinho-staging` auf `feature/messinho-conversation-engine`; Auto-Deploy bleibt deaktiviert. Production wurde nicht verändert.
+
+### Live-Chat- und Modellgrenze
+- Der Render-Build führte die Node-Suite einschließlich des echten lokalen Express-HTTP-Route-Tests aus. Der Test verwendet jedoch einen kontrollierten Supabase-Test-Doppelgänger und beweist keinen authentifizierten Request gegen den gehosteten Dienst.
+- Für den Zeitraum nach dem neuen Deployment liegen in Render keine Request-Logs für `/api/health` oder `/api/agent/chat` vor. Ein direkter GET-Aufruf auf die Health-URL war über den verfügbaren Browserzugriff nicht abrufbar. Daher wird **kein externer Health-HTTP-200- oder Live-Chat-Erfolg behauptet**.
+- Der Startlog des neuen Live-Commits meldet ausdrücklich `MESSINHO local scratch configured=false` sowie `scratch_model_artifacts_not_configured`. Das eigene Modellartefakt-/Tokenizer-Paar ist nicht bereitgestellt. Es gibt keinen OpenAI- oder anderen Hosted-Model-Fallback.
+- Authentifizierter Live-Chat mit echter Modellgenerierung bleibt deshalb offen. Dafür sind ein ausdrücklich freigegebenes Staging-Testkonto/Testtoken und ein isolierter Testdatensatz erforderlich; Zugangsdaten dürfen nicht in Git oder Dokumentation abgelegt werden.
+
+### Unveränderte Grenzen und nächste Schritte
+1. Einen authentifizierten, owner-scoped Live-HTTP-Smoke mit freigegebenem Staging-Testkonto durchführen; zuerst Auth/Conversation-Persistenz, danach Modellverfügbarkeit und Antwortpfad getrennt prüfen.
+2. Eigenen Tokenizer und eigenen trainierten MESSINHO-Checkpoint bereitstellen und deren Hashes/Manifest im Staging verifizieren. Bis dahin bleibt der lokale Modellstatus `not_configured`.
+3. Danach den Live-Chat erneut mit einer Testkonversation prüfen, einschließlich Antwortverknüpfung, Zeitstempeln, Kontextfortsetzung und Datenisolation.
+4. Production, echte Nutzer-/Spielerdaten, Supabase-Schema/RLS und Secrets bleiben außerhalb dieses Checkpoints unverändert.
