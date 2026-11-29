@@ -600,7 +600,7 @@ test('matches paraphrased player-readiness phrases across all six language profi
     assert.ok(frame,'expected a ' + language + ' semantic frame');
     assert.ok(frame.concepts.includes(concept),language + ': ' + message);
     assert.ok(frame.matched_phrases.some(item=>item.concept===concept));
-    assert.equal(frame.lexicon_version,'0.1.0');
+    assert.equal(frame.lexicon_version,'0.2.0');
   }
 });
 
@@ -634,4 +634,46 @@ test('keeps phrase matches as candidates and preserves the original message',()=
   assert.ok(frame.cues.negation_scope_cues.includes('not_yet'));
   assert.equal(frame.source_text_preserved,true);
   assert.match(result.semantic_summary.limitation,/candidates, not verified meaning/i);
+});
+
+
+test('preserves qualified not-bad performance meaning across all six language profiles',()=>{
+  const cases=[
+    ['de','Der Spieler ist nicht schlecht.'],
+    ['en','The player is not bad.'],
+    ['fr','Le joueur n’est pas mal.'],
+    ['es','El jugador no está mal.'],
+    ['ar','اللاعب ليس سيئا.'],
+    ['ar-tn','اللاعب موش خايب.']
+  ];
+  for(const [language,message] of cases){
+    const context=buildMessinhoLinguisticContext(message,[]);
+    const frame=context.semantic_frames.find(item=>item.language_id===language);
+    assert.ok(frame,'expected a '+language+' semantic frame');
+    assert.ok(frame.concepts.includes('performance_quality'),language+': '+message);
+    assert.ok(frame.cues.negation_scope_cues.includes('not_bad'),language+': '+message);
+    assert.ok(frame.cues.qualified_evaluation_cues.includes('not_bad'),language+': '+message);
+    assert.equal(frame.source_text_preserved,true,language);
+    assert.equal(context.action.source_text,message);
+  }
+});
+
+test('preserves not-yet and uncertainty cues with readiness evidence across all six profiles',()=>{
+  const cases=[
+    ['de','Der Spieler ist vielleicht noch nicht spielbereit.'],
+    ['en','The player is perhaps not ready yet.'],
+    ['fr','Ce joueur n’est peut-être pas encore prêt à jouer.'],
+    ['es','El jugador quizá todavía no está listo para jugar.'],
+    ['ar','ربما اللاعب ليس جاهزا بعد.'],
+    ['ar-tn','اللاعب موش جاهز للماتش، يمكن.']
+  ];
+  for(const [language,message] of cases){
+    const context=buildMessinhoLinguisticContext(message,[]);
+    const frame=context.semantic_frames.find(item=>item.language_id===language);
+    assert.ok(frame,'expected a '+language+' semantic frame');
+    assert.ok(frame.concepts.includes('player_readiness'),language+': '+message);
+    assert.ok(frame.cues.negation_scope_cues.includes('not_yet'),language+': '+message);
+    assert.ok(frame.cues.uncertainty_cues.includes('uncertainty'),language+': '+message);
+    assert.equal(frame.source_text_preserved,true,language);
+  }
 });
