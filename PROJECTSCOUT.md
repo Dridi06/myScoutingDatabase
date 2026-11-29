@@ -2819,3 +2819,35 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 5. Eigenes Modell: Trainings- und Inferenzpfad technisch erfolgreich im synthetischen Test; echtes Modelltraining und produktive Laufzeit bleiben wegen fehlender Rechtefreigabe und 5-Mio.-Token-Mindestgate blockiert.
 
 **Wichtig:** CI-Grün ist keine Fertigmeldung für MESSINHOs freies Sprachverständnis. Die Staging-Version erhält die verbesserte Sprachvorverarbeitung und Diagnose, aber ohne eigenen Checkpoint kann sie noch keine verlässlichen freien Modellantworten liefern.
+
+
+
+## 135. Dedizierter Staging-Deploy erfolgreich — 2026-11-29
+
+### Deployment
+- Service: `myscoutingdatabase-messinho-staging`
+- Render Service-ID: `srv-dc3chlqjnfac73acd6ig`
+- Branch: `feature/messinho-conversation-engine`
+- Auto-Deploy: weiterhin deaktiviert; Deploy wurde nach grüner CI gezielt ausgelöst.
+- Deployment-ID: `dep-dc6316ei0phs73fl7om0`
+- Build-ID: `bld-dc6316ei0phs73fl7omg`
+- Deploy-Status: `live`, Build-Status: `succeeded`.
+- Live-Commit: `86b5183ee850d853c09b1716d5de775153f0ee0a`.
+- Production-Service und Branch `main` wurden nicht geändert.
+
+### Runtime-Startbeobachtung
+- Node-API startete erfolgreich auf dem Render-Port.
+- Supabase Data API lieferte HTTP 200.
+- Der Startlog bestätigt `MESSINHO core provider_independent`.
+- Der Startlog bestätigt weiterhin `local_model_status=not_configured`; es ist kein eigener Modell-Checkpoint geladen.
+- Der autonome Engineering-Worker blieb deaktiviert, weil die explizite STAGING-Freigabebedingung nicht erfüllt war. Diese Sperre wurde nicht umgangen.
+
+### Live-Smoke
+- Der sichere Staging-Smoke unmittelbar vor diesem Deploy war erfolgreich, bezog sich aber noch auf die vorherige Live-Version. Er darf nicht als Post-Deploy-Abnahme ausgegeben werden.
+- Ein erneuter read-only Staging-Smoke wird nach diesem Deploy durch den Dokumentations-Push ausgelöst. Er muss Health, Datenbank-/Auth-Bereitschaft und den 401-Schutz der nicht authentifizierten Chatroute gegen die neue Live-Version bestätigen.
+- Eine authentifizierte Modellgenerierung bleibt ausdrücklich ungetestet, weil kein lokaler Modell-Checkpoint konfiguriert ist und kein autorisierter Testzugang in diesem Arbeitsschritt verwendet wurde.
+
+### Nächster Freigabepunkt
+- Post-Deploy-Smoke auf Live-Version bestätigen.
+- Anschließend kann die Staging-Integration der verbesserten linguistischen Vorverarbeitung und der Admin-Diagnose als technisch ausgerollt gelten.
+- Freies natürliches Sprachverständnis bleibt bis zum rights-approved Trainingskorpus und einem unabhängig verifizierten eigenen Checkpoint offen.
