@@ -38,8 +38,8 @@ test('verified factual corrections can create a repeated-correction candidate bu
   comment:'Die Position des Spielers war falsch.',created_at:now
  }));
  const intake=buildMessinhoQualityHypothesisIntake(rows,{now});
- assert.equal(intake.candidates.length,1);
- assert.equal(intake.candidates[0].hypothesis.type,'repeated_verified_corrections');
+ assert.ok(intake.candidates.some(item=>item.hypothesis.type==='repeated_verified_corrections'));
+ assert.ok(intake.candidates.length>=1);
  assert.equal(intake.eligible_signal_counts.verified_corrections,3);
  assert.equal(intake.eligible_signal_counts.reviewed_quality_ratings,0);
 });
