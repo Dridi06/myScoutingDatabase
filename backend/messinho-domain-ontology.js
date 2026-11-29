@@ -327,6 +327,9 @@ function classifyMessinhoSubdomainForDomain(text='',domain='general') {
     if(hasSemantics) return 'semantics';
     if(hasPragmatics) return 'pragmatics';
   }
+  if(domain==='neuroscience'&&/\\b(sensorische und motorische signalwege|afferent|efferent|reflexbogen|sensorimotor pathways|sensory pathways)\\b/u.test(value)){
+    return 'sensory_motor_systems';
+  }
   for(const [candidateDomain,subdomain,pattern] of SUBDOMAIN_RULES){
     if(candidateDomain===domain&&pattern&&typeof pattern.test==='function'&&pattern.test(value)) return subdomain;
   }
