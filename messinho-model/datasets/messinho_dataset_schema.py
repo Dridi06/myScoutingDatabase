@@ -43,7 +43,7 @@ ALLOWED_SOURCE_LICENSE_IDENTIFIERS = frozenset({
     "PDDL-1.0",
 })
 SPDX_LICENSE_URL = re.compile(
-    r"https://spdx\\.org/licenses/([A-Za-z0-9.+-]+)\\.html"
+    r"https://spdx\.org/licenses/([A-Za-z0-9.+-]+)\.html"
 )
 
 
@@ -116,9 +116,12 @@ def record_metadata_errors(record: dict, *, require_source_metadata: bool = Fals
                 normalize_source_license_identifier(item)
                 for item in identifiers
             ] if isinstance(identifiers, list) else []
-            if len(identifiers) != 1 if isinstance(identifiers, list) else True:
-                errors.append("source_license_not_allowed_for_training")
-            elif len(normalized_identifiers) != 1 or normalized_identifiers[0] is None:
+            if (
+                not isinstance(identifiers, list)
+                or len(identifiers) != 1
+                or len(normalized_identifiers) != 1
+                or normalized_identifiers[0] is None
+            ):
                 errors.append("source_license_not_allowed_for_training")
 
     return errors
