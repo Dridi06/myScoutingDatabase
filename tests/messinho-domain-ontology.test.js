@@ -207,9 +207,9 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(new Set(core.map(item=>item.key)).size,core.length,'core knowledge keys must be unique');
   const coreManifest=getMessinhoCoreKnowledgeManifest();
   assert.equal(coreManifest.entry_count,core.length+MESSINHO_GENERAL_WORLD_KNOWLEDGE.length+MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
-  assert.equal(coreManifest.entry_count,166);
-  assert.deepEqual(coreManifest.level_counts,{foundational:71,intermediate:68,advanced:27,specialist:0});
-  assert.equal(Object.values(coreManifest.domain_counts).reduce((sum,count)=>sum+count,0),166);
+  assert.equal(coreManifest.entry_count,185);
+  assert.deepEqual(coreManifest.level_counts,{foundational:71,intermediate:68,advanced:46,specialist:0});
+  assert.equal(Object.values(coreManifest.domain_counts).reduce((sum,count)=>sum+count,0),185);
   assert.equal(coreManifest.domain_counts.linguistics,19);
   assert.equal(coreManifest.domain_counts.neuroscience,6);
   const linguisticEntries=MESSINHO_GENERAL_WORLD_KNOWLEDGE.filter(item=>item.domain==='linguistics');
@@ -319,7 +319,7 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(byKey.get('linguistics.prosody-pragmatic-meaning').subdomain,'prosody');
   const allKeys=[...core,...MESSINHO_GENERAL_WORLD_KNOWLEDGE,...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE].map(item=>item.key);
   assert.equal(new Set(allKeys).size,allKeys.length,'all active knowledge packs must use globally unique keys');
-  assert.equal(allKeys.length,166);
+  assert.equal(allKeys.length,185);
 
   const candidatePackage=JSON.parse(await readFile(new URL('../knowledge-candidates/messinho-technical-intelligence-foundations.v2.json',import.meta.url),'utf8'));
   assert.equal(candidatePackage.concepts.length,25);
