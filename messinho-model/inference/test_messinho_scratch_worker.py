@@ -32,7 +32,7 @@ WORKER = ROOT / "messinho-model" / "inference" / "messinho_scratch_worker.py"
 
 def valid_linguistic_context():
     return {
-        "version": "messinho-linguistic-context-v3",
+        "version": "messinho-linguistic-context-v4",
         "language": {
             "primary_language": "de", "response_language": "de",
             "confidence": 0.9, "scripts": ["Latin"]
@@ -52,7 +52,8 @@ def valid_linguistic_context():
             "target_language": None, "requires_clarification": False
         },
         "dialogue": {
-            "follow_up_signal": "none", "assistant_awaiting_answer": False
+            "follow_up_signal": "none", "assistant_awaiting_answer": False,
+            "question_form": "none"
         }
     }
 
