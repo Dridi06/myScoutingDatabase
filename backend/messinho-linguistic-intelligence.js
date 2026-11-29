@@ -129,16 +129,16 @@ const SEMANTIC_CONCEPT_LEXICON = Object.freeze({
   player_readiness: Object.freeze({
     de: ['bereit', 'einsatzbereit', 'spielbereit', 'fit für den einsatz', 'fit zum spielen', 'kann spielen'],
     en: ['ready', 'ready to play', 'fit to play', 'match fit', 'ready for selection', 'cleared to play'],
-    fr: ['pret a jouer', 'apte a jouer', 'disponible pour jouer', 'en forme pour jouer'],
-    es: ['listo para jugar', 'apto para jugar', 'disponible para jugar', 'en forma para jugar'],
-    ar: ['جاهز', 'جاهز للعب', 'مستعد للعب', 'لائق للعب'],
-    'ar-tn': ['mrigel', 'mrigel lel match', 'ynajem يلعب', 'ينجم يلعب', 'جاهز للعب']
+    fr: ['pret', 'prets', 'pret a jouer', 'apte a jouer', 'disponible pour jouer', 'en forme pour jouer'], 
+    es: ['listo', 'lista', 'preparado', 'preparada', 'listo para jugar', 'apto para jugar', 'disponible para jugar', 'en forma para jugar'], 
+    ar: ['جاهز', 'جاهزا', 'جاهزة', 'مستعد', 'مستعدة', 'جاهز للعب', 'مستعد للعب', 'لائق للعب'], 
+    'ar-tn': ['mrigel', 'mrigel lel match', 'ynajem يلعب', 'ينجم يلعب', 'جاهز', 'جاهزا', 'جاهزة', 'موش جاهز', 'جاهز للعب']
   }),
   performance_quality: Object.freeze({
     de: ['gut', 'stark', 'schwach', 'schlecht', 'solide', 'überzeugend', 'unterdurchschnittlich'],
-    en: ['good', 'strong', 'weak', 'poor', 'solid', 'impressive', 'below average'],
-    fr: ['bon', 'fort', 'faible', 'mauvais', 'solide', 'convaincant', 'sous la moyenne'],
-    es: ['bueno', 'fuerte', 'debil', 'malo', 'solido', 'convincente', 'por debajo de la media'],
+    en: ['good', 'bad', 'strong', 'weak', 'poor', 'solid', 'impressive', 'below average'], 
+    fr: ['bon', 'mauvais', 'fort', 'faible', 'solide', 'convaincant', 'sous la moyenne'], 
+    es: ['bueno', 'malo', 'fuerte', 'debil', 'solido', 'convincente', 'por debajo de la media'], 
     ar: ['جيد', 'قوي', 'ضعيف', 'سيئ', 'ممتاز', 'مقنع', 'دون المتوسط'],
     'ar-tn': ['behi', 'khayeb', '9wi', 'dh3if', 'barcha behi', 'باهي', 'خايب', 'قوي', 'ضعيف']
   }),
@@ -231,7 +231,7 @@ function buildMessinhoSemanticFrames(segments) {
         relation:cues.contrast_cues.length?'contrast_marker_detected':'no_contrast_marker_detected'
       },
       evidence_method:'curated_multilingual_phrase_lexicon_and_discourse_cues',
-      scope:'phrase_candidate_not_clause_level_semantic_parse',
+      scope:'segment_level_not_full_semantic_parse',
       source_text_preserved:true
     });
     if(frames.length>=12)break;
