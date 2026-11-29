@@ -123,7 +123,7 @@ test('retrieval coverage includes every curated entry across all three runtime p
  assert.deepEqual(misses,[]);
 });
 
-test('retrieves all 15 existing linguistic knowledge concepts and classifies them correctly',()=>{
+test('retrieves all 19 existing linguistic knowledge concepts and classifies them correctly',()=>{
  const cases=[
   ['Erkläre Phonetik: Artikulation, Akustik und Lautwahrnehmung.','linguistics.phonetics'],
   ['Was beschreibt Phonologie bei Phonemen und Allophonen?','linguistics.phonology'],
@@ -139,7 +139,11 @@ test('retrieves all 15 existing linguistic knowledge concepts and classifies the
   ['Wie verarbeitet man Arabizi mit mehreren Schriftsystemen?','linguistics.arabizi-normalization'],
   ['Erkläre arabische Wurzelmuster, Klitika und Kongruenz.','linguistics.arabic-morphosyntax'],
   ['Was ist Transfer zwischen verschiedenen Sprachsystemen?','linguistics.cross-language-transfer'],
-  ['Wie evaluiert man sprachliche Kompetenz in KI-Systemen?','linguistics.language-competence-evaluation']
+  ['Wie evaluiert man sprachliche Kompetenz in KI-Systemen?','linguistics.language-competence-evaluation'],
+  ['Wie unterscheiden sich Dialekte, Register und soziale Sprachvariation?','linguistics.sociolinguistics-register'],
+  ['Was bedeuten Kohäsion und Kohärenz in einer Diskursanalyse?','linguistics.discourse-cohesion'],
+  ['Wie prüft man Computerlinguistik und NLP auf Fehler?','linguistics.computational-linguistics-evaluation'],
+  ['Wie beeinflusst Prosodie die pragmatische Bedeutung eines Satzes?','linguistics.prosody-pragmatic-meaning']
  ];
  for(const [question,key] of cases){
   const result=getMessinhoCoreKnowledgeContext(question,{limit:10});
@@ -149,5 +153,5 @@ test('retrieves all 15 existing linguistic knowledge concepts and classifies the
  }
  const manifest=getMessinhoCoreKnowledgeManifest();
  assert.ok(manifest.domains.includes('linguistics'));
- assert.equal(manifest.entry_count,154);
+ assert.equal(manifest.entry_count,158);
 });
