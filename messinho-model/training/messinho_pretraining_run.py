@@ -94,6 +94,7 @@ def run_governed_pretraining(
             "validation_language_token_counts": prepared.metadata["validation_language_token_counts"],
             "source_dataset_counts": prepared.metadata["source_dataset_counts"],
             "source_language_tag_counts": prepared.metadata["source_language_tag_counts"],
+            "near_duplicate_screening": prepared.metadata["near_duplicate_screening"],
             "train_document_count": prepared.metadata["train_document_count"],
             "validation_document_count": prepared.metadata["validation_document_count"],
             "split_before_tokenization": prepared.metadata["split_before_tokenization"],

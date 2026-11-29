@@ -195,6 +195,45 @@ class MessinhoPretrainingPipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate text"):
             self._prepare()
 
+    def test_near_duplicate_screening_metadata_is_recorded(self):
+        prepared = self._prepare()
+        screening = prepared.metadata["near_duplicate_screening"]
+        self.assertEqual(screening["status"], "passed")
+        self.assertEqual(screening["algorithm"], "word-trigram-minhash-lsh-v1")
+        self.assertEqual(screening["records_scanned"], len(self.rows))
+        self.assertEqual(screening["near_duplicate_pairs"], 0)
+        self.assertEqual(screening["similarity_metric"], "jaccard")
+        self.assertEqual(screening["similarity_threshold"], 0.92)
+
+    def test_near_duplicate_content_is_blocked_before_tokenizer_creation(self):
+        base = " ".join(
+            f"Der zentrale Mittelfeldspieler nimmt den Ball unter Druck an, "
+            f"scannt das Feld und spielt präzise in den freien Raum Sequenz{index}."
+            for index in range(40)
+        )
+        near_duplicate = base.replace("präzise", "sauber", 1)
+        self.rows[0]["text"] = base
+        self.rows[1]["text"] = near_duplicate
+        self._write_dataset_and_manifest()
+        with self.assertRaisesRegex(ValueError, "near-duplicate content detected"):
+            self._prepare(tokenizer_path=self.tokenizer)
+        self.assertFalse(self.tokenizer.exists())
+
+    def test_short_records_are_reported_as_exact_only_screened(self):
+        self.rows[0]["text"] = "Hallo Welt"
+        self._write_dataset_and_manifest()
+        prepared = self._prepare()
+        self.assertEqual(
+            prepared.metadata["near_duplicate_screening"]["short_records_exact_only_count"],
+            1,
+        )
+
+    def test_near_duplicate_candidate_limit_fails_closed(self):
+        from messinho_pretraining_pipeline import _scan_near_duplicates
+        text = "Ein längerer Beispielsatz mit genügend Wörtern für den Duplikatabgleich."
+        with self.assertRaisesRegex(ValueError, "candidate-pair safety limit"):
+            _scan_near_duplicates([(text, "de"), (text, "de")], max_candidate_pairs=0)
+
     def test_declared_near_duplicate_cluster_is_blocked(self):
         self.rows[0]["minhash_cluster_size"] = 2
         self._write_dataset_and_manifest()

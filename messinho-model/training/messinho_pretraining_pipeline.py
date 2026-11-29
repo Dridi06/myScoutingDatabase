@@ -13,6 +13,8 @@ import math
 from pathlib import Path
 import random
 import os
+import re
+import unicodedata
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -82,6 +84,150 @@ def _validate_url(value: str, *, https_only: bool, field: str, line_number: int)
     allowed_schemes = {"https"} if https_only else {"http", "https"}
     if parsed.scheme not in allowed_schemes or not parsed.netloc:
         raise ValueError(f"record at line {line_number} has invalid {field}")
+
+
+MINHASH_PERMUTATIONS = 32
+MINHASH_BANDS = 8
+MINHASH_ROWS_PER_BAND = MINHASH_PERMUTATIONS // MINHASH_BANDS
+NEAR_DUPLICATE_JACCARD_THRESHOLD = 0.92
+MAX_NEAR_DUPLICATE_CANDIDATE_PAIRS = 250_000
+MAX_UNIQUE_SHINGLES_PER_DOCUMENT = 100_000
+_UINT64_MASK = (1 << 64) - 1
+
+
+def _minhash_coefficients() -> tuple[tuple[int, int], ...]:
+    coefficients = []
+    for index in range(MINHASH_PERMUTATIONS):
+        digest = hashlib.sha256(
+            f"messinho-pretraining-minhash-v1:{index}".encode("ascii")
+        ).digest()
+        multiplier = int.from_bytes(digest[:8], "big") | 1
+        offset = int.from_bytes(digest[8:16], "big")
+        coefficients.append((multiplier, offset))
+    return tuple(coefficients)
+
+
+_MINHASH_COEFFICIENTS = _minhash_coefficients()
+
+
+def _document_shingle_hashes(text: str) -> tuple[set[int], bool]:
+    """Return normalized 3-word-shingle hashes and whether exact-only fallback applies."""
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    normalized = "".join(
+        character
+        for character in normalized
+        if unicodedata.category(character) not in {"Mn", "Me"}
+    )
+    tokens = re.findall(r"[^\\W_]+", normalized, flags=re.UNICODE)
+    short_document = len(tokens) < 3
+    if short_document:
+        shingles = {" ".join(tokens) or normalized.strip()}
+    else:
+        shingles = {
+            "\\x1f".join(tokens[index:index + 3])
+            for index in range(len(tokens) - 2)
+        }
+    if len(shingles) > MAX_UNIQUE_SHINGLES_PER_DOCUMENT:
+        raise ValueError(
+            "document exceeds the near-duplicate screening shingle limit"
+        )
+    hashes = {
+        int.from_bytes(
+            hashlib.blake2b(
+                shingle.encode("utf-8"),
+                digest_size=8,
+                person=b"messinho-v1",
+            ).digest(),
+            "big",
+        )
+        for shingle in shingles
+    }
+    return hashes, short_document
+
+
+def _minhash_signature(shingle_hashes: set[int]) -> tuple[int, ...]:
+    signature = [_UINT64_MASK] * MINHASH_PERMUTATIONS
+    for shingle_hash in shingle_hashes:
+        for index, (multiplier, offset) in enumerate(_MINHASH_COEFFICIENTS):
+            candidate = (multiplier * shingle_hash + offset) & _UINT64_MASK
+            if candidate < signature[index]:
+                signature[index] = candidate
+    return tuple(signature)
+
+
+def _scan_near_duplicates(
+    documents: list[tuple[str, str]],
+    *,
+    max_candidate_pairs: int = MAX_NEAR_DUPLICATE_CANDIDATE_PAIRS,
+) -> dict[str, Any]:
+    """Fail closed on high-similarity records before splitting or tokenizer fitting.
+
+    The MinHash/LSH index narrows candidate pairs. Jaccard similarity over
+    normalized word trigrams makes the final decision. Documents with fewer
+    than three tokens receive normalized exact-only screening.
+    """
+    if type(max_candidate_pairs) is not int or max_candidate_pairs < 0:
+        raise ValueError("max_candidate_pairs must be a non-negative integer")
+
+    buckets: dict[tuple[int, tuple[int, ...]], list[int]] = {}
+    candidate_pairs_checked = 0
+    short_records_exact_only = 0
+
+    for document_index, (text, _language) in enumerate(documents):
+        shingle_hashes, is_short = _document_shingle_hashes(text)
+        if is_short:
+            short_records_exact_only += 1
+        signature = _minhash_signature(shingle_hashes)
+        candidates: set[int] = set()
+
+        for band_index in range(MINHASH_BANDS):
+            start = band_index * MINHASH_ROWS_PER_BAND
+            band_key = (band_index, signature[start:start + MINHASH_ROWS_PER_BAND])
+            candidates.update(buckets.get(band_key, ()))
+
+        candidate_pairs_checked += len(candidates)
+        if candidate_pairs_checked > max_candidate_pairs:
+            raise ValueError(
+                "near-duplicate screening exceeded the candidate-pair safety limit; "
+                "reduce or partition the corpus before pretraining"
+            )
+
+        for previous_index in sorted(candidates):
+            previous_hashes, _previous_is_short = _document_shingle_hashes(
+                documents[previous_index][0]
+            )
+            union_size = len(shingle_hashes | previous_hashes)
+            similarity = (
+                len(shingle_hashes & previous_hashes) / union_size
+                if union_size
+                else 1.0
+            )
+            if similarity >= NEAR_DUPLICATE_JACCARD_THRESHOLD:
+                raise ValueError(
+                    "near-duplicate content detected between records "
+                    f"{previous_index + 1} and {document_index + 1} "
+                    f"(Jaccard={similarity:.3f}); exclude or review the pair "
+                    "before pretraining"
+                )
+
+        for band_index in range(MINHASH_BANDS):
+            start = band_index * MINHASH_ROWS_PER_BAND
+            band_key = (band_index, signature[start:start + MINHASH_ROWS_PER_BAND])
+            buckets.setdefault(band_key, []).append(document_index)
+
+    return {
+        "status": "passed",
+        "algorithm": "word-trigram-minhash-lsh-v1",
+        "records_scanned": len(documents),
+        "similarity_metric": "jaccard",
+        "similarity_threshold": NEAR_DUPLICATE_JACCARD_THRESHOLD,
+        "minhash_permutations": MINHASH_PERMUTATIONS,
+        "lsh_bands": MINHASH_BANDS,
+        "lsh_rows_per_band": MINHASH_ROWS_PER_BAND,
+        "candidate_pairs_checked": candidate_pairs_checked,
+        "near_duplicate_pairs": 0,
+        "short_records_exact_only_count": short_records_exact_only,
+    }
 
 
 def _read_pretraining_records(
@@ -360,6 +506,7 @@ def prepare_pretraining_dataset(
     )
     if len(documents) != manifest.record_count:
         raise ValueError("pretraining dataset record count does not match manifest")
+    near_duplicate_screening = _scan_near_duplicates(documents)
     if approximate_whitespace_tokens < min_tokens:
         raise PermissionError(
             "pretraining corpus is below the minimum approximate whitespace-token gate"
@@ -445,6 +592,7 @@ def prepare_pretraining_dataset(
         "validation_language_token_counts": validation_language_token_counts,
         "source_dataset_counts": source_counts,
         "source_language_tag_counts": source_language_tag_counts,
+        "near_duplicate_screening": near_duplicate_screening,
         "train_document_count": len(train_documents),
         "validation_document_count": len(validation_documents),
         "validation_fraction": validation_fraction,

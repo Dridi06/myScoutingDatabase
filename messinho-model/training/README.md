@@ -76,7 +76,8 @@ The pretraining path fails closed unless all of the following are true:
 3. Content review is approved, native-language review is approved, and privacy review is cleared.
 4. The combined corpus covers all six MESSINHO language profiles, with at least two records per profile for a language-stratified train/validation split.
 5. Exact duplicate text and duplicate source-record IDs are absent.
-6. The configured approximate whitespace-token floor is met (default: 5,000,000).
+6. An internal deterministic MinHash/LSH pass screens normalized word trigrams; candidate pairs at or above 0.92 Jaccard similarity block preparation. Documents shorter than three tokens receive normalized exact-only screening and are counted explicitly.
+7. The configured approximate whitespace-token floor is met (default: 5,000,000).
 
 The tokenizer is fitted only on the training split. The split is stratified by language so each profile is represented in both train and validation. The preparation function does not download data, approve records, persist raw documents or start training.
 
@@ -104,3 +105,6 @@ PYTHONPATH=../architecture:../datasets:../tokenizer python -m unittest -v test_m
 ```
 
 The tests use only temporary original synthetic records. They exercise the six-profile split, deterministic tokenizer preparation, per-record source rights, content/language/privacy review, exact and source-record duplicates, declared MinHash cluster exclusions, manifest integrity, corpus-size gates and safe artifact handling. They do not approve, download or train on project drafts or external candidate sources.
+
+
+The near-duplicate pass is local and deterministic. It uses no external service and runs before document splitting and tokenizer fitting. The preparation report records the algorithm version, threshold, number of records scanned, candidate-pair count and short-document limitation. Candidate explosion or an oversized document fails closed rather than silently skipping the screen.
