@@ -14,7 +14,7 @@ function clean(value,max=MAX_NAME){
   return String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max);
 }
 function normalize(value){
-  return clean(value,300).normalize('NFKC').toLocaleLowerCase()
+  return clean(value,300).normalize('NFKC').toLowerCase()
     .replace(/[’']/gu,'').normalize('NFD').replace(/[\u0300-\u036f]/gu,'')
     .replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/g,' ');
 }
