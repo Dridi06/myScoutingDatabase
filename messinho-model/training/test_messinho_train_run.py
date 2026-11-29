@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 from messinho_dataset_manifest import DatasetManifest, RightsStatus, save_manifest
+from messinho_checkpoints import verify_checkpoint
 from messinho_transformer import ModelConfig
 from messinho_training import TrainingConfig
 from messinho_train_run import run_governed_training
