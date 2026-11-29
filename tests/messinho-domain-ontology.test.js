@@ -5,6 +5,7 @@ import {
   MESSINHO_ONTOLOGY_SUBDOMAINS,
   classifyMessinhoKnowledgeOntology,
   mapMessinhoCapabilityToOntology,
+  mapMessinhoKnowledgeRecordToOntology,
   getMessinhoOntologyCoverage
 } from '../backend/messinho-domain-ontology.js';
 import { MESSINHO_KNOWLEDGE_DOMAINS, classifyMessinhoKnowledgeDomain } from '../backend/messinho-domain-knowledge.js';
@@ -86,4 +87,31 @@ test('medical and football subdomain vocabularies are explicit and unique',()=>{
   assert.equal(new Set(MESSINHO_ONTOLOGY_SUBDOMAINS.football).size,MESSINHO_ONTOLOGY_SUBDOMAINS.football.length);
   assert.ok(MESSINHO_ONTOLOGY_SUBDOMAINS.medicine.includes('neurology'));
   assert.ok(MESSINHO_ONTOLOGY_SUBDOMAINS.football.includes('goalkeeper_analysis'));
+});
+
+test('existing knowledge records are mapped without activating candidates or losing legacy domains',()=>{
+  const existing=mapMessinhoKnowledgeRecordToOntology({
+    concept_key:'medicine.acl',domain:'medicine',topic:'Orthopädie',
+    title:'Vorderes Kreuzband und Rehabilitation',level:'foundational',status:'active'
+  });
+  assert.equal(existing.domain,'medicine');
+  assert.equal(existing.subdomain,'orthopaedics');
+  assert.equal(existing.legacy_domain,'medicine');
+  assert.equal(existing.persistable_without_schema_change,false);
+  assert.equal(existing.knowledge_status,'active');
+
+  const candidate=mapMessinhoKnowledgeRecordToOntology({
+    concept_key:'computer_science.ai.machine_learning',domain:'computer_science',
+    topic:'Machine Learning',title:'Grundlagen des maschinellen Lernens',
+    level:'specialist',status:'candidate'
+  });
+  assert.equal(candidate.domain,'computer_science');
+  assert.equal(candidate.subdomain,null);
+  assert.equal(candidate.knowledge_status,'candidate');
+  assert.equal(candidate.mapping_status,'metadata_mapping_only_not_activated');
+});
+
+test('general medicine and linguistics topics do not silently fall into unrelated domains',()=>{
+  assert.equal(classifyMessinhoKnowledgeOntology('Grundlagen der klinischen Medizin').domain,'medicine');
+  assert.equal(classifyMessinhoKnowledgeOntology('Einführung in die Linguistik').domain,'linguistics');
 });
