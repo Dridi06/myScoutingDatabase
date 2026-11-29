@@ -370,6 +370,15 @@ test('explicit legacy domain is preserved when text points to a different domain
   assert.equal(mapped.persistable_without_schema_change,true);
 });
 
+test('inflation expectations outrank embedded monetary-policy vocabulary',()=>{
+  const inflation=classifyMessinhoKnowledgeOntology('Inflationserwartungen und Preis-Lohn-Dynamik im Kontext geldpolitischer Ziele');
+  assert.equal(inflation.domain,'economics');
+  assert.equal(inflation.subdomain,'inflation_and_price_indices');
+  const monetary=classifyMessinhoKnowledgeOntology('Geldpolitischer Transmissionsmechanismus und Zinskanal');
+  assert.equal(monetary.domain,'economics');
+  assert.equal(monetary.subdomain,'monetary_policy');
+});
+
 test('applied ethics and football evidence integration map to their declared subdomains',()=>{
   const ethics=classifyMessinhoKnowledgeOntology('Ethische Folgenabschätzung für einen Wertkonflikt mit menschlicher Aufsicht');
   assert.equal(ethics.domain,'ethics');
