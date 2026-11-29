@@ -3733,3 +3733,25 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - **100-Fälle-Testbestand und Evaluationscode: strukturell verifiziert.**
 - **Echte 100-Fälle-Modellbewertung: nicht ausgeführt**, weil kein trainierter eigener Checkpoint und kein verifiziertes Tokenizer-Artefakt existieren. Es wird kein Testscore aus Referenzantworten oder synthetischen Testartefakten behauptet.
 - Vor der Abnahme ist zusätzlich die Benchmark-Verteilung zu verbreitern bzw. die niedrige Fallzahl für ar/fr/es/ar-tn gezielt zu prüfen; unabhängige menschliche Review bleibt erforderlich.
+
+
+## 160. Punkt 7 — Pilot-Abnahme-Gate geprüft; Vollpilot bleibt gesperrt — 2026-11-29
+
+### Live-Staging-Sicherheitsprüfung
+- Render-Service: `myscoutingdatabase-messinho-staging`, ausschließlich Staging-Branch `feature/messinho-conversation-engine`; Auto-Deploy deaktiviert.
+- Aktueller ausgerollter Runtime-Commit bleibt `005d35847fbd290fe2ddca54feb6b2621192e732`; nachfolgende Änderungen in diesem Ausführungsabschnitt betreffen Dokumentation/Review-Audit und wurden nicht als Runtime-Deploy ausgerollt.
+- Read-only Safe-Smoke Run `46282865574` nach dem Modell-/Training-Checkpoint: **success**. Der vorherige vollständige Safe-Smoke `46282385344` meldete Health HTTP 200, DB `ok`, Auth `ready`, provider-independent core, externe Recherche `ready`, lokalen Modellstatus `not_configured`, unauthentifizierten Chat HTTP 401 und keine Datenbankmutation.
+- Der sichere Smoke-Test beweist weder einen authentifizierten Chat noch eine eigene Modellantwort.
+
+### Authentifizierter Chat und Geräteprüfung
+- Authentifizierter Live-Chat bleibt ungetestet, weil keine bereits autorisierte Sitzung für diesen Lauf verfügbar ist. Es wird kein neues Testkonto erstellt, kein Testtoken erzeugt und keine Sitzung simuliert.
+- Selbst mit vorhandener Sitzung wäre echte Modellgenerierung derzeit nicht möglich: Render meldet `MESSINHO local scratch configured=false` und Health `local_model_status=not_configured`.
+- Die neue mobile Chat-Höhenkorrektur ist ausgerollt; eine visuelle Abnahme auf dem tatsächlichen iPhone des Nutzers liegt noch nicht vor.
+
+### Pilot-Entscheidung
+- **Kein Vollpilot freigegeben.** Voraussetzungen fehlen: freigegebener/hash-fixierter Trainingskorpus, eigener trainierter Tokenizer, eigener Checkpoint, verifizierte Modellartefakte im Staging, authentifizierte Modellantworten, echte 100-Fälle-Auswertung mit menschlicher Blindprüfung und mobile UI-Abnahme.
+- Keine automatische Promotion nach Production. Kein Production-Deploy, keine Supabase-Schema-/RLS-/Grant-Änderung, keine Secret-/Umgebungsvariablenänderung und keine Mutation echter Nutzer-/Spielerdaten.
+
+### Status Punkt 7
+- **Staging-Health und unauthenticated security guard: erfolgreich.**
+- **Vollständiger Pilotbetrieb: blockiert und nicht abgenommen.** Eine positive Pilotfreigabe wäre mit dem aktuellen Modellstatus sachlich falsch.
