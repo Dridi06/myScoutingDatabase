@@ -3436,3 +3436,47 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 2. Nach Freigabe den Korpus auf Record-Hash-Ebene einfrieren und erst dann Tokenizer-Fit sowie eigenes Pretraining zulassen.
 3. Den lokalen Checkpoint mit dem realen MESSINHO-Chatpfad testen und Benchmark v2 mit echten Modellantworten ausführen.
 4. Die Referenztypen Person/Team/Club/Sachverhalt und Code-Switching weiter differenzieren, ohne Kandidaten zu bestätigten Identitäten aufzuwerten.
+
+
+## 151. Near-Duplicate-Screening vor Tokenizer-Fit ergänzt und Grenzen offengelegt — 2026-11-29
+
+### Befund und Korrektur
+- Die vorherige Pretraining-Pipeline prüfte nur ein optionales, extern geliefertes Feld `minhash_cluster_size`; sie führte selbst keinen Near-Duplicate-Abgleich aus. Exakte Text- und Source-ID-Duplikate waren bereits blockiert.
+- Ergänzt wurde in `messinho-model/training/messinho_pretraining_pipeline.py` ein deterministischer, lokaler MinHash/LSH-Kandidatenabgleich auf normalisierten Wort-Trigrammen.
+- Normalisierung: Unicode NFKC, Casefolding und Entfernung kombinierender Zeichen; die Originaltexte werden nicht verändert.
+- Konfiguration: 32 MinHash-Permutationen, 8 LSH-Bänder mit je 4 Werten und Jaccard-Schwelle 0,92.
+- Kandidatenpaare oberhalb der Schwelle blockieren die Vorbereitung **vor** Dokumentensplit und Tokenizer-Fit. Ein zu großer Kandidatenraum oder ein Dokument mit mehr als 100.000 eindeutigen Shingles führt fail-closed zum Abbruch.
+- Dokumente mit weniger als drei Tokens werden nur normalisiert-exakt verglichen und im Bericht gesondert gezählt.
+- Der Vorbereitungs- und Trainingsbericht enthält nun Algorithmus, Schwelle, Kandidatenzahl und Screening-Grenzen.
+
+### Wichtige methodische Grenze
+- MinHash/LSH ist eine **approximative Kandidatensuche**, kein vollständiger paarweiser Beweis. Der Bericht weist deshalb ausdrücklich `is_exhaustive=false` und `decision_scope=candidate_pairs_only` aus.
+- Ein abgeschlossener Scan ohne markiertes Kandidatenpaar beweist nicht, dass der gesamte Korpus frei von Near-Duplicates ist. Unabhängige Korpus-QA und menschliche Inhalts-/Sprachprüfung bleiben erforderlich.
+- Es wurden keine Reviewstatus, Quellenrechte oder Datenschutzfreigaben erzeugt oder verändert.
+
+### Tests und CI für Code-HEAD `95aafa8fc3111e0b40bbafcc4e3cd46f797cf3a7`
+- Neue direkte Tests decken Near-Duplicate-Erkennung vor Tokenizer-Erstellung, kurze Dokumente, Kandidatenlimit, Screening-Metadaten und Übernahme in den finalen Trainingsbericht ab.
+- Governed-pretraining Run `46277084544`: **success, 61 Python-Tests, 0 fehlgeschlagen**.
+- From-scratch model tests Run `46277084567`: **success** (Dataset-Governance, Tokenizer, Architektur, Training, Checkpoints, Evaluation, Benchmark und lokaler Inference-Worker).
+- Node tests Run `46277084534`: **success, 1.025 Tests, 0 fehlgeschlagen**.
+- Backend syntax Run `46277084524`: **success**.
+- Staging branch CI Run `46277084565`: **success**.
+- Pull-Request Node/Backend/Staging/Python-Contract Runs `46277091779`, `46277091782`, `46277091737`, `46277091760`: **success**.
+- Isolated Engineering Sandbox Run `46277084546`: beim Checkpoint noch **pending**; wird nicht als bestanden gewertet.
+
+### Staging- und Sicherheitsstatus
+- Render-Workspace: einzig verfügbarer Workspace `My Workspace`; Service `myscoutingdatabase-messinho-staging` / `srv-dc3chlqjnfac73acd6ig`.
+- Service-Konfiguration bestätigt Branch `feature/messinho-conversation-engine`, Auto-Deploy deaktiviert.
+- Tatsächlich live bleibt Deployment `dep-dc63rh61egvs73dstq6g` auf Anwendungscommit `978a4d58a800315299140f37cbf31f10eee03e4a`.
+- Der Vergleich zum Branch-HEAD zeigt sieben Commits Vorsprung, aber ausschließlich Workflow-/Dokumentations-/Offline-Pretraining-/Testdateien; keine Server-Runtime-Datei wurde seit diesem Deployment geändert. Deshalb wurde kein wirkungsloser Render-Neustart ausgelöst.
+- Der letzte Post-Deploy-Smoke für den unveränderten Runtime-Commit bleibt der dokumentierte Run `46276021734`: Health HTTP 200, Datenbank ok, Auth ready, unauthentifizierter Chat HTTP 401. `local_model_status=not_configured` bleibt bestehen.
+- CI verwendete nur temporäre, originale synthetische Fixtures. Kein Projekt-Draft und kein externer Korpus wurde tokenisiert oder trainiert.
+- Trainingsdatenstand unverändert: 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords; kein realer Tokenizer-Fit und kein trainierter MESSINHO-Checkpoint.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secrets-/Umgebungsvariablenänderung, kein OpenAI-/Fremdmodell-Runtime und keine Production-Änderung.
+
+### Nächste Schritte
+1. Menschliche Inhalts-/Sprachreviews für alle sechs Profile und separate Rechte-/Datenschutzfreigabe tatsächlich durchführen lassen.
+2. Erst mit dem ausreichend großen, hashgebunden freigegebenen Korpus die endgültige Datenaufteilung einfrieren und den Tokenizer ausschließlich auf dem Trainingssplit fitten.
+3. Das eigene MESSINHO-Modell lokal trainieren, Checkpoint und Tokenizer-Hash verifizieren und Benchmark v2 mit echten Modellantworten ausführen.
+4. Erst nach grüner CI und Änderungen an der Server-Runtime Staging neu deployen; anschließend den tatsächlichen Live-Commit, Health und Chat-Smoke erneut prüfen. Authentifizierte Modellgenerierung nur mit einer bereits autorisierten Sitzung.
+5. Pilot erst nach bestandenem Modellbenchmark und verifiziertem Staging-Chatpfad abnehmen.
