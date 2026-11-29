@@ -1760,3 +1760,19 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 2. Einen Korpus-Aufbauplan mit messbaren 100k-/500k-/1M-/5M-Stufen an den gemessenen Sprach-/Aufgabenlücken ausrichten.
 3. Nur projektgeschriebene oder nachweislich rechtlich freigegebene Daten in Review-Queues ergänzen; niemals Review- oder Rechtefreigaben automatisiert fingieren.
 4. Tokenizer-Fit und Modelltraining erst nach echter Datenfreigabe und Train/Validation/Test-Split.
+
+
+## 97. Korpusausbau in messbare Qualitätsstufen aufgeteilt — 2026-11-29
+
+### Festlegung
+- Der Korpusplan definiert jetzt 100k-, 500k-, 1M-, 5M- und 20M+-Stufen.
+- 100k/500k sind zunächst Datenqualitäts- und Abdeckungsmeilensteine, keine Aufforderung zum Modelltraining.
+- Ab 1M kann ein technischer Trainingsversuch nur geplant werden, wenn vollständige Datenrechte, Datenschutz, Review, 36 Sprach-/Aufgaben-Kombinationen und Split-Integrität nachgewiesen sind.
+- 5M bleibt der Pilotumfang; 20M+ bleibt die angestrebte erste ernsthafte Baseline. Beide Zahlen sind Planungswerte und keine Kompetenzgarantie.
+- Jede Stufe wird anhand von Qualitätsmetriken, Sprachbalance, Aufgabenbalance, Duplikaten, Reviewstatus und Ressourcen bewertet. Nur nach unabhängiger Evaluation wird weiter skaliert.
+
+### Grenzen
+- Bestehende 65 Beispiele bleiben unverändert und pending bzw. nicht freigegeben.
+- Kein Training, Tokenizer-Fit, Checkpoint oder Modellrelease durch diese Planänderung.
+- Production, Staging-Runtime, Datenbanken, Secrets und Umgebungsvariablen unverändert.
+- CI für den vorherigen Audit-Code-Meilenstein ist noch in Arbeit; kein grüner Status wird vorweggenommen.
