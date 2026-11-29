@@ -141,7 +141,7 @@ class ScratchWorkerValidationTests(unittest.TestCase):
             (root / "memory.max").write_text("max", encoding="ascii")
             (root / "memory.current").write_text("0", encoding="ascii")
             parent = root / "slice"
-            parent.mkdir()
+            parent.mkdir(exist_ok=True)
             (parent / "memory.max").write_text(str(512 * 1024 * 1024), encoding="ascii")
             (parent / "memory.current").write_text(str(256 * 1024 * 1024), encoding="ascii")
             (nested / "memory.max").write_text(str(768 * 1024 * 1024), encoding="ascii")
