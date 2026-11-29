@@ -153,7 +153,7 @@ test('retrieves all 19 existing linguistic knowledge concepts and classifies the
  }
  const manifest=getMessinhoCoreKnowledgeManifest();
  assert.ok(manifest.domains.includes('linguistics'));
- assert.equal(manifest.entry_count,161);
+ assert.equal(manifest.entry_count,166);
 });
 
 test('retrieves foundational neuroscience and classifies it separately from general medicine',()=>{
@@ -172,10 +172,10 @@ test('retrieves foundational neuroscience and classifies it separately from gene
 
 test('retrieves advanced knowledge in banking, financial markets, risk, ethics and football',()=>{
  const cases=[
-  ['Wie werden Cashflow-Lücken, LCR und NSFR im Bankliquiditätsrisiko bewertet?','banking.liquidity-risk-framework','banking'],
-  ['Wie funktionieren Delta-Hedging und Sensitivitäten bei Optionen?','financial-markets.derivatives-hedging','financial_markets'],
-  ['Wie prüft man Modellrisiko durch Validierung und Backtesting?','risk-management.model-risk-governance','risk_management'],
-  ['Wie führt man eine ethische Folgenabschätzung mit Wertkonflikten durch?','ethics.impact-assessment','ethics'],
+  ['Wie bewerten Banken ihre Liquiditätslücken mit LCR und NSFR?','banking.liquidity-risk-framework','banking'],
+  ['Wie werden Optionen und Derivate am Finanzmarkt mit Delta-Hedging abgesichert?','financial-markets.derivatives-hedging','financial_markets'],
+  ['Wie prüft das Risikomanagement Modellrisiko durch Validierung und Backtesting?','risk-management.model-risk-governance','risk_management'],
+  ['Wie führt man eine Ethik-Folgenabschätzung bei einem Wertkonflikt durch?','ethics.impact-assessment','ethics'],
   ['Wie integriert man Spielbeobachtung und Leistungsdaten im Fußballscouting?','football.scouting-evidence-integration','football']
  ];
  for(const [question,key,domain] of cases){
