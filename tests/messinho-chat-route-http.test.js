@@ -118,6 +118,19 @@ test('real Express chat route authenticates, stores both turns, fails closed loc
     assert.equal(payload.timestamps.client_submitted_at, '2026-11-28T22:40:00.000Z');
     assert.ok(fakeDb.queryLog.some(item => item.column === 'owner_id' && item.value === USER_ID));
     assert.ok(fakeDb.queryLog.some(item => item.column === 'conversation_id' && item.value === CONVERSATION_ID));
+
+    const knowledgeResponse = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer test-session' },
+      body: JSON.stringify({ message: 'Was ist Neuroplastizität?', conversation_id: CONVERSATION_ID })
+    });
+    assert.equal(knowledgeResponse.status, 200);
+    const knowledgePayload = await knowledgeResponse.json();
+    assert.equal(knowledgePayload.intent, 'core_knowledge_fallback');
+    assert.match(knowledgePayload.reply, /Neuroplastizität/i);
+    assert.equal(knowledgePayload.knowledge_memory.kind, 'first_party_runtime_core');
+    assert.equal(knowledgePayload.cognitive_routing.status, 'curated_knowledge_fallback');
+    assert.equal(fakeDb.insertedMessages.length, 4);
   } finally {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
