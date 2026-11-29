@@ -1903,3 +1903,47 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 2. Sprach-/Fachreviews und ausdrückliche Rechtefreigabe für die 65 Draft-/Review-Records organisieren; danach den freigegebenen Korpus auf den 5M-Pilotumfang ausbauen.
 3. Erst nach gültigem Tokenizer-/Checkpoint-Artefakt, grüner CI und Workspace-Freigabe kontrolliert Staging deployen.
 4. Danach tatsächlichen Live-Commit, Health und einen authentifizierten Chat-Smoke mit ausdrücklich freigegebenem Testkonto prüfen. Bis dahin kein Pilot-Abschluss.
+
+
+## 103. Vorhandenes Wissensinventar: Ontologie-Lücken geschlossen und Bestandsprüfung erweitert — 2026-11-29
+
+### Verbindliche Arbeitsrichtung
+- Zuerst wird der bereits vorhandene Wissensbestand vervollständigt und korrekt verknüpft. Erst danach wird der Trainings-/Lernprozess als eigener Freigabe- und Abschlussblock durchgeführt.
+- Keine parallele Wissensdatenbank und keine Neuentwicklung bereits vorhandener Sprach-, Wissens- oder Lernmodule. Bestehende Module und Datensätze bleiben die Grundlage.
+- MESSINHO bleibt providerunabhängig; kein OpenAI-Modell als Laufzeit. Änderungen ausschließlich auf `feature/messinho-conversation-engine`; kein Production-Eingriff.
+
+### Gefundene Bestandslücke und Umsetzung
+- Der vorhandene Runtime-Wissensbestand umfasst 62 explizit kuratierte Einträge:
+  - Core Knowledge: 23 Einträge über 14 Legacy-Domains.
+  - General World Knowledge: 16 Einträge (Psychologie 4, Geographie 4, Wirtschaft 5, Forschungsmethoden 3).
+  - Medical & Sports Science: 23 Einträge (Medizin 11, Sportwissenschaft 12).
+- Alle 62 Einträge sind aktuell Grundlagenwissen. Das ist eine belastbare Basis, aber noch keine vollständige Abdeckung auf Intermediate-, Advanced- oder Specialist-Niveau.
+- Zusätzlich existiert ein technisches Kandidatenpaket mit 25 Konzepten; diese bleiben Kandidaten und wurden nicht aktiviert.
+- Die Ontologie v2 hatte Wirtschaft (`economics`) und Forschungsmethoden (`research_methods`) im vorhandenen Inhalt, aber nicht vollständig als explizite Ontologie-Domains/Subdomains abgebildet. Dadurch konnte vorhandenes Wissen bei der Zuordnung an Präzision verlieren.
+- Korrektur in `backend/messinho-domain-ontology.js`:
+  - Ontologie umfasst nun 20 Domains einschließlich `economics` und `research_methods`.
+  - Untergebiete für Angebot/Nachfrage, Inflation, BIP, Geldpolitik, Knappheit/Opportunitätskosten sowie Quellenkritik, Studiendesign, Evidenzbewertung und Prognosekalibrierung ergänzt.
+  - Klassifikationsregeln für Psychologie, Geographie und Neurowissenschaften erweitert.
+  - Bestehende Legacy-Domain-IDs bleiben unverändert. Neue Domain-IDs sind weiterhin migrationspflichtige Vorschläge; es wurde keine Datenbankmigration angewendet.
+  - Wirtschaftliche Angebots-/Nachfrageeinträge werden auch bei abweichender Formulierung/Interpunktion erkannt.
+- `tests/messinho-domain-ontology.test.js` prüft jetzt alle bestehenden Core-, World-Knowledge- und Medical/Sports-Packs sowie die 25 technischen Kandidaten auf korrekte Zuordnung, ohne Kandidaten zu aktivieren.
+
+### Commits und CI
+- Ontologie-Domain-Erweiterung: `bfa07dd4bb88112f394ae001e6468f16df9b7e42`.
+- Subdomain-Klassifikatoren: `4b0ca0a71a8d71708bb6dc53fadecb67437b0ca1`.
+- Erweiterte Bestands-/Regressionstests: `cf444ee140a7975c15ee8b0a87c32a4da2a2a903`.
+- Testkorrektur zur vorhandenen Statistik-Priorität: `3543ccded20c3ebeee85f70b8be44c3414c9d229`.
+- Präzisierung der Angebots-/Nachfrageerkennung: aktueller Code-Commit `f50d2bdbe342d02a43ab410d8f0cc86162c7cb79`.
+- Für den aktuellen Code-Commit `f50d2bdbe342d02a43ab410d8f0cc86162c7cb79`:
+  - MESSINHO Node Tests: completed/success, 945 Tests bestanden, 0 fehlgeschlagen (Run `46257092567`).
+  - Backend-Syntax: completed/success (Run `46257092453`).
+  - Staging Branch CI einschließlich Build/Regression: completed/success (Run `46257092524`).
+  - Isolated Engineering Sandbox: Run `46257088592` noch pending; nicht als bestanden werten.
+
+### Grenzen und nächster Arbeitsblock
+- Die Ontologieänderung ist Code-/Testarbeit, keine Live-Supabase-Migration und keine Aktivierung neuer Datenbank-Domains.
+- Keine Änderung an Staging-Daten, Secrets, Umgebungsvariablen oder Render-Deploy; Production unangetastet.
+- Live-Row-Counts und aktuelle Migrationen wurden in diesem Schritt nicht erneut abgefragt.
+- Der Wissensbestand ist weiterhin überwiegend foundational. Nächster Wissensblock: vorhandene 62 Einträge fachlich gegen die gewünschte Themen-/Tiefenmatrix prüfen, Lücken je Domain und Level ermitteln und die bestehenden Packs gezielt vertiefen, ohne Inhalte zu duplizieren.
+- Danach: rechtlich/reviewer-seitig freigegebene Trainingsdaten konsolidieren, Sprach-/Aufgabenabdeckung vervollständigen, Tokenizer auf dem freigegebenen Trainingssplit fitten, eigenes Modell trainieren, Benchmark v2 ausführen und erst nach bestandener Evaluation den lokalen Checkpoint freigeben.
+- Aktueller dokumentierter Trainingsstatus bleibt unverändert: 65 Draft-/Review-Records, 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
