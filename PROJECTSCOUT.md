@@ -2129,3 +2129,15 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Noch ausstehend: GitHub Actions muss die neuen Änderungen ausführen und erfolgreich abschließen. Erst dann Testzahlen als bestanden dokumentieren.
 - Keine Datenbankmigration, keine Live-Datenmutation, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und kein Production-Eingriff.
 - Lernstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+## 110. Kombiniertes Runtime-Pack wiederhergestellt und CI-Regression behoben — 2026-11-29
+
+- CI auf dem Zwischencommit mit den neuen Linguistik-Inhalten deckte einen bestehenden Integrationsfehler auf: Die importierten General-World- und Medical/Sports-Packs waren zwar importiert, aber im zentralen `PACK`-Array nicht per Spread eingebunden.
+- Dadurch meldete das Manifest eine inkonsistente Runtime-Struktur und Retrieval-/Chat-Pfade liefen in Fehler. Der Fehler wurde durch explizite Aufnahme beider bestehenden Packs in das zentrale Runtime-Array behoben.
+- Fix-Commit: `09e97c2ac96ed4d0a70d8c6439e93bf74625151c`.
+- Erwarteter Runtime-Bestand nach Fix: Core 54 + General World 60 + Medical/Sports 44 = **158 eindeutige Einträge**. Levelverteilung: 68 foundational, 68 intermediate, 22 advanced, 0 specialist.
+- Die vorherigen CI-Runs `46260684119`, `46260684201` und `46260684169` gehören zu einem Zwischencommit vor diesem Fix und sind fehlgeschlagen. Sie werden ausdrücklich nicht als Erfolg gewertet.
+- Die neue Linguistik-Testabdeckung umfasst 19 natürliche Fragen; der generische Retrieval-Test prüft alle 158 Runtime-Einträge. Die endgültige Erfolgsbewertung erfolgt erst nach einem CI-Lauf auf dem Fix-Commit bzw. einem darauf aufbauenden Commit.
+- Keine Render-Aktion, keine Supabase-Schreiboperation, keine Migration, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+- Trainingsstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
