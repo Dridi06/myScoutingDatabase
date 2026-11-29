@@ -1,4 +1,6 @@
-export const MESSINHO_REASONING_CONTEXT_VERSION='1.0.0';
+import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
+
+export const MESSINHO_REASONING_CONTEXT_VERSION='1.1.0';
 const MAX_EVIDENCE=10, MAX_TEXT=420;
 function clean(value){return String(value??'').replace(/[\x00-\x1f\x7f]/g,' ').replace(/\s+/g,' ').trim().slice(0,MAX_TEXT);}
 const ALLOWED_METRIC_KEYS=new Set(['top_speed_kmh','sprint_speed_kmh','max_speed_kmh','maximum_speed_kmh','speed_kmh','top_speed','sprint_speed','max_speed','sprint_10m_seconds','sprint_20m_seconds','sprint_30m_seconds','sprint_40m_seconds','sprint_100m_seconds','acceleration_10m_seconds','acceleration_20m_seconds','acceleration_30m_seconds','acceleration_40m_seconds']);
@@ -49,9 +51,12 @@ export function buildMessinhoReasoningContext({history=[],dialogueState=null,ent
  const safe=(Array.isArray(history)?history:[]).slice(-20);
  const evidence=[];
  for(let i=0;i<safe.length;i++){
-  const item=safe[i];const text=clean(item?.text);if(!text)continue;
+  const item=safe[i];
+  if(!['user','assistant'].includes(item?.role))continue;
+  const text=clean(item?.text);
+  if(!text||isSensitiveMessinhoMemoryText(text))continue;
   const research=safeResearchContext(item?.researchContext);
-  const role=item?.role==='assistant'?'assistant':'user';
+  const role=item.role;
   evidence.push({role,text,kind:research?'message_with_structured_research_reference':'conversation_statement',research_entities:research,turn_offset:safe.length-i});
  }
  const continuity=dialogueState?.continuity||{};
