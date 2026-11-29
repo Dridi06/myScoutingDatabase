@@ -32,7 +32,7 @@ WORKER = ROOT / "messinho-model" / "inference" / "messinho_scratch_worker.py"
 
 def valid_linguistic_context():
     return {
-        "version": "messinho-linguistic-context-v2",
+        "version": "messinho-linguistic-context-v3",
         "language": {
             "primary_language": "de", "response_language": "de",
             "confidence": 0.9, "scripts": ["Latin"]
@@ -40,7 +40,9 @@ def valid_linguistic_context():
         "segments": [{"language": "de", "script": "Latin", "confidence": 0.9}],
         "semantic_cues": {
             "negation_scope_cues": [], "qualified_evaluation_cues": [],
-            "uncertainty_cues": [], "contrast_cues": []
+            "uncertainty_cues": [], "contrast_cues": [],
+            "causal_cues": [], "conditional_cues": [],
+            "comparative_cues": [], "temporal_cues": []
         },
         "grammar_finding_codes": [],
         "sentence_structure_codes": [],
