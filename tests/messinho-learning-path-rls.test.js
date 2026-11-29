@@ -26,3 +26,16 @@ test('recursive learning-path adapter never invokes database mutation methods', 
   assert.doesNotMatch(adapter, /\.(?:insert|upsert|update|delete|rpc)\s*\(/);
   assert.match(adapter, /\.eq\('relation_type',\s*'prerequisite'\)/);
 });
+
+
+test('canonical concept retrieval requires active, time-valid, rights-approved knowledge', async () => {
+  const source = await readFile(new URL('../backend/messinho-knowledge-graph.js', import.meta.url), 'utf8');
+  const start = source.indexOf('export async function findMessinhoKnowledgeConcepts');
+  const end = source.indexOf('const MESSINHO_LEARNING_CONCEPT_FIELDS', start);
+  const retrieval = source.slice(start, end);
+  assert.match(retrieval, /\.eq\('knowledge_status','active'\)/);
+  assert.match(retrieval, /\.contains\('rights',permittedRights\)/);
+  assert.match(retrieval, /\.lte\('valid_from',nowIso\)/);
+  assert.match(retrieval, /valid_until\.is\.null,valid_until\.gt\./);
+  assert.match(retrieval, /rights\?\.status==='verified_permitted'/);
+});
