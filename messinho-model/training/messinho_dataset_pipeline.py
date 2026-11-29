@@ -47,7 +47,7 @@ def _read_jsonl_documents(
             try:
                 record = loads_json_strict(line)
             except (json.JSONDecodeError, ValueError) as exc:
-                raise ValueError(f"invalid JSONL record at line {line_number}") from exc
+                raise ValueError(f"invalid JSONL record at line {line_number}: {exc}") from exc
             if not isinstance(record, dict):
                 raise ValueError(f"record at line {line_number} must be a JSON object")
             unexpected = set(record) - ALLOWED_RECORD_FIELDS

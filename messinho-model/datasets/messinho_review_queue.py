@@ -13,6 +13,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from messinho_dataset_schema import loads_json_strict
+
 FIELDS = (
     "record_id",
     "record_sha256",
@@ -40,8 +42,8 @@ def build_rows(dataset_paths: list[Path]) -> list[dict[str, Any]]:
             if not raw_line.strip():
                 continue
             try:
-                record = json.loads(raw_line)
-            except json.JSONDecodeError as exc:
+                record = loads_json_strict(raw_line)
+            except (json.JSONDecodeError, ValueError) as exc:
                 raise ValueError(
                     f"invalid JSONL in {source} at line {line_number}: {exc}"
                 ) from exc
