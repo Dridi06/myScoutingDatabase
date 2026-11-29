@@ -3085,7 +3085,7 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Render-Branch: `feature/messinho-conversation-engine`; Auto-Deploy bleibt deaktiviert.
 - Deployment-Commit: `c14e445472664264d799c6367838fe11e1a629b1`.
 - Deploy `dep-dc63fc6c6qcc73avllr0`: **live**, Build erfolgreich.
-- Ein zweiter Deploy desselben Commits (`dep-dc63foqinacc73acfetg`) wurde unmittelbar danach registriert; Build erfolgreich, Render meldete zuletzt noch `update_in_progress`. Keine weiteren Deploy-Trigger auslösen, bis dieser Status geklärt ist.
+- Ein zweiter Deploy desselben Commits (`dep-dc63foqinacc73acfetg`) wurde unmittelbar danach registriert und ist ebenfalls **live**; beide Deploys desselben Commits endeten erfolgreich. Keine weiteren Deploy-Trigger erforderlich.
 - Production wurde nicht angesprochen.
 
 ### Staging-Build und Startbelege
@@ -3098,7 +3098,8 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 
 ### Wichtige Laufzeitgrenze
 - Runtime-Log meldet weiterhin `MESSINHO local scratch configured=false`.
-- `local_model_status=not_configured` bleibt damit der maßgebliche Zustand: Der v5-Kontextvertrag und seine Vorverarbeitung sind deployed, aber ein eigener trainierter lokaler Modell-Checkpoint ist nicht geladen.
+- Der Code verlangt explizit beide Umgebungsvariablen `MESSINHO_SCRATCH_CHECKPOINT` und `MESSINHO_SCRATCH_TOKENIZER`; außerdem müssen Checkpoint, Tokenizer und die Checkpoint-Manifestdatei `.json` vorhanden und größenbegrenzt sein. Der Worker prüft anschließend Integrität, Tokenizer-Hash und Modellkonfiguration.
+- `local_model_status=not_configured` bleibt damit der maßgebliche Zustand: Der v5-Kontextvertrag und seine Vorverarbeitung sind deployed, aber ein eigener trainierter lokaler Modell-Checkpoint ist nicht geladen. Wegen des fehlenden freigegebenen Trainingskorpus darf hier kein zufälliger oder fremder Checkpoint eingetragen werden.
 - Der erfolgreiche Node-Testlauf beweist Vertrags-/Regressionsverhalten, nicht autonome freie Sprachgenerierung oder Modelltraining.
 - Das autonome Engineering-Review bleibt wegen des expliziten Staging-Gates deaktiviert; keine Sicherheitsfreigabe wurde umgangen.
 
