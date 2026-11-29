@@ -1,10 +1,11 @@
 # MESSINHO — Knowledge Coverage Matrix
+
 Stand: 29.11.2026
 Branch: `feature/messinho-conversation-engine`
 
 ## Verifizierter Runtime-Bestand
 
-Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messinho-core-knowledge.js` zu einem Runtime-Paket geladen. Die Zahlen beziehen sich auf die Einträge, die im Code definiert und in dieses Runtime-Paket aufgenommen werden; sie sind kein Nachweis einer Live-Supabase-Zeilenanzahl.
+Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messinho-core-knowledge.js` zu einem Runtime-Paket geladen. Die Zahlen wurden direkt aus den aktuellen Quellschlüsseln, Domains und Level-Metadaten der drei Packs ermittelt. Sie sind kein Nachweis einer Live-Supabase-Zeilenanzahl.
 
 | Pack | Einträge |
 |---|---:|
@@ -17,15 +18,16 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 |---|---:|
 | Foundational | 71 |
 | Intermediate | 68 |
-| Advanced | 22 |
+| Advanced | 27 |
 | Specialist | 0 |
-| **Gesamt** | **161** |
+| **Gesamt** | **166** |
 
-- 20 der 20 Ontologie-Domains besitzen mindestens einen aktiven Runtime-Eintrag.
-- Linguistics besitzt 19 Einträge: 6 foundational, 8 intermediate, 5 advanced. Neuroscience besitzt 6 Einträge: 3 foundational, 2 intermediate, 1 advanced.
-- Neuroscience besitzt jetzt 6 Einträge: 3 foundational, 2 intermediate, 1 advanced.
-- Alle 161 Wissensschlüssel sind global eindeutig.
+- 20 von 20 Runtime-Domains besitzen mindestens einen Eintrag.
+- Linguistics besitzt 19 Einträge: 6 foundational, 8 intermediate, 5 advanced.
+- Neuroscience besitzt 6 Einträge: 3 foundational, 2 intermediate, 1 advanced.
+- Alle 166 Wissensschlüssel sind global eindeutig.
 - Die 25 technischen Kandidatenkonzepte bleiben außerhalb des aktiven Wissensbestands.
+- Die Runtime-Manifest-Funktion liefert ab dem nachfolgenden Code-Fix zusätzlich explizite `level_counts` und `domain_counts`, damit diese Summen maschinell regressionsgeprüft werden.
 
 ## Domain-/Tiefenmatrix
 
@@ -53,14 +55,14 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 | Linguistics | 6 | 8 | 5 | 0 | 19 |
 | **Gesamt** | **71** | **68** | **27** | **0** | **166** |
 
-## Fachliche Lücken mit höchster Priorität
+## Linguistik-Integration — aktueller Befund
 
-1. **Banking/Finanzmärkte/Risikomanagement/Ethik/Fußball:** Advanced-Tiefe fehlt; Specialist-Einträge fehlen in allen 20 Domains.
-2. **Medizin/Neurologie/Orthopädie:** gute Breite, aber noch keine Specialist-Tiefe; anatomische Lokalisation, Differenzialdiagnostik, Evidenzbewertung und klinische Grenzen müssen sorgfältig getrennt werden.
-3. **Sportwissenschaft:** Trainingsphysiologie, Biomechanik, Belastungssteuerung und Leistungsdiagnostik von Intermediate auf Advanced ausbauen.
-4. **Mathematik/Statistik/Forschungsmethoden:** Optimierung, Inferenz, kausale Identifikation, Prognosevalidierung und Unsicherheitsquantifizierung vertiefen.
-5. **Computer Science:** Advanced-Tiefe in Algorithmen, Netzwerken, Betriebssystemen, Sicherheit, verteilten Systemen und NLP verbreitern.
-6. **Chemie/Physik/Biologie/Geographie/Psychologie/Wirtschaft:** fachliche Tiefe und nachvollziehbare Anwendungsfälle weiter ausbauen.
+- Die 19 kuratierten Linguistik-Konzepte liegen im bestehenden General-World-Pack; es wird kein paralleles Linguistik-Pack angelegt.
+- Der zentrale Core-Retrieval-Pfad erkennt Linguistik als eigene Runtime-Domain und liefert die passenden Inhalte.
+- Die sechs Sprachprofile (Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesische Derja) bleiben im bestehenden Linguistic-Intelligence-Modul verankert.
+- `backend/server.js` lädt `findMessinhoLanguageKnowledge()` vor dem semantischen Turn und übergibt den formatierten Sprachwissenskontext an die Dialog-/Antwortpfade.
+- Die sprachspezifische Datenbankabfrage ist read-only und verwendet aktive, first-party verfasste Einträge. Fehlende oder nicht verfügbare Datenbankeinträge werden nicht erfunden.
+- Die Datenbank-Domain-Enum wird bewusst nicht ohne Migration erweitert; der Runtime-Domain-Label `linguistics` ist davon getrennt.
 
 ## Qualitätsvertrag für jeden weiteren Wissenseintrag
 
@@ -73,20 +75,33 @@ Jeder neue Eintrag benötigt:
 - bei Medizin: keine individuelle Diagnose oder Therapieanweisung; zeitkritische Warnzeichen und notwendige fachliche Prüfung klar benennen;
 - keine Duplikate, keine erfundenen Quellen und keine stillschweigende Aktivierung von Kandidaten.
 
+## Fachliche Lücken mit höchster Priorität
+
+1. **Medizin/Neurologie/Orthopädie und Sportwissenschaft:** fortgeschrittene Inhalte weiter vertiefen; Specialist erst nach fachlicher Review und unabhängiger Prüfung.
+2. **Mathematik/Statistik/Forschungsmethoden:** Optimierung, Inferenz, kausale Identifikation, Prognosevalidierung und Unsicherheitsquantifizierung vertiefen.
+3. **Computer Science:** Advanced-Tiefe in Algorithmen, Netzwerken, Betriebssystemen, Sicherheit, verteilten Systemen und NLP verbreitern.
+4. **Chemie/Physik/Biologie/Geographie/Psychologie/Wirtschaft:** fachliche Tiefe und nachvollziehbare Anwendungsfälle weiter ausbauen.
+5. **Banking/Finanzmärkte/Risikomanagement/Ethik/Fußball:** Advanced ist nun jeweils vertreten; Breite, Gegenbeispiele und fachliche Validierung bleiben offen.
+6. **Linguistik/Neurowissenschaft:** Lernprogression und Querverbindungen zu den sechs Sprachprofilen, Grammatik-, Semantik-, Pragmatik- und Dialogmodulen prüfen.
+
 ## Nächste Arbeitsreihenfolge
 
-1. Medizin/Neurologie/Orthopädie und Sportwissenschaft fachlich auf Advanced-Niveau vertiefen.
-2. Mathematik, Statistik, Informatik, Naturwissenschaften und Forschungsmethoden systematisch erweitern.
-3. Banking, Finanzmärkte, Risikomanagement, Ethik und Fußball auf Advanced-Niveau bringen.
-4. Erst nach fachlicher Review Specialist-Level aufnehmen.
-5. Knowledge Graph/Learning Path mit dem vervollständigten Bestand verbinden und Lernpfade auf Vollständigkeit, Voraussetzungen und Zyklen prüfen.
-6. Erst danach Trainingskorpus, Rechtefreigabe, Tokenizer-Fit, eigenes Training und Benchmark-Abschluss durchführen.
+1. Runtime-Manifest um maschinenlesbare Level- und Domain-Zähler ergänzen und mit Regressionstests absichern.
+2. Retrieval nicht nur über Titel, sondern über natürliche Fragen, Synonyme, Flexionen, Mehrsprachigkeit und konkurrierende Domains testen.
+3. Knowledge Graph/Learning Path mit dem vervollständigten Bestand verbinden und Lernvoraussetzungen, fehlende Knoten und Zyklen prüfen.
+4. Erst nach fachlicher Vollständigkeitsprüfung Specialist-Level nach unabhängiger fachlicher Review aufnehmen.
+5. Danach Trainingskorpus, Rechtefreigabe, Tokenizer-Fit, eigenes Training und Benchmark-Abschluss durchführen.
 
-## Technische Verifikation
+## Technische und betriebliche Grenzen
 
 - Ontologie-Mapping ist Metadatenklassifikation und keine automatische Datenbankaktivierung.
-- Das Runtime-Manifest muss Core, General World und Medical/Sports jeweils genau einmal zählen.
-- Regressionstests prüfen Gesamtzahl, Levelverteilung, globale Schlüssel-Eindeutigkeit, Domain-/Subdomain-Zuordnung und Retrieval aller Einträge.
-- Linguistik wird über 19 natürliche Fragen geprüft; Neurowissenschaften über drei Grundlagenfälle mit eigenem Runtime-Domain-Label.
-- Der jüngste CI-Zwischenstand war durch fehlende Runtime-Spreads fehlgeschlagen; der Fix wurde committed. Ein erfolgreicher CI-Lauf auf dem neuesten Stand ist noch nicht bestätigt.
+- Runtime-Manifest und Regressionstests müssen Gesamtzahl, Packzahlen, Levelverteilung, Domain-Verteilung und globale Schlüssel-Eindeutigkeit prüfen.
+- Der generische Retrieval-Test prüft alle kuratierten Einträge; Linguistik wird über 19 natürliche Fragen geprüft.
+- Der aktuelle Code-Stand benötigt nach dem Manifest-/Test-Fix einen erfolgreichen CI-Lauf; vor dessen Abschluss werden keine neuen Testpass-Zahlen behauptet.
 - Keine Supabase-Migration, keine Live-Datenänderung, kein Render-Deploy und keine Production-Änderung.
+
+## Lernstatus
+
+- 0 freigegebene Trainingsrecords (letzter dokumentierter Governance-Stand).
+- Kein eigener trainierter Checkpoint; `local_model_status=not_configured`.
+- Runtime-Wissensbestand ist nicht mit trainierten Modellgewichten gleichzusetzen.
