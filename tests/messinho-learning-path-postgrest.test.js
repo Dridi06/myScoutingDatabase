@@ -1,0 +1,123 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createClient } from '@supabase/supabase-js';
+import { resolveMessinhoKnowledgeLearningPath } from '../backend/messinho-knowledge-graph.js';
+
+const concepts = [
+  {
+    id: 'foundation-id',
+    concept_key: 'foundation',
+    title: 'Foundation',
+    knowledge_level: 'foundational',
+    knowledge_status: 'active',
+    prerequisites: [],
+    valid_from: '2026-01-01T00:00:00.000Z',
+    valid_until: null
+  },
+  {
+    id: 'root-id',
+    concept_key: 'root',
+    title: 'Root',
+    knowledge_level: 'foundational',
+    knowledge_status: 'active',
+    prerequisites: [],
+    valid_from: '2026-01-01T00:00:00.000Z',
+    valid_until: null
+  }
+];
+
+const links = [
+  {
+    from_concept_id: 'target-id',
+    to_concept_id: 'foundation-id',
+    relation_type: 'prerequisite'
+  },
+  {
+    from_concept_id: 'foundation-id',
+    to_concept_id: 'root-id',
+    relation_type: 'prerequisite'
+  }
+];
+
+test('real Supabase PostgREST client sends the user JWT on every recursive read', async () => {
+  const requests = [];
+  const fetchWithEvidence = async (input, init) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    const url = new URL(request.url);
+    requests.push({
+      url,
+      authorization: request.headers.get('authorization'),
+      apikey: request.headers.get('apikey')
+    });
+
+    if (url.pathname.endsWith('/messinho_knowledge_links')) {
+      return new Response(JSON.stringify(links), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+    if (url.pathname.endsWith('/messinho_knowledge_concepts')) {
+      return new Response(JSON.stringify(concepts), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+    return new Response(JSON.stringify({ message: 'unexpected_table' }), {
+      status: 404,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  };
+
+  const authenticatedClient = createClient(
+    'https://staging-test.supabase.co',
+    'sb_publishable_test_key',
+    {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+        detectSessionInUrl: false
+      },
+      global: {
+        headers: {
+          Authorization: 'Bearer user-jwt-test'
+        },
+        fetch: fetchWithEvidence
+      }
+    }
+  );
+
+  const result = await resolveMessinhoKnowledgeLearningPath(authenticatedClient, {
+    targetConceptKey: 'target',
+    concepts: [{
+      id: 'target-id',
+      concept_key: 'target',
+      title: 'Target',
+      knowledge_level: 'advanced',
+      knowledge_status: 'active',
+      prerequisites: [],
+      valid_from: '2026-01-01T00:00:00.000Z',
+      valid_until: null
+    }],
+    now: new Date('2026-11-29T00:00:00.000Z')
+  });
+
+  assert.equal(result.status, 'ready');
+  assert.deepEqual(
+    result.steps.map(step => step.concept_key),
+    ['root', 'foundation', 'target']
+  );
+  assert.ok(requests.length >= 3, 'expected multiple PostgREST requests during recursive loading');
+  assert.ok(
+    requests.every(request => request.authorization === 'Bearer user-jwt-test'),
+    'every PostgREST request must carry the authenticated user JWT'
+  );
+  assert.ok(
+    requests.every(request => request.apikey === 'sb_publishable_test_key'),
+    'PostgREST requests must use the publishable key, not a service-role key'
+  );
+  assert.ok(
+    requests.filter(request => request.url.pathname.endsWith('/messinho_knowledge_links'))
+      .every(request => request.url.searchParams.get('relation_type') === 'eq.prerequisite'),
+    'link reads must filter to prerequisite relationships only'
+  );
+});
