@@ -128,6 +128,7 @@ export async function resolveMessinhoLearningPath({
   const linkCache = new Map();
   const loadedIds = new Set();
   const loadedKeys = new Set();
+  const fetchedNodeIds = new Set();
   const initialLinks = Array.isArray(links) ? links.filter(link => link?.relation_type === 'prerequisite') : [];
   const nowMs = new Date(now).getTime();
   let nodesLoaded = 0;
@@ -154,6 +155,7 @@ export async function resolveMessinhoLearningPath({
     for (const row of Array.isArray(rows) ? rows : []) {
       const key = cleanKey(row?.concept_key);
       if (!key) continue;
+      fetchedNodeIds.add(String(row.id || key));
       if (allByKey.has(key) && String(allByKey.get(key).id) !== String(row.id)) duplicateKeys.add(key);
       else allByKey.set(key, row);
       if (row.id) idToKey.set(String(row.id), key);
@@ -175,7 +177,7 @@ export async function resolveMessinhoLearningPath({
   async function loadIds(ids) {
     const candidates = [...new Set(ids.map(value => String(value ?? '')).filter(Boolean).filter(id => !idToKey.has(id) && !loadedIds.has(id)))].sort();
     if (!candidates.length || typeof loadConceptsByIds !== 'function') return;
-    const remaining = Math.max(0, nodeLimit - nodesLoaded);
+    const remaining = Math.max(0, nodeLimit - fetchedNodeIds.size);
     const wanted = candidates.slice(0, remaining);
     if (candidates.length > wanted.length) {
       nodeLimitHit = true;
@@ -225,7 +227,14 @@ export async function resolveMessinhoLearningPath({
     }
 
     try {
-      if (!allByKey.has(normalized)) await loadKeys([normalized]);
+      if (!allByKey.has(normalized)) {
+        if (fetchedNodeIds.size >= nodeLimit) {
+          nodeLimitHit = true;
+          markUnresolved(normalized, 'node_limit_exceeded');
+          return;
+        }
+        await loadKeys([normalized]);
+      }
     } catch (error) {
       queryFailure = { code: String(error?.code || 'query_failed').slice(0, 80), concept_key: normalized };
       markUnresolved(normalized, 'query_error');
