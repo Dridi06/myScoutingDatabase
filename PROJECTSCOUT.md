@@ -892,6 +892,7 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 - Branch: feature/messinho-conversation-engine.
 - Ausgangscheckpoint: 81da381943adeb3e551b1254a1e687625a423775.
 - Letzter Implementierungs-/Testcommit zum Eintrag: 73543625110c0c7ad693f5c3f83f2daf71f0e0aa.
+- Aktueller Dokumentationscheckpoint nach dem grünen CI-Lauf: 085b863e400ec1c13937596baa885b9ca7ef46c (nur PROJECTSCOUT.md; keine Runtime-Codeänderung).
 - backend/messinho-learning-path.js ergänzt resolveMessinhoLearningPath als asynchrone, deterministische und begrenzte Graphauflösung.
 - Harte, intern gekappte Obergrenzen: 40 unterschiedliche aktive Knoten und sechs Voraussetzungskanten Rekursionstiefe. Konfigurationswerte oberhalb der Grenzen können die Obergrenzen nicht erhöhen.
 - Explizite prerequisites, parent_concept_key und typisierte prerequisite-Links werden rekursiv verarbeitet. Linkrichtung bleibt: from_concept_id hängt von to_concept_id ab.
@@ -922,8 +923,8 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 - Kein Training, keine Modellgewichte, keine Provider-/OpenAI-Kernabhängigkeit geändert.
 
 ### Nächste verbindliche Schritte
-1. Vollständige Node-Tests, Backend-Syntax und Staging-Branch-CI auf dem finalen Branch-HEAD ausführen und alle Regressionen beheben.
-2. RLS-SELECT-Policy-Vorschlag für den gemeinsamen, rechtegeprüften Wissensbestand vorbereiten und dem Nutzer zur ausdrücklichen Freigabe vorlegen. Bis zur Freigabe bleibt die JWT-Abfrage fail-closed.
-3. Nach Policy-Freigabe ausschließlich auf Staging anwenden und die Sichtbarkeit mit einem authentifizierten Testkonto verifizieren.
+1. RLS-/GRANT-Vorschlag aus diesem Abschnitt durch den Nutzer ausdrücklich freigeben oder ablehnen. Bis zur Freigabe bleibt die JWT-Abfrage fail-closed.
+2. Nur nach ausdrücklicher Freigabe die zwei SELECT-Grants und zwei RLS-Policies kontrolliert auf Staging anwenden; vorher den konkreten SQL-Plan noch einmal gegen den dann aktuellen Katalog prüfen.
+3. Mit authentifiziertem Testkonto verifizieren, dass nur aktive, gültige und rechtegeprüfte Konzepte sowie prerequisite-Links zwischen sichtbaren Endpunkten lesbar sind.
 4. Danach echte rekursive Staging-Smoke-Tests für mehrstufige Voraussetzungen, Kandidaten, fehlende Konzepte, Zyklen und beide Grenzen ausführen.
 5. Kein Render-Deployment ohne separate Freigabe; Production bleibt unangetastet.
