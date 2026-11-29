@@ -718,3 +718,29 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 2. Ontologie-Mapper-Tests für bestehende und vorgeschlagene Domains ergänzen, insbesondere Schema-Kompatibilität und Unknown-Domain-Fallback.
 3. Migration nach separater Freigabe ausschließlich auf Staging anwenden.
 4. Erst nach erfolgreicher Schema-Verifikation die Subdomain- und Assessment-Felder im Persistenz-/Retrieval-Vertrag aktivieren.
+
+
+## 61. Ontology v2 – Fallback-, Domain-Konflikt- und Persistenztests — 2026-11-29
+
+### CI-Nachprüfung des vorherigen Commits
+- Node-Tests auf `f6a38a000abeeac67033603ca4e2650cf52b6df1`: erfolgreich (Run `46207759187`).
+- Backend-Syntax auf demselben Commit: erfolgreich (Run `46207759178`).
+- Ein weiterer parallel gestarteter Satz von Läufen wurde durch nachfolgende Commits abgebrochen; diese abgebrochenen Läufe gelten nicht als Fehlernachweis, aber auch nicht als Erfolg.
+- Isolierter Engineering-Sandbox-Lauf: cancelled; kein bestandenes Sandbox-Ergebnis.
+
+### Neue Regressionstests
+- Unbekannte gespeicherte Domain mit eindeutig klassifizierbarem Text: Klassifikation auf Ontologie-Domain, Migrationserfordernis bleibt explizit.
+- Unbekannte Domain ohne klassifizierbaren Text: expliziter `general`-Fallback ohne erfundene Subdomain.
+- Bereits gespeicherte Legacy-Domain widerspricht dem Text: gespeicherte Domain bleibt maßgeblich; keine automatische Umklassifizierung und keine Subdomain-Zuordnung.
+- Knowledge-Graph-Builder: Ontologie-Metadaten werden separat zurückgegeben und dürfen nicht in den Datenbank-Persistenz-Payload gelangen.
+
+### Code-/Test-Commits
+- Ontologie-Regressionstests: `c7f1f3133ce4195292caaa531eb4603957287895`.
+- Knowledge-Graph-Persistenzschutztest: `93ac22585ab09c1236ba661286baa55c698998b5`.
+- CI für den neuen Branch-HEAD muss nach Abschluss dieser Commits separat verifiziert werden.
+
+### Sicherheitsgrenzen
+- Keine Datenbankmigration angewendet.
+- Keine Staging-Daten geschrieben oder geändert.
+- Keine Rechte-, RLS- oder Freigaberegeln verändert.
+- Kein Deployment und keine Production-Änderung.
