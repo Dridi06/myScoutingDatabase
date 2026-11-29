@@ -3681,3 +3681,30 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - **Tokenizer-Code und Testvertrag: technisch verifiziert.**
 - **Tokenizer auf freigegebenem MESSINHO-Korpus: blockiert**, bis Punkt 3 mit ausreichendem, hashgebunden freigegebenem Korpus abgeschlossen ist.
 - Kein OpenAI-/Fremdmodell-/Fremdtokenizer-Fallback.
+
+
+## 158. Punkt 5 — eigene Transformer-Architektur und Training/Checkpoint-Pipeline geprüft — 2026-11-29
+
+### Verifizierter eigener Modellcode
+- Decoder-only causal Transformer, vollständig zufällig initialisierte Gewichte; keine vortrainierten Gewichte, kein externer LLM-Aufruf.
+- Aktueller Baseline-Aufbau: 4 Transformer-Blöcke, Breite 128, 4 Attention-Heads, SwiGLU 512, Pre-Norm RMSNorm, RoPE, Kontext 256, Vokabular 4.096, geteilte Input-/Output-Embeddings.
+- Verifizierter Parameterzähler im CI: **1.574.016 Parameter** für die Baseline-Konfiguration.
+- Training unterstützt deterministische Seeds, document-level Split, AdamW, Warmup/Cosine-Schedule, Gradient Accumulation/Clipping, Validation/Early Stopping und Resume.
+- Checkpoint-Manager schreibt atomar und prüft SHA-256, Dateigröße, Modellkonfiguration, Trainingsschritt und Tokenizer-Hash vor dem Laden.
+- Lokaler Inference-Worker prüft die Tokenizer-/Checkpoint-Paarung; Tests decken reproduzierbare Text-/Chatgenerierung und ungültige Requests ab.
+
+### Testnachweis
+- From-scratch Model Tests Run `46282385448`: alle drei Jobs **success**:
+  - Tokenizer: 9 Tests.
+  - Dataset Governance: Tests erfolgreich; Readiness-Audit weist den unfreigegebenen 17er-Synthetic-Korpus korrekt als nicht trainierbar aus.
+  - Architektur/Training/Inference: Parameter-/Konfigurations-, Training-, Checkpoint-, Chat-, Inference-, Benchmark- und Worker-Tests erfolgreich.
+- Im Architektur-/Training-Job wurden u. a. 13 Architektur-/Sizing-Tests, 68 Trainingstests und 10 Checkpointtests erfolgreich ausgeführt; die ergänzenden Inference-/Chat-/Worker- und Benchmark-Harness-Tests waren ebenfalls grün.
+
+### Ausführungsentscheidung
+- **Kein echtes Projekttraining gestartet.** Es gibt keinen freigegebenen Korpus und keinen trainierten Checkpoint. Ein CI-Test mit temporären synthetischen Sequenzen ist ausschließlich ein technischer Funktionstest.
+- Das Modell ist ein kleiner technischer Pilotaufbau, kein Nachweis einer leistungsfähigen allgemeinen Konversations-KI. Ein Token-/Parameter-Verhältnis oder fallender Loss allein wäre kein Qualitätsbeweis.
+- Kein Modellartefakt wurde in Git, Render oder Supabase gespeichert; kein Training auf Drafts, privaten Daten oder unfreigegebenen externen Daten.
+
+### Status Punkt 5
+- **Architektur, Training, Checkpoint-Integrität und lokaler Inference-Pfad: technisch getestet.**
+- **Eigenes trainiertes MESSINHO-Modell: blockiert** bis Korpusfreigabe, Tokenizer-Fit und freigegebene Compute-Ressourcen vorliegen.
