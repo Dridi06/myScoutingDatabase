@@ -677,3 +677,19 @@ test('preserves not-yet and uncertainty cues with readiness evidence across all 
     assert.equal(frame.source_text_preserved,true,language);
   }
 });
+
+
+test('integrates bounded discourse reference candidates into context and stable chat metadata',()=>{
+  const context=buildMessinhoLinguisticContext('The striker scored twice. He was decisive.',[]);
+  assert.equal(context.discourse_references.status,'reference_candidates_found');
+  assert.equal(context.discourse_references.links[0].status,'single_antecedent_candidate');
+  assert.equal(context.discourse_references.links[0].identity_resolved,false);
+  const metadata=buildMessinhoLinguisticResponseMetadata(context);
+  assert.deepEqual(metadata.discourse_references,context.discourse_references);
+});
+
+test('keeps unresolved pronouns explicit when no supported player mention exists',()=>{
+  const context=buildMessinhoLinguisticContext('He was excellent today.',[]);
+  assert.equal(context.discourse_references.links[0].status,'unresolved_no_supported_antecedent');
+  assert.equal(context.discourse_references.links[0].identity_resolved,false);
+});
