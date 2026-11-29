@@ -81,6 +81,16 @@ const PACK = Object.freeze([
   ...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE
 ]);
 
+/** Return defensive copies of the core-authored entries, excluding imported packs. */
+export function getMessinhoCoreKnowledgeEntries() {
+  const coreCount = PACK.length - MESSINHO_GENERAL_WORLD_KNOWLEDGE.length - MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length;
+  return PACK.slice(0, coreCount).map(item => ({
+    ...item,
+    keywords:[...(item.keywords || [])],
+    limitations:[...(item.limitations || [])]
+  }));
+}
+
 const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const STOP = new Set(['aber','auch','auf','aus','bei','das','dass','dem','den','der','des','die','ein','eine','einem','einen','einer','eines','für','im','in','ist','mit','oder','und','von','was','wie','wird','werden','kann','können','nach','über','the','and','for','with','what','how','is','are','was','were','to','of','a','an','in','on'
 
@@ -92,7 +102,7 @@ function classifyCoreKnowledgeDomain(question) {
   if (/\b(sensorisch\w*|motorisch\w*|basalganglien|kleinhirn|hirnstamm|autonom\w* nervensystem|sympathikus|parasympathikus|neuroanatomie|neurophysiologie)\b/u.test(normalized)) return 'neuroscience';
   const words = new Set(normalized.split(' ').filter(Boolean));
   const groups = [
-    ['linguistics', ['linguistik','linguistisch','phonetik','phonologie','phonem','allophon','lautsystem','morphologie','morphem','wortbildung','flexion','konjugation','deklination','syntax','satzstruktur','semantik','pragmatik','lexikographie','wörterbuch','wörterbücher','bedeutungsbeschreibung','sprachtypologie','sprachvergleich','korpuslinguistik','korpus','spracherwerb','zweitspracherwerb','sprachentwicklung','mehrsprachigkeit','code-switching','codeswitching','diglossie','hocharabisch','arabisch','arabizi','wurzelmuster','klitika','sprachtransfer','sprachsysteme','kompetenz','kompetenzevaluation','transfer','sprachsystemen']],
+    ['linguistics', ['linguistik','linguistisch','sprachwissenschaft','phonetik','phonologie','phonem','allophon','lautsystem','morphologie','morphem','wortbildung','flexion','konjugation','deklination','syntax','satzstruktur','semantik','pragmatik','lexikographie','wörterbuch','wörterbücher','bedeutungsbeschreibung','sprachtypologie','sprachvergleich','korpuslinguistik','korpus','spracherwerb','zweitspracherwerb','sprachentwicklung','mehrsprachigkeit','code-switching','codeswitching','diglossie','hocharabisch','arabisch','arabizi','wurzelmuster','klitika','sprachtransfer','sprachsysteme','kompetenz','kompetenzevaluation','transfer','sprachsystemen','soziolinguistik','register','sprachvariation','diskursanalyse','kohäsion','kohärenz','diskursmarker','computerlinguistik','prosodie','intonation','prosodisch']],
     ['neuroscience', ['neurowissenschaft','neurowissenschaften','neuroanatomie','neurophysiologie','neuron','neuronen','neurotransmitter','synapse','synapsen','hippocampus','basalganglien','kleinhirn','hirnstamm','thalamus','hypothalamus','sensorik','sensorische','motorik','motorische','signalwege','reflexbogen','sympathikus','parasympathikus','afferent','efferent']],
     ['psychology', ['psychologie','psychologisch','motivation','gedächtnis','kognition','aufmerksamkeit','wahrnehmung','stress','resilienz','selbstwirksamkeit']],
     ['geography', ['geographie','geografie','demographie','bevölkerung','klima','kontinent','gebirge','ozean','breitengrad','längengrad','kartenprojektion','urbanisierung']],
