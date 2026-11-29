@@ -1623,3 +1623,31 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Die Änderung betrifft den lokalen Checkpoint-Ladepfad und wird nur nach grüner CI auf den Staging-Service deployt.
 - Kein Modelltraining, keine neuen Checkpoints, keine Supabase- oder Datenbankänderungen, keine Testkonten und keine Secret-/Umgebungsvariablenänderungen.
 - Production bleibt unangetastet.
+
+
+## 93. Strikte Checkpoint-Manifestprüfung im Staging deployed — 2026-11-29
+
+### CI-Nachweis
+- Runtime-Commit: fd6ff99d4bc130ce827c013b3b55383c4f27f9c8.
+- 10/10 Check-Runs: completed/success.
+- Node-Suite: 944/944 bestanden; Backend-Syntax und Vite-Production-Build erfolgreich.
+- Checkpoint-Tests: 10/10 bestanden. Die neuen Tests für boolesche/float-/String-Steps, nicht-kanonische SHA-256-Werte, doppelte JSON-Schlüssel, Zusatzfelder und naive Zeitstempel sind einzeln erfolgreich.
+- Tokenizer-Tests, Dataset-Governance, Transformer-/Training-/Checkpoint-/Evaluation-/100-Fälle-Harness-/Inference-/Worker-Integrationstests erfolgreich.
+- Die Checkpoint-Manifestprüfung läuft vor der PyTorch-Deserialisierung; kein untrusted Checkpoint wurde geladen.
+
+### Render-Deployment
+- Service: myscoutingdatabase-messinho-staging (srv-dc3chlqjnfac73acd6ig).
+- Deploy: dep-dc5tjtmi0phs73f3katg.
+- Status: live; Build und Deploy erfolgreich.
+- Tatsächlicher Live-Commit: fd6ff99d4bc130ce827c013b3b55383c4f27f9c8.
+- Server lauscht auf Port 10000; Supabase Data API lieferte HTTP 200.
+- Startup meldet weiterhin MESSINHO local scratch configured=false; kein eigener Checkpoint/Tokenizer ist bereitgestellt.
+
+### Noch ausstehende Live-Prüfung
+- Der nachgelagerte datenmutationsfreie Health-/401-Chat-Smoke wird durch den Checkpoint-Eintrag ausgelöst und separat protokolliert.
+- Authentifizierte Modellgenerierung bleibt aus, bis ein trainierter eigener Checkpoint und ein genehmigter, nicht-persistierender oder ausdrücklich freigegebener Testweg vorliegen.
+
+### Unveränderte Sicherheitsgrenzen
+- Keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen, Testkonto-Erstellungen oder Secret-/Umgebungsvariablenänderungen.
+- Kein OpenAI-Modell und kein externer Sprachmodell-Ersatzdienst als Runtime.
+- Production bleibt unangetastet.
