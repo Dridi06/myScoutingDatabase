@@ -2343,7 +2343,7 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 
 ### Neue Governance-Regression
 - Neuer Test stellt sicher, dass alle 36 Sprach-/Aufgabenpaare in den 48 neueren Entwürfen vorhanden sind, alle Draft-Records pending bleiben und alle betroffenen Manifeste weiterhin nicht trainierbar sind.
-- Dataset-Governance: **42 Tests erfolgreich**; Review-Queue: **8 Tests erfolgreich**; Tokenizer: **9 Tests erfolgreich**.
+- Dataset-Governance: **43 Tests erfolgreich**; Review-Queue: **8 Tests erfolgreich**; Tokenizer: **9 Tests erfolgreich**.
 - MESSINHO Node Tests: **967/967 bestanden, 0 fehlgeschlagen** (Run 46264245007).
 - Backend-Syntax und vollständiger Vite-Production-Build: erfolgreich (Runs 46264244977 und 46264245026).
 - From-scratch architecture-/tokenizer-/dataset-governance workflow: completed/success (Run 46264241066).
@@ -2353,3 +2353,39 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Kein Datensatz wurde freigegeben, kein Tokenizer gefittet, kein Training gestartet und kein Checkpoint erzeugt.
 - Der nächste Schritt ist echte sprachliche/fachliche menschliche Prüfung und separate Rechtefreigabe. Die technischen Tests dürfen diese Freigaben nicht ersetzen.
 - Keine Render-Deployment-Aktion, keine Supabase-Migration oder -Schreiboperation, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+
+
+## 122. Privacy-sichere Dialoghistorie und aktuelle Pilot-Gates — 2026-11-29
+
+### Dialog- und Datenschutzkorrektur
+- Bei der erneuten Prüfung des echten Chatpfads wurde festgestellt, dass der normale lokale Scratch-Prompt die letzten zehn Gesprächsnachrichten direkt übernahm. Der ältere Fallback filterte sensible Historie bereits, der normale Pfad jedoch nicht konsistent.
+- Neue gemeinsame Funktion `buildMessinhoSafeDialogueHistory()`: akzeptiert nur User-/Assistant-Nachrichten, entfernt leere und als sensibel klassifizierte historische Texte, begrenzt Textlänge auf 900 Zeichen und begrenzt den Verlauf auf 10 bzw. 60 Einträge.
+- Beide lokalen Scratch-Prompt-Pfade und der linguistische Scratch-Context-Adapter verwenden nun denselben Filter. Die aktuelle Benutzernachricht wird weiterhin verarbeitet; die Filterung betrifft ausschließlich den historischen Kontext.
+- Regressionstests prüfen sensible Inhalte, ungültige Rollen, Begrenzung der Textlänge und die tatsächliche Verwendung im Chatpfad.
+- Eine zuvor ergänzte Draft-Coverage-Prüfung war zunächst außerhalb der unittest-Klasse platziert und wurde dadurch nicht entdeckt. Sie wurde in die Testklasse verschoben und läuft nun tatsächlich mit.
+
+### Trainingsdaten-Governance erneut abgesichert
+- Dataset-Governance: **43 Tests bestanden**; Review-Queue: **8 Tests bestanden**; Tokenizer: **9 Tests bestanden**.
+- Die ausgeführte Regression bestätigt 65 unterschiedliche Trainingskandidaten mit ca. 2.576 Whitespace-Tokens. Die 17er Legacy-Review-Queue ist eine Kopie/Metadaten-Sidecar und wird nicht als zusätzlicher Trainingsbestand gezählt.
+- Die 48 neueren Entwürfe decken alle 36 Sprach-/Aufgabenpaare ab. Alle Records bleiben `pending_review`; alle relevanten Manifeste bleiben `rights_status=pending`. Das ist Abdeckungsnachweis, keine Rechte- oder Sprachfreigabe.
+- Kein Datensatz wurde verändert oder freigegeben; kein Tokenizer-Fit und kein Training gestartet.
+
+### CI-Nachweis für den aktuellen Code-Commit
+- Aktueller Code-Commit: `03583c01f4b69ac70b9ace11ecd55e98bc782327`.
+- MESSINHO Node Tests: **970/970 bestanden, 0 fehlgeschlagen** (Push-Run `46264531949`, PR-Run `46264536144`).
+- Backend-Syntax: erfolgreich (Push-Run `46264531897`, PR-Run `46264535997`).
+- Staging Branch CI einschließlich Regression, Backend-Syntax und Vite-Production-Build: erfolgreich (Push-Run `46264531914`, PR-Run `46264535956`).
+- From-scratch model tests: completed/success (Run `46264471581`; Dataset-Governance 43, Review-Queue 8, Tokenizer 9, Architekturtests bestanden). Der Lauf lag auf dem unmittelbar vorherigen Code-Commit; die danach erfolgte Änderung betraf nur die Node-Privacy-Testassertion.
+- Der separate Isolated Engineering Sandbox Run `46264531928` war noch pending und wird nicht als bestanden gewertet.
+
+### Benchmark und Grenzen
+- Der 100-Fälle-Benchmark meldet nun getrennte Ergebnisse nach Sprache und Schwierigkeitsstufe. Die aktuelle Verteilung ist 66 de, 17 en, 7 fr, 4 ar, 3 ar-tn und 3 de-en. Die Sprachabdeckung ist daher für eine belastbare mehrsprachige Pilotfreigabe noch deutlich unausgewogen.
+- Die CI-Ergebnisse belegen Code-/Test-/Build-Stabilität, aber keinen echten Modell-Score. Es gibt weiterhin keinen trainierten eigenen Checkpoint und `local_model_status=not_configured`.
+- Der lokale Runtime-Pfad bleibt provider-independent; es wurde kein OpenAI-Modell und kein externer Ersatzdienst als Runtime aktiviert.
+- Kein Render-Deploy, keine Supabase-Migration oder -Schreiboperation, keine RLS-/Grant-Änderung, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+
+### Nächste Schritte
+1. Runtime-Lernpfade als read-only Chat-/UI-Lernmodus integrieren und end-to-end testen.
+2. Sprachliche und fachliche Human-Reviews sowie separate Rechtefreigabe tatsächlich einholen; bis dahin keine Daten als trainierbar markieren.
+3. Erst danach freigegebenen Trainingssplit bilden, Tokenizer fitten, eigenes Modell trainieren, 100-Fälle-Benchmark ausführen und Checkpoint abnehmen.
+4. Render-Staging erst nach grüner CI und bestätigter Workspace-Auswahl deployen; anschließend Live-Commit, Health und authentifizierten Chat-Smoke prüfen.
