@@ -113,6 +113,9 @@ test('retrieves canonical VO2max knowledge in longer player-specific scouting qu
  const result=await findMessinhoKnowledgeConcepts(db,'Analysiere VO2max meines Spielers für die aerobe Leistungsfähigkeit');
  assert.equal(result.status,'hit');
  assert.equal(result.items[0].concept_key,'sports_science.physiology.vo2max');
+ assert.equal(result.items[0].ontology_mapping.domain,'sports_science');
+ assert.equal(result.items[0].ontology_mapping.subdomain,'exercise_physiology');
+ assert.equal(result.items[0].ontology_mapping.mapping_status,'metadata_mapping_only_not_activated');
 });
 
 test('canonical VO2max exact lookup runs even when broad lexical results already contain a row',async()=>{
