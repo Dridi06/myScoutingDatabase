@@ -7,20 +7,20 @@
 export const MESSINHO_DISCOURSE_REFERENCE_VERSION = '0.1.0';
 
 const MENTION_PATTERNS = Object.freeze({
-  de: /(?<![\\p{L}\\p{N}])(?:spieler|stürmer|stuermer|verteidiger|torwart|mittelfeldspieler|flügelspieler|fluegelspieler)(?![\\p{L}\\p{N}])/giu,
-  en: /(?<![\\p{L}\\p{N}])(?:player|striker|forward|defender|goalkeeper|midfielder|winger)(?![\\p{L}\\p{N}])/giu,
-  fr: /(?<![\\p{L}\\p{N}])(?:joueur|joueuse|attaquant|attaquante|défenseur|defenseur|gardien|gardienne|milieu)(?![\\p{L}\\p{N}])/giu,
-  es: /(?<![\\p{L}\\p{N}])(?:jugador|jugadora|delantero|delantera|defensa|portero|portera|centrocampista)(?![\\p{L}\\p{N}])/giu,
+  de: /(?<![\p{L}\p{N}])(?:spieler|stürmer|stuermer|verteidiger|torwart|mittelfeldspieler|flügelspieler|fluegelspieler)(?![\p{L}\p{N}])/giu,
+  en: /(?<![\p{L}\p{N}])(?:player|striker|forward|defender|goalkeeper|midfielder|winger)(?![\p{L}\p{N}])/giu,
+  fr: /(?<![\p{L}\p{N}])(?:joueur|joueuse|attaquant|attaquante|défenseur|defenseur|gardien|gardienne|milieu)(?![\p{L}\p{N}])/giu,
+  es: /(?<![\p{L}\p{N}])(?:jugador|jugadora|delantero|delantera|defensa|portero|portera|centrocampista)(?![\p{L}\p{N}])/giu,
   ar: /(?:اللاعب|لاعب|المهاجم|مهاجم|المدافع|مدافع|الحارس|حارس|لاعبة)/gu,
   'ar-tn': /(?:اللاعب|لاعب|joueur|el joueur|el la3eb|اللاعبة)/giu
 });
 const REFERENCE_PATTERNS = Object.freeze({
-  de: /(?<![\\p{L}\\p{N}])(?:er|sie|es|ihn|ihm|dieser|diese|dieses)(?![\\p{L}\\p{N}])/giu,
-  en: /(?<![\\p{L}\\p{N}])(?:he|she|it|they|him|her|them|this|that)(?![\\p{L}\\p{N}])/giu,
-  fr: /(?<![\\p{L}\\p{N}])(?:il|elle|ils|elles|lui|ce|cet|cette)(?![\\p{L}\\p{N}])/giu,
-  es: /(?<![\\p{L}\\p{N}])(?:él|ella|ellos|ellas|lo|eso|este|esta)(?![\\p{L}\\p{N}])/giu,
+  de: /(?<![\p{L}\p{N}])(?:er|sie|es|ihn|ihm|dieser|diese|dieses)(?![\p{L}\p{N}])/giu,
+  en: /(?<![\p{L}\p{N}])(?:he|she|it|they|him|her|them|this|that)(?![\p{L}\p{N}])/giu,
+  fr: /(?<![\p{L}\p{N}])(?:il|elle|ils|elles|lui|ce|cet|cette)(?![\p{L}\p{N}])/giu,
+  es: /(?<![\p{L}\p{N}])(?:él|ella|ellos|ellas|lo|eso|este|esta)(?![\p{L}\p{N}])/giu,
   ar: /(?:هو|هي|هم|هذا|هذه|ذلك|تلك)/gu,
-  'ar-tn': /(?<![\\p{L}\\p{N}])(?:houwa|howa|hiya|hia|houma|hedha|hedhi)(?![\\p{L}\\p{N}])|(?:هو|هي|هم|هذا|هذي)/giu
+  'ar-tn': /(?<![\p{L}\p{N}])(?:houwa|howa|hiya|hia|houma|hedha|hedhi)(?![\p{L}\p{N}])|(?:هو|هي|هم|هذا|هذي)/giu
 });
 const LANGUAGE_IDS = Object.keys(MENTION_PATTERNS);
 const MAX_SEGMENTS = 12;
