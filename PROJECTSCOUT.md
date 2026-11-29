@@ -1310,3 +1310,47 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Der Cognitive-Router-Vertragstest prüft jetzt, dass die Legacy-Kompatibilitätsschicht Netzwerkaufrufe hart deaktiviert, statt einen konfigurierbaren Endpoint zu verlangen.
 - Der Chat-Routenvertrag und das Repository-Provider-Audit verlangen nun ausdrücklich, dass keine aktiven Hosted-Model-Konfigurationsdateien oder Modellschlüssel im Backend-Runtimepfad verbleiben.
 - Das ist eine Code-/Teständerung ohne Deployment, Datenbankzugriff oder Secret-Veränderung. Der eigene Checkpoint und die Trainingsfreigabe fehlen weiterhin.
+
+## 82. Sensible historische Gesprächsdaten werden vor MESSINHO-Prompts gefiltert — 2026-11-29
+
+### Audit-Fund
+- Die bisherigen Dialog-, Erinnerungs- und Continuity-Module filterten sensible historische Inhalte bereits teilweise. In den tatsächlich serialisierten Cognitive-Router-, Natural-Conversation-, Reasoning-, Context- und Clarification-Pfaden bestanden jedoch noch Lücken.
+- Besonders kritisch waren ältere Gesprächsnachrichten und Legacy-Langzeitnotizen: Sie konnten trotz der vorhandenen Memory-Schutzregeln in Modell-Payloads gelangen. Der direkte lokale Scratch-Fallback verwendete ebenfalls ungefilterte Historie.
+
+### Umsetzung
+- Neue zentrale Policy-Datei: `backend/messinho-sensitive-context.js`. Sie enthält die gemeinsame, bereits verwendete Sensitivitätsklassifikation.
+- Cognitive Router: sensible Inhalte werden vor dem Prompt-Aufbau aus Gesprächshistorie, extrahierter Conversation Memory und Legacy-Langzeitnotizen entfernt.
+- Natural Conversation Composer: sensible historische Nachrichten und extrahierte Memory-Einträge werden vor der lokalen Prompt-Serialisierung ausgeschlossen.
+- Reasoning Context und Context Intelligence: sensible Aussagen werden nicht mehr als Evidenz, Referent oder Kontextkandidat weitergereicht.
+- Clarification Continuity: eine sensible ältere Assistentenfrage kann keine neue offene Rückfrage und keine Antwortübernahme auslösen.
+- Scratch Linguistic Context: nur bereinigte Historie beeinflusst die abgeleiteten Sprach-/Dialogmetadaten.
+- Der direkte lokale Fallback in `server.js` filtert sensible Historie ebenfalls. Die aktuelle Nutzernachricht bleibt für die angeforderte Bearbeitung erhalten; die Filterung betrifft historische Kontextübernahme.
+- Dialogue Engine, Dialogue Adaptation, Conversation Continuity und Conversation Memory verwenden jetzt dieselbe zentrale Sensitivitätsfunktion, damit die Schutzregeln nicht auseinanderlaufen.
+
+### Regressionstests und CI
+- Neuer Test: `tests/messinho-sensitive-context.test.js`. Er prüft die zentrale Klassifikation, Cognitive- und Natural-Prompt-Serialisierung, Reasoning-/Context-Evidenz, Clarification Continuity und den direkten Server-Fallback.
+- Zwei bestehende statische Tests erwarteten zunächst den alten ungefilterten Aufruf `buildMessinhoLinguisticContext(message,history)`. Die Tests wurden auf den neuen sicheren Vertrag `safeContextHistory` umgestellt.
+- Code-HEAD `0710fbf4f631cdea82e03b9a5acfaa4477cdac63`: **940/940 Node-Tests bestanden**, Backend-Syntax erfolgreich, Staging-Branch-CI erfolgreich und Vite-Build erfolgreich (1.643 Module transformiert).
+- Der separate isolierte Engineering-Sandbox-Workflow blieb als `pending` ohne gestarteten Job stehen. Er wird nicht als erfolgreich gewertet; er erscheint nicht als fehlgeschlagener oder offener Check-Run auf dem geprüften Commit.
+
+### Datenschutz- und Betriebsgrenzen
+- Es wurde keine historische Nachricht gelöscht oder in der Datenbank verändert. Die Änderung betrifft ausschließlich die Ableitung und Serialisierung von Kontext in den Runtime-Pfaden.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung.
+- Kein Render-Deploy; Production bleibt unangetastet.
+
+## 83. Rechtlich begrenzte Kandidatenprüfung für den 5-Millionen-Token-Korpus — 2026-11-29
+
+- Neue Dokumentation: `docs/checkpoints/MESSINHO_TRAINING_SOURCE_REVIEW_20261129.md`.
+- Die Prüfung identifiziert German Commons als volumenstarken deutschen Pretraining-Kandidaten, aber mit ODC-BY-Aggregationsmetadaten und unterschiedlichen Lizenzen pro Dokument. Eine Nutzung wäre nur mit vollständiger record-level Lizenzprüfung, Attributionskette, Datenschutzfilterung und gesonderter Freigabe vertretbar.
+- OpenAssistant OASST1 ist ein Apache-2.0 gekennzeichneter Dialogkorpus mit 161.443 Nachrichten in 35 Sprachen. Die deutschsprachige Teilmenge umfasst laut Dataset Card 5.279 Nachrichten; Arabisch umfasst 666. PII-/Safety-Labels, gelöschte Datensätze, Sprachqualität und synthetische Antworten müssen vor jeder Verwendung gefiltert und bewertet werden.
+- Mozilla Common Voice ist CC0 für die jeweiligen Sprachdatensätze, aber primär ASR-/Sprachdaten und kein Dialogkorpus. Es bleibt ein möglicher separater Speech-Input-Baustein.
+- Für Tunisiya ist auf der geprüften öffentlichen Seite keine eindeutige kommerzielle ML-Trainingslizenz ersichtlich. SLURP-TN ist mit CC BY-NC-ND 4.0 nicht für den aktuellen kommerziellen/abgeleiteten Modellpfad freigegeben. FOLK/CLARIN RES ist zugangsbeschränkt und benötigt eine gesonderte Rechteprüfung.
+- Diese Prüfung ist ausdrücklich **keine Trainingsfreigabe**. Es wurden keine Datensätze heruntergeladen, importiert oder trainiert. Keine Trainingsdaten, Tokenzahlen oder Freigaben wurden fingiert.
+- Der vorhandene Entwurf bleibt bei 65 Beispielen und rund 2.576 geschätzten Whitespace-Tokens; das 5.000.000-Token-Ziel ist nicht erreicht. Der Training-Governance-Gate bleibt geschlossen, bis Quelle, Release, Lizenz, Datenschutzprüfung, Reviewer und Freigabereferenz dokumentiert sind.
+- Keine Supabase-Änderung und kein Training. Eigener Checkpoint/Tokenizer fehlt weiterhin.
+
+### Pilot-Gates nach Abschnitt 83
+- Staging-Workspace-Auswahl ist weiterhin nicht bestätigt. Daher wurde Render nicht angesprochen und kein Deployment ausgelöst.
+- Ein trainierter eigener MESSINHO-Checkpoint und ein freigegebener Trainingskorpus fehlen weiterhin.
+- Der vollständige 100-Fälle-Modellbenchmark bleibt an einen echten, freigegebenen Checkpoint gebunden.
+- Production bleibt unangetastet.
