@@ -223,3 +223,33 @@ Every source must have:
 No external candidate has been downloaded, imported, approved or used for training. In particular, no large Derja dialogue corpus has yet been verified as compatible with the current allowlist; the strongest Derja candidates found are CC-BY-SA or CC-BY-NC-ND and remain excluded. The next safe action is a human/legal source review, followed by a read-only sample audit. Only after approval may a source be staged outside Git and its exact token count measured with the project's tokenizer.
 
 The current 65 authored/legacy draft examples remain pending review and rights approval. No tokenizer fit, model training or checkpoint creation is authorized by this shortlist.
+
+
+## 15. Candidate J — FineWeb2 Tunisian Arabic portion (raw language-model pretraining)
+
+**Official source**
+- Dataset card: https://huggingface.co/datasets/linagora/fineweb2_Tunisian_Arabic
+- Parent dataset: https://huggingface.co/datasets/HuggingFaceFW/fineweb-2
+- Tunisian Derja resource inventory: https://github.com/jjlalli/Tunisian-Derja-NLP-Resources
+
+**Verified profile**
+- Dataset card states Open Data Commons Attribution License (ODC-By) v1.0. This corresponds to the project's current ODC-BY-1.0 allowlist entry, but it is not an approval for this specific source.
+- Viewer reports **265,217 rows** and approximately **330 MB**; this is not a token count.
+- Fields include text, stable ID, Common Crawl dump, source URL, crawl date, file path, language tag, language score, script, minhash cluster size and top-language scores.
+- The visible sample range includes Common Crawl records from 2013 through 2024. The preview contains a mixture of apparently Tunisian material and records whose language scores or text suggest other Arabic varieties, MSA or unrelated content.
+- The dataset is Arabic-script text; it does not by itself cover Latin-script Arabizi or conversational instruction following.
+
+**Potential use**
+- Conditional source for a separate Tunisian Arabic/Derja language-model pretraining track, not supervised chat/instruction tuning.
+- Keep source URL, Common Crawl dump/date, stable ID and language scores as record-level provenance.
+- After approval, perform native-speaker sample review, language-score calibration, PII/sensitive-content screening, deduplication and exact project-tokenizer measurement.
+- Use only a documented train split for tokenizer fitting and training; keep independent validation/test data outside the training path.
+
+**Limitations / gates**
+- The dataset card explicitly makes use subject to Common Crawl Terms of Use in addition to ODC-By v1.0. The exact upstream rights, source-site restrictions, and suitability for model training/derived weights require source-specific legal review.
+- Raw web data can contain names, handles, personal details, copyrighted excerpts, spam, MSA and non-Tunisian Arabic. The visible preview demonstrates that the language label alone is not sufficient.
+- A native-speaker audit and a calibrated language-quality threshold are mandatory; do not choose a threshold solely from the current preview.
+- No Arabizi/Latin-script coverage and no task labels; it cannot replace the six-language dialogue/SFT corpus.
+- 265,217 rows cannot be converted into a 5-million-token claim. Exact tokens are unknown until a rights-approved copy is audited with the project's tokenizer.
+
+**Decision:** strongest newly identified allowlist-compatible candidate for Arabic-script Derja pretraining, but **pending source-specific legal/privacy review and native-speaker quality audit**. No download, import, approval, tokenizer fit or training has occurred.
