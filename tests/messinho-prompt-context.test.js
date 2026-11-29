@@ -32,7 +32,7 @@ test('authenticated chat route loads linguistic intelligence and passes approved
   const source=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
   const contextCall=source.indexOf('const baseLinguisticContext=buildMessinhoLinguisticContext(message,safeContextHistory)');
   const safeHistoryCall=source.indexOf('const safeContextHistory=history.filter(item=>!isSensitiveMessinhoMemoryText(item?.text))');
-  const knowledgeCall=source.indexOf('await findMessinhoLanguageKnowledge(db,message,history)');
+  const knowledgeCall=source.indexOf('await findMessinhoLanguageKnowledge(db,interpretedMessage,safeContextHistory)');
   const composerCall=source.indexOf('generateMessinhoNaturalConversationReply({',knowledgeCall);
   assert.ok(safeHistoryCall>0&&contextCall>safeHistoryCall,'chat route must filter sensitive history before building linguistic context');
   assert.ok(knowledgeCall>contextCall,'chat route must retrieve language knowledge after context detection');
