@@ -127,7 +127,7 @@ const SUBDOMAIN_RULES = [
   ['economics','supply_and_demand',/\b(angebot.{0,60}nachfrage|nachfrage.{0,60}angebot|supply.{0,40}demand|demand.{0,40}supply|marktgleichgewicht|market equilibrium|preisbildung)\b/u],
   ['economics','inflation_and_price_indices',/\b(inflation|teuerung|verbraucherpreisindex|consumer price index|kaufkraft)\b/u],
   ['economics','gross_domestic_product',/\b(bruttoinlandsprodukt|\bbip\b|gross domestic product|\bgdp\b|wertschöpfung)\b/u],
-  ['economics','monetary_policy',/\b(geldpolitik\w*|monetary transmission|zentralbank|central bank|leitzins|policy rate|zinskanal|kreditkanal)\b/u],
+  ['economics','monetary_policy',/\b(geldpolitik\w*|geldpolitisch\w*|monetary transmission|zentralbank|central bank|leitzins|policy rate|zinskanal|kreditkanal)\b/u],
   ['economics','scarcity_and_choice',/\b(opportunitätskosten|opportunity cost|knappheit|scarcity|alternativkosten)\b/u],
   ['economics','macroeconomics',/\b(volkswirtschaft|makroökonomie|makroökonomisch|macroeconomics|economic growth|wirtschaftswachstum)\b/u],
   ['research_methods','source_criticism',/\b(quellenkritik|source criticism|source evaluation|quellenbewertung)\b/u],
