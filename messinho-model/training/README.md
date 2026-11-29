@@ -63,3 +63,33 @@ PYTHONPATH=../architecture:../datasets:../tokenizer:../checkpoints python messin
 ```
 
 The CI test uses only temporary, original synthetic fixtures and verifies that pending rights and insufficient corpus size block before artifacts are created, while an approved fixture completes a tiny end-to-end run with provenance reporting. It does not train on the project's pending dialogue drafts.
+
+
+## Raw multilingual causal-LM pretraining (separate from dialogue SFT)
+
+`messinho_pretraining_pipeline.py` prepares raw text for causal next-token pretraining. It is intentionally separate from `messinho_dataset_pipeline.py`, which handles task-labelled supervised dialogue examples.
+
+The pretraining path fails closed unless all of the following are true:
+
+1. The dataset manifest is explicitly approved, declares no personal data, and requires per-record source-rights metadata.
+2. Every record has an exact, allowlisted source license plus source URL, license evidence, attribution, reviewer and approval reference.
+3. Content review is approved, native-language review is approved, and privacy review is cleared.
+4. The combined corpus covers all six MESSINHO language profiles, with at least two records per profile for a language-stratified train/validation split.
+5. Exact duplicate text and duplicate source-record IDs are absent.
+6. The configured approximate whitespace-token floor is met (default: 5,000,000).
+
+The tokenizer is fitted only on the training split. The split is stratified by language so each profile is represented in both train and validation. The preparation function does not download data, approve records, persist raw documents or start training.
+
+`messinho_pretraining_run.py` is the explicit training entry point. It uses the project-owned scratch Transformer and the shared integrity-checked checkpoint format. It records source counts, language coverage, dataset/checkpoint/tokenizer hashes and training metrics. It has no network or external model-provider fallback and refuses to overwrite existing artifacts.
+
+Run only after source-specific legal, privacy and native-speaker review has been documented:
+
+```bash
+PYTHONPATH=../architecture:../datasets:../tokenizer:../checkpoints python messinho_pretraining_run.py \\\
+  --dataset /path/to/approved_pretraining.jsonl \\\
+  --manifest /path/to/approved_pretraining.manifest.json \\\
+  --tokenizer /path/to/output/pretraining-tokenizer.json \\\
+  --checkpoint /path/to/output/messinho-pretraining.pt
+```
+
+The tests use only original synthetic fixtures. They prove the rights/review gates and a tiny local checkpoint round-trip; they do not approve or train on the pending project drafts or any external candidate. In particular, FineWeb2 Tunisian Arabic remains a research candidate only until every source record passes the required rights, privacy and language-review gates.
