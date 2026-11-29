@@ -108,3 +108,21 @@ test('admin chat response exposes only the privacy-minimized language understand
   assert.match(route, /profile\.role==='admin'&&languageUnderstandingTrace\?\{language_understanding_trace:languageUnderstandingTrace\}:\{\}/);
   assert.doesNotMatch(route, /language_understanding_trace:languageUnderstandingTrace[^\n]*profile\.role==='scout'/);
 });
+
+test('natural conversation reaches local cognition before deterministic fallback handlers', async () => {
+  const route = chatRoute(await sourcePromise);
+  const cognitiveRouterAt = route.indexOf('const cognitiveResult=await classifyMessinhoTurn');
+  const unavailableAt = route.indexOf("if(cognitiveResult.status!=='completed'", cognitiveRouterAt);
+  const localModelAt = route.indexOf('const localReply=await generateMessinhoScratchReply', unavailableAt);
+  const socialFallbackAt = route.indexOf('const socialReply=getMessinhoSocialReply', unavailableAt);
+  const followUpFallbackAt = route.indexOf('const deterministicFollowUp=resolveMessinhoDeterministicFollowUp', unavailableAt);
+  const curatedKnowledgeFallbackAt = route.indexOf('const coreFallback=', unavailableAt);
+  assert.ok(cognitiveRouterAt >= 0);
+  assert.ok(unavailableAt > cognitiveRouterAt);
+  assert.ok(localModelAt > unavailableAt);
+  assert.ok(socialFallbackAt > localModelAt);
+  assert.ok(followUpFallbackAt > socialFallbackAt);
+  assert.ok(curatedKnowledgeFallbackAt > followUpFallbackAt);
+  assert.equal(route.indexOf('const socialReply=getMessinhoSocialReply'), socialFallbackAt);
+  assert.equal(route.indexOf('const deterministicFollowUp=resolveMessinhoDeterministicFollowUp'), followUpFallbackAt);
+});
