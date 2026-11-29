@@ -128,7 +128,7 @@ test('scratch conversation mode uses the local worker and never calls a model en
   assert.equal(result.runtime, 'local-python');
   assert.equal(result.provider_independent, true);
   assert.equal(result.reply, 'Hallo! Schön, dass du da bist.');
-  assert.equal(workerPayload.linguisticContext.version, 'messinho-linguistic-context-v4');
+  assert.equal(workerPayload.linguisticContext.version, 'messinho-linguistic-context-v5');
   assert.equal(workerPayload.messages[0].role, 'system');
 });
 
