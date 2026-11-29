@@ -25,7 +25,7 @@ const FORBIDDEN_CLIENT_KEYS = new Set([
   'expires_at',
   'assessed_at'
 ]);
-const ASSESSMENT_TYPES = new Set(['knowledge_check', 'practical_task', 'admin_review']);
+const CLIENT_ASSESSMENT_TYPES = new Set(['knowledge_check', 'practical_task']);
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 
@@ -58,12 +58,12 @@ export function normalizeMessinhoLearningAssessmentInput(input, {
 
   const conceptKey = clean(input.concept_key);
   if (!/^[a-z0-9][a-z0-9._:-]{1,127}$/i.test(conceptKey)) return fail('invalid_concept_key');
-  if (!ASSESSMENT_TYPES.has(input.assessment_type)) return fail('invalid_assessment_type');
+  if (!CLIENT_ASSESSMENT_TYPES.has(input.assessment_type)) return fail('invalid_assessment_type');
   if (!finite(input.score) || input.score < 0 || input.score > 100) return fail('invalid_score');
 
   const rubric = input.rubric_results;
   if (!rubric || typeof rubric !== 'object' || Array.isArray(rubric)) return fail('invalid_rubric');
-  const permitted = new Set(allowedRubricKeys.filter(key => typeof key === 'string'));
+  const permitted = new Set((Array.isArray(allowedRubricKeys) ? allowedRubricKeys : []).filter(key => typeof key === 'string'));
   const rubricKeys = Object.keys(rubric);
   if (!rubricKeys.length || rubricKeys.some(key => !permitted.has(key))) return fail('unknown_rubric_key');
   if (rubricKeys.some(key => !/^[a-z][a-z0-9_]{0,63}$/.test(key))) return fail('invalid_rubric_key');
@@ -71,7 +71,7 @@ export function normalizeMessinhoLearningAssessmentInput(input, {
     return fail('invalid_rubric_value');
   }
   const rubricBytes = rubricByteLength(rubric);
-  if (rubricBytes > Math.min(8192, Math.max(1, maxRubricBytes))) return fail('rubric_too_large');
+  const rubricLimit = finite(maxRubricBytes) ? Math.min(8192, Math.max(1, maxRubricBytes)) : 8192;\n  if (rubricBytes > rubricLimit) return fail('rubric_too_large');
 
   const rubricVersion = clean(input.rubric_version);
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(rubricVersion)) return fail('invalid_rubric_version');
