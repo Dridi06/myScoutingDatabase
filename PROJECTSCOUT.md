@@ -4491,3 +4491,52 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Menschliche Sprach-/Fachreviews und dokumentierte Rechtefreigaben für Trainingsdaten abwarten; erst danach Korpus-Readiness, Tokenizer und eigenen Modellcheckpoint freigeben.
 4. Render-Workspace ausdrücklich bestätigen lassen und den exakten Staging-Service ausschließlich read-only prüfen.
 5. Erst nach grüner vollständiger CI, freigegebenem eigenem Modellartefakt und allen Staging-Gates deployen; Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
+
+
+## 188. From-scratch-Modelltests und Live-Staging-Sicherheitsprobe auf aktuellem Checkpoint — 2026-11-30
+
+### Push-CI auf Dokumentationscheckpoint `d98d69fe2bdf917cc8919b4183820998085cff7a`
+- Die direkte Commit-Check-Run-Abfrage hat die Push-Jobs eindeutig aufgelöst; der dedizierte Modellworkflow ist damit nicht mehr nur indirekt über aggregierte Check-Suites beurteilt.
+- From-scratch-Modellworkflow Run `46325289689`:
+  - Dataset-Governance Job `141542549378`: completed/success; 43 Manifest-/Corpus-Readiness-Tests und 9 Review-Queue-Tests bestanden.
+  - Tokenizer Job `141542549561`: completed/success; 9 Tests bestanden.
+  - Architektur-/Training-/Evaluation-/Inference-/Worker Job `141542549557`: completed/success; 164 Tests bestanden. Darin enthalten sind 14 Scratch-Worker-Tests, einschließlich `test_memory_probe_uses_tighter_cgroup_v1_ancestor_limit`.
+- Damit sind die Dataset-Governance-, Tokenizer- und Architektur-/Worker-Testjobs auf diesem Checkpoint nachgewiesen. Die Tests erzeugen keinen trainierten Modellcheckpoint.
+- Node-Tests Push Run `46325289676`, Job `141542549333`: completed/success; **1.044/1.044 bestanden**.
+- Backend-Syntax Push Run `46325289706`, Job `141542549514`: completed/success.
+- Staging-Branch-Build Push Run `46325289715`, Job `141542549789`: completed/success; **1.643 Module transformed**, Vite-Build in 1,88 Sekunden.
+- Python-Linguistik-Contract PR Run `46325294098`, Job `141542563093`: completed/success; 8/8 Tests.
+- Die parallelen PR-Jobs für Node-Tests, Backend-Syntax und Staging-Build sind ebenfalls completed/success (Runs `46325294133`, `46325294137`, `46325294074`).
+
+### Aktueller Readiness-Audit — Trainingsdaten bleiben gesperrt
+- Der CI-Readiness-Audit des synthetischen Kandidaten meldet `rights_status: pending`, ungefähr **639 Whitespace-Tokens** gegenüber dem konfigurierten Mindestumfang von **5.000.000 Tokens**.
+- Der Audit meldet unter anderem `rights_status:pending` und `below_minimum_tokens:639<5000000`.
+- Die 65 bestehenden Entwurfs-/Kandidatenbeispiele bleiben unverändert Drafts bzw. pending review. Es wurden keine Review-Freigaben, Rechtebelege oder Trainingsdaten ergänzt oder fingiert.
+- Kein Tokenizer-Fit auf dem echten Projektkorpus, kein echtes Training und kein Checkpoint-Release.
+
+### Read-only Live-Staging-Sicherheitsprobe
+- Staging-Safe-Smoke Run `46325289692`, Job `141542549661`: completed/success gegen ausschließlich `https://myscoutingdatabase-messinho-staging.onrender.com`.
+- `GET /api/health`: HTTP **200**; Datenbank `ok`, Authentifizierung `ready`, MESSINHO-Core `provider_independent`, externe Recherche `ready`.
+- Der Health-Endpunkt meldet ausdrücklich `local_model_status: not_configured`.
+- Unauthentifizierter `POST /api/agent/chat`: HTTP **401**, korrekt abgewiesen; keine Datenbankmutation versucht.
+- Der Smoke-Test kennzeichnet `authenticated_model_generation: not_tested`. Das ist ausdrücklich kein authentifizierter Chat-Smoke und kein Nachweis einer funktionierenden lokalen Modellantwort.
+- Der Job hat nur den exakten Staging-Host geprüft; er hat keinen Testnutzer erstellt und keine Daten geschrieben.
+
+### Noch laufende Engineering-Sandbox
+- Isolated Toolchain Run `46325289767`, Job `141542549684`, war bei der letzten Abfrage noch `in_progress`; der dedizierte Compiler-Image-Build lief, der eigentliche Sandbox-Baseline-/Kandidatenlauf war noch nicht gestartet.
+- Die Sandbox-Callback-Stufe ist in der Workflow-Datei ausschließlich an `workflow_dispatch` gebunden und wurde durch diesen normalen Push-Lauf nicht ausgeführt. Kein Callback-Schreibzugriff auf Staging.
+
+### Pilot-Entscheidung
+- Der Code-/Node-/Backend-/Vite-/Dataset-/Tokenizer-/Architektur-CI-Stand ist grün; die isolierte Engineering-Sandbox bleibt bis zum terminalen Ergebnis offen.
+- Das Staging ist erreichbar und gesund, aber das eigene lokale Modell ist dort **nicht konfiguriert**. Der authentifizierte Modellchat wurde nicht getestet.
+- Kein Render-Deploy, kein Live-Commit-Abgleich über die Render-API und kein authentifizierter Chat-Smoke: Die Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) wurde weiterhin nicht ausdrücklich bestätigt.
+- Die normale Chat-Route übergibt weiterhin keine dynamischen `projectKnowledgeSources` an Cognitive Router und Natural Composer; die dokumentierte Governance-Freigabe für die eng begrenzte Änderung an `backend/server.js` fehlt weiterhin.
+- **Pilot nicht abnahmefähig:** fehlendes eigenes Modellartefakt, fehlende freigegebene Trainingsdaten, fehlende dynamische Wissensbank-Übergabe, fehlende Render-Workspace-Bestätigung und fehlender authentifizierter Modellchat.
+- Keine Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Isolated Toolchain Run `46325289767` bis zum terminalen Ergebnis prüfen; Fehler anhand konkreter Job-Logs beheben.
+2. Nach Freigabe die aktiven, rights-geprüften Wissensgraph-/Domain-Daten read-only im normalen Chat-Turn an Router und Composer übergeben und HTTP-Regressionen ergänzen.
+3. Menschliche Sprach-/Fachreviews und dokumentierte Rechtefreigaben abwarten; erst danach einen tatsächlich freigegebenen eigenen Korpus, Tokenizer und Checkpoint erzeugen.
+4. Render-Workspace ausdrücklich bestätigen lassen, dann Service-Konfiguration und Live-Commit read-only abgleichen.
+5. Erst nach vollständiger grüner CI, terminaler Sandbox-Prüfung, freigegebenem eigenem Modellartefakt und authentifiziertem Testzugang kontrolliert Staging deployen und Health sowie echten Chat-Smoke verifizieren. Production bleibt unangetastet.
