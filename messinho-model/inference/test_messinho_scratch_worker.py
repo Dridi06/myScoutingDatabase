@@ -124,6 +124,15 @@ class ScratchWorkerValidationTests(unittest.TestCase):
                 available_memory_bytes(root, meminfo), 384 * 1024 * 1024
             )
 
+    def test_memory_probe_fails_closed_when_cgroup_usage_is_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "cgroup"
+            root.mkdir()
+            (root / "memory.max").write_text(str(512 * 1024 * 1024), encoding="ascii")
+            meminfo = Path(tmp) / "meminfo"
+            meminfo.write_text("MemAvailable: 999999 kB\\n", encoding="ascii")
+            self.assertEqual(available_memory_bytes(root, meminfo), 0)
+
     def test_memory_probe_falls_back_to_host_memavailable_for_unlimited_cgroup(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "cgroup"
