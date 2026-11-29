@@ -94,6 +94,10 @@ test('new knowledge candidates preserve rights review deadlines required for Adm
   source_rights:rights,confidence:0.94,evidence_grade:'B'
  });
  assert.equal(result.eligible,true);
+ assert.equal(result.ontology_mapping.domain,'sports_science');
+ assert.equal(result.ontology_mapping.subdomain,'exercise_physiology');
+ assert.equal(result.ontology_mapping.mapping_status,'metadata_mapping_only_not_activated');
+ assert.equal(Object.hasOwn(result.record,'ontology_mapping'),false,'ontology metadata must not leak into the DB persistence payload');
  assert.equal(result.record.rights.source_rights.length,2);
  for(const item of result.record.rights.source_rights){
   assert.ok(item.review_due_at,'registry review deadline must be persisted');
