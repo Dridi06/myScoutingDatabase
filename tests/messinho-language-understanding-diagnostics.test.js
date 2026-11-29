@@ -5,7 +5,7 @@ import { buildMessinhoLanguageUnderstandingTrace } from '../backend/messinho-lan
 test('builds a complete stage trace and reports unavailable own model honestly',()=>{
   const trace=buildMessinhoLanguageUnderstandingTrace({
     linguisticContext:{
-      status:'detected',primary_language:'de',response_language:'de',confidence:0.91,
+      status:'detected',primary_language:'de',response_language:'de',confidence:0.91,signals:{question_form:'indirect'},
       segments:[{language_analysis:{primary_language:'de'}}],
       grammar_analysis:{status:'analyzed',findings:[{}],sentence_structure:{sentences:[{},{}]}},
       semantic_frames:[{cues:{causal_cues:['causal'],comparative_cues:['comparative']}}],
@@ -25,6 +25,7 @@ test('builds a complete stage trace and reports unavailable own model honestly',
   assert.equal(trace.stages.lexical_retrieval.matched_entries,2);
   assert.deepEqual(trace.stages.semantic_analysis.relation_candidates,['causal_candidate','comparative_candidate']);
   assert.equal(trace.stages.dialogue.assistant_awaiting_answer,true);
+  assert.equal(trace.stages.dialogue.question_form,'indirect');
   assert.equal(trace.stages.own_model_runtime.error_code,'scratch_model_artifacts_not_configured');
   assert.equal(trace.stages.input_normalization.correction_applied,true);
 });
