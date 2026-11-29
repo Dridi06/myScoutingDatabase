@@ -71,7 +71,7 @@ export function normalizeMessinhoLearningAssessmentInput(input, {
     return fail('invalid_rubric_value');
   }
   const rubricBytes = rubricByteLength(rubric);
-  if (rubricBytes > Math.min(8192, Math.max(128, maxRubricBytes))) return fail('rubric_too_large');
+  if (rubricBytes > Math.min(8192, Math.max(1, maxRubricBytes))) return fail('rubric_too_large');
 
   const rubricVersion = clean(input.rubric_version);
   if (!/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(rubricVersion)) return fail('invalid_rubric_version');
