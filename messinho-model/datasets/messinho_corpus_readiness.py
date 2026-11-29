@@ -72,6 +72,11 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
         if not isinstance(manifest.get(field), str) or not manifest[field].strip():
             failures.append(f"missing_metadata:{field}")
 
+    record_level_rights_required = manifest.get("record_level_rights_required", False)
+    if not isinstance(record_level_rights_required, bool):
+        failures.append("invalid_record_level_rights_required")
+        record_level_rights_required = False
+
     rights_status = manifest.get("rights_status", "pending")
     if rights_status != "approved":
         failures.append(f"rights_status:{rights_status}")
@@ -121,7 +126,9 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
             if profile in REQUIRED_LANGUAGES:
                 language_task_counts[(profile, category)] += 1
 
-        for error in record_metadata_errors(record):
+        for error in record_metadata_errors(
+            record, require_source_metadata=record_level_rights_required
+        ):
             record_errors[error] += 1
 
         normalized = normalize_record(content)
@@ -159,6 +166,7 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
         "dataset_id": manifest.get("dataset_id"),
         "dataset_path": str(dataset_path),
         "rights_status": rights_status,
+        "record_level_rights_required": record_level_rights_required,
         "record_count": len(records),
         "manifest_record_count": manifest.get("record_count"),
         "approximate_whitespace_tokens": approximate_tokens,
