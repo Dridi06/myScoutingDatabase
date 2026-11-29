@@ -518,3 +518,33 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - CI wird auf dem aktuellen Dokumentations-HEAD geprüft; fehlgeschlagene oder abgebrochene Läufe zählen nicht als Erfolg.
 - Tests validieren deterministische Kontext- und Richtlinienfelder. Sie beweisen nicht, dass eine generative Antwort die Korrektur sprachlich fehlerfrei umsetzt.
 - Keine Trainingsdaten, Modellgewichte, Render-Deployments, Supabase- oder Production-Daten verändert.
+
+
+## 55. Kontrollierter Feedback-zu-Hypothesen-Intake — 2026-11-29
+
+### Verifizierter Ausgangsstand
+- Branch: feature/messinho-conversation-engine.
+- Ausgangs-HEAD: 37159f39797571441a39419c0b7466a7cc2773eb.
+- Alle 10 Check-Runs auf diesem exakten HEAD erfolgreich: Node-Tests, Backend-Syntax, Staging-Build, Architekturtests, Dataset-Governance, Tokenizer-Tests und isolierte Engineering-Sandbox.
+- Die bestehende Pipeline enthielt bereits Feedback-Intake, Admin-Review, Qualitätsaggregation und eine separate Hypothesen-Governance. Es wird deshalb keine zweite Lernarchitektur eingeführt.
+
+### Umsetzung
+- backend/messinho-quality-intelligence.js ergänzt buildMessinhoQualityHypothesisIntake.
+- Neue Admin-ausgelöste Route: POST /api/messinho/quality-intelligence/proposals.
+- Die Route liest höchstens 1.000 Feedbacksignale, erzeugt aus der bestehenden Qualitätsaggregation Hypothesen-Kandidaten und persistiert diese über asi_transition_messinho_hypothesis in die vorhandene Review-Queue.
+- Doppelte Hypothesen werden anhand des vorhandenen eindeutigen Hypothesenschlüssels erkannt und nicht erneut angelegt.
+- Es werden nur aggregierte Hypothesenfelder gespeichert; Fragen, Antworten und Rohkommentare werden nicht in die Hypothesen kopiert.
+- Jeder neue Queue-Eintrag erhält den Admin-Akteur und einen Audit-Grund über die vorhandene atomare RPC-Funktion.
+- Die Auslösung ist explizit und Admin-geschützt. Ein GET/Chat-Turn löst keine Persistenz aus.
+
+### Sicherheits- und Lern-Grenzen
+- Pending oder rejected Feedback darf keine Hypothese erzeugen.
+- Qualitätsratings zählen nur nach reviewed oder applied; Faktenkorrekturen nur nach verified oder applied.
+- Die erzeugten Einträge bleiben proposed. Sie ändern keine Prompts, Fähigkeiten, Laufzeitregeln oder Modellgewichte.
+- Kein Feedback wird dadurch zu Trainingsmaterial. Modelltraining bleibt von Rights-Review, freigegebenem Dataset, Checkpoint und separater Evaluation abhängig.
+- Die bestehende Admin-Lifecycle-Governance bleibt verbindlich: proposed → accepted → test_created → validated; Ablehnung und Rollback bleiben dokumentiert.
+
+### Tests
+- Neuer Test: tests/messinho-quality-hypothesis-intake.test.js.
+- Prüft wiederholte Qualitätsmängel, Ausschluss von pending/rejected Feedback, verifizierte Korrekturen, Trennung von Rating und Faktenkorrektur sowie Ausschluss von Rohdialogen.
+- Die neue Route wird nur auf Staging-Branch-Code ergänzt. Keine Supabase-Migration ausgeführt, keine Render-Deployments, keine Produktionsänderungen.
