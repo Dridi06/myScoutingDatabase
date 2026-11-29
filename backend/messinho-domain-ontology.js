@@ -249,12 +249,20 @@ export function mapMessinhoCapabilityToOntology(capabilityId) {
   return null;
 }
 
+function classifyMessinhoSubdomainForDomain(text='',domain='general') {
+  const value=String(text??'').normalize('NFKC').toLocaleLowerCase('de-DE').slice(0,6000);
+  for(const [candidateDomain,subdomain,pattern] of SUBDOMAIN_RULES){
+    if(candidateDomain===domain&&pattern.test(value)) return subdomain;
+  }
+  return null;
+}
+
 export function mapMessinhoKnowledgeRecordToOntology(record={}) {
   const originalDomain=String(record.domain||'').trim();
   const text=[record.topic,record.title,record.definition].filter(Boolean).join(' ');
   const detected=classifyMessinhoKnowledgeOntology(text);
   const domain=MESSINHO_ONTOLOGY_DOMAINS.includes(originalDomain)?originalDomain:detected.domain;
-  const subdomain=detected.domain===domain?detected.subdomain:null;
+  const subdomain=classifyMessinhoSubdomainForDomain(text,domain);
   const legacyDomainAvailable=LEGACY_DOMAINS.includes(domain);
   return Object.freeze({
     concept_key:record.concept_key||record.key||null,
