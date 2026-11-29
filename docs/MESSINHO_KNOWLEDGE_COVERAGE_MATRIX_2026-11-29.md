@@ -27,7 +27,7 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 - Neuroscience besitzt 6 Einträge: 3 foundational, 2 intermediate, 1 advanced.
 - Alle 166 Wissensschlüssel sind global eindeutig.
 - Die 25 technischen Kandidatenkonzepte bleiben außerhalb des aktiven Wissensbestands.
-- Die Runtime-Manifest-Funktion liefert ab dem nachfolgenden Code-Fix zusätzlich explizite `level_counts` und `domain_counts`, damit diese Summen maschinell regressionsgeprüft werden.
+- Die Runtime-Manifest-Funktion liefert explizite `level_counts` und `domain_counts`; Tests sichern Packzahlen, Levelsumme und Domainanzahl.
 
 ## Domain-/Tiefenmatrix
 
@@ -62,6 +62,7 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 - Die sechs Sprachprofile (Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesische Derja) bleiben im bestehenden Linguistic-Intelligence-Modul verankert.
 - `backend/server.js` lädt `findMessinhoLanguageKnowledge()` vor dem semantischen Turn und übergibt den formatierten Sprachwissenskontext an die Dialog-/Antwortpfade.
 - Die sprachspezifische Datenbankabfrage ist read-only und verwendet aktive, first-party verfasste Einträge. Fehlende oder nicht verfügbare Datenbankeinträge werden nicht erfunden.
+- Ein read-only Runtime-Curriculum-Adapter ordnet inzwischen alle 19 statischen Linguistik-Konzepte in explizite Voraussetzungspfade ein. Die Pfade verwenden das bestehende Learning-Path-Modul, erzeugen aber keine Datenbankeinträge und sind kein Ersatz für den geprüften DB-Knowledge-Graph.
 - Die Datenbank-Domain-Enum wird bewusst nicht ohne Migration erweitert; der Runtime-Domain-Label `linguistics` ist davon getrennt.
 
 ## Qualitätsvertrag für jeden weiteren Wissenseintrag
@@ -97,7 +98,7 @@ Jeder neue Eintrag benötigt:
 - Ontologie-Mapping ist Metadatenklassifikation und keine automatische Datenbankaktivierung.
 - Runtime-Manifest und Regressionstests müssen Gesamtzahl, Packzahlen, Levelverteilung, Domain-Verteilung und globale Schlüssel-Eindeutigkeit prüfen.
 - Der generische Retrieval-Test prüft alle kuratierten Einträge; Linguistik wird über 19 natürliche Fragen geprüft.
-- Der aktuelle Code-Stand benötigt nach dem Manifest-/Test-Fix einen erfolgreichen CI-Lauf; vor dessen Abschluss werden keine neuen Testpass-Zahlen behauptet.
+- Die Ontologie-Prioritätsregressionen (Fluid Mechanics/Classical Mechanics sowie Monetary Policy/Supply and Demand) wurden gezielt korrigiert. Der letzte beobachtete Node-Testlauf hatte 959/960 bestanden; er lief vor dem finalen Monetary-Policy-Fix. Ein erfolgreicher CI-Lauf auf dem finalen Commit ist noch nicht bestätigt.
 - Keine Supabase-Migration, keine Live-Datenänderung, kein Render-Deploy und keine Production-Änderung.
 
 ## Lernstatus
