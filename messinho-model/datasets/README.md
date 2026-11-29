@@ -116,3 +116,10 @@ The exporter assigns a stable 16-character record ID from the source path, line 
 ## Token budget and balance reporting
 
 The read-only readiness report now breaks the existing whitespace-token estimate down by language profile, task category, and each language/task pair. These subtotals make corpus imbalance visible before any tokenizer is fitted. The subtotals must add back to the overall whitespace estimate. They remain estimates only: exact model-token counts are not reported until a tokenizer has been fitted on an approved training split. Do not fit the tokenizer on pending drafts or held-out evaluation data merely to obtain a token count.
+
+
+## Legacy dialogue metadata review queue
+
+`legacy_dialogue_review_queue_v0_1.jsonl` is a separate 17-record copy of the original `synthetic_dialogue_v0_1.jsonl`. It adds proposed `language_profile` and `task_category` values, changes the TASK prefix in the copy to the corresponding category namespace, and sets every `review_status` to `pending_review`. `reviewed_by` and `review_reference` remain blank. The original source file is not modified.
+
+The proposed classifications are administrative suggestions, not language-expert judgments. In particular, the translation examples are classified by their target/output language. Every row still requires a competent human review of both language and task classification. The manifest remains `rights_status: pending`; no record is trainable. The current 17-record batch does not cover French or Spanish and does not satisfy the 36-pair language/task coverage gate. Do not mark records approved or populate reviewer evidence until an actual review has occurred.
