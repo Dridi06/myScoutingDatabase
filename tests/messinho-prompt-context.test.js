@@ -76,7 +76,7 @@ test('local conversation payload preserves response language and the order of de
 
 
 test('scratch linguistic context preserves negation scope, qualified evaluation, uncertainty and contrast cues',()=>{
-  const context=buildMessinhoScratchLinguisticContext('The player is not necessarily ready; he is not bad, but not enough for this league. I am unsure.');
+  const context=buildMessinhoScratchLinguisticContext('The player is not necessarily ready; he is not bad, but not enough for this league. Perhaps he will be ready later.');
   assert.ok(context.semantic_cues.negation_scope_cues.includes('not_necessarily'));
   assert.ok(context.semantic_cues.qualified_evaluation_cues.includes('not_bad'));
   assert.ok(context.semantic_cues.uncertainty_cues.includes('uncertainty'));
