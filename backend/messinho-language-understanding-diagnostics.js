@@ -67,7 +67,7 @@ export function buildMessinhoLanguageUnderstandingTrace({
         relation_count: count(relations),
         scope: 'bounded_candidates_not_verified_meaning'
       },
-      dialogue_context: {
+      dialogue: {
         follow_up_signal: dialogueState?.continuity?.follow_up_signal || 'none',
         assistant_awaiting_answer: dialogueState?.continuity?.assistant_awaiting_answer === true,
         clarification_status: dialogueState?.continuity?.clarification_reply?.status || 'none',
