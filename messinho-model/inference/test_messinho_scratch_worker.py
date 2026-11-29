@@ -177,6 +177,35 @@ class ScratchWorkerValidationTests(unittest.TestCase):
                 900 * 1024 * 1024,
             )
 
+    def test_memory_probe_uses_tighter_cgroup_v1_ancestor_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "cgroup"
+            parent = root / "memory" / "docker"
+            nested = parent / "container-id"
+            nested.mkdir(parents=True)
+            (parent / "memory.limit_in_bytes").write_text(
+                str(512 * 1024 * 1024), encoding="ascii"
+            )
+            (parent / "memory.usage_in_bytes").write_text(
+                str(256 * 1024 * 1024), encoding="ascii"
+            )
+            (nested / "memory.limit_in_bytes").write_text(
+                str(1024 * 1024 * 1024), encoding="ascii"
+            )
+            (nested / "memory.usage_in_bytes").write_text(
+                str(124 * 1024 * 1024), encoding="ascii"
+            )
+            meminfo = Path(tmp) / "meminfo"
+            meminfo.write_text("MemAvailable: 999999 kB\n", encoding="ascii")
+            proc_cgroup = Path(tmp) / "self.cgroup"
+            proc_cgroup.write_text(
+                "5:cpu,memory:/docker/container-id\n", encoding="ascii"
+            )
+            self.assertEqual(
+                available_memory_bytes(root, meminfo, proc_cgroup),
+                256 * 1024 * 1024,
+            )
+
     def test_memory_probe_falls_back_to_host_memavailable_for_unlimited_cgroup(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp) / "cgroup"
