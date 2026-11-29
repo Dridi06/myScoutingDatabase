@@ -3523,3 +3523,27 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 2. Rechte-/Provenienz- und Datenschutzfreigabe getrennt mit echten Nachweisen abschließen. Keine Review-CSV-Zeile gilt allein durch Export als genehmigt.
 3. Den genehmigten Korpus auf Hash-Ebene einfrieren, ausreichenden Umfang und alle sechs Sprachprofile prüfen und erst danach Tokenizer-Fit/Training zulassen.
 4. Eigenes MESSINHO-Modell trainieren, Checkpoint/Tokenizer verifizieren, Benchmark v2 mit echten Modellantworten ausführen und erst danach die Staging-Runtime konfigurieren und authentifiziert testen.
+
+
+## 153. Locale-deterministische Entitätsnormalisierung — 2026-11-29
+
+### Befund und Korrektur
+- Bei der Fortsetzung nach Freigabe des Render-Workspace wurde die Referenzauflösung erneut auf deterministische Reproduzierbarkeit geprüft.
+- `toLocaleLowerCase()` ohne festgelegte Locale hängt von der Prozess-/Host-Locale ab. Für Namen mit türkischem/dotted-I kann dadurch dieselbe Zeichenfolge auf unterschiedlichen Hosts unterschiedlich normalisiert werden.
+- Die Entity-Normalisierung verwendet jetzt `toLowerCase()` mit der standardisierten Unicode-Default-Case-Konvertierung. NFKC/NFD-Normalisierung und Entfernen kombinierender Zeichen bleiben unverändert.
+- Keine Namensidentität wird aus freien Texten abgeleitet: Die Auflösung bleibt auf bereits owner-scoped strukturierte Gesprächs-/Memory-Entitäten begrenzt.
+
+### Tests
+- Backend-Fix: `58b4c1770f585db9e631cd5ab4e28bcbe78bfbfc`.
+- Regressionstest für `İbrahim Yılmaz` gegen die ASCII-Schreibweise `Ibrahim Yilmaz`: `e55670c7a79098aa152bd14d6335ffb16e65ddb3`.
+- Der Test prüft die deterministische Namensauflösung gegen eine bereits geerdete Entität; er erteilt keine neue Identitäts- oder Datenfreigabe.
+- CI für den Testcommit ist nach Push zu kontrollieren; bis zu einem terminalen grünen Ergebnis nicht als bestanden werten.
+
+### Laufzeit- und Sicherheitsgrenzen
+- Änderung betrifft eine Backend-Runtime-Datei. Deshalb ist ein Staging-Deploy erst nach grüner CI zulässig und danach mit dem tatsächlichen Live-Commit sowie Health-/Chat-Smoke zu verifizieren.
+- Render-Workspace wurde vom Nutzer ausdrücklich bestätigt: `My Workspace` (`tea-dboagk9srm7s73bdor10`).
+- Staging-Service: `myscoutingdatabase-messinho-staging` (`srv-dc3chlqjnfac73acd6ig`), Branch `feature/messinho-conversation-engine`, Auto-Deploy deaktiviert.
+- Zum Prüfzeitpunkt live: `978a4d58a800315299140f37cbf31f10eee03e4a`; Branch-Vergleich: 10 Commits ahead, 0 behind. Die Differenz umfasst ausschließlich Offline-Review-/Pretraining-Tools, Tests, Workflows und Dokumentation; keine Runtime-Änderung außer diesem neuen Entity-Normalisierungsfix.
+- Health-/Chat-Smoke muss nach dem späteren Deploy neu erfolgen. Vorhandener Read-only-Lognachweis vom alten Live-Commit: API-Listener auf Port 10000, Supabase Data API HTTP 200, Service live; Startlog meldet `local scratch configured=false`.
+- Unverändert: 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 menschlich freigegebene Trainingsrecords; kein freigegebener eigener Checkpoint/Tokenizer.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Umgebungsvariablenänderung. Kein externes Modell als Runtime. Production bleibt unangetastet.
