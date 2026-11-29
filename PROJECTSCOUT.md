@@ -769,3 +769,23 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Kein Render-Deployment und keine Production-Änderung.
 - Die Staging-Branch-CI für Workflow `46208148819`, Attempt 3, ist inzwischen erfolgreich: Regression-/Syntax-/Vite-Build-Job abgeschlossen mit `success`.
 - Der erfolgreiche CI-Lauf prüfte den vorherigen Code-Commit; die neue API-Projektion benötigt einen eigenen vollständigen CI-Lauf auf dem neuen Commit.
+
+
+## 63. MESSINHO – prerequisite-first Lernpfad-Engine — 2026-11-29
+
+### Umsetzung
+- Neues read-only Modul `backend/messinho-learning-path.js` berechnet Lernpfade aus aktiven Knowledge-Graph-Konzepten.
+- Unterstützt explizite `prerequisites`, hierarchische `parent_concept_key`-Abhängigkeiten und typisierte `prerequisite`-Links.
+- Link-Richtung ist eindeutig: `from_concept_id` ist abhängig von `to_concept_id`; die Zielseite muss vorher gelernt werden.
+- Topologische Reihenfolge: Voraussetzungen vor Zielkonzept.
+- Fehlende oder nicht aktive Voraussetzungen blockieren die Bereitschaft; Zyklen werden erkannt und blockieren ebenfalls.
+- Doppelte Konzept-IDs, fehlende Ziele und Kandidaten werden nicht stillschweigend als aktive Lernschritte behandelt.
+- Kanonische Wissensantworten erhalten unter `knowledge_memory.learning_path` eine maschinenlesbare Lernpfad-Zusammenfassung.
+
+### Tests und Governance
+- Neuer Test: `tests/messinho-learning-path.test.js`.
+- Testet Reihenfolge, fehlende/nicht aktive Voraussetzungen, typisierte Linkrichtung, Zyklen, doppelte Ziele und Kandidaten-Ausschluss.
+- Keine DB-Abfrage oder Persistenz in der neuen Engine; sie nutzt nur die bereits gelesenen Graphdaten.
+- Keine Migration, Datenmutation, RLS-/Rechteänderung, Deployment oder Production-Änderung.
+- Die vorherige Ontologie-API-Projektion ist auf Commit `f4b9365328b5fe0a1c5393459dedc6f0173031d1` durch Backend-Syntax und vollständige Staging-CI einschließlich Vite-Build bestätigt (Runs `46208436675`, `46208436876`).
+- Der neue Lernpfad-Code benötigt eigene vollständige CI-Läufe auf dem neuen Commit.

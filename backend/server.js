@@ -37,6 +37,7 @@ import { findMessinhoDomainKnowledge } from './messinho-domain-knowledge.js';
 import { getMessinhoCoreKnowledgeContext, getMessinhoCoreKnowledgeManifest, formatMessinhoCoreKnowledgeFallback, MESSINHO_CORE_KNOWLEDGE_VERSION } from './messinho-core-knowledge.js';
 import { findMessinhoKnowledgeConcepts, getMessinhoCanonicalConceptKey, formatMessinhoKnowledgeValue, reviewMessinhoKnowledgeConcept } from './messinho-knowledge-graph.js';
 import { buildMessinhoOntologyResponseMetadata } from './messinho-ontology-response.js';
+import { buildMessinhoLearningPath } from './messinho-learning-path.js';
 import { learnMessinhoKnowledgeFromResearch } from './messinho-knowledge-learning.js';
 
 import { calculateMessinhoMathQuestion } from './messinho-math.js';
@@ -2692,7 +2693,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
           items:canonicalItems.map((item,index)=>({id:'knowledge-concept-'+index,name:item.title,kind:item.domain+' · '+item.knowledge_level,sources:item.sources||[]})),
           sources:canonicalItems.flatMap(item=>item.sources||[]),
           knowledge_application:applicationFollowUp?{kind:applicationFollowUp.follow_up.kind,score_created:false,estimated_value_created:false}:null,
-          knowledge_memory:{reused:true,kind:'hierarchical_knowledge_graph',domain:first.domain,matched_entries:canonicalItems.length,versions:canonicalItems.map(item=>item.version),ontology:buildMessinhoOntologyResponseMetadata(canonicalItems)}
+          knowledge_memory:{reused:true,kind:'hierarchical_knowledge_graph',domain:first.domain,matched_entries:canonicalItems.length,versions:canonicalItems.map(item=>item.version),ontology:buildMessinhoOntologyResponseMetadata(canonicalItems),learning_path:buildMessinhoLearningPath({targetConceptKey:canonicalConceptKey,concepts:canonicalResult.items||[],links:canonicalResult.links||[]})}
         });
       }
       console.warn('MESSINHO canonical foundation lookup did not return an active concept:',canonicalConceptKey,canonicalResult.status||'unknown');
