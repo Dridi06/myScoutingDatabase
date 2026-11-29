@@ -240,3 +240,23 @@ test('all 185 curated runtime entries are retrievable by their authored title an
   assert.ok(result.items.some(item=>item.key===entry.key),'missing retrieval for '+entry.key);
  }
 });
+
+
+test('all 185 knowledge entries satisfy minimum editorial quality metadata',()=>{
+ const entries=[
+  ...getMessinhoCoreKnowledgeEntries(),
+  ...MESSINHO_GENERAL_WORLD_KNOWLEDGE,
+  ...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE
+ ];
+ const allowedLevels=new Set(['foundational','intermediate','advanced','specialist']);
+ assert.equal(entries.length,185);
+ for(const entry of entries){
+  assert.ok(entry.key&&entry.key.trim(),entry.key);
+  assert.ok(entry.title&&entry.title.trim(),entry.key);
+  assert.ok(entry.domain&&entry.domain.trim(),entry.key);
+  assert.ok(allowedLevels.has(entry.level),entry.key);
+  assert.ok(Array.isArray(entry.keywords)&&entry.keywords.length>=5,entry.key);
+  assert.ok(typeof entry.definition==='string'&&entry.definition.length>=120,entry.key);
+  assert.ok(Array.isArray(entry.limitations)&&entry.limitations.length>=1,entry.key);
+ }
+});
