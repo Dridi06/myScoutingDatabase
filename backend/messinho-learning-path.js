@@ -63,7 +63,7 @@ export function buildMessinhoLearningPath({ targetConceptKey, concepts = [], lin
     }
     state.set(key, 'visiting');
     stack.push(key);
-    for (const prerequisite of dependencies.get(key) || []) visit(prerequisite);
+    for (const prerequisite of [...(dependencies.get(key) || [])].sort()) visit(prerequisite);
     stack.pop();
     state.set(key, 'done');
     ordered.push(row);

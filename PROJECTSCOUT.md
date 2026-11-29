@@ -789,3 +789,10 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Keine Migration, Datenmutation, RLS-/Rechteänderung, Deployment oder Production-Änderung.
 - Die vorherige Ontologie-API-Projektion ist auf Commit `f4b9365328b5fe0a1c5393459dedc6f0173031d1` durch Backend-Syntax und vollständige Staging-CI einschließlich Vite-Build bestätigt (Runs `46208436675`, `46208436876`).
 - Der neue Lernpfad-Code benötigt eigene vollständige CI-Läufe auf dem neuen Commit.
+
+
+### 63a. Lernpfad-Regression – deterministische Reihenfolge
+- Die erste CI auf Commit `0b55ac0e96d5aed0f25219095a0d5fa24f780a65` fand eine Assertion-Abweichung: Voraussetzungen wurden korrekt vor dem Ziel, aber in Einfügereihenfolge statt stabiler Reihenfolge ausgegeben.
+- Korrektur: Voraussetzungsschlüssel werden vor der Traversierung sortiert. Dadurch ist die Ausgabe bei identischem Graph reproduzierbar.
+- Die übrigen Node-Tests waren in diesem Lauf erfolgreich; insgesamt 910/911, ein gezielter Lernpfad-Reihenfolgetest schlug fehl.
+- Der korrigierte Code benötigt eine neue vollständige CI auf dem Folge-Commit. Bis dahin wird kein grüner Status für den Lernpfad-Schritt behauptet.
