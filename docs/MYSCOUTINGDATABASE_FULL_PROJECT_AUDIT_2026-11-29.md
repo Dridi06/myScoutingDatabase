@@ -234,3 +234,12 @@ Noch nicht als Live-UI abgenommen:
 - Keine Render-Deploys, Environment-Variable- oder Secret-Änderungen.
 - Keine Production-Zugriffe oder Production-Änderungen.
 - Dieser Bericht ist eine Dokumentation des Read-only-Audits; offene Gates bleiben offen und werden nicht als erledigt markiert.
+
+
+## Nachprüfung nach dem Dokumentations-Commit
+
+- Branch-HEAD zum Nachprüfzeitpunkt: `855223e815c414d330d10019cdf7d6ef84b55990`. Die Dokumentations-Commits liegen 16 Commits hinter dem Render-Runtime-Commit; der geprüfte Datei-Diff enthält ausschließlich `PROJECTSCOUT.md`, Audit-/Release-/Coverage-Dokumentation und Dataset-Kandidaten-Metadaten. Kein ausführbarer Code wurde geändert.
+- Nach dem Dokumentations-Commit waren Staging-Branch-CI `46285242722`, Node-Tests `46285242800`, Backend-Syntax `46285242688`, Linguistik-Contract `46285242689`, From-scratch-Model-Tests `46285240332` und der zweite Staging-Safe-Smoke-Versuch erfolgreich.
+- Der erste Safe-Smoke-Aufruf `46285240321` lief in einen 15-Sekunden-Timeout, weil Render gerade eine neue Instanz startete. Render-Logs zeigen den Serverstart während des Timeouts. Der gezielte Read-only-Retry (Job `141416514111`) war anschließend erfolgreich.
+- Retry-Ergebnis: Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, MESSINHO-Core `provider_independent`, lokales Modell weiterhin `not_configured`, unauthentifizierter Chat HTTP 401, keine Datenbankmutation. Authentifizierte Modellgenerierung wurde nicht getestet.
+- Isolated Engineering Sandbox Run `46285240334` war beim letzten Abruf noch `pending`; er wird nicht als bestanden gewertet.
