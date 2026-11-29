@@ -45,14 +45,14 @@ const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCa
 const STOP = new Set(['aber','auch','auf','aus','bei','das','dass','dem','den','der','des','die','ein','eine','einem','einen','einer','eines','für','im','in','ist','mit','oder','und','von','was','wie','wird','werden','kann','können','nach','über','the','and','for','with','what','how','is','are','was','were','to','of','a','an','in','on']);
 
 function classifyCoreKnowledgeDomain(question) {
-  const q = normalize(question);
-  const extended = [
-    ['psychology', /\\b(psychologie|psychologisch|motivation|gedächtnis|kognition|aufmerksamkeit|wahrnehmung|stress|resilienz|selbstwirksamkeit)\\b/],
-    ['geography', /\\b(geographie|geografie|demographie|bevölkerung|klima|kontinent|gebirge|ozean|breitengrad|längengrad|kartenprojektion|urbanisierung)\\b/],
-    ['economics', /\\b(wirtschaft|ökonomie|inflation|teuerung|bruttoinlandsprodukt|bip|angebot|nachfrage|opportunitätskosten|geldpolitik|zentralbank|leitzins)\\b/],
-    ['research_methods', /\\b(wissenschaft|forschung|evidenz|quellenkritik|studiendesign|randomisierung|kausalität|kalibrierung|szenario|prognose)\\b/]
+  const words = new Set(normalize(question).split(' ').filter(Boolean));
+  const groups = [
+    ['psychology', ['psychologie','psychologisch','motivation','gedächtnis','kognition','aufmerksamkeit','wahrnehmung','stress','resilienz','selbstwirksamkeit']],
+    ['geography', ['geographie','geografie','demographie','bevölkerung','klima','kontinent','gebirge','ozean','breitengrad','längengrad','kartenprojektion','urbanisierung']],
+    ['economics', ['wirtschaft','ökonomie','inflation','teuerung','bruttoinlandsprodukt','bip','angebot','nachfrage','opportunitätskosten','geldpolitik','zentralbank','leitzins']],
+    ['research_methods', ['wissenschaft','forschung','evidenz','quellenkritik','studiendesign','randomisierung','kausalität','kalibrierung','szenario','prognose']]
   ];
-  return extended.find(([, pattern]) => pattern.test(q))?.[0] || classifyMessinhoKnowledgeDomain(question);
+  return groups.find(([, terms]) => terms.some(term => words.has(term)))?.[0] || classifyMessinhoKnowledgeDomain(question);
 }
 
 export function getMessinhoCoreKnowledgeManifest() {
