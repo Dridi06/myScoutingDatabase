@@ -979,3 +979,27 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 - Keine Änderung an Supabase-Schema, RLS, Grants oder Daten.
 - Kein Testnutzer und keine Zugangsdaten angelegt.
 - Kein Render-Deployment; Production bleibt unangetastet.
+
+## 68. Read-only knowledge quality and learning progress metrics — 2026-11-29
+
+### Implementierung
+- Modul `backend/messinho-learning-progress.js` (Commit `9eed279c9a57ebfcdd37641b2deb2049a645a46a`) ergänzt zwei deterministische, reine Auswertungen:
+  1. `evaluateMessinhoKnowledgeQuality`: transparenter 0–100-Qualitätsindikator mit getrennten Teilwerten für Quellenvielfalt, Rechteprüfung, Claim-Korroboration, Gültigkeit/Review-Frist, Vollständigkeit und Konfliktfreiheit.
+  2. `evaluateMessinhoLearningProgress`: Lernfortschritt anhand eines vollständig aufgelösten prerequisite-Lernpfads und aktueller, ausdrücklich verifizierter Assessments.
+- Harte Qualitäts-Gates verhindern eine Review-Eignung bei nicht aktivem Konzept, fehlenden/ungeprüften Rechten, weniger als zwei unabhängigen Quellen-Domains, nicht gestützten Claims, ungültigem Zeitfenster oder offenen Konflikten.
+- Lernfortschritt zählt nur Assessments mit gültigem Score 0–100, gültigem Zeitstempel, explizitem `verified=true` und maximal 90 Tagen Alter (konfigurierbar innerhalb harter Grenzen). Unverifizierte, veraltete, zukünftige oder fehlerhafte Ergebnisse werden nicht als Beherrschung gewertet.
+- Selbstberichte gelten nicht als nachgewiesene Beherrschung. Ein blockierter oder nicht vollständig aufgelöster Lernpfad kann niemals Fortschritt als abgeschlossen melden.
+- Die Qualitätsfunktion gibt ausdrücklich `activation_allowed=false` zurück. Auch ein hoher Score ist nur eine Vorbereitung für menschliche Prüfung, keine automatische Freigabe.
+
+### Tests und Grenzen
+- Testdatei `tests/messinho-learning-progress.test.js` (Commit `f55b0807f08643f97a7b995240c0f21f7b3caf8a`) deckt positive und negative Fälle, Rechte, Quellen-Domains, Konflikte, Zeitfenster, Assessment-Verifikation, Aktualität und Grenzwerte ab.
+- GitHub Actions für den Testcommit wurden gestartet; beim Dokumentationsstand sind die Checks noch nicht abgeschlossen. Kein grüner CI-Status für diesen neuen Funktionsumfang behauptet.
+- Das Modul ist bewusst read-only und speichert keine Lernhistorie. Eine dauerhafte, nutzergebundene Lernfortschritts-Tabelle benötigt zuvor ein gesondertes Schema-/RLS-Konzept, Datenminimierung, Retention-Regeln und ausdrückliche Freigabe.
+- Kein Training, keine Modellgewichte, keine Provider-/OpenAI-Kernabhängigkeit geändert.
+- Keine Supabase-Änderung, keine Migration, keine Testnutzer-/Credential-Erstellung, kein Render-Deployment. Production bleibt unangetastet.
+
+### Nächste Schritte
+1. CI des Moduls und der Tests vollständig abwarten und Fehler beheben.
+2. Qualitätsmetriken gegen reale, bereits freigegebene Knowledge-Candidates prüfen, ohne Status oder Daten zu verändern.
+3. Für persistente Lernhistorie zunächst Datenmodell, Owner-Isolation, RLS, Retention und Löschkonzept als Vorschlag erstellen; keine Migration ohne ausdrückliche Freigabe.
+4. Danach API-/UI-Integration nur auf Staging planen und vor jeder Daten- oder Deployment-Änderung separat freigeben lassen.
