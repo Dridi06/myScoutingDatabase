@@ -70,6 +70,13 @@ class CorpusReadinessTests(unittest.TestCase):
             self.assertEqual(len(result["observed_task_category_counts"]), 6)
             self.assertEqual(len(result["observed_language_task_counts"]), 36)
             self.assertEqual(result["missing_language_task_pairs"], [])
+            self.assertEqual(sum(result["approximate_whitespace_tokens_by_language"].values()),
+                             result["approximate_whitespace_tokens"])
+            self.assertEqual(sum(result["approximate_whitespace_tokens_by_task_category"].values()),
+                             result["approximate_whitespace_tokens"])
+            self.assertEqual(sum(result["approximate_whitespace_tokens_by_language_task"].values()),
+                             result["approximate_whitespace_tokens"])
+            self.assertEqual(len(result["approximate_whitespace_tokens_by_language_task"]), 36)
 
     def test_missing_language_task_pair_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
