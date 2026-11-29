@@ -1003,3 +1003,15 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 2. Qualitätsmetriken gegen reale, bereits freigegebene Knowledge-Candidates prüfen, ohne Status oder Daten zu verändern.
 3. Für persistente Lernhistorie zunächst Datenmodell, Owner-Isolation, RLS, Retention und Löschkonzept als Vorschlag erstellen; keine Migration ohne ausdrückliche Freigabe.
 4. Danach API-/UI-Integration nur auf Staging planen und vor jeder Daten- oder Deployment-Änderung separat freigeben lassen.
+
+## 69. Architekturentwurf dauerhafte Lernhistorie — 2026-11-29
+
+- Neuer Entwurf: `docs/MESSINHO_LEARNING_HISTORY_DESIGN.md` (Commit `e18a4438f28c96358c80d310ffd3558f26008042`).
+- Vorgeschlagen wird eine append-only Assessment-Ereignistabelle `messinho_learning_assessments`, pro Nutzer über `owner_id` an `auth.users` gebunden und mit FK zum Wissenskonzept.
+- Der Entwurf trennt unverifizierte Eingaben strikt von serverseitig verifizierten Ergebnissen. Ein Client darf weder `verified` noch `verified_by` oder fremde `owner_id` setzen.
+- RLS-Strategie: private SELECT-Sicht ausschließlich für den jeweiligen Nutzer; keine direkten Client-Schreibrechte; Schreiben über eng begrenzten Backend-/RPC-Pfad. Keine Vereins-/Trainer-Einsicht im ersten Rollout.
+- Datenschutz: minimale strukturierte Rubrikdaten statt Rohantworten/Chatverläufe; Löschkaskade bei Kontolöschung; 12 Monate Aufbewahrung als Vorschlag, noch nicht beschlossen.
+- Der Entwurf enthält Constraints, API-Vertrag, Negativtests, Aufbewahrung und explizite Freigabepunkte.
+- Keine Migration erstellt/ausgeführt, keine Tabelle/Policy/Grant geändert, keine Daten verändert, kein Deployment.
+- CI für die vorherige Lernfortschritts-Korrektur: 940/940 Node-Tests erfolgreich, Backend-Syntaxchecks erfolgreich. Die zusammengefassten Build-Jobs wurden teils durch neuere Läufe abgelöst; für den neuen reinen Dokumentationscommit ist kein zusätzlicher Buildstatus erforderlich.
+- Nächster Schritt: Freigabepunkte für Aufbewahrung, private Sichtbarkeit und Verifikationsmethoden klären. Erst danach eine konkrete Staging-Migration und isolierte RLS-/API-Tests vorbereiten; Ausführung separat freigeben lassen.
