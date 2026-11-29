@@ -240,6 +240,7 @@ export function getMessinhoRuntimeCurriculumSummary() {
     curriculum_concept_count: keys.length,
     unique_curriculum_concept_count: uniqueKeys.size,
     mapped_concept_count: mappedKeys.length,
+    mapped_concepts: mappedKeys,
     unmapped_concepts: keys.filter(key => !BY_KEY.has(key)),
     runtime_entries_without_curriculum: RUNTIME_ENTRIES.filter(item => !mappedRuntimeKeys.has(item.key)).map(item => item.key)
   });
