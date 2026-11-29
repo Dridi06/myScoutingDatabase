@@ -4005,3 +4005,12 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Hypothesis Governance: doppelte Remote-Migrationsversionen bleiben ungeklärt, obwohl Tabelle und Funktion vorhanden sind.
 - Details und Grenzen des Objektvergleichs: `docs/MIGRATION_HISTORY_RECONCILIATION_2026-11-29.md`.
 - Nächste technische Prüfschritte: vollständige Funktionsdefinitionen/Grants mit SQL-Quellen vergleichen; MYKI-Draft-Provenienz klären; verbleibende `messinho_model_approval_metadata`-Quelle weiter suchen. Keine SQL-Mutation.
+
+## 173. Verbleibende Model-Approval-Metadatenlücke technisch eingegrenzt — 2026-11-29
+
+- `asi_model_versions.approved_by`: nullable UUID, kein Default; FK auf `profiles(id)` mit `ON DELETE SET NULL`.
+- `asi_model_versions.approved_at`: nullable timestamptz, kein Default.
+- Index `asi_model_versions_approved_by_idx` ist vorhanden und stammt aus der wiederhergestellten `20261126210000_staging_security_performance_hardening.sql`.
+- `asi_review_model_candidate(uuid,text,text,uuid)` ist `SECURITY INVOKER` und setzt die Metadaten im Freigabepfad.
+- Die aktuelle Struktur ist damit dokumentiert; die historische Originalmigration `messinho_model_approval_metadata` bleibt trotzdem nicht wiedergefunden. Keine Rekonstruktion als vermeintliches Original und keine DDL-Ausführung.
+- Details: `docs/MIGRATION_HISTORY_RECONCILIATION_2026-11-29.md`.
