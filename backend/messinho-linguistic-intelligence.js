@@ -220,16 +220,18 @@ function buildMessinhoSemanticFrames(segments) {
     if(!concepts.length&&!hasCues)continue;
     frames.push({
       segment_index:segment.index,
-      language_id:segment.language_analysis?.primary_language||segment.language_hint||null,
+      language_id:languageId,
       concepts,
+      matched_phrases:matchedPhrases,
+      lexicon_version:MESSINHO_SEMANTIC_LEXICON_VERSION,
       cues,
       interpretation:{
         certainty:cues.uncertainty_cues.length?'qualified_or_uncertain':'no_uncertainty_marker_detected',
         qualification:cues.negation_scope_cues.length?'negation_or_qualification_marker_detected':'no_qualification_marker_detected',
         relation:cues.contrast_cues.length?'contrast_marker_detected':'no_contrast_marker_detected'
       },
-      evidence_method:'bounded_cross_language_lexical_and_discourse_cues',
-      scope:'segment_level_not_full_semantic_parse',
+      evidence_method:'curated_multilingual_phrase_lexicon_and_discourse_cues',
+      scope:'phrase_candidate_not_clause_level_semantic_parse',
       source_text_preserved:true
     });
     if(frames.length>=12)break;
