@@ -4255,3 +4255,35 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 1. Den dedizierten From-scratch-Push-Workflow für den Worker-Patch mit tatsächlichem Run-/Job-Nachweis abschließen; etwaige Python-Fehler gezielt korrigieren.
 2. Nach ausdrücklicher Workspace-Bestätigung den Render-Staging-Service ausschließlich lesend auf Live-Commit, Deploy-Zustand, Service-Klasse und Health prüfen.
 3. Weiterhin kein Qwen-/GGUF-Adapter ohne freigegebenes Modell-/Quantisierungsprofil; keine Kosten, kein GPU-Server und kein externer LLM-Dienst.
+
+
+## 181. Optional Anthropic conversation adapter — 2026-11-29
+
+### Architektur und Umsetzung
+- Nach ausdrücklicher Nutzerentscheidung wird Anthropic als optionaler Sprach-/Dialogadapter vorbereitet. MESSINHO bleibt Eigentümer von Kontextaufbau, Linguistik, Wissensspeicher, Intent-Routing, Berechtigungen, Gedächtnis, Antwortprüfung und Aktionsausführung.
+- Adapter: `backend/messinho-anthropic-runtime.js`, Commit `b4094c9d4dd1ddf402bdaf6f75332395841c8834`.
+- Integration in den natürlichen Dialogcomposer: `backend/messinho-natural-conversation.js`, Commit `60662d2afcb92d32edcac8a0a2b0944f07b8f711`.
+- Sicherheits-/Contract-Tests: `tests/messinho-anthropic-runtime.test.js`, Commit `83f3f12258377a123413afa29621cedde94fb260`.
+- Der Adapter verwendet ausschließlich die offizielle Anthropic Messages API (`https://api.anthropic.com/v1/messages`), keine Claude.ai-Browserautomation, Cookies oder Session-Tokens.
+- Aktivierung ist standardmäßig deaktiviert und erfordert ausdrücklich `MESSINHO_ANTHROPIC_ENABLED=true), `ANTHROPIC_API_KEY` und `ANTHROPIC_MODEL`. Es gibt keinen stillen Hosted-Provider-Fallback. Ohne explizite Aktivierung bleibt der bestehende lokale Scratch-Pfad unverändert.
+- Requests sind auf 12 Nachrichten, 24.000 Eingabezeichen, maximal 1.024 Ausgabetokens (Standard 256), 30 Sekunden Timeout und 12.000 Antwortzeichen begrenzt. API-Fehler werden auf begrenzte Fehlercodes abgebildet; Provider-Fehlertexte/Secrets werden nicht an Nutzer ausgegeben.
+- Es wird kein SDK oder zusätzliche Paketabhängigkeit eingeführt; der Adapter nutzt die vorhandene Node-Fetch-Runtime.
+
+### CI / Verifikation
+- Funktionsänderung: vier Commits nach dem letzten dokumentierten Checkpoint `a25e0334877b0775cf9405bc15510bada15f71f0`; Branchvergleich: 4 ahead, 0 behind. Funktionaler Integrations-HEAD: `60662d2afcb92d32edcac8a0a2b0944f07b8f711`.
+- Workflow-Runs für den Integrations-HEAD wurden gestartet: Node-Tests `46312504211`, Backend-Syntax `46312504148`, Linguistik-Contract `46312504182`, Staging-Branch-CI/Build `46312504210`. Bei Dokumentationserstellung war nur der Linguistik-Contract bereits completed/success; die übrigen Jobs liefen noch. Es wird daher noch keine vollständige grüne CI behauptet.
+- Die neuen Tests decken Default-Off, fehlenden API-Key, fehlendes Modell, Nachrichtenabbildung, Request-Header, Tokenlimit, ungültige/überlange Eingaben, Fehlerbegrenzung und die explizite Auswahl des Anthropic-Composers ab. Testergebnisse werden erst nach abgeschlossenem CI-Lauf ergänzt.
+
+### Kosten-, Datenschutz- und Betriebsgrenzen
+- Claude Free und Pro enthalten kein allgemeines API-Kontingent. Anthropic dokumentiert API-Testguthaben für neue API-Konten; Max/Ultra enthalten separate monatliche API-Guthaben. Diese sind nicht dasselbe wie die Claude.ai-Chatlimits. Quellen: https://claude.com/pricing ; https://platform.claude.com/docs/en/about-claude/pricing ; https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers
+- Die API wird nach Tokenverbrauch abgerechnet. Das Repository aktiviert weder API-Key noch Modell noch Abrechnung. Keine Secrets/Environment-Variablen wurden geändert und kein API-Aufruf wurde ausgelöst.
+- Ein Tageslimit in Claude.ai ist kein API-Tageskontingent. Vor Aktivierung müssen Console-Guthaben, automatische Aufladung/Auto-reload und Spend-Limits geprüft werden. Der Code setzt eine maximale Ausgabetokenzahl, ersetzt aber keine serverseitige, persistente Kostenobergrenze.
+- Bei Aktivierung werden die für die natürliche Dialogkomposition übergebenen Nachrichten und Kontexte an Anthropic übertragen. Vor produktiver Nutzung sind Datenschutz-/Auftragsverarbeitungsbedingungen, zulässige Datenkategorien, Transparenz gegenüber Scouts und gegebenenfalls Drittlandtransfer zu prüfen. Gesundheitsdaten und besonders schützenswerte Daten dürfen nicht unkontrolliert übertragen werden.
+- Es wurde kein API-Key bereitgestellt, kein Anthropic-Konto verbunden, keine Umgebungsvariable gesetzt, kein externer API-Aufruf durchgeführt und kein Staging-Deploy gestartet. Production blieb unangetastet.
+
+### Nächste Schritte
+1. Die vier CI-Runs vollständig auswerten und eventuelle Fehler beheben; anschließend erneut grüne CI auf dem finalen Dokumentations-HEAD nachweisen.
+2. Nutzer muss den vorhandenen Anthropic-Zugang bzw. Console-Guthaben bestätigen. Claude Free/Pro allein reicht für API-Nutzung nicht; ohne freies Testguthaben oder monatliches Inklusivguthaben bleibt der Adapter deaktiviert.
+3. Vor Aktivierung API-Ausgaben in der Anthropic Console auf Prepaid-Guthaben ohne automatische Aufladung begrenzen und eine belastbare tägliche Kostenkontrolle festlegen. Keine Umgebungsvariablen/Secrets ohne gesonderte Zustimmung ändern.
+4. Datenschutz-/Datenminimierungsprüfung für die an Anthropic übertragenen Dialogkontexte abschließen.
+5. Erst nach Freigabe den API-Key als Secret im Staging setzen, Modell-ID konfigurieren, Anthropic-Chat-Smoke mit authentifiziertem Testkonto ausführen und Kosten-/Token-Messung prüfen. Kein Deploy vor grüner CI; Production bleibt unangetastet.
