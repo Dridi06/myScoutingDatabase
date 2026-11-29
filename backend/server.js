@@ -35,9 +35,9 @@ import { isMessinhoGeneralResearchQuestion, isMessinhoTimeSensitiveQuestion, res
 import { findMessinhoKnowledge, storeMessinhoKnowledge } from './messinho-knowledge-memory.js';
 import { findMessinhoDomainKnowledge } from './messinho-domain-knowledge.js';
 import { getMessinhoCoreKnowledgeContext, getMessinhoCoreKnowledgeManifest, formatMessinhoCoreKnowledgeFallback, MESSINHO_CORE_KNOWLEDGE_VERSION } from './messinho-core-knowledge.js';
-import { findMessinhoKnowledgeConcepts, getMessinhoCanonicalConceptKey, formatMessinhoKnowledgeValue, reviewMessinhoKnowledgeConcept } from './messinho-knowledge-graph.js';
+import { findMessinhoKnowledgeConcepts, getMessinhoCanonicalConceptKey, formatMessinhoKnowledgeValue, reviewMessinhoKnowledgeConcept, resolveMessinhoKnowledgeLearningPath } from './messinho-knowledge-graph.js';
 import { buildMessinhoOntologyResponseMetadata } from './messinho-ontology-response.js';
-import { buildMessinhoLearningPath } from './messinho-learning-path.js';
+
 import { learnMessinhoKnowledgeFromResearch } from './messinho-knowledge-learning.js';
 
 import { calculateMessinhoMathQuestion } from './messinho-math.js';
@@ -2673,7 +2673,14 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
     const continuingVo2Application=Boolean(!currentCanonicalConceptKey&&pendingVo2AssistantPrompt&&vo2ApplicationContinuationQuery);
     const canonicalConceptKey=currentCanonicalConceptKey||(continuingVo2Application?'sports_science.physiology.vo2max':null);
     if(canonicalConceptKey){
-      const canonicalResult=await findMessinhoKnowledgeConcepts(db,knowledgeApplicationQuestion,{limit:8});
+      const publishableKey=process.env.SUPABASE_PUBLISHABLE_KEY||process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      // Knowledge graph reads must carry the authenticated user's JWT. The
+      // global service-role client is deliberately not used for this path.
+      const knowledgeReadDb=publishableKey?createClient(supabaseUrl,publishableKey,{
+        auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false},
+        global:{headers:{'X-Client-Info':'myscoutingdatabase-messinho-knowledge','Authorization':'Bearer '+token}}
+      }):null;
+      const canonicalResult=await findMessinhoKnowledgeConcepts(knowledgeReadDb,knowledgeApplicationQuestion,{limit:8});
       const canonicalItems=(canonicalResult.items||[]).filter(item=>item.concept_key===canonicalConceptKey);
       if(canonicalItems.length){
         const first=canonicalItems[0];
@@ -2693,7 +2700,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
           items:canonicalItems.map((item,index)=>({id:'knowledge-concept-'+index,name:item.title,kind:item.domain+' · '+item.knowledge_level,sources:item.sources||[]})),
           sources:canonicalItems.flatMap(item=>item.sources||[]),
           knowledge_application:applicationFollowUp?{kind:applicationFollowUp.follow_up.kind,score_created:false,estimated_value_created:false}:null,
-          knowledge_memory:{reused:true,kind:'hierarchical_knowledge_graph',domain:first.domain,matched_entries:canonicalItems.length,versions:canonicalItems.map(item=>item.version),ontology:buildMessinhoOntologyResponseMetadata(canonicalItems),learning_path:buildMessinhoLearningPath({targetConceptKey:canonicalConceptKey,concepts:canonicalResult.items||[],links:canonicalResult.links||[]})}
+          knowledge_memory:{reused:true,kind:'hierarchical_knowledge_graph',domain:first.domain,matched_entries:canonicalItems.length,versions:canonicalItems.map(item=>item.version),ontology:buildMessinhoOntologyResponseMetadata(canonicalItems),learning_path:await resolveMessinhoKnowledgeLearningPath(knowledgeReadDb,{targetConceptKey:canonicalConceptKey,concepts:canonicalResult.items||[],links:canonicalResult.links||[],maxNodes:40,maxDepth:6})}
         });
       }
       console.warn('MESSINHO canonical foundation lookup did not return an active concept:',canonicalConceptKey,canonicalResult.status||'unknown');
