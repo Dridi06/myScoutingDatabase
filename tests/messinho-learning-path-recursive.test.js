@@ -105,8 +105,13 @@ test('reports genuinely missing prerequisites without silently skipping them', a
 });
 
 test('enforces a hard maximum of 40 distinct nodes', async () => {
-  const dependencyKeys = Array.from({ length: 41 }, (_, index) => 'node.' + String(index).padStart(2, '0'));
-  const rows = [concept('target', { prerequisites: dependencyKeys }), ...dependencyKeys.map(key => concept(key))];
+  const parentKeys = Array.from({ length: 20 }, (_, index) => 'node.' + String(index).padStart(2, '0'));
+  const leafKeys = Array.from({ length: 40 }, (_, index) => 'leaf.' + String(index).padStart(2, '0'));
+  const rows = [
+    concept('target', { prerequisites: parentKeys }),
+    ...parentKeys.map((key, index) => concept(key, { prerequisites: leafKeys.slice(index * 2, index * 2 + 2) })),
+    ...leafKeys.map(key => concept(key))
+  ];
   const io = loaders(rows);
   const result = await resolveMessinhoLearningPath({
     targetConceptKey: 'target',
