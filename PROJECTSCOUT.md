@@ -2083,3 +2083,19 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Coverage-Matrix: `docs/MESSINHO_KNOWLEDGE_COVERAGE_MATRIX_2026-11-29.md`.
 - Die 139 Wissenseinträge sind im Quellcode-Runtime-Pack enthalten und Retrieval-getestet. Der neue Code wurde nicht auf Render deployed; Live-Staging nutzt weiterhin seinen bereits vorhandenen Deploy-Stand.
 - Keine Supabase-Migration, keine Datenbankmutation, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und kein Production-Eingriff.
+
+
+## 108. Vollständige Retrieval-Stichprobe über alle 139 Einträge bestanden — 2026-11-29
+
+- Ein automatisierter Coverage-Test prüft jetzt jeden Eintrag der drei geladenen Runtime-Packs anhand seines Titels gegen die tatsächliche Such-/Retrieval-Funktion.
+- Abgedeckt: 54 Core-, 41 General-World- und 44 Medical/Sports-Einträge; **139 von 139 Einträgen wurden in den Top-10 gefunden**.
+- Der Test stellt zusätzlich sicher, dass die aus dem Runtime-Manifest gemeldete Gesamtzahl mit den drei tatsächlich geladenen Packs übereinstimmt. Dadurch wird auch eine doppelte Zählung importierter Packs verhindert.
+- Der Test ist eine Retrieval-Coverage-Prüfung anhand repräsentativer Titelabfragen. Er ersetzt keine fachliche Qualitätsprüfung, keine Messung der Antwortkorrektheit und keine Specialist-Vollständigkeitsprüfung.
+- Aktueller Code-HEAD: 8527d946a80dcc6fd4b517e14004b12b7101c1ed.
+- MESSINHO Node Tests Run 46259606819: completed/success, **948/948 bestanden, 0 fehlgeschlagen**.
+- Backend-Syntax Run 46259606839: completed/success.
+- Staging Branch CI Push-Run 46259602538: completed/success.
+- Staging Branch CI Pull-Request-Run 46259606820: zum Zeitpunkt dieses Checkpoints noch in Arbeit.
+- Isolated Engineering Sandbox Run 46259602409: queued; nicht als bestanden werten.
+- Nächste Wissensarbeit: fachliche Domain-/Level-Coverage-Matrix erstellen und Specialist-Lücken schließen. Erst danach wird der Trainings-/Lernabschlussblock freigegeben.
+- Lernstatus weiterhin: 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, local_model_status=not_configured. Keine Live-Datenbankänderung, kein Deployment und keine Production-Änderung.
