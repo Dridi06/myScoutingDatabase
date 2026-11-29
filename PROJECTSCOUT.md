@@ -1421,3 +1421,40 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Der vorhandene Entwurfsbestand bleibt bei 65 Beispielen und rund 2.576 geschätzten Whitespace-Tokens gegenüber dem 5-Millionen-Token-Planungsziel.
 - Der echte 100-Fälle-Modellbenchmark kann erst mit einem rights-approved Checkpoint/Tokenizer laufen.
 - Ein authentifizierter Live-Chat-Smoke-Test würde eine Konversation und User-/Assistant-Nachrichten in der Staging-Datenbank anlegen. Das ist eine Datenmutation und bleibt ohne gesonderte Zustimmung gesperrt. Ein nicht authentifizierter Route-Test (erwartetes HTTP 401) kann dagegen ohne Datenmutation durchgeführt werden.
+
+
+## 86. Staging-Deploy live und datenmutationsfreier HTTP-Smoke verifiziert — 2026-11-29
+
+### Tatsächlicher Render-Deploy
+- Workspace-Auswahl: `My Workspace` (einziger verfügbarer Workspace).
+- Dienst: `myscoutingdatabase-messinho-staging`, Service-ID `srv-dc3chlqjnfac73acd6ig`, Branch `feature/messinho-conversation-engine`; AutoDeploy bleibt deaktiviert.
+- Deploy: `dep-dc5qdinf3r2c73frvm6g`, Status `live`, Build erfolgreich.
+- **Tatsächlich bereitgestellter Code-Commit:** `c44dd42e36540c07b2260a9f43f6ac62783d0f2f`.
+- Render-Logs bestätigen `npm start`, API-Listener auf Port 10000, Supabase Data API HTTP 200 und `Your service is live`.
+- Die nach dem Deploy folgenden Branch-Commits `4b0147f`, `ea73b48` und `82e87c7` enthalten Dokumentation bzw. den extern ausführbaren, datenmutationsfreien Smoke-Harness; sie ändern keine Backend-Runtime. Der Live-Commit ist deshalb bewusst separat ausgewiesen.
+
+### Wiederholbarer Live-Smoke ohne Testkonto oder Datenmutation
+- Neu: `scripts/messinho-staging-safe-smoke.mjs` und `.github/workflows/messinho-staging-safe-smoke.yml`.
+- Der Harness akzeptiert ausschließlich den fest codierten HTTPS-Host `myscoutingdatabase-messinho-staging.onrender.com`; andere Hosts, insbesondere Production, werden abgewiesen.
+- `GET /api/health`: **HTTP 200**, Datenbank `ok`, Authentifizierung `ready`, MESSINHO-Core `provider_independent`.
+- `POST /api/agent/chat` ohne Authorization: **HTTP 401** wie vorgesehen. Der Server lehnt vor dem Gesprächs-/Nachrichten-Insert ab; der Harness meldet `database_mutation_attempted: false`.
+- GitHub Actions Run `46224111259`: completed/success. Das Protokoll enthält beide HTTP-Statuscodes und den Health-Payload.
+- Der Harness verwendet weder Zugangsdaten noch einen Testaccount und führt keine Datenmutation aus. Er kann künftig nach einem Staging-Deploy wiederholt werden.
+
+### Ehrlicher Modellstatus nach dem Live-Smoke
+- Der Health-Payload meldet `local_model_status: not_configured`. Render-Startup-Logs bestätigen `MESSINHO local scratch configured=false`.
+- Das Websystem ist damit live und die Datenbank-/Authentifizierungsabhängigkeiten sind gesund; **das eigene MESSINHO-Modell ist im Staging noch nicht betriebsbereit**.
+- `authenticated_model_generation` wurde bewusst nicht getestet: Der Chat-Endpoint legt bei einer authentifizierten Nachricht eine Konversation sowie User- und Assistant-Nachrichten an. Das wäre eine Datenmutation und ist ohne gesonderte Zustimmung unzulässig.
+- Die lokalen HTTP-Integrationstests mit kontrolliertem Supabase-Testdouble bleiben der Nachweis für Authentifizierung, Eigentümerfilter, Persistenzvertrag und Fail-closed-Verhalten; sie ersetzen keinen Live-Chat mit trainiertem Modell.
+
+### CI auf dem Staging-Branch
+- HEAD beim Abschluss dieses Checkpoints: `82e87c7edb56c4699a11855f5860be48a03eb8a8`.
+- Node-Tests, Backend-Syntax, Staging-Branch-CI/Vite-Build und der neue Safe-Smoke-Workflow: alle abgeschlossenen Checks auf diesem HEAD erfolgreich.
+- Der separate Isolated-Engineering-Sandbox-Workflow stand auf `pending` ohne gestarteten Job und wird nicht als erfolgreich gewertet.
+
+### Noch nicht erfüllte Pilot-Abnahme
+- Kein freigegebener Trainingskorpus: 65 Entwurfsbeispiele, rund 2.576 geschätzte Whitespace-Tokens, gegenüber dem 5-Millionen-Token-Planungsziel.
+- Keine echte Rechte-/Reviewer-Freigabe; kein trainierter MESSINHO-Checkpoint und kein bereitgestelltes Tokenizer-Artefakt.
+- Deshalb keine echte Modellantwort, keine belastbare Sprachqualitätsmessung und kein 100-Fälle-Benchmark mit einem trainierten Checkpoint.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Production blieb unangetastet.
+- Automation bleibt aktiv. Sie darf erst nach freigegebenem Korpus, eigenem Checkpoint/Tokenizer, tatsächlicher Staging-Modellantwort und vollständigem Benchmark-Abschluss deaktiviert werden.
