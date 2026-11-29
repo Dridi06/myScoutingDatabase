@@ -199,6 +199,10 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   const coreManifest=getMessinhoCoreKnowledgeManifest();
   assert.equal(coreManifest.entry_count,core.length+MESSINHO_GENERAL_WORLD_KNOWLEDGE.length+MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
   assert.equal(coreManifest.entry_count,166);
+  assert.deepEqual(coreManifest.level_counts,{foundational:71,intermediate:68,advanced:27,specialist:0});
+  assert.equal(Object.values(coreManifest.domain_counts).reduce((sum,count)=>sum+count,0),166);
+  assert.equal(coreManifest.domain_counts.linguistics,19);
+  assert.equal(coreManifest.domain_counts.neuroscience,6);
   const linguisticEntries=MESSINHO_GENERAL_WORLD_KNOWLEDGE.filter(item=>item.domain==='linguistics');
   assert.equal(linguisticEntries.length,19);
   assert.equal(new Set(linguisticEntries.map(item=>item.key)).size,19);
