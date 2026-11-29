@@ -2680,7 +2680,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
         auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false},
         global:{headers:{'X-Client-Info':'myscoutingdatabase-messinho-knowledge','Authorization':'Bearer '+token}}
       }):null;
-      const canonicalResult=await findMessinhoKnowledgeConcepts(db,knowledgeApplicationQuestion,{limit:8});
+      const canonicalResult=await findMessinhoKnowledgeConcepts(knowledgeReadDb,knowledgeApplicationQuestion,{limit:8});
       const canonicalItems=(canonicalResult.items||[]).filter(item=>item.concept_key===canonicalConceptKey);
       if(canonicalItems.length){
         const first=canonicalItems[0];
