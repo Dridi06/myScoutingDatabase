@@ -283,7 +283,7 @@ class DatasetPipelineTests(unittest.TestCase):
         rows = [json.loads(line) for line in self.dataset_path.read_text(encoding="utf-8").splitlines()]
         rows[0]["source_license_identifiers"] = ["CC-BY-4.0-UNVERIFIED"]
         self.dataset_path.write_text(
-            "".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
             encoding="utf-8",
         )
         self._write_manifest(RightsStatus.APPROVED, record_level_rights_required=True)
