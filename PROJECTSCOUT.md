@@ -2214,3 +2214,13 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Wissensbestand unverändert: 166 eindeutige Einträge (55 Core, 64 General World, 47 Medical/Sports); 71 foundational, 68 intermediate, 27 advanced, 0 specialist.
 - Keine Render-Deployment-Aktion, keine Supabase-Schreiboperation, keine Migration, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
 - Trainingsstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+## 115. Letzte Ontologie-Array-Regression korrigiert — 2026-11-29
+
+- Nach dem vorherigen Fix wurde bei der erneuten Quellprüfung noch ein fehlendes Komma zwischen `applied_ethics` und `player_evaluation_and_projection` in `SUBDOMAIN_RULES` gefunden.
+- Die Array-Trennung ist jetzt korrigiert. Der fehlerhafte dreiteilige Football-Eintrag befindet sich nicht mehr in `DOMAIN_RULES`; dort bleiben ausschließlich Domain-/RegExp-Paare. Die Football-Zuordnung liegt als dreiteilige Subdomain-Regel in `SUBDOMAIN_RULES`.
+- Finaler Syntax-Fix-Commit: `5912add67c9eb335941244b789253186da3486fb`.
+- Letzter beobachteter CI-Lauf `46261413554` stammt von vor dieser finalen Korrektur und schlug bei vier Ontologie-Tests wegen des fehlerhaften Tupels fehl. Ein neuer erfolgreicher Lauf auf dem finalen Fix-Commit ist noch nicht verfügbar.
+- Runtime-Inventur bleibt bei 166 eindeutigen Einträgen (55 Core, 64 General World, 47 Medical/Sports), 20 Domains und Levelverteilung 71/68/27/0.
+- Keine Migration, keine Supabase-Schreiboperation, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
