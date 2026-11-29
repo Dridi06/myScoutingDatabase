@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-CONTRACT_VERSION = "messinho-linguistic-context-v2"
+CONTRACT_VERSION = "messinho-linguistic-context-v3"
 LANGUAGES = {"de", "en", "fr", "es", "ar", "ar-tn"}
 SCRIPTS = {"Latin", "Arabic", "unknown"}
 CUE_KEYS = {
