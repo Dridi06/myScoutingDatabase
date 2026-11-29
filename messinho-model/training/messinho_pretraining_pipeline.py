@@ -97,6 +97,7 @@ def _read_pretraining_records(
     documents: list[tuple[str, str]] = []
     language_counts: Counter[str] = Counter()
     source_counts: Counter[str] = Counter()
+    source_language_tag_counts: Counter[str] = Counter()
     seen_source_records: set[tuple[str, str]] = set()
     seen_text_hashes: set[str] = set()
     approximate_whitespace_tokens = 0
@@ -227,6 +228,7 @@ def _read_pretraining_records(
             documents.append((text, language))
             language_counts[language] += 1
             source_counts[record["source_dataset_id"]] += 1
+            source_language_tag_counts[record["source_language_tag"].strip()] += 1
             approximate_whitespace_tokens += len(text.split())
 
     if not documents:
@@ -250,6 +252,7 @@ def _read_pretraining_records(
         documents,
         dict(sorted(language_counts.items())),
         dict(sorted(source_counts.items())),
+        dict(sorted(source_language_tag_counts.items())),
         approximate_whitespace_tokens,
     )
 
@@ -344,6 +347,7 @@ def prepare_pretraining_dataset(
         documents,
         language_counts,
         source_counts,
+        source_language_tag_counts,
         approximate_whitespace_tokens,
     ) = _read_pretraining_records(
         dataset_file, required_languages=required_languages
@@ -434,6 +438,7 @@ def prepare_pretraining_dataset(
         "train_language_token_counts": train_language_token_counts,
         "validation_language_token_counts": validation_language_token_counts,
         "source_dataset_counts": source_counts,
+        "source_language_tag_counts": source_language_tag_counts,
         "train_document_count": len(train_documents),
         "validation_document_count": len(validation_documents),
         "validation_fraction": validation_fraction,
