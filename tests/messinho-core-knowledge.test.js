@@ -224,3 +224,19 @@ test('retrieves the expanded advanced knowledge across all newly deepened domain
   assert.ok(result.items.some(item=>item.key===key),question+' must retrieve '+key);
  }
 });
+
+
+test('all 185 curated runtime entries are retrievable by their authored title and keywords',()=>{
+ const entries=[
+  ...getMessinhoCoreKnowledgeEntries(),
+  ...MESSINHO_GENERAL_WORLD_KNOWLEDGE,
+  ...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE
+ ];
+ assert.equal(entries.length,185);
+ for(const entry of entries){
+  const query=[entry.title,...(entry.keywords||[])].join(' ');
+  const result=getMessinhoCoreKnowledgeContext(query,{limit:10});
+  assert.equal(result.status,'hit',entry.key);
+  assert.ok(result.items.some(item=>item.key===entry.key),'missing retrieval for '+entry.key);
+ }
+});
