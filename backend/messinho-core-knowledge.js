@@ -125,6 +125,13 @@ export function getMessinhoCoreKnowledgeManifest() {
     medical_sports_entry_count:MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length,
     domains,
     levels:[...new Set(PACK.map(item=>item.level))].sort(),
+    level_counts:Object.freeze(Object.fromEntries(
+      ['foundational','intermediate','advanced','specialist']
+        .map(level=>[level,PACK.filter(item=>item.level===level).length])
+    )),
+    domain_counts:Object.freeze(Object.fromEntries(
+      domains.map(domain=>[domain,PACK.filter(item=>item.domain===domain).length])
+    )),
     source_type:'first_party_curated',
     external_research_required_for_current_or_specialist_facts:true
   });
