@@ -12,6 +12,7 @@ import json
 import math
 from pathlib import Path
 import random
+import os
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -280,7 +281,7 @@ def _stratified_document_split(
 
     train.sort(key=lambda item: item[0])
     validation.sort(key=lambda item: item[0])
-    return [text for _, text in train], [text for _, text in validation]
+    return train, validation
 
 
 def prepare_pretraining_dataset(
@@ -321,10 +322,14 @@ def prepare_pretraining_dataset(
         raise ValueError(
             "manifest language_tags must match the required pretraining profiles"
         )
-    if not manifest.source_uri.startswith("https://"):
-        raise ValueError("pretraining manifest source_uri must use HTTPS")
-    if not manifest.license_evidence_uri.startswith("https://"):
-        raise ValueError("pretraining manifest license evidence must use HTTPS")
+    _validate_url(
+        manifest.source_uri, https_only=True,
+        field="manifest source_uri", line_number=0,
+    )
+    _validate_url(
+        manifest.license_evidence_uri, https_only=True,
+        field="manifest license_evidence_uri", line_number=0,
+    )
 
     dataset_file = Path(dataset_path)
     actual_hash = sha256_file(dataset_file)
@@ -348,12 +353,20 @@ def prepare_pretraining_dataset(
     if vocab_size < 259 or vocab_size > model_vocab_size:
         raise ValueError("tokenizer vocabulary must fit the configured model vocabulary")
 
-    train_documents, validation_documents = _stratified_document_split(
+    train_items, validation_items = _stratified_document_split(
         documents,
         validation_fraction=validation_fraction,
         seed=seed,
         required_languages=required_languages,
     )
+    train_documents = [text for text, _language in train_items]
+    validation_documents = [text for text, _language in validation_items]
+    train_language_counts = dict(sorted(Counter(
+        language for _text, language in train_items
+    ).items()))
+    validation_language_counts = dict(sorted(Counter(
+        language for _text, language in validation_items
+    ).items()))
     tokenizer = MessinhoTokenizer.train(
         train_documents,
         vocab_size=vocab_size,
@@ -379,7 +392,7 @@ def prepare_pretraining_dataset(
     tokenizer_hash = hashlib.sha256(tokenizer_payload).hexdigest()
     if tokenizer_path is not None:
         tokenizer_file = Path(tokenizer_path)
-        if tokenizer_file.exists():
+        if os.path.lexists(str(tokenizer_file)):
             raise FileExistsError(
                 f"refusing to overwrite existing tokenizer: {tokenizer_file}"
             )
@@ -399,6 +412,8 @@ def prepare_pretraining_dataset(
         "approximate_whitespace_tokens": approximate_whitespace_tokens,
         "minimum_approximate_tokens": min_tokens,
         "language_counts": language_counts,
+        "train_language_counts": train_language_counts,
+        "validation_language_counts": validation_language_counts,
         "source_dataset_counts": source_counts,
         "train_document_count": len(train_documents),
         "validation_document_count": len(validation_documents),
