@@ -13,7 +13,7 @@ import { buildMessinhoReasoningIntelligence } from './messinho-reasoning-intelli
 import { appendMessinhoLongTermMemories, buildMessinhoCognitiveRouterMessages } from './messinho-conversational-intelligence.js';
 import { scoreMessinhoKnowledgeSimilarity } from './messinho-knowledge-memory.js';
 import { evaluateMessinhoConversationCase } from './messinho-conversation-evaluation.js';
-import { resolveMessinhoModelConfig, requestMessinhoModelCompletion, checkMessinhoModelReadiness } from './messinho-model-runtime.js';
+import { generateMessinhoScratchReply, inspectMessinhoScratchArtifacts } from './messinho-scratch-runtime-bridge.js';
 import { isMessinhoSandboxStagingAllowed } from './messinho-sandbox-dispatch.js';
 import { buildMessinhoDependencyGraph } from './messinho-project-audit.js';
 import { runMessinhoMemoryPersistenceAudit } from './messinho-memory-persistence-audit.js';
@@ -209,50 +209,38 @@ async function runSandboxAudit(root,env){
     sandbox_job_dispatched:false,production_access:false}},
   'Isolationsworkflow, Runner und Docker-Limits reparieren. Ressourcenwerte nur innerhalb des Containers messen; keine Hostwerte als Sandboxwerte ausgeben.');
 }
-async function runModelBindingAudit(env,probeProvider,fetchImpl=fetch){
- const config=resolveMessinhoModelConfig(env);
-  const keyPresent=Boolean(config.apiKey),localEndpoint=!config.requiresApiKey;
- const ready=Boolean(config.model&&config.baseUrl&&(!config.requiresApiKey||keyPresent));
- if(!probeProvider)return check('LLM-Anbindung und Modellkonfiguration','LLM & Modellbindung',ready,
-  'Modell konfiguriert: '+Boolean(config.model)+'; Endpoint konfiguriert: '+Boolean(config.baseUrl)+
-  '; API-Schlüssel vorhanden: '+keyPresent+'; lokaler Endpoint: '+localEndpoint+
-  '; Live-Provider-Probe: nicht angefordert. Diese Prüfung bestätigt Konfiguration, nicht Provider-Erreichbarkeit, Tokenlimit oder tatsächliche Antwortlatenz.',
-  ready?'info':'warning',{model:config.model,base_url:config.baseUrl,api_key_present:keyPresent,
-   requires_api_key:config.requiresApiKey,live_provider_probe:'not_requested',token_limit:'not_discovered'},
-  'Modellendpunkt und Secret-Konfiguration prüfen. Für reale Latenz-, Token- und JSON-Ausgabe-Tests die optionale Live-Probe starten.');
- if(!ready)return check('LLM-Live-Probe','LLM & Modellbindung',false,'Live-Probe nicht möglich: Modell- oder API-Konfiguration fehlt.','warning',
-  {model:config.model,base_url:config.baseUrl,api_key_present:keyPresent,live_provider_probe:'blocked'},
-  'Modellendpunkt und Secret-Konfiguration prüfen; keine Zugangsdaten im Diagnosebericht hinterlegen.');
-  const readiness=await checkMessinhoModelReadiness({model:config.model,apiKey:config.apiKey,baseUrl:config.baseUrl,fetchImpl,timeoutMs:5000});
-  if(!readiness.ready)return check('LLM-Modellbereitschaft','LLM & Modellbindung',false,
-   'Modellendpunkt nicht bereit: '+readiness.status+'; Fehlercode: '+(readiness.error_code||'none')+'; geladenes Zielmodell bestätigt: false.',
-   'warning',{model:config.model,readiness_status:readiness.status,error_code:readiness.error_code||null,
-    expected_model:config.model,available_models:readiness.available_models||[],probe_executed:true},
-   'Inferenzdienst starten, Modellgewichte korrekt einhängen und den exakten served-model-name prüfen. Keine Fallback-Auswahl vornehmen.');
+async function runModelBindingAudit(env,probeLocalModel,scratchReplyImpl=generateMessinhoScratchReply,inspectArtifacts=inspectMessinhoScratchArtifacts){
+ const artifacts=await inspectArtifacts({env});
+ if(!probeLocalModel)return check('Eigenes MESSINHO-Modell','LLM & Modellbindung',false,
+  'Lokale Inferenz wurde nicht ausgeführt. Vorhandene Artefakte: '+Boolean(artifacts.artifacts_present)+'; Status: '+(artifacts.status||'unknown')+'. Hosted-Model-Konfiguration wird ignoriert.',
+  'warning',{model:'messinho-scratch',local_model_status:artifacts.status||'unknown',artifacts_present:Boolean(artifacts.artifacts_present),
+   local_model_probe:'not_requested',hosted_model_settings_ignored:true},
+  'Eigenen Checkpoint, Sidecar-Manifest und Tokenizer bereitstellen und danach eine ausdrücklich angeforderte lokale Inferenzprobe ausführen.');
+ if(!artifacts.artifacts_present)return check('Lokale MESSINHO-Inferenzprobe','LLM & Modellbindung',false,
+  'Lokale Inferenz blockiert: eigener Checkpoint, Manifest oder Tokenizer fehlt bzw. überschreitet die Artefaktgrenzen.',
+  'warning',{model:'messinho-scratch',local_model_status:artifacts.status||'unknown',artifacts_present:false,local_model_probe:'blocked',probe_executed:false},
+  'Nur einen vertrauenswürdigen, durch dieses Projekt erzeugten und vollständig geprüften lokalen Checkpoint samt passendem Tokenizer verwenden.');
  const started=Date.now();
- const result=await requestMessinhoModelCompletion({model:config.model,apiKey:config.apiKey,baseUrl:config.baseUrl,fetchImpl,
-  timeoutMs:8000,temperature:0,maxTokens:64,maxTokensLimit:64,contextWindowTokens:config.contextWindowTokens,responseFormat:{type:'json_object'},
-  messages:[{role:'system',content:'Return only a valid JSON object with exactly the keys status and minutes. No markdown.'},
-   {role:'user',content:'Set status to VERSTANDEN. A train travels 42 km at 60 km/h. Return minutes as a number.'}]});
+ const result=await scratchReplyImpl({env,maxNewTokens:64,messages:[
+  {role:'system',content:'Return only a valid JSON object with exactly the keys status and minutes. No markdown.'},
+  {role:'user',content:'Set status to VERSTANDEN. A train travels 42 km at 60 km/h. Return minutes as a number.'}
+ ]});
  const latencyMs=Date.now()-started;
  let parsed=null;try{parsed=JSON.parse(result.content||'');}catch{}
  const passed=result.status==='completed'&&parsed?.status==='VERSTANDEN'&&parsed?.minutes===42;
- return check('LLM-Live-Probe','LLM & Modellbindung',passed,
-  'Providerstatus: '+result.status+'; Latenz: '+latencyMs+' ms; JSON-Format: '+Boolean(parsed)+
-  '; Instruktionstreue: '+passed+'; beobachtete Tokens: '+(result.usage?.total_tokens??'nicht gemeldet')+
-  '; angeforderte Ausgabetoken-Obergrenze: 64.',
-  passed?'info':'warning',{model:result.model||config.model,latency_ms:latencyMs,status:result.status,
-   error_code:result.error_code||null,usage:result.usage||null,json_valid:Boolean(parsed),
-   instruction_following:passed,probe_executed:true,token_budget:{max_completion_tokens_requested:64,provider_reported:result.usage||null},
-   response_format:'json_object',response_content_stored:false},
-  'Providerverbindung, Modellkompatibilität, Timeout und Structured-Output-Unterstützung prüfen. Rohantworten und API-Schlüssel werden nicht gespeichert.');
+ return check('Lokale MESSINHO-Inferenzprobe','LLM & Modellbindung',passed,
+  'Lokaler Workerstatus: '+result.status+'; Latenz: '+latencyMs+' ms; JSON-Format: '+Boolean(parsed)+'; Instruktionstreue: '+passed+'.',
+  passed?'info':'warning',{model:'messinho-scratch',status:result.status,error_code:result.error_code||null,latency_ms:latencyMs,
+   json_valid:Boolean(parsed),instruction_following:passed,probe_executed:true,local_model_probe:passed?'completed':'failed',
+   token_budget:{max_new_tokens_requested:64},response_content_stored:false},
+  'Lokalen Checkpoint, Tokenizer, Worker-Abhängigkeiten und strukturierte Ausgabe prüfen. Es wird kein externer Modellanbieter kontaktiert.');
 }
-export async function runMessinhoFullStackIntelligenceAudit({root=DEFAULT_ROOT,env=process.env,history=[],probeProvider=false,db=null,ownerId=null,fetchImpl=fetch}={}){
+export async function runMessinhoFullStackIntelligenceAudit({root=DEFAULT_ROOT,env=process.env,history=[],probeLocalModel=false,db=null,ownerId=null,scratchReplyImpl=generateMessinhoScratchReply,inspectArtifacts=inspectMessinhoScratchArtifacts}={}){
  const started=Date.now(),checkedAt=new Date().toISOString();
  const files=await Promise.all(SOURCE_DIRS.map(dir=>countFiles(root,dir)));
  const modules=[
   await runCapabilityDiscovery(root),
-  await runModelBindingAudit(env,probeProvider,fetchImpl),
+  await runModelBindingAudit(env,probeLocalModel,scratchReplyImpl,inspectArtifacts),
   runLinguisticSyntheticTests(),
   runCognitiveSafetyTests(),
   runToolParameterFuzzing(),

@@ -28,11 +28,14 @@ test('sandbox audit verifies isolation and rejects a production service identity
  assert.equal(sandbox.evidence.execution.network_access,false);
 });
 
-test('model configuration audit does not claim a live provider check',async()=>{
- const audit=await runMessinhoFullStackIntelligenceAudit({env:{MESSINHO_MODEL_BASE_URL:'http://127.0.0.1:1234/v1',MESSINHO_MODEL_NAME:'local-audit-model'}});
+test('hosted model settings are ignored and do not count as local MESSINHO readiness',async()=>{
+ const audit=await runMessinhoFullStackIntelligenceAudit({env:{MESSINHO_MODEL_BASE_URL:'http://127.0.0.1:1234/v1',MESSINHO_MODEL_NAME:'external-model'}});
  const model=audit.modules.find(item=>item.category==='LLM & Modellbindung');
- assert.equal(model.ok,true);
- assert.equal(model.evidence.live_provider_probe,'not_requested');
+ assert.equal(model.ok,false);
+ assert.equal(model.evidence.local_model_status,'not_configured');
+ assert.equal(model.evidence.hosted_model_settings_ignored,true);
+ assert.equal(model.evidence.local_model_probe,'not_requested');
+ assert.equal(audit.scope.external_provider_calls,0);
 });
 
 test('audit history is compared to the prior run rather than the current report',async()=>{
@@ -63,38 +66,32 @@ test('memory audit does not claim database persistence without an authenticated 
 });
 
 
-test('live model audit requires exact inference readiness before sending a completion',async()=>{
- const calls=[];
+test('optional live probe uses the local scratch runtime and never calls an external provider',async()=>{
+ let localCalls=0;
  const audit=await runMessinhoFullStackIntelligenceAudit({
-  env:{MESSINHO_MODEL_BASE_URL:'https://inference.example/v1',MESSINHO_MODEL_API_KEY:'private-key',MESSINHO_MODEL_NAME:'messinho-staging'},
-  probeProvider:true,
-  fetchImpl:async(url,options)=>{
-   calls.push({url,method:options.method});
-   if(url.endsWith('/models'))return {ok:true,status:200,json:async()=>({data:[{id:'messinho-staging'}]})};
-   return {ok:true,status:200,json:async()=>({choices:[{message:{content:'{"status":"VERSTANDEN","minutes":42}'}}],usage:{total_tokens:32}})};
+  probeLocalModel:true,
+  env:{MESSINHO_MODEL_BASE_URL:'https://external.example/v1',MESSINHO_MODEL_API_KEY:'private-key',MESSINHO_MODEL_NAME:'external-model'},
+  inspectArtifacts:async()=>({status:'artifacts_present',artifacts_present:true}),
+  scratchReplyImpl:async({messages,maxNewTokens})=>{
+   localCalls++;assert.equal(maxNewTokens,64);assert.equal(messages.length,2);
+   return {status:'completed',content:'{"status":"VERSTANDEN","minutes":42}',model:'messinho-scratch'};
   }
  });
  const model=audit.modules.find(item=>item.category==='LLM & Modellbindung');
- assert.equal(model.ok,true,model.detail);
- assert.equal(model.evidence.probe_executed,true);
- assert.equal(calls.length,2);
- assert.equal(calls[0].url,'https://inference.example/v1/models');
- assert.equal(calls[1].url,'https://inference.example/v1/chat/completions');
- assert.equal(JSON.stringify(model.evidence).includes('private-key'),false);
+ assert.equal(model.ok,true,model.detail);assert.equal(model.evidence.probe_executed,true);
+ assert.equal(model.evidence.local_model_probe,'completed');assert.equal(localCalls,1);
+ assert.equal(audit.scope.external_provider_calls,0);assert.equal(audit.scope.local_model_inference_calls,1);
+});
+test('local model audit blocks inference when checkpoint artifacts are missing',async()=>{
+ let localCalls=0;
+ const audit=await runMessinhoFullStackIntelligenceAudit({
+  probeLocalModel:true,env:{MESSINHO_MODEL_BASE_URL:'https://external.example/v1',MESSINHO_MODEL_NAME:'external-model'},
+  inspectArtifacts:async()=>({status:'artifacts_missing',artifacts_present:false}),
+  scratchReplyImpl:async()=>{localCalls++;throw new Error('must not run');}
+ });
+ const model=audit.modules.find(item=>item.category==='LLM & Modellbindung');
+ assert.equal(model.ok,false);assert.equal(model.evidence.local_model_probe,'blocked');
+ assert.equal(model.evidence.local_model_status,'artifacts_missing');assert.equal(localCalls,0);
+ assert.equal(audit.scope.external_provider_calls,0);
 });
 
-test('live model audit refuses to call chat when the expected model is not loaded',async()=>{
- const calls=[];
- const audit=await runMessinhoFullStackIntelligenceAudit({
-  env:{MESSINHO_MODEL_BASE_URL:'https://inference.example/v1',MESSINHO_MODEL_API_KEY:'private-key',MESSINHO_MODEL_NAME:'expected-model'},
-  probeProvider:true,
-  fetchImpl:async(url,options)=>{
-   calls.push({url,method:options.method});
-   return {ok:true,status:200,json:async()=>({data:[{id:'different-model'}]})};
-  }
- });
- const model=audit.modules.find(item=>item.category==='LLM & Modellbindung');
- assert.equal(model.ok,false);
- assert.equal(model.evidence.readiness_status,'model_mismatch');
- assert.deepEqual(calls.map(call=>call.url),['https://inference.example/v1/models']);
-});

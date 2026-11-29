@@ -1271,3 +1271,20 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonten und keine Secret-/Umgebungsvariablenänderung.
 - Kein Render-Deploy; Workspace-Bestätigung liegt in diesem Lauf nicht vor. Production bleibt unangetastet.
 - Nächster Schritt: CI für den neuen Commit vollständig prüfen, alle verbleibenden Imports des Completion-Transports im Staging-Branch auditieren und anschließend – nach freigegebener Render-Workspace-Auswahl – den tatsächlichen Staging-Pilotstatus verifizieren.
+
+
+## 79. Engineering-Scheduler und Full-Stack-Audit ebenfalls providerfrei — 2026-11-29
+
+### Audit-Fund
+- Die vollständige Backend-Suche fand nach den ASI- und MyKI-Änderungen noch zwei aktive Referenzen auf den generischen Modelltransport: den Auto-Review-Gate im Engineering-Scheduler und die optionale Live-Modellprobe im Full-Stack-Audit.
+- Damit hätte eine externe Modellkonfiguration weiterhin die autonome Engineering-Schleife freischalten bzw. der Audit hätte einen externen Endpoint kontaktieren können.
+
+### Umsetzung
+- Der Engineering-Scheduler akzeptiert als Modellvoraussetzung ausschließlich konfigurierte eigene Scratch-Checkpoint- und Tokenizer-Pfade. Die eigentliche Artefaktprüfung erfolgt vor dem Vorschlag im lokalen Worker.
+- Der Full-Stack-Audit prüft nur lokale Artefakte und kann auf ausdrückliche Anforderung eine begrenzte Inferenzprobe über `generateMessinhoScratchReply` ausführen.
+- Der Audit weist externe Provider-Aufrufe stets mit 0 aus und zählt lokale Inferenz separat. Externe Modell-URLs, Modellnamen und Schlüssel gelten ausdrücklich nicht als MESSINHO-Bereitschaft.
+- Das generische Modul `messinho-model-runtime.js` bleibt als ungenutzte Kompatibilitätsdatei im Repository, ist nach dem Branch-Audit aber nicht mehr in den aktiven MESSINHO-Backendpfaden importiert.
+
+### Grenzen
+- Ein lokaler Checkpoint/Tokenizer ist weiterhin nicht nachgewiesen. Der Scheduler bleibt deshalb im echten Betrieb gesperrt; ein externer Modell-Endpunkt kann diese Sperre nicht umgehen.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Kein Render-Deploy; Production bleibt unangetastet.
