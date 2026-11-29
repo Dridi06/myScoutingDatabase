@@ -142,7 +142,7 @@ test('PostgREST authorization failures fail closed without leaking response bodi
       authorization: request.headers.get('authorization'),
       apikey: request.headers.get('apikey')
     });
-    return new Response(JSON.stringify({ message: secretMarker }), {
+    return new Response(JSON.stringify({ code: '401', message: secretMarker }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' }
     });
