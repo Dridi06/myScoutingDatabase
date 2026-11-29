@@ -113,3 +113,10 @@ Vor einem echten Trainingslauf müssen Datensatzumfang, Quellen, Lizenzbelege, M
 Die 48 Records der beiden neueren Review-Queues decken alle 36 Sprachprofil-/Aufgabenkombinationen ab. Ihre 1.937 geschätzten Whitespace-Tokens verteilen sich auf de: 452, en: 544, fr: 261, es: 256, ar: 213 und ar-tn: 211. Die Verteilung nach Aufgabenbereich beträgt smalltalk: 266, dialogue_context: 324, reasoning_math: 284, translation_explanation: 272, uncertainty_safety: 354 und football_scouting: 437.
 
 Die 639 Tokens des 17er-Grundpakets sind nicht nach Sprache/Aufgabe aufgeschlüsselt, weil die erforderlichen Record-Metadaten fehlen. Die Summe 2.576 ist eine Whitespace-Schätzung über die drei Dateien, kein exakter Tokenizer-Count. Alle drei Manifeste bzw. Reviews bleiben pending; diese Inventur ändert weder Status noch Freigaben.
+
+
+## 11. Legacy dialogue review queue
+
+The 17-record legacy curriculum has been copied to `legacy_dialogue_review_queue_v0_1.jsonl` with proposed language and task metadata. The original file is preserved. Proposed classifications: 14 German, 1 English, 1 Modern Standard Arabic, 1 Tunisian Derja; task counts: 6 smalltalk, 4 dialogue_context, 2 reasoning_math, 2 translation_explanation, 2 football_scouting, 1 uncertainty_safety.
+
+All 17 records remain `pending_review`; reviewer identity/reference are blank and the manifest remains `pending`. The queue is a review aid only, not a rights approval or training source. It lacks French and Spanish and is far below the required 36 language/task coverage matrix. A competent reviewer must confirm language, dialect, translation target-language assignment, task category and answer quality before any approval.
