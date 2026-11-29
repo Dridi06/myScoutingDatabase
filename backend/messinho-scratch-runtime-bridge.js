@@ -3,6 +3,8 @@
  * It fails closed unless an explicit, integrity-checked checkpoint and tokenizer exist.
  */
 import { spawn as nodeSpawn } from 'node:child_process';
+import { stat as nodeStat } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -12,6 +14,32 @@ const WORKER = path.join(ROOT, 'messinho-model', 'inference', 'messinho_scratch_
 const MAX_INPUT_BYTES = 48 * 1024;
 const MAX_OUTPUT_BYTES = 16 * 1024;
 const MAX_TURNS = 12;
+
+function resolveArtifactPath(value) {
+  const expanded = value.startsWith('~/') ? path.join(homedir(), value.slice(2)) : value;
+  return path.isAbsolute(expanded) ? expanded : path.resolve(ROOT, expanded);
+}
+
+/** Presence only; integrity and model configuration are verified by the worker on inference. */
+export async function inspectMessinhoScratchArtifacts({ env = process.env, statImpl = nodeStat } = {}) {
+  const checkpoint = boundedText(env.MESSINHO_SCRATCH_CHECKPOINT, 1000).trim();
+  const tokenizer = boundedText(env.MESSINHO_SCRATCH_TOKENIZER, 1000).trim();
+  if (!checkpoint || !tokenizer) return { status: 'not_configured', artifacts_present: false };
+  const checkpointPath = resolveArtifactPath(checkpoint);
+  const tokenizerPath = resolveArtifactPath(tokenizer);
+  try {
+    const [checkpointStat, tokenizerStat, manifestStat] = await Promise.all([
+      statImpl(checkpointPath), statImpl(tokenizerPath), statImpl(checkpointPath + '.json')
+    ]);
+    const valid = checkpointStat.isFile() && tokenizerStat.isFile() && manifestStat.isFile()
+      && checkpointStat.size > 0 && checkpointStat.size <= 128 * 1024 * 1024
+      && tokenizerStat.size > 0 && tokenizerStat.size <= 8 * 1024 * 1024
+      && manifestStat.size > 0 && manifestStat.size <= 128 * 1024;
+    return { status: valid ? 'artifacts_present' : 'invalid_artifacts', artifacts_present: valid };
+  } catch {
+    return { status: 'artifacts_missing', artifacts_present: false };
+  }
+}
 
 function boundedText(value, max = 4000) {
   return typeof value === 'string' ? value.slice(0, max) : '';

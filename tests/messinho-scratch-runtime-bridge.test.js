@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import { generateMessinhoScratchReply } from '../backend/messinho-scratch-runtime-bridge.js';
+import { generateMessinhoScratchReply, inspectMessinhoScratchArtifacts } from '../backend/messinho-scratch-runtime-bridge.js';
 import { buildMessinhoScratchLinguisticContext } from '../backend/messinho-scratch-context-adapter.js';
 
 function fakeSpawn(response, exitCode = 0, onInput = () => {}) {
@@ -101,4 +101,25 @@ test('does not convert worker failure into a provider fallback', async () => {
   });
   assert.equal(result.status, 'unavailable');
   assert.equal(result.error_code, 'scratch_model_artifacts_missing');
+});
+
+test('reports only local artifact presence and does not claim model weights are loaded', async () => {
+  const statImpl = async () => ({ isFile: () => true, size: 1024 });
+  const result = await inspectMessinhoScratchArtifacts({
+    env: { MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt', MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json' },
+    statImpl
+  });
+  assert.deepEqual(result, { status: 'artifacts_present', artifacts_present: true });
+});
+test('does not report missing or oversized local artifacts as present', async () => {
+  const missing = await inspectMessinhoScratchArtifacts({
+    env: { MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt', MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json' },
+    statImpl: async () => { throw new Error('missing'); }
+  });
+  assert.deepEqual(missing, { status: 'artifacts_missing', artifacts_present: false });
+  const oversized = await inspectMessinhoScratchArtifacts({
+    env: { MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt', MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json' },
+    statImpl: async () => ({ isFile: () => true, size: 129 * 1024 * 1024 })
+  });
+  assert.deepEqual(oversized, { status: 'invalid_artifacts', artifacts_present: false });
 });

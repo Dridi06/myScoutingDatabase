@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { normalizeMessinhoEngineeringProposal } from './messinho-engineering-proposals.js';
 import { buildMessinhoProgrammingLearningContext } from './messinho-programming-learning.js';
 import { buildMessinhoCodebaseIntelligence } from './messinho-code-intelligence.js';
-import { resolveMessinhoModelConfig, requestMessinhoModelCompletion } from './messinho-model-runtime.js';
+import { generateMessinhoScratchReply, inspectMessinhoScratchArtifacts } from './messinho-scratch-runtime-bridge.js';
 
 const REPOSITORY='Dridi06/myScoutingDatabase';
 const BRANCH='feature/messinho-conversation-engine';
@@ -56,26 +56,6 @@ async function fetchWithTransientRetry(fetchImpl,url,options,stage,sleepImpl=wai
   }
   throw new Error(stage+'_unavailable');
 }
-async function requestProviderWithTransientRetry(request,sleepImpl=wait){
-  for(let attempt=0;attempt<3;attempt++){
-    const result=await request();
-    if(result?.status==='completed')return result;
-    if(result?.status==='provider_error'){
-      const status=Number(result.http_status)||0;
-      const code=String(result.error_code||'').toLowerCase();
-      if(status===429&&/(?:insufficient_quota|billing_hard_limit|quota_exceeded|credit_balance_exhausted)/.test(code))
-        throw new Error('provider_quota_exceeded');
-      if(![429,502,503,504].includes(status)||attempt===2)throw new Error('provider_http_'+status);
-      const delay=Number(result.retry_after_ms);
-      await sleepImpl(Number.isFinite(delay)&&delay>0?Math.min(2000,delay):250*(attempt+1));
-      continue;
-    }
-    const code=String(result?.error_code||'provider_unavailable').toLowerCase();
-    throw new Error(code==='timeout'?'provider_timeout':code==='provider_request_failed'?'provider_network_unavailable':'provider_'+code.replace(/[^a-z0-9_]/g,'').slice(0,80));
-  }
-  throw new Error('provider_unavailable');
-}
-
 const responseJson=async(response,source='upstream')=>{
   if(!response?.ok)throw new Error(source+'_http_'+String(Number(response?.status)||0));
   try{return await response.json();}
@@ -122,13 +102,14 @@ export function validateMessinhoEngineeringPatchAgainstSources(patch,sources=[])
   return {ok:true,sections:sections.length};
 }
 
-export async function generateMessinhoEngineeringProposal({goal,env=process.env,fetchImpl=fetch}={}){
+export async function generateMessinhoEngineeringProposal({goal,env=process.env,fetchImpl=fetch,scratchReplyImpl=generateMessinhoScratchReply}={}){
   let stage='github_commit';
-  const modelConfig=resolveMessinhoModelConfig(env);
-  if(!modelConfig.model||(modelConfig.requiresApiKey&&!modelConfig.apiKey))
-    return {ok:false,code:'MYKI_ENGINEERING_PROVIDER_UNAVAILABLE',message:'Die technische Vorschlagsprüfung ist derzeit nicht verfügbar.'};
   const cleanGoal=String(goal||'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,700);
   if(cleanGoal.length<8)return {ok:false,code:'MYKI_ENGINEERING_GOAL_REQUIRED',message:'Bitte beschreibe kurz, was MESSINHO prüfen soll.'};
+  if(scratchReplyImpl===generateMessinhoScratchReply){
+    const artifacts=await inspectMessinhoScratchArtifacts({env});
+    if(!artifacts.artifacts_present)return {ok:false,code:'MYKI_ENGINEERING_LOCAL_MODEL_UNAVAILABLE',message:'Das eigene lokale MESSINHO-Modell ist noch nicht verfügbar.'};
+  }
   try{
     const commitResponse=await fetchWithTransientRetry(fetchImpl,'https://api.github.com/repos/'+REPOSITORY+'/commits/'+encodeURIComponent(BRANCH),{
       headers:{Accept:'application/vnd.github+json','User-Agent':'myScoutingDatabase-MESSINHO-Engineering'},
@@ -148,16 +129,17 @@ export async function generateMessinhoEngineeringProposal({goal,env=process.env,
     }));
     const learning=buildMessinhoProgrammingLearningContext();
     const codebaseIntelligence=buildMessinhoCodebaseIntelligence({files});
-    stage='provider';
-    const completion=await requestProviderWithTransientRetry(()=>requestMessinhoModelCompletion({
-      model:modelConfig.model,apiKey:modelConfig.apiKey,baseUrl:modelConfig.baseUrl,fetchImpl,timeoutMs:25000,
-      temperature:0.1,responseFormat:{type:'json_object'},maxTokens:4500,maxTokensLimit:4500,contextWindowTokens:modelConfig.contextWindowTokens,
-      messages:[
-        {role:'system',content:SYSTEM_PROMPT+'\n\nPROGRAMMIER-LERNBASIS: '+JSON.stringify(learning)+'\n\nSPRACHEN UND PRÜFPLAN DES TATSÄCHLICHEN QUELLCODE-AUSSCHNITTS: '+JSON.stringify(codebaseIntelligence)},
-        {role:'user',content:JSON.stringify({goal:cleanGoal,repository:REPOSITORY,branch:BRANCH,source_commit:sourceSha,allowed_files:ALLOWED_FILES,source_files:files})}
-      ]
-    }));
-    const parsed=JSON.parse(completion.content||'{}');
+    stage='local_model';
+    const compactLearning=JSON.stringify(learning).slice(0,1000);
+    const compactCodebase=JSON.stringify(codebaseIntelligence).slice(0,1200);
+    const sourceExcerpts=files.map(file=>({path:file.path,excerpt:file.content.slice(0,220)}));
+    const completion=await scratchReplyImpl({env,maxNewTokens:256,messages:[
+      {role:'system',content:SYSTEM_PROMPT+'\n\nPROGRAMMIER-LERNBASIS: '+compactLearning+'\n\nSPRACHEN UND PRÜFPLAN DES TATSÄCHLICHEN QUELLCODE-AUSSCHNITTS: '+compactCodebase},
+      {role:'user',content:JSON.stringify({goal:cleanGoal,repository:REPOSITORY,branch:BRANCH,source_commit:sourceSha,allowed_files:ALLOWED_FILES,source_files:sourceExcerpts,context_limit:'Die Quellcodedateien sind begrenzte Auszüge. Wenn der konkrete Patchkontext nicht ausreicht, proposal:null zurückgeben.'})}
+    ]});
+    if(completion?.status!=='completed'||typeof completion.content!=='string')return {ok:false,code:'MYKI_ENGINEERING_LOCAL_MODEL_UNAVAILABLE',message:'Das eigene lokale MESSINHO-Modell konnte den Vorschlag nicht zuverlässig erzeugen.',failure_stage:'local_model',failure_reason:completion?.error_code||'local_model_unavailable'};
+    let parsed;
+    try{parsed=JSON.parse(completion.content);}catch{return {ok:false,code:'MYKI_ENGINEERING_LOCAL_MODEL_INVALID_OUTPUT',message:'Das lokale MESSINHO-Modell lieferte kein gültiges Vorschlagsformat.',failure_stage:'local_model',failure_reason:'invalid_local_model_output'};}
     if(!parsed.proposal)return {ok:true,proposal:null,reason:'no_reliable_improvement',source_sha:sourceSha,curriculum_version:learning.curriculum_version};
     const candidate={
       id:randomUUID(),title:parsed.proposal.title,rationale:parsed.proposal.rationale,
@@ -177,9 +159,10 @@ export async function generateMessinhoEngineeringProposal({goal,env=process.env,
     const sourceEmpty=raw.startsWith('source_empty:');
     let failureReason='engineering_review_unavailable';
     if(sourceLimit||sourceEmpty)failureReason=raw.slice(0,180);
-    else if(/^(?:github|provider)_http_\d{3}$/.test(raw))failureReason=raw;
+    else if(/^github_http_\d{3}$/.test(raw))failureReason=raw;
     else if(/^github_source_http_\d{3}:[a-zA-Z0-9_./-]+$/.test(raw))failureReason=raw.slice(0,180);
-    else if(/^(?:github|provider)_invalid_json$/.test(raw)||raw==='provider_quota_exceeded')failureReason=raw;
+    else if(raw==='github_invalid_json')failureReason=raw;
+    else if(stage==='local_model')failureReason='local_model_unavailable';
     else if(error?.name==='AbortError'||error?.name==='TimeoutError')failureReason=stage+'_timeout';
     else if(error instanceof TypeError)failureReason=stage+'_network_unavailable';
     else if(raw==='invalid_source_revision')failureReason=raw;
