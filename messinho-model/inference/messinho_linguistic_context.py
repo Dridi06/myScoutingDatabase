@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-CONTRACT_VERSION = "messinho-linguistic-context-v4"
+CONTRACT_VERSION = "messinho-linguistic-context-v5"
 LANGUAGES = {"de", "en", "fr", "es", "ar", "ar-tn"}
 SCRIPTS = {"Latin", "Arabic", "unknown"}
 CUE_KEYS = {
@@ -24,6 +24,7 @@ CUE_KEYS = {
 ACTION_MODES = {"answer", "translate", "correct", "explain", "rephrase"}
 TARGET_LANGUAGES = LANGUAGES | {None}
 SEMANTIC_RELATIONS = {"qualification_candidate", "contrast_candidate", "concept_recurrence_candidate", "causal_candidate", "conditional_candidate", "comparative_candidate", "temporal_candidate"}
+SEMANTIC_CONCEPTS = {"player_readiness", "performance_quality", "development", "capability", "availability"}
 SENTENCE_STRUCTURE_CODES = {
     "clause_main_or_initial", "clause_subordinate", "clause_coordinate", "clause_unclassified",
     "order_verb_not_detected", "order_verb_detected_subject_uncertain",
@@ -51,7 +52,7 @@ def validate_linguistic_context(value: Any) -> dict:
         raise ValueError("linguistic context must be an object")
     allowed_top = {"version", "language", "segments", "semantic_cues",
                    "grammar_finding_codes", "sentence_structure_codes",
-                   "semantic_relation_types", "action", "dialogue"}
+                   "semantic_concept_types", "semantic_relation_types", "action", "dialogue"}
     if set(value) != allowed_top:
         raise ValueError("linguistic context has missing or unknown fields")
     if value["version"] != CONTRACT_VERSION:
@@ -123,6 +124,12 @@ def validate_linguistic_context(value: Any) -> dict:
     if any(not isinstance(code, str) or code not in SENTENCE_STRUCTURE_CODES for code in structure_codes):
         raise ValueError("unsupported sentence structure code")
 
+    concepts = value["semantic_concept_types"]
+    if not isinstance(concepts, list) or len(concepts) > 10:
+        raise ValueError("semantic concept types must contain at most ten values")
+    if any(not isinstance(item, str) or item not in SEMANTIC_CONCEPTS for item in concepts):
+        raise ValueError("unsupported semantic concept type")
+
     relation_types = value["semantic_relation_types"]
     if not isinstance(relation_types, list) or len(relation_types) > 8:
         raise ValueError("semantic relation types must contain at most eight values")
@@ -172,6 +179,7 @@ def validate_linguistic_context(value: Any) -> dict:
         "semantic_cues": clean_cues,
         "grammar_finding_codes": list(dict.fromkeys(clean_findings)),
         "sentence_structure_codes": list(dict.fromkeys(structure_codes)),
+        "semantic_concept_types": list(dict.fromkeys(concepts)),
         "semantic_relation_types": list(dict.fromkeys(relation_types)),
         "action": {
             "mode": mode, "explicit": explicit,
