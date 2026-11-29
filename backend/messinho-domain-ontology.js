@@ -87,7 +87,7 @@ const SUBDOMAIN_RULES = [
   ['computer_science','software_engineering',/\b(software engineering|softwarearchitektur|software testing|softwaretests|teststrategie|debugging)\b/u],
   ['computer_science','machine_learning',/\b(machine learning|maschinelles lernen|neuronale netze|neural network|transformer|self.attention|attention mechanism)\b/u],
   ['medicine','neurology',/\b(neurologie|neurologisch\w*|neurology|neurological|epilepsie|epileptisch\w*|seizure|krampfanfall|neuropathie|radikulopathie|nervenwurzel|peripherer nerv|parkinson|schlaganfall|stroke)\b/u],
-  ['medicine','orthopaedics',/\b(orthopädie|orthopädisch\w*|orthopaedics?|orthopedic|ligament|sehne|meniskus|meniskusverletzung|frakturheilung|knochenheilung|knochenbruchheilung|kreuzband|acl|mcl|rotatorenmanschette|rotator cuff|gelenkknorpel|knorpel|schulter|fraktur|knochenbruch)\b/u],
+  ['medicine','orthopaedics',/\b(orthopädie|orthopädisch\w*|orthopaedics?|orthopedic|ligament|sehne|meniskus|menisken|meniskusverletzung|kniegelenk|frakturheilung|knochenheilung|knochenbruchheilung|kreuzband|acl|mcl|rotatorenmanschette|rotator cuff|gelenkknorpel|knorpel|schulter|fraktur|knochenbruch)\b/u],
   ['medicine','internal_medicine',/\b(innere medizin|internal medicine|kardiologie|cardiology|pneumologie|endokrinologie|nephrologie|gastroenterologie)\b/u],
   ['medicine','surgery',/\b(chirurgie|chirurg\w*|surgery|surgical|operation|perioperativ)\b/u],
   ['medicine','pharmacology',/\b(pharmakologie|pharmakologisch\w*|pharmacology|pharmacological|arzneimittel|wirkstoff|drug interaction)\b/u],
