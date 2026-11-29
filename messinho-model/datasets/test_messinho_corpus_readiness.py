@@ -9,13 +9,17 @@ from messinho_dataset_schema import LANGUAGE_PROFILES, TASK_CATEGORIES
 
 
 class CorpusReadinessTests(unittest.TestCase):
-    def write_fixture(self, root: Path, status="approved", languages=None, personal=False):
+    def write_fixture(
+        self, root: Path, status="approved", languages=None, personal=False,
+        record_level_rights_required=False, source_metadata=False,
+        source_rights_status="approved",
+    ):
         dataset = root / "data.jsonl"
         payload = []
         index = 0
         for language in LANGUAGE_PROFILES:
             for category in TASK_CATEGORIES:
-                payload.append({
+                row = {
                     "text": (
                         f"TASK: {category}.fixture\n<|system|>Test instruction\n"
                         f"<|user|>Question {index}?\n<|assistant|>Answer {index}."
@@ -25,7 +29,20 @@ class CorpusReadinessTests(unittest.TestCase):
                     "review_status": "approved",
                     "reviewed_by": f"reviewer-{language}",
                     "review_reference": f"REVIEW-{index:03d}",
-                })
+                }
+                if source_metadata:
+                    row.update({
+                        "source_dataset_id": "fixture-source",
+                        "source_record_id": f"fixture-record-{index:03d}",
+                        "source_uri": f"https://example.invalid/source/{index}",
+                        "source_license_identifiers": ["CC0-1.0"],
+                        "source_license_evidence_uri": "https://example.invalid/license",
+                        "source_attribution": "Synthetic fixture source attribution",
+                        "source_rights_status": source_rights_status,
+                        "source_approved_by": "source-reviewer" if source_rights_status == "approved" else "",
+                        "source_approval_reference": "SOURCE-REVIEW-001" if source_rights_status == "approved" else "",
+                    })
+                payload.append(row)
                 index += 1
         dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in payload),
                            encoding="utf-8")
@@ -37,6 +54,7 @@ class CorpusReadinessTests(unittest.TestCase):
             "record_count": len(payload), "language_tags": languages or list(LANGUAGE_PROFILES),
             "contains_personal_data": personal, "approved_by": "reviewer",
             "approval_reference": "REVIEW-001",
+            "record_level_rights_required": record_level_rights_required,
         }
         manifest_path = root / "manifest.json"
         manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
@@ -192,6 +210,51 @@ class CorpusReadinessTests(unittest.TestCase):
                          {"ar": 6, "ar-tn": 6, "es": 6, "fr": 6})
         self.assertEqual(len(result["observed_task_category_counts"]), 6)
 
+
+    def test_record_level_source_metadata_is_required_when_manifest_enables_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(
+                Path(tmp), record_level_rights_required=True
+            )
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertFalse(result["trainable"])
+            self.assertTrue(any(
+                item.startswith("record_validation:missing_source_field:source_dataset_id:")
+                for item in result["blocking_reasons"]
+            ))
+
+    def test_complete_approved_record_level_source_metadata_passes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(
+                Path(tmp), record_level_rights_required=True, source_metadata=True
+            )
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertTrue(result["trainable"])
+            self.assertTrue(result["record_level_rights_required"])
+
+    def test_pending_record_level_source_rights_are_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(
+                Path(tmp), record_level_rights_required=True, source_metadata=True,
+                source_rights_status="pending"
+            )
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertIn("record_validation:source_rights_not_approved:36",
+                          result["blocking_reasons"])
+
+    def test_unknown_external_license_field_is_not_silently_accepted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            rows = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines()]
+            rows[0]["license"] = ["CC0-1.0"]
+            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                               encoding="utf-8")
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertIn("record_validation:unsupported_field:license:1",
+                          result["blocking_reasons"])
 
 if __name__ == "__main__":
     unittest.main()
