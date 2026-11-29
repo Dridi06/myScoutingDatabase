@@ -88,7 +88,7 @@ def _read_pretraining_records(
     dataset_file: Path,
     *,
     required_languages: tuple[str, ...],
-) -> tuple[list[tuple[str, str]], dict[str, int], dict[str, int], int]:
+) -> tuple[list[tuple[str, str]], dict[str, int], dict[str, int], dict[str, int], int]:
     if not dataset_file.is_file():
         raise FileNotFoundError("pretraining dataset file does not exist")
     if dataset_file.stat().st_size > MAX_DATASET_BYTES:
