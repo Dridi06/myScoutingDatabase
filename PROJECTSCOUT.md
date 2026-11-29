@@ -4224,3 +4224,34 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Qwen3.8-27B bleibt für 2 OCPU/12 GB mit 4-Bit bereits speicherseitig ungeeignet; eine 2-Bit-Quantisierung ist nicht freigegeben und nicht qualitätsvalidiert. Keinen stillen Modellwechsel oder externen Dienst verwenden.
 4. Die 65 Datenentwürfe erst nach echter menschlicher Sprachprüfung sowie Rechte-/Datenschutzfreigabe in einen freigegebenen Trainingskorpus überführen.
 5. Erst nach einem echten, integritätsgeprüften Modellcheckpoint und Tokenizer authentifizierten Staging-Chat, tatsächlichen Live-Commit, Health und vollständigen 100-Fälle-Live-Benchmark nachweisen. Production bleibt unangetastet.
+
+
+## 180. Verschachtelte cgroup-Grenzen und hierarchisches Speicherbudget — 2026-11-29
+
+### Ergänzende Härtung
+- Worker-Commit `59466e3d39a64eaf7c78efa0c63a0abbca5fea2c`: Die Speichererkennung löst jetzt den tatsächlichen cgroup-Pfad aus `/proc/self/cgroup` auf und prüft sowohl das aktuelle cgroup als auch alle übergeordneten Hierarchiestufen.
+- Regressionstests `d6fb0b7756d2e0b1404cfe47af92ad4397ee04a5`; Fixture-Korrektur `9a8076ad6ef2c339b5a63abda3568ec35ec8568f`.
+- cgroup v2: prüft `memory.max` und `memory.current` für Leaf und Ancestors; ein engeres Parent-Limit ist maßgeblich.
+- cgroup v1: löst den `memory`-Controller-Pfad aus der Controller-Liste auf und prüft dessen Hierarchie.
+- Ungültige bekannte cgroup-v2-Limits und fehlende aktuelle Belegung werden konservativ als null verfügbarer Speicher behandelt. Host-`MemAvailable` darf eine bekannte Containergrenze nicht überstimmen.
+- Die Inference-README wurde mit Commit `a25e0334877b0775cf9405bc15510bada15f71f0` um die verschachtelte cgroup-/Ancestor-Erkennung ergänzt.
+
+### Verifikation
+- Gezielter isolierter Python-Harness: nested cgroup-v2, engeres Parent-Limit, nested cgroup-v1 und Fail-closed bei fehlender Belegung erfolgreich geprüft.
+- PR-CI auf dem nachfolgenden Dokumentationscommit `a25e033`:
+  - Backend-Syntax inkl. `npm test`: Run `46305932992` — completed/success.
+  - Node-Tests: Run `46305932998` — completed/success.
+  - Linguistik-Contract: Run `46305933135` — completed/success.
+  - Staging-Branch-CI inkl. Regression Suite, Syntax und Vite-Build: Run `46305933063` — completed/success.
+- Der dedizierte Push-Workflow `.github/workflows/messinho-model-tests.yml` umfasst die geänderten Worker-/Testdateien. Ein zugehöriger Push-Run-Nachweis war über die verfügbare Workflow-Abfrage weiterhin nicht sichtbar. Die neuen Python-Regressionstests sind daher noch nicht als vollständiger GitHub-From-scratch-Testlauf bestätigt.
+- Branch-HEAD vor diesem Dokumentationsupdate: `a25e0334877b0775cf9405bc15510bada15f71f0`; Branchvergleich war identisch (0 ahead / 0 behind).
+
+### Grenzen
+- Der Speicherwächter ist eine konservative Vorabprüfung, keine Garantie gegen jeden Laufzeit-Spitzenbedarf und kein Messwert eines konkreten Render-/Oracle-Hosts.
+- Kein echter Modellcheckpoint, kein freigegebener Tokenizer, keine freigegebenen Trainingsdaten, kein authentifizierter Chat und kein 100-Fälle-Live-Benchmark.
+- Kein Render-Deploy, kein Render-Service-Zugriff, keine Datenbank-/Secret-/Environment-Mutation und kein Production-Eingriff.
+
+### Nächste Aktion
+1. Den dedizierten From-scratch-Push-Workflow für den Worker-Patch mit tatsächlichem Run-/Job-Nachweis abschließen; etwaige Python-Fehler gezielt korrigieren.
+2. Nach ausdrücklicher Workspace-Bestätigung den Render-Staging-Service ausschließlich lesend auf Live-Commit, Deploy-Zustand, Service-Klasse und Health prüfen.
+3. Weiterhin kein Qwen-/GGUF-Adapter ohne freigegebenes Modell-/Quantisierungsprofil; keine Kosten, kein GPU-Server und kein externer LLM-Dienst.
