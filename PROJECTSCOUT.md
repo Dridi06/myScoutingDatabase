@@ -1947,3 +1947,43 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Der Wissensbestand ist weiterhin überwiegend foundational. Nächster Wissensblock: vorhandene 62 Einträge fachlich gegen die gewünschte Themen-/Tiefenmatrix prüfen, Lücken je Domain und Level ermitteln und die bestehenden Packs gezielt vertiefen, ohne Inhalte zu duplizieren.
 - Danach: rechtlich/reviewer-seitig freigegebene Trainingsdaten konsolidieren, Sprach-/Aufgabenabdeckung vervollständigen, Tokenizer auf dem freigegebenen Trainingssplit fitten, eigenes Modell trainieren, Benchmark v2 ausführen und erst nach bestandener Evaluation den lokalen Checkpoint freigeben.
 - Aktueller dokumentierter Trainingsstatus bleibt unverändert: 65 Draft-/Review-Records, 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+## 104. Wissensbestand fachlich vertieft: 110 aktive Runtime-Einträge — 2026-11-29
+
+### Ergebnis der Erweiterung
+- Bestehende Wissensmodule wurden erweitert; keine parallele Wissensdatenbank angelegt.
+- Runtime-Paket jetzt 110 Einträge:
+  - Core Knowledge: 46 Einträge (23 foundational, 23 intermediate).
+  - General World Knowledge: 29 Einträge (16 foundational, 13 intermediate).
+  - Medical & Sports Science: 35 Einträge (23 foundational, 12 intermediate).
+  - Gesamt: 62 foundational + 48 intermediate = 110.
+- Core-Erweiterung umfasst u. a. Algebra/Funktionen, lineare Algebra, Differential-/Integralrechnung, Regression, Bayes, Impuls, Thermodynamik, Stöchiometrie, Genetik, Evolution, Datenstrukturen, relationale Datenbanken, maschinelles Lernen und taktische Analyse.
+- Weltwissen-Erweiterung umfasst Arbeitsgedächtnis, operantes Lernen, kognitive Verzerrungen, Emotionsregulation, Klimarückkopplungen, Hydrologie, GIS, Preiselastizität, Marktformen, reale/nominale Größen, Fiskalpolitik, p-Werte/Konfidenzintervalle und Prognosegüte.
+- Medizin-/Sport-Erweiterung umfasst Schlaganfallmechanismen, epileptische Anfälle, periphere Nerven-/Wurzelprobleme, Kreuzbandbiomechanik, Rotatorenmanschette, Knorpel, Gewebebelastbarkeit, Return-to-Sport, Kraft-Geschwindigkeits-Beziehung, Ausdaueranpassungen, Intensitätszonen und Belastungsmonitoring.
+- Core Knowledge Version `1.3.0`; General World Knowledge `1.1.0`; Medical & Sports Knowledge `1.1.0`.
+- Core Knowledge Manifest leitet die tatsächlich vorhandenen Wissenslevel dynamisch aus dem aktiven Runtime-Pack ab (foundational und intermediate).
+
+### Ontologie- und Zuordnungsverbesserungen
+- Ontologie umfasst 20 Domains. Fachliche Subdomains für Wirtschaft, Forschungsmethoden, Psychologie, Neurowissenschaften, Medizin/Orthopädie, Sportwissenschaft, Banking, Finanzmärkte, Risikomanagement und Ethik wurden erweitert.
+- Wissensdatensätze werden bei der Zuordnung jetzt innerhalb ihrer gewählten Domain klassifiziert. Dadurch verhindert ein fachübergreifender Begriff (z. B. Wahrscheinlichkeit in einem p-Wert-Artikel oder Kraft in einer sportwissenschaftlichen Erklärung) nicht mehr automatisch die korrekte Subdomain.
+- Spezifische Präzedenztests prüfen Stress- und Szenarioanalyse, Prognosekalibrierung, klinische Medizin, unbekannte Texte und p-Wert-/Konfidenzintervall-Zuordnung.
+- Wissenspaket- und Ontologietests prüfen Eintragsanzahl, Level, Schlüssel-Eindeutigkeit und Domain/Subdomain-Zuordnung. Kandidaten bleiben Kandidaten und werden durch Mapping nicht aktiviert.
+
+### CI-Stand
+- Aktueller Code-Commit: `2c3d7a8f977cac02d903761a6d11ab59bbe9604e`.
+- MESSINHO Node Tests: completed/success, **946 bestanden, 0 fehlgeschlagen** (Run `46258177550`).
+- Backend-Syntax: completed/success (Run `46258177507`).
+- Staging Branch CI und isolierter Engineering Sandbox-Lauf wurden durch konkurrierende/duplizierte Workflow-Runs abgebrochen; sie sind für diesen Commit nicht als bestanden zu werten.
+- Kein Render-Deploy, keine Supabase-Migration, keine Datenbankänderung und keine Production-Änderung.
+
+### Noch offene Wissensarbeit — nicht als abgeschlossen markieren
+- Die 110 Einträge reichen noch nicht für die gewünschte fachliche Breite und Tiefe. 48 Einträge sind intermediate; Advanced-/Specialist-Abdeckung ist weiterhin unvollständig.
+- Banking, Finanzmärkte, Risikomanagement und Ethik haben erst einzelne Zwischenstufen-Konzepte; weitere Vertiefung nötig. Auch Mathematik, Physik, Informatik, Biologie, Geographie, Psychologie, Medizin/Neurologie und Orthopädie brauchen noch systematische Tiefenabdeckung.
+- Die neuen Einträge sind originär formulierte Lerninhalte, keine medizinische Diagnosegrundlage und keine extern lizenzierten Textimporte. Für medizinische Spezialinhalte bleibt fachliche Prüfung erforderlich.
+- Der Wissensbestand ist Runtime-Wissen und nicht automatisch Trainingsmaterial. Kein automatischer Trainingsfreigabestatus wird daraus abgeleitet.
+
+### Lernabschluss bleibt nachgelagert
+- Trainingsstatus unverändert: 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
+- Nach Abschluss der Wissensmatrix: Datensatz- und Rechteprüfung, Review/Freigabe, Trainingssplit, Tokenizer-Fit, lokales Training, reproduzierbarer Benchmark und Checkpoint-Freigabe.
+- Kein OpenAI-Modell als Laufzeit; kein Training ohne freigegebene Daten und Messkriterien.
