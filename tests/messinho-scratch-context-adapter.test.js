@@ -35,7 +35,7 @@ test('filters all adapter fields to the strict contract allow-list', () => {
   assert.ok(context.sentence_structure_codes.length <= 24);
   assert.ok(context.semantic_relation_types.length <= 8);
   assert.deepEqual(Object.keys(context.semantic_cues).sort(), [
-    'contrast_cues', 'negation_scope_cues', 'qualified_evaluation_cues', 'uncertainty_cues'
+    'causal_cues', 'comparative_cues', 'conditional_cues', 'contrast_cues', 'negation_scope_cues', 'qualified_evaluation_cues', 'temporal_cues', 'uncertainty_cues'
   ]);
 });
 
