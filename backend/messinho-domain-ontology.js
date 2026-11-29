@@ -33,7 +33,9 @@ export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
     'league_and_competition_context','youth_and_age_relative_development','talent_identification',
     'player_projection_and_uncertainty','injury_availability_and_return_to_play',
     'squad_building_and_team_needs','recruitment_and_transfer_strategy','contract_and_market_analysis',
-    'scout_calibration_and_quality'
+    'scout_calibration_and_quality','player_performance_analysis',
+    'player_evaluation_and_projection','scout_calibration_and_controlled_learning',
+    'recruitment_and_transfer_research'
   ]),
   computer_science: Object.freeze(['computing_foundations','algorithms_and_complexity','programming_languages','data_structures','databases','software_engineering','cybersecurity','machine_learning','retrieval_and_knowledge_systems','agent_orchestration']),
   linguistics: Object.freeze(['grammar','morphology','syntax','semantics','pragmatics','phonetics','lexicography','lexical_semantics']),
