@@ -111,3 +111,8 @@ python messinho_review_queue.py \
 ```
 
 The exporter assigns a stable 16-character record ID from the source path, line number and content, plus a full SHA-256 hash of each record's text. Include the legacy `synthetic_dialogue_v0_1.jsonl` batch as shown: its rows intentionally appear with missing metadata so reviewers can annotate or reject them; they are not silently upgraded or approved. The CSV includes the complete text, current review metadata, and blank reviewer-only fields for review date, result and notes. Existing CSV files are never overwritten unless `--overwrite` is explicitly supplied, protecting completed reviewer work. It is read-only with respect to source JSONL and manifests; it never approves records, invents reviewer evidence, changes rights status or starts training. Malformed input fails closed. Tests run in the from-scratch model CI workflow.
+
+
+## Token budget and balance reporting
+
+The read-only readiness report now breaks the existing whitespace-token estimate down by language profile, task category, and each language/task pair. These subtotals make corpus imbalance visible before any tokenizer is fitted. The subtotals must add back to the overall whitespace estimate. They remain estimates only: exact model-token counts are not reported until a tokenizer has been fitted on an approved training split. Do not fit the tokenizer on pending drafts or held-out evaluation data merely to obtain a token count.
