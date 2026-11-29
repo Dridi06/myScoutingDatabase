@@ -548,3 +548,44 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Neuer Test: tests/messinho-quality-hypothesis-intake.test.js.
 - Prüft wiederholte Qualitätsmängel, Ausschluss von pending/rejected Feedback, verifizierte Korrekturen, Trennung von Rating und Faktenkorrektur sowie Ausschluss von Rohdialogen.
 - Die neue Route wird nur auf Staging-Branch-Code ergänzt. Keine Supabase-Migration ausgeführt, keine Render-Deployments, keine Produktionsänderungen.
+
+
+## 56. Full Knowledge Architecture Audit — 2026-11-29
+
+### Audit checkpoint
+- Audit report: `docs/MESSINHO_KNOWLEDGE_ARCHITECTURE_AUDIT_2026-11-29.md`.
+- Audit commit: `f3545192fb7cfb9259d0da9ae4102127ec0a7f02`.
+- Scope: source inspection of core knowledge, canonical taxonomy, graph builder, rights registry, language profiles/lexicons, language knowledge access, 100-capability catalogue/runtime, technical curriculum and governance documentation.
+- No live database query, migration, model training, deployment or Production access was performed.
+
+### Verified baseline
+- Core knowledge: 23 compact first-party entries, all foundational, across 14 domains.
+- Linguistic intelligence: six language profiles; embedded detection lexicons contain only approximately 442 listed forms across the six small sets, not a comprehensive dictionary.
+- Language knowledge service reads active first-party authored DB entries, but live row counts were not checked.
+- Capability catalogue: 100 entries, 25 each for Analyse, Bewertung, Lernen and Recherche. Runtime exposes dispatch/specialist classifications but hardcodes `completion_verified_count: 0`; catalogue registration is not verified end-to-end competence.
+- Technical curriculum v2: 25 candidate concepts, candidate-only/not imported, rights review pending.
+- Rights registry: four exact works currently marked `verified_permitted`; approvals are scoped to exact works and retrieval URLs, not entire publishers/platforms.
+- Knowledge graph supports four levels (foundational/intermediate/advanced/specialist), typed relationships, provenance, rights checks, versioning and admin review. Existing architecture should be extended, not duplicated.
+
+### Gap findings
+- Geography, psychology, neuroscience, lexicography and medical specialties are not first-class taxonomy domains.
+- Neurology, orthopaedics, internal medicine and surgery are not separated into independently assessable specialty curricula.
+- All active core entries are foundational; no broad active master/specialist corpus was established.
+- The six embedded language lexicons are detection signals, not Duden-scale vocabulary.
+- The runtime reports zero completion-verified capabilities. No Master's/doctoral competence claim is justified without subject-specific expert review and unseen transfer assessments.
+- Existing knowledge foundation documentation contains historical rights-registry statements inconsistent with the currently inspected four-entry allowlist; reconcile after reviewing current evidence and live staging state.
+
+### Next implementation priority
+1. Build a backward-compatible domain ontology v2 proposal.
+2. Add geography, psychology, neuroscience, lexicography and explicit medical specialty domains.
+3. Map all 23 core concepts, 25 technical candidate concepts and 100 capability IDs to domains, prerequisites and knowledge gaps.
+4. Add classification precedence, ambiguity and backward-compatibility tests.
+5. Define knowledge-unit v2 with principles, mechanisms, formulas/units, worked examples, counterexamples, misconceptions, sources, rights, evidence and assessment records.
+6. Only then build domain-specific curriculum packs, lexical coverage and reasoning/application engines.
+
+### Guardrails
+- Staging branch only; no Production changes.
+- No database migration or live data mutation without separate approval.
+- No candidate activation, bulk ingestion or model training without rights/review/readiness gates.
+- Do not claim a capability or academic level as achieved without measured evaluation evidence.
+- Live staging DB row counts and migration state remain unverified in this source-only audit.
