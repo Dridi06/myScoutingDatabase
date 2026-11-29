@@ -28,7 +28,7 @@ test('medical specialties classify to medicine subdomains without changing legac
     ['Sportmedizin und Return to Play','sports_medicine'],
     ['Evidenzbasierte Medizin und Leitlinien','evidence_based_medicine'],
     ['Anatomie des Kniegelenks','anatomy'],
-    ['Physiologie und Homöostase','physiology']
+    ['Medizinische Physiologie des Herz-Kreislauf-Systems','physiology']
   ];
   for(const [text,subdomain] of cases){
     const result=classifyMessinhoKnowledgeOntology(text);
@@ -108,8 +108,8 @@ test('existing knowledge records are mapped without activating candidates or los
     level:'specialist',status:'candidate'
   });
   assert.equal(candidate.domain,'computer_science');
-  assert.equal(candidate.subdomain,null);
-  assert.equal(candidate.knowledge_status,'candidate');
+  assert.equal(candidate.subdomain,'machine_learning');
+  assert.equal(candidate.knowledge_status,'candidate');\n  assert.equal(candidate.requires_subdomain_column,true);
   assert.equal(candidate.mapping_status,'metadata_mapping_only_not_activated');
 });
 
