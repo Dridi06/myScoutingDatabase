@@ -3,12 +3,13 @@
  * It does not infer facts, resolve identities conclusively, or persist memory.
  * It packages recent conversational signals and clarification lifecycle hints.
  */
-export const MESSINHO_DIALOGUE_ENGINE_VERSION = '1.2.0';
+import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
+
+export const MESSINHO_DIALOGUE_ENGINE_VERSION = '1.2.1';
 const MAX_TEXT = 900;
 const MAX_TURNS = 12;
 const MAX_HISTORY_WINDOW = 60;
 const MAX_QUESTION_TEXT = 320;
-const SENSITIVE_CONTEXT_PATTERN = /(?:password|api[ _-]?key|access[ _-]?token|secret|private[ _-]?key|krank(?:heit|en)?|diagnos(?:e|ed)|medikament|therapie|depress(?:ion|iv)|diabetes|blutdruck|religion|muslim|islam|christ(?:entum|lich)|j[uü]disch|polit(?:ik|ische partei)|wahlentscheidung|ethn(?:ie|isch)|sexuell(?:e|er)? orientierung|homosexuell|straf(?:tat|verfahren)|vorstrafe)/iu;
 const MAX_FOCUS = 4;
 const CONNECTOR_PATTERN = /^\s*[¿¡]?\s*(?:w(?:\s+(?:kifech|chnowa|chnou|3lech|win|9addech))?|und|aber|also|dann|danach|davon|dazu|damit|darauf|deshalb|außerdem|zudem|weiter|nochmal|and|but|then|also|moreover|furthermore|what about|how about|et|mais|alors|ensuite|en plus|y|pero|entonces|adem[aá]s|وبعد|وزيد|أما|شنوة|شنو|علاش|توا)(?:$|[\s,:;!?؟])/iu;
 const REFERENTIAL_QUESTION_PATTERN = /^\s*(?:wie|warum|wieso|weshalb|welcher|welche|welches|was ist mit|wie sieht es mit|how|why|which|what about|how about|pourquoi|comment|lequel|laquelle|y cómo|por qué|cuál|شنوة|شنو|علاش|كيف|وين|قداش|كفاش)\b[\s\S]{0,260}\b(?:er|sie|es|ihn|ihm|sein(?:e|en|er|es)?|ihr(?:e|en|er|es)?|the same|that one|this one|he|she|it|him|her|his|hers|elle|lui|ça|cela|il|elle|lo|la|él|ella|eso|هذا|هذه|هو|هي|متاعو|متاعها)\b/iu;
@@ -140,7 +141,7 @@ export function buildMessinhoDialogueState({message,history=[],userRole='scout',
   // Historical sensitive content must not be re-emitted into dialogue-state context.
   // Keep turn positions intact for lifecycle detection, but exclude sensitive text
   // from every historical context field consumed by downstream routing.
-  const safeHistoricalText = item => item && !SENSITIVE_CONTEXT_PATTERN.test(item.text);
+  const safeHistoricalText = item => item && !isSensitiveMessinhoMemoryText(item.text);
   const previousUser = [...turns].reverse().find(item => item.role === 'user' && safeHistoricalText(item)) || null;
   const previousAssistant = [...turns].reverse().find(item => item.role === 'assistant' && safeHistoricalText(item)) || null;
   const safeLastAssistant = last?.role === 'assistant' && safeHistoricalText(last) ? last : null;
@@ -150,8 +151,8 @@ export function buildMessinhoDialogueState({message,history=[],userRole='scout',
   const clarificationReply = classifyMessinhoClarificationReply(currentMessage, pendingQuestion);
   const priorUserGoal = [...turns].reverse().find(item => item.role === 'user' && wordCount(item.text) >= 4 && safeHistoricalText(item)) || null;
   const followUpSignal = classifyMessinhoFollowUp(currentMessage, {assistantAwaitingAnswer: assistantAskedQuestion});
-  const olderUserGoals = olderTurns.filter(item => item.role === 'user' && wordCount(item.text) >= 4 && !SENSITIVE_CONTEXT_PATTERN.test(item.text)).slice(-3).map(item => item.text.slice(0, 360));
-  const olderAssistantQuestions = olderTurns.filter(item => item.role === 'assistant' && extractQuestionText(item.text) && !SENSITIVE_CONTEXT_PATTERN.test(item.text)).slice(-2).map(item => extractQuestionText(item.text).slice(0, 240));
+  const olderUserGoals = olderTurns.filter(item => item.role === 'user' && wordCount(item.text) >= 4 && !isSensitiveMessinhoMemoryText(item.text)).slice(-3).map(item => item.text.slice(0, 360));
+  const olderAssistantQuestions = olderTurns.filter(item => item.role === 'assistant' && extractQuestionText(item.text) && !isSensitiveMessinhoMemoryText(item.text)).slice(-2).map(item => extractQuestionText(item.text).slice(0, 240));
   const recentFocus = turns.filter(item => item.role === 'user' && safeHistoricalText(item)).slice(-MAX_FOCUS).map(item => item.text);
   const language = linguisticContext?.response_language || linguisticContext?.primary_language || null;
   return {
