@@ -165,7 +165,7 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(new Set(core.map(item=>item.key)).size,core.length,'core knowledge keys must be unique');
   const coreManifest=getMessinhoCoreKnowledgeManifest();
   assert.equal(coreManifest.entry_count,core.length+MESSINHO_GENERAL_WORLD_KNOWLEDGE.length+MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
-  assert.equal(coreManifest.entry_count,102);
+  assert.equal(coreManifest.entry_count,110);
   assert.deepEqual(coreManifest.levels,['foundational','intermediate']);
   const mappedCore=core.map(mapMessinhoKnowledgeRecordToOntology);
   assert.ok(mappedCore.every(item=>item.domain&&item.mapping_status==='metadata_mapping_only_not_activated'));
@@ -180,6 +180,14 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(coreByKey.get('physics.thermodynamics').subdomain,'thermodynamics');
   assert.equal(coreByKey.get('biology.evolution').subdomain,'evolution');
   assert.equal(coreByKey.get('computer.data-structures').subdomain,'data_structures');
+  assert.equal(coreByKey.get('banking.credit-risk').subdomain,'credit_and_lending');
+  assert.equal(coreByKey.get('banking.capital-adequacy').subdomain,'capital_and_funding');
+  assert.equal(coreByKey.get('financial-markets.bond-duration').subdomain,'equities_and_bonds');
+  assert.equal(coreByKey.get('financial-markets.diversification').subdomain,'portfolio_theory');
+  assert.equal(coreByKey.get('risk-management.var-es').subdomain,'quantitative_risk');
+  assert.equal(coreByKey.get('risk-management.stress-testing').subdomain,'stress_testing');
+  assert.equal(coreByKey.get('ethics.normative-frameworks').subdomain,'normative_ethics');
+  assert.equal(coreByKey.get('ethics.ai-fairness').subdomain,'ai_ethics');
 
   const mappedWorld=MESSINHO_GENERAL_WORLD_KNOWLEDGE.map(item=>mapMessinhoKnowledgeRecordToOntology({...item,status:'active'}));
   const mappedMedical=MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.map(item=>mapMessinhoKnowledgeRecordToOntology({...item,status:'active'}));
