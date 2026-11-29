@@ -35,6 +35,21 @@ test('retrieves mathematical, scientific, financial and football foundations',()
  assert.ok(getMessinhoCoreKnowledgeContext('Wie funktioniert Muskelhypertrophie?').items.some(item=>item.key==='sports.strength-hypertrophy'));
 });
 
+test('retrieves psychology, geography, economics and research-method foundations',()=>{
+ const cases=[
+  ['Was bedeutet Selbstwirksamkeit?','psychology','psychology.motivation'],
+  ['Was ist eine Kartenprojektion?','geography','geography.coordinates'],
+  ['Wie entsteht Inflation?','economics','economics.inflation'],
+  ['Was sind Opportunitätskosten?','economics','economics.opportunity-cost'],
+  ['Wie prüft man wissenschaftliche Evidenz?','research_methods','research.evidence']
+ ];
+ for(const [question,domain,key] of cases){
+  const result=getMessinhoCoreKnowledgeContext(question);
+  assert.equal(result.detected_domain,domain,question);
+  assert.ok(result.items.some(item=>item.key===key),question);
+ }
+});
+
 test('does not fabricate a hit for unrelated empty input',()=>{
  assert.deepEqual(getMessinhoCoreKnowledgeContext(''),{status:'miss',version:MESSINHO_CORE_KNOWLEDGE_VERSION,items:[]});
 });
