@@ -3827,3 +3827,19 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 ### Nächster konkreter Freigabeschritt
 - Qualifizierte Reviewer und zuständige Rechte-/Datenschutzverantwortliche müssen im Paket benannt werden und die echten Review-Referenzen liefern. Erst nach Rücklauf kann die bestehende CSV-Review-Queue verarbeitet und der Korpus-Gate erneut ausgeführt werden.
 - Nach bestandener Korpusfreigabe folgen Tokenizer-Fit, eigenes Training, Artefaktbereitstellung, authentifizierter Chat, 100-Fälle-Evaluation und tatsächliche iPhone-Abnahme in dieser Reihenfolge.
+
+
+## 164. Vollständiger Projekt-Audit — 2026-11-29
+
+- Read-only Audit des gesamten Repository-Branches `feature/messinho-conversation-engine`, des zugehörigen Supabase-Staging-Projekts und des Render-Staging-Service durchgeführt.
+- Detaillierter Bericht: `docs/MYSCOUTINGDATABASE_FULL_PROJECT_AUDIT_2026-11-29.md`.
+- Wesentliche Bestätigung: Linguistic Intelligence ist bereits vorhanden und umfasst sechs getrennte Sprachprofile sowie 84 aktive Sprachwissenseinträge. Diese bestehende Implementierung wird weiterverwendet, nicht parallel neu aufgebaut.
+- 100 Capability-IDs sind katalogisiert und dispatch-registriert; der Runtime-Bericht weist jedoch `completion_verified_count=0` aus. Kein End-to-End-Nachweis für alle 100 Funktionen.
+- Das eigene Modell ist weiterhin nicht trainiert und in Render nicht konfiguriert. 65 Draft-Records bleiben mit `rights_status=pending`; kein Trainingslauf, kein Checkpoint und kein echter 100-Fälle-Modellscore.
+- Staging-Datenbestand: 0 Spieler, 0 ASI-Kandidaten/Evidenz/Analysen/Prognosen, 2 Profile, 1 MESSINHO-Konversation mit 56 Nachrichten. Es liegt kein echter Scouting-Pilotdatenbestand vor.
+- Agent-Control ist `paused` mit `stop_requested=true`; Engineering-Review ist im Staging wegen des expliziten Gates deaktiviert. Der Stopp wurde nicht aufgehoben.
+- Supabase-Migrationsabgleich offen: 74 Remote-Einträge gegenüber 65 Repository-Dateien; 13 Remote-Namen ohne exakte Quelldatei, 7 Repository-Dateien ohne exakten Remote-Namensgegenpart, ein doppelter Remote-Migrationsname. Vor weiteren Migrationen ist eine Reconciliation erforderlich.
+- Security Advisor: Leaked Password Protection deaktiviert; SECURITY-DEFINER-RPC-Warnung geprüft (Admin-Guard im Funktionskörper vorhanden). Elf RLS-Tabellen ohne Policies sind server-only; anon/authenticated haben keinen SELECT-Grant, service_role besitzt die benötigten Rechte.
+- Neueste relevante CI-/Sandbox-/Safe-Smoke-Läufe auf Branch-HEAD waren erfolgreich. Das belegt Tests/Build, nicht echtes Modelltraining oder Live-Scouting.
+- Render Staging bleibt auf Runtime-Commit `005d35847fbd290fe2ddca54feb6b2621192e732`; Branch-HEAD enthält 14 spätere Commits, deren geprüfte Unterschiede nur Dokumentation/Dataset-Metadaten betreffen. Kein Deploy wurde ausgelöst.
+- Keine Code-, Datenbank-, Secret-, Environment-, Render- oder Production-Änderungen im Audit. Nächste Priorität: Migration-Reconciliation, Auth-/Health-Konfiguration, Build-Reproduzierbarkeit und danach die bestehenden Modell-/Korpus-Gates in ihrer dokumentierten Reihenfolge.
