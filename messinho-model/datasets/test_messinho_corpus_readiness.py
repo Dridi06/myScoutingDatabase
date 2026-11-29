@@ -361,7 +361,7 @@ class CorpusReadinessTests(unittest.TestCase):
                 '"review_status": "pending_review", "review_status": "approved"',
                 1,
             )
-            dataset.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+            dataset.write_text("\n".join(lines) + "\n", encoding="utf-8")
             data = json.loads(manifest.read_text(encoding="utf-8"))
             data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
             manifest.write_text(json.dumps(data), encoding="utf-8")
