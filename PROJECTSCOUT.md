@@ -1793,3 +1793,26 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Die 2.576 sind Whitespace-Schätzungen, keine exakten BPE-Modell-Tokens.
 - Keine automatische Rechtefreigabe, keine fingierte menschliche Review, kein Tokenizer-Fit und kein Training.
 - Nächste Priorität: das 17er-Grundpaket sauber in eine Review-Queue mit vorgeschlagenen Sprach-/Aufgaben-Metadaten überführen; danach sprachliche und fachliche Reviews der 65 Records organisieren.
+
+
+## 99. 17 Legacy-Dialoge in separate Metadaten-Review-Queue überführt — 2026-11-29
+
+### Umsetzung
+- Neue Datei: `messinho-model/datasets/legacy_dialogue_review_queue_v0_1.jsonl` mit 17 Kopien der Originalbeispiele.
+- Neues Manifest: `legacy_dialogue_review_queue_v0_1.manifest.json`; SHA-256 und Record-Anzahl sind auf die neue Queue bezogen.
+- Die Kopie enthält vorgeschlagene Sprachprofile und Aufgabenbereiche. Das TASK-Präfix wurde ausschließlich in der Kopie an die vorhandene Aufgaben-Taxonomie angepasst, damit die Schema-Konsistenzprüfung greift.
+- Sprachverteilung: de 14, en 1, ar 1, ar-tn 1. Aufgaben: smalltalk 6, dialogue_context 4, reasoning_math 2, translation_explanation 2, football_scouting 2, uncertainty_safety 1.
+- Die Originaldatei `synthetic_dialogue_v0_1.jsonl` wurde nicht geändert.
+- Regressionstest prüft 17 Records, vorgeschlagene Metadaten und den weiterhin blockierten Status.
+
+### Freigabegrenzen
+- Alle 17 Datensätze bleiben `pending_review`; `reviewed_by` und `review_reference` bleiben leer.
+- Manifestrechte bleiben `pending`; keine Trainingsfreigabe.
+- Vorschläge sind keine fachliche Sprachprüfung. Besonders Arabisch/Derja sowie die Zielsprachen-Zuordnung der Übersetzungsbeispiele müssen von kompetenten Prüfern bestätigt werden.
+- Die Queue enthält weder Französisch noch Spanisch und deckt nicht die 36 Sprach-/Aufgabenkombinationen ab.
+- Kein Tokenizer-Fit, kein Training, keine Checkpoint-Erstellung, kein Render-Deploy, keine Datenbank-/Secretänderung. Production unangetastet.
+
+### Nächster Schritt
+1. Dataset-Governance- und Schema-Tests für diese Queue in CI ausführen.
+2. Sprach-/Fachreview als konkrete Prüfliste pro Record vorbereiten.
+3. Erst nach tatsächlicher Prüfung Reviewer-Nachweise und Statusänderungen eintragen; Rechtefreigabe separat behandeln.
