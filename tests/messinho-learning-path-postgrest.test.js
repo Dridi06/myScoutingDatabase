@@ -132,3 +132,58 @@ test('real Supabase PostgREST client sends the user JWT on every recursive read'
     'link reads must filter to prerequisite relationships only'
   );
 });
+
+test('PostgREST authorization failures fail closed without leaking response bodies', async () => {
+  const requests = [];
+  const secretMarker = 'do-not-expose-this-response-body';
+  const fetchRejectingUnauthorized = async (input, init) => {
+    const request = input instanceof Request ? input : new Request(input, init);
+    requests.push({
+      authorization: request.headers.get('authorization'),
+      apikey: request.headers.get('apikey')
+    });
+    return new Response(JSON.stringify({ message: secretMarker }), {
+      status: 401,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  };
+
+  const authenticatedClient = createClient(
+    'https://staging-test.supabase.co',
+    'sb_publishable_test_key',
+    {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+        detectSessionInUrl: false
+      },
+      global: {
+        headers: { Authorization: 'Bearer user-jwt-test' },
+        fetch: fetchRejectingUnauthorized
+      }
+    }
+  );
+
+  const result = await resolveMessinhoKnowledgeLearningPath(authenticatedClient, {
+    targetConceptKey: 'target',
+    concepts: [{
+      id: 'target-id',
+      concept_key: 'target',
+      title: 'Target',
+      knowledge_level: 'advanced',
+      knowledge_status: 'active',
+      prerequisites: [],
+      valid_from: '2026-01-01T00:00:00.000Z',
+      valid_until: null
+    }],
+    now: new Date('2026-11-29T00:00:00.000Z')
+  });
+
+  assert.equal(result.status, 'query_error');
+  assert.equal(result.ready, false);
+  assert.equal(result.query_error.code, '401');
+  assert.ok(requests.length >= 1);
+  assert.ok(requests.every(request => request.authorization === 'Bearer user-jwt-test'));
+  assert.ok(requests.every(request => request.apikey === 'sb_publishable_test_key'));
+  assert.equal(JSON.stringify(result).includes(secretMarker), false);
+});
