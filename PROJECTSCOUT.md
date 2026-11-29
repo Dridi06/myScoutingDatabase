@@ -1189,7 +1189,7 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Der HTTP-Test prüft weiterhin Authentifizierung, owner-scoped Persistenz und Zeitstempel.
 - Zusätzlich wird geprüft, dass „Was ist Neuroplastizität?“ bei nicht verfügbarem lokalen Modell aus dem internen Grundlagenwissen beantwortet wird.
 - „Setze die Entwicklung fort“ bleibt dagegen im lokalen Modell-Fehlerpfad und wird nicht durch einen zufälligen Wissens-Treffer beantwortet.
-- Auf Commit `6e77a5c9ad68168dd35f7641b1b3aa891ca8ee8b`: **952/952 Tests bestanden**, Backend-Syntax erfolgreich und ein vollständiger CI-Lauf inklusive Vite-Build erfolgreich. Ein paralleler doppelter Build-Lauf war bei der Dokumentation noch in Bearbeitung.
+- Auf Code-Commit `6e77a5c9ad68168dd35f7641b1b3aa891ca8ee8b` und dem nachfolgenden Dokumentations-HEAD `a335891e784575c6bd2141bcba944bcc3f975e72`: **952/952 Tests bestanden**, Backend-Syntax und Vite-Build erfolgreich; zusätzlich Architektur-/Scratch-Worker-, Tokenizer- und Dataset-Governance-Tests erfolgreich. Alle für diesen HEAD ausgewiesenen CI-Checks sind abgeschlossen und grün.
 
 ### Automatische Fortsetzung
 - Eine stündliche Condition-Watch-Automation wurde eingerichtet, die den aktuellen `PROJECTSCOUT.md`-Checkpoint und Branch `feature/messinho-conversation-engine` liest und die Entwicklung ohne erneute „Los“-Anweisung fortsetzt.
@@ -1203,3 +1203,10 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Render-Staging ist noch auf dem älteren Live-Commit; die neuen Änderungen sind noch nicht deployed.
 - Vor dem Staging-Deploy sind die laufenden CI-Prüfungen abzuschließen. Für Render ist die Workspace-Auswahl zu bestätigen.
 - Danach: tatsächlichen Staging-Live-Commit, Health-Status und authentifizierten Chat-Smoke-Test nachweisen. Der vollständige 100-Fälle-Modellbenchmark bleibt an einen freigegebenen Modell-Checkpoint gebunden.
+
+
+### Tatsächliche Korpus-Readiness (CI-Ausgabe)
+- Der Readiness-Audit des vorhandenen 17-Beispiele-Synthetic-Drafts weist nur **639 geschätzte Whitespace-Tokens** aus; Zielwert sind 5.000.000.
+- Manifeststatus bleibt `pending`; Approver und Freigabereferenz fehlen. Record-Metadaten für Sprache, Aufgabenart und menschliche Review fehlen in diesem Draft.
+- Das Dataset-Governance-System blockiert den Trainingslauf korrekt. Die weiteren 24+24-Beispiel-Drafts bleiben ebenfalls in der Review-Queue und sind nicht trainierbar.
+- Kein Checkpoint wurde erzeugt oder als vorhanden behauptet. Die Architektur- und Scratch-Worker-Tests belegen die technische Pipeline, nicht ein trainiertes Sprachmodell.
