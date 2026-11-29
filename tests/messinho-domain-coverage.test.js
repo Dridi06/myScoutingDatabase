@@ -9,7 +9,7 @@ test('canonical knowledge taxonomy includes all requested cross-domain foundatio
  }
 });
 
-test('chemistry questions classify in German and English without falling into general knowledge',()=>{
+test('neurology and orthopaedics questions classify as medicine',()=>{\n for(const question of ['Was ist Neuroplastizität?','Erkläre das Nervensystem.','Was passiert bei einem Schlaganfall?','Was ist ein Meniskusriss?','Erkläre eine Tendinopathie.']) {\n  assert.equal(classifyMessinhoKnowledgeDomain(question),'medicine',question);\n }\n});\n\ntest('chemistry questions classify in German and English without falling into general knowledge',()=>{
  for(const question of ['Erkläre die chemische Reaktion einer Säure mit einer Base.','Was bedeutet Stöchiometrie?','Explain molecular bonding and chemical equilibrium.','What is the periodic table?']) {
   assert.equal(classifyMessinhoKnowledgeDomain(question),'chemistry',question);
  }
