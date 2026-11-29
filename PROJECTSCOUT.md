@@ -3076,3 +3076,40 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 2. Nach bestandener Prüfung den v5-Stand kontrolliert auf Render Staging deployen und einen read-only Post-Deploy-Smoke ausführen; Production bleibt ausgeschlossen.
 3. Danach den gemeinsamen mehrsprachigen Semantik-Benchmark für Paraphrasen, indirekte Fragen, Bedeutungsvarianten und Mehrdeutigkeiten vervollständigen.
 4. Anschließend Pronomenauflösung, Ellipsen und mehrstufige Referenzketten über denselben v5-Vertrag integrieren.
+
+
+## 143. Scratch-Kontext v5 auf Render Staging — 2026-11-29
+
+### Deployment
+- Zielservice: `myscoutingdatabase-messinho-staging` (`srv-dc3chlqjnfac73acd6ig`), bestätigter Workspace `My Workspace`.
+- Render-Branch: `feature/messinho-conversation-engine`; Auto-Deploy bleibt deaktiviert.
+- Deployment-Commit: `c14e445472664264d799c6367838fe11e1a629b1`.
+- Deploy `dep-dc63fc6c6qcc73avllr0`: **live**, Build erfolgreich.
+- Ein zweiter Deploy desselben Commits (`dep-dc63foqinacc73acfetg`) wurde unmittelbar danach registriert; Build erfolgreich, Render meldete zuletzt noch `update_in_progress`. Keine weiteren Deploy-Trigger auslösen, bis dieser Status geklärt ist.
+- Production wurde nicht angesprochen.
+
+### Staging-Build und Startbelege
+- Render-Build-Logs: Node-Suite **994/994 bestanden**, 0 fehlgeschlagen; Vite-Build erfolgreich (1643 Module transformiert).
+- Runtime-Logs: `npm start` und `node backend/server.js` starteten; API lauschte auf Port 10000.
+- Supabase Data API lieferte HTTP 200.
+- Render meldete den Service als live.
+- Ein unabhängiger externer HTTP-Smoke auf die URL konnte aus der aktuellen Ausführungsumgebung nicht durchgeführt werden; keine HTTP-Statuscodes für öffentliche App-Routen behaupten.
+- Es liegen in diesem Lauf keine neuen Request-Logs für einen gezielten Auth-/Health-Smoke vor.
+
+### Wichtige Laufzeitgrenze
+- Runtime-Log meldet weiterhin `MESSINHO local scratch configured=false`.
+- `local_model_status=not_configured` bleibt damit der maßgebliche Zustand: Der v5-Kontextvertrag und seine Vorverarbeitung sind deployed, aber ein eigener trainierter lokaler Modell-Checkpoint ist nicht geladen.
+- Der erfolgreiche Node-Testlauf beweist Vertrags-/Regressionsverhalten, nicht autonome freie Sprachgenerierung oder Modelltraining.
+- Das autonome Engineering-Review bleibt wegen des expliziten Staging-Gates deaktiviert; keine Sicherheitsfreigabe wurde umgangen.
+
+### Python-Testabsicherung
+- Neuer Workflow `.github/workflows/messinho-linguistic-context-python.yml` ergänzt: Python 3.12, `py_compile` und `unittest` für den v5-Kontrakt.
+- Workflow-Datei wurde committed; ein zugehöriger abgeschlossener GitHub-Workflow-Lauf ist in der aktuellen Abfrage noch nicht nachgewiesen. Nicht als bestanden markieren.
+- Die eigenständige Python-v5-Prüfung bleibt offen.
+
+### Nächste Schritte
+1. Den doppelten Render-Deploy-Status abwarten/klären; keine weiteren Deploys starten.
+2. Python-v5-Workflow-Ausführung nachweisen.
+3. Scratch-Konfiguration untersuchen: erforderliche lokale Modellartefakte, Worker-Pfad, Konfiguration und sichere Staging-Bereitstellung; keine externen Provider als Fallback.
+4. Sobald der lokale Worker konfiguriert ist, read-only Health-/Auth-Smoke und einen echten v5-Payload-End-to-End-Test durchführen.
+5. Erst danach Pronomenauflösung, Ellipsen und mehrstufige Referenzketten weiter integrieren.
