@@ -1,6 +1,7 @@
 -- MESSINHO Domain Ontology v2 – additive schema proposal.
 -- STAGING branch only. This file is NOT applied by this commit.
 -- No data is inserted, updated, deleted, activated or reclassified.
+-- Align the persisted knowledge domains with all 20 curated runtime domains.
 -- Apply only after a separately approved staging migration window.
 
 alter table public.messinho_knowledge_concepts
@@ -19,7 +20,7 @@ alter table public.messinho_knowledge_concepts
     'mathematics','physics','chemistry','biology','medicine','ethics',
     'risk_management','banking','financial_markets','statistics',
     'sports_science','football','computer_science','geography',
-    'psychology','neuroscience','linguistics','general'
+    'psychology','neuroscience','linguistics','economics','research_methods','general'
   ));
 
 alter table public.messinho_domain_knowledge
