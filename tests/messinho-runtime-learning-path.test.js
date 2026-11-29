@@ -16,7 +16,7 @@ test('runtime curricula cover every curated knowledge entry exactly once',()=>{
  assert.deepEqual(summary.runtime_entries_without_curriculum,[]);
 });
 
-test('all 166 runtime knowledge concepts have ready prerequisite-first paths',()=>{
+test('all 185 runtime knowledge concepts have ready prerequisite-first paths',()=>{
  const summary=getMessinhoRuntimeCurriculumSummary();
  for(const key of summary.mapped_concepts){
   const result=buildMessinhoRuntimeLearningPath(key);
