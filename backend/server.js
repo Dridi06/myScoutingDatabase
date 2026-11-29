@@ -76,6 +76,7 @@ import { buildMessinhoContextIntelligence } from './messinho-context-intelligenc
 import { buildMessinhoResponseIntelligence } from './messinho-response-intelligence.js';
 import { buildMessinhoReasoningIntelligence } from './messinho-reasoning-intelligence.js';
 import { buildMessinhoAnswerVerification } from './messinho-answer-verification.js';
+import { buildMessinhoLanguageUnderstandingTrace } from './messinho-language-understanding-diagnostics.js';
 
 // Timestamp every backend log and every JSON response. Database event timestamps
 // remain the authoritative event time; this adds an explicit UTC response/log time.
@@ -2377,6 +2378,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
     };
     const linguisticContext={...(correctionApplied?buildMessinhoLinguisticContext(interpretedMessage,safeContextHistory):baseLinguisticContext),input_interpretation:inputInterpretation};
     let linguisticKnowledgeStatus='not_loaded';
+    let languageUnderstandingTrace=null;
     const respond=async payload=>{
       const researchContext=payload.researchContext||((payload.sources?.length||payload.profile||payload.player||payload.club||payload.team||payload.entities?.length)?{
         player:payload.player||null,club:payload.club||null,team:payload.team||null,
@@ -2401,6 +2403,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       const {error:touchError}=await db.from('messinho_conversations').update({updated_at:new Date().toISOString()}).eq('id',conversationId).eq('owner_id',ownerId);
       if(touchError)console.warn('MESSINHO conversation timestamp update unavailable:',touchError.code||'unknown');
       return res.json({...payload,conversation_id:conversationId,linguistic_intelligence:clientLinguisticIntelligence,linguistic_knowledge:{status:linguisticKnowledgeStatus},
+        ...(profile.role==='admin'&&languageUnderstandingTrace?{language_understanding_trace:languageUnderstandingTrace}:{}),
         timestamps:{client_submitted_at:clientSubmittedAt,server_received_at:serverReceivedAt,input_persisted_at:storedUserMessage.created_at,
           processing_started_at:processingStartedAt,output_generated_at:outputGeneratedAt,output_persisted_at:storedAssistantMessage?.created_at||null},
         input_correction:correctionApplied?{applied:true,corrected:interpretedMessage,confidence:correction.confidence}:correction.changed?{applied:false,suggested:correction.corrected,confidence:correction.confidence}:{applied:false}});
@@ -2471,6 +2474,15 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       userRole:profile.role,
       dialogueAdaptationContext,
       env:process.env
+    });
+    languageUnderstandingTrace=buildMessinhoLanguageUnderstandingTrace({
+      linguisticContext,
+      linguisticKnowledgeResult,
+      dialogueState,
+      continuityContext:conversationContinuityContext,
+      intentEvidenceContext,
+      inputInterpretation,
+      cognitiveResult
     });
     const learningPathRequest=parseMessinhoRuntimeLearningPathRequest(interpretedMessage);
     if(learningPathRequest){
