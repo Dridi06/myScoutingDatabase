@@ -3852,3 +3852,48 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Safe-Smoke `46285240321` hatte zunächst einen 15-Sekunden-Timeout während des Render-Kaltstarts. Render-Logs bestätigten den zeitgleichen Start einer neuen Instanz. Der Read-only-Retry-Job `141416514111` war erfolgreich: Health HTTP 200, DB `ok`, Auth `ready`, provider-independent MESSINHO-Core, lokales Modell `not_configured`, unauthentifizierter Chat HTTP 401, keine Datenbankmutation.
 - Authentifizierte Modellgenerierung wurde nicht getestet. Isolated Engineering Sandbox Run `46285240334` war beim letzten Abruf noch `pending` und wird nicht als bestanden ausgegeben.
 - Kein Render-Deploy, keine Supabase-/Secret-/Environment-Änderung und keine Production-Aktion.
+
+
+## 165. Sicherheits-Follow-ups, eigenes Modell als einzige Runtime und Staging-Live-Verifikation — 2026-11-29
+
+### Sichere Implementierungen
+- Systemdiagnose-API verlangt vor Ausführung sowohl `confirm_database_writes=true` als auch `confirm_temporary_auth_accounts=true`. Ohne beide Werte wird HTTP 409 zurückgegeben; es werden keine Auth-Testkonten erstellt und kein Diagnosebericht gespeichert.
+- MESSINHO-Diagnose-API verlangt `confirm_database_writes=true`, bevor Diagnosebericht und temporärer owner-scoped Memory-Write/Read/Delete-Roundtrip ausgeführt werden.
+- Admin-Diagnose-UI zeigt die tatsächlichen Schreib-/Testkonto-Nebenwirkungen vor dem Start an und fordert explizite Bestätigung.
+- Die optionale Modellprobe ist jetzt korrekt an `probeLocalModel` gebunden und wird ausdrücklich als lokale Probe des eigenen MESSINHO-Checkpoints ausgewiesen. Kein externer Modellanbieter wird kontaktiert.
+- Full-Stack-Audit-Kommentar beschreibt die echten DB-Nebenwirkungen korrekt: ohne DB-/Owner-Kontext read-only; mit authentifiziertem Kontext ein synthetischer Memory-Roundtrip mit Cleanup.
+- Root-`.env.example` enthält keine `OPENAI_*`- oder alten Hosted-Model-App-Variablen mehr; dokumentiert sind ausschließlich lokale Scratch-Checkpoint-/Tokenizer-Pfade. Die tatsächlichen Render-Environment-Variablen wurden nicht verändert.
+- README und Inference-Dokumentation legen fest: nur projekt-eigene MESSINHO-Gewichte; Drittanbieter-Modelle sind archivierte historische Notizen, nicht aktivierbar. vLLM ist nur ein optionaler self-hosted Transport für eigene Gewichte; kein OpenAI-Modell und kein Hosted-LLM-Fallback.
+- Safe-Smoke-Healthprobe wartet bis zu 60 Sekunden und versucht bei Kaltstart-/Gatewayfehlern genau einen begrenzten Retry. Workflow-Zeitlimit vier Minuten.
+
+### Tests und Deployment-Nachweis
+- Staging Branch CI auf Runtime-Commit `572f42645453b3b12c85d4d15a5963f447d537f5`: Run `46285789591` erfolgreich, inklusive Node-Regression, Backend-Syntax und Vite-Production-Build.
+- Node-Testlauf `46285789624`: **1.029 bestanden, 0 fehlgeschlagen**.
+- Linguistik-/Python-Contract `46285789576` und Backend-Syntax `46285789560`: erfolgreich.
+- Isolated Engineering Sandbox `46285784796`: Toolchain-/Projektvalidierung erfolgreich. Das Payload-Prepare und der Evidence-Callback wurden übersprungen; dies ist kein Nachweis eines autonomen Engineering-Jobs.
+- Render Staging Deploy `dep-dc65eid6e07s73csf9ug`: `live`, tatsächlicher Runtime-Commit `572f42645453b3b12c85d4d15a5963f447d537f5`.
+- Post-Deploy Safe-Smoke `46286207273`: Health HTTP 200, Datenbank `ok`, Auth `ready`, MESSINHO-Core `provider_independent`, externe Recherche `ready`, unauthentifizierter Chat HTTP 401 und keine Datenbankmutation.
+- Der Safe-Smoke meldet weiterhin `local_model_status=not_configured`; authentifizierte Modellgenerierung wurde nicht getestet.
+- Branch-HEAD nach dem Runtime-Deploy enthält danach nur noch die Safe-Smoke-Workflow-Trigger-Erweiterung und Dokumentationsupdates. Render Auto-Deploy bleibt ausgeschaltet.
+
+### Aktueller Supabase-Staging-Befund
+- 43 öffentliche Tabellen; alle 43 mit RLS aktiviert; 52 Policies; 22 öffentliche Funktionen.
+- 84 aktive `messinho_language_knowledge`-Einträge, genau 14 je Profil (de, en, fr, es, ar, ar-tn); alle `original_authored`.
+- `messinho_agent_tasks`, `messinho_agent_traces`, `messinho_agent_memory`, `messinho_engineering_jobs`, `messinho_engineering_memory`, `messinho_improvement_hypotheses`, `messinho_feedback` und `messinho_feedback_reviews`: jeweils 0 Datensätze.
+- `messinho_agent_control` bleibt `paused`, `stop_requested=true`. Dieser Stopp wurde nicht verändert.
+- Die einzige aktive Modellversion ist die deterministische Positionsgewichtungs-Baseline mit `trained=false`; `asi_training_runs` bleibt leer.
+- Die elf RLS-Tabellen ohne Policies haben keine direkten Grants für `anon` oder `authenticated`; keine Grant-/RLS-Änderung vorgenommen.
+- Security Advisor: Leaked Password Protection deaktiviert; SECURITY-DEFINER-Warnung zu `admin_set_scout_approval` bleibt bestehen, Funktionskörper prüft aber `auth.uid()` und `private.is_admin()`, `search_path` ist leer, `anon` hat kein EXECUTE.
+- Migration-Reconciliation bleibt offen: 74 Remote-Historieneinträge gegenüber 65 Repository-Dateien; 13 Remote-Namen ohne exakte Quelldatei und 7 Repository-Dateien ohne exakten Namensgegenpart. Keine Migration ausgeführt.
+
+### Verbindliche Grenzen / Pilotstatus
+- Keine Supabase-Migration, kein SQL-Grant-/RLS-Change, keine Datenmutation, keine Testkonto-Erstellung, keine Secrets-/Environment-Änderung und kein Production-Zugriff.
+- Die Diagnose-Endpunkte wurden nicht aufgerufen; Consent-Gates wurden nur mit Fake-Supabase-Clients in CI geprüft.
+- 65 Korpus-Drafts bleiben bei rund 2.576 geschätzten Whitespace-Tokens und ohne menschliche Freigabe/Rechtefreigabe. Kein Korpus-Freeze, kein Tokenizer-Fit, kein Training und kein Checkpoint.
+- MESSINHO ist weiterhin nicht pilot-abgenommen: eigener lokaler Checkpoint/Tokenizer/Manifest fehlen in Staging, authentifizierte Modellantworten und der 100-Fälle-Live-Benchmark fehlen, iPhone-Visualabnahme offen.
+- Der Render-Service hat weiterhin keinen Plattform-`healthCheckPath`; der Service läuft im Free-Plan. Keine Service-Konfigurationsänderung ohne separate Freigabe.
+
+### Nächster menschlicher Freigabeschritt
+- Für den Trainingskorpus müssen qualifizierte Reviewer die sechs Sprachprofile prüfen; Rechte-/Datenschutzfreigaben für externe Quellen bleiben separat erforderlich. Bis dahin dürfen die 65 Drafts nicht trainiert werden.
+- Der dokumentierte Agent-Control-Stopp bleibt bestehen; kein automatisches Wiederanlaufen und keine Datenbankmutation ohne gesonderte Freigabe.
+- Detaillierter Gesamtbericht: `docs/MYSCOUTINGDATABASE_FULL_PROJECT_AUDIT_2026-11-29.md`.
