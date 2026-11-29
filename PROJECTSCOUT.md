@@ -3926,3 +3926,18 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Kein OpenAI-/Hosted-LLM-/Drittanbieter-Modell als Runtime oder Fallback. Nur eigene MESSINHO-Gewichte und lokale Inferenz.
 - Keine neuen Testkonten, Testtokens oder erfundenen Auth-Sessions. Keine Diagnose-Endpunkte mit Schreibnebenwirkungen ohne explizite Bestätigung.
 - Dieser Checkpoint dokumentiert den Stand und die nächsten Schritte; er behauptet nicht, dass die offenen Freigaben, Migrationen, Modellartefakte oder Pilotprüfungen erledigt seien.
+
+## 167. Read-only-Migrationsabgleich: erste Provenienz- und Schema-Befunde — 2026-11-29
+
+- Remote-Historie erneut direkt aus Staging gelesen: 74 Einträge, 74 eindeutige Versionsnummern, 73 eindeutige Namen. Repository enthält 65 SQL-Dateien unter `supabase/migrations/`.
+- 13 Remote-Namen haben nach Präfixnormalisierung keine direkte Quelldatei; die Detailprüfung trennt davon sechs echte historische Quelltext-/Provenienz-Lücken von plausiblen Alias-/Zusammenfassungsgruppen.
+- Sechs Remote-Namen ohne eindeutige aktuelle Quelldatei: `20261125030000_asi_core_schema`, `20261126150000_staging_rls_performance_hardening`, `20261126151000_profiles_update_policy_merge`, `20261126152000_revoke_default_api_grants`, `auth_signup_username_fallback`, `messinho_model_approval_metadata`. Zugehörige Kernobjekte/Teileffekte sind im heutigen Schema vorhanden (u. a. ASI-Kerntabellen, Model-Approval-Spalten, Signup-Trigger/Funktion und Profile-Policies); die ursprüngliche SQL-Provenienz ist dadurch nicht bewiesen.
+- Doppelte Remote-Versionen mit identischem Namen `messinho_hypothesis_governance`: `20261126160315` und `20261126160720`; im aktuellen Repository existiert eine passende Datei. Auch Language-Knowledge- und Lexicon-Historie enthält je zwei plausible Einträge für eine aktuelle Quelldatei.
+- Mehrere frühere Einzelmigrationen sind offenbar in aktuellen Dateien zusammengeführt (u. a. Engineering-Scheduler/Review-Runs und Sandbox-Memory/Review-Gate). Als Alias-Zuordnung dokumentiert, nicht als nachgewiesene Byte-Gleichheit.
+- Sonderkonflikt `messinho_myki_tickets`: Remote-Historieneintrag und Tabellen/RPC sind vorhanden, aber die aktuelle gleichnamige Repository-Datei trägt weiterhin den Kommentar „Draft only“. Nicht erneut ausführen; Git-Historie und Remote-Objektdefinition müssen die Herkunft klären.
+- Sonderkonflikt `messinho_knowledge_memory`: Tabelle samt vier owner-scoped Policies und Grants für `authenticated`/`service_role` ist in Staging vorhanden, aber ohne passenden Eintrag in der Remote-Migrationsliste. Quelldatei existiert. Nicht erneut anwenden.
+- `20261129010000_messinho_ontology_v2_fields.sql` bleibt ein nicht angewandter Vorschlag und ist bewusst keine fehlende Remote-Migration.
+- Detailbericht: `docs/MIGRATION_HISTORY_RECONCILIATION_2026-11-29.md`.
+- Weiteres Vorgehen: sechs historische Quelltexte rekonstruieren, Aliasgruppen durch vollständigen Objektvergleich verifizieren, doppelte Versionsnamen und Draft-Konflikt aufklären; erst danach einen sicheren Migrationsplan erstellen. Kein `migration repair`, kein Reset, keine DDL/DML-Änderung.
+- Sandbox Run `46286377207` war bei der letzten Abfrage weiterhin `in_progress`: Compiler-Image-Build lief, eigentliche Sandbox-Ausführung und Evidence-Callback waren noch nicht gestartet. Nicht als bestanden werten.
+- Diese gesamte Migrationenprüfung war read-only; keine Datenbankänderung und kein Deploy.
