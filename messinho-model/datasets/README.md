@@ -145,3 +145,9 @@ Every record remains `pending_review`. Use `LANGUAGE_REVIEW_GUIDE.md` and the de
 - Every record remains pending_review; reviewer evidence is empty. Dataset manifests remain rights_status: pending, with no owner approval evidence. The two newer draft manifests retain placeholder hashes until content review and finalization.
 - Automated governance tests assert this pending state and block training. A passing test is not a human review or rights approval.
 - No tokenizer fit, training, checkpoint, deployment, database mutation or production change has been performed.
+
+## Prepared human review worksheet (2026-11-29)
+
+A deterministic export of the three current draft inputs is committed as `review_queue_v0_1.csv` (65 records: 17 legacy synthetic examples, 24 German/English authored drafts, 24 multilingual drafts). It follows the review exporter field contract and includes stable record IDs, canonical-record SHA-256, text SHA-256, source/line identity, independent content/language/privacy/source-rights review fields, and the complete draft text.
+
+The worksheet is a review aid only. All source manifests and JSONL files remain unchanged; no reviewer identities, review references, approvals, rights statuses or hashes were filled in. Missing review/rights metadata remains visibly missing or pending. Re-export after any source-record change and do not treat this committed snapshot as current if the source JSONL files change.
