@@ -7,20 +7,20 @@
 export const MESSINHO_DISCOURSE_REFERENCE_VERSION = '0.1.0';
 
 const MENTION_PATTERNS = Object.freeze({
-  de: /\b(?:spieler|stürmer|stuermer|verteidiger|torwart|mittelfeldspieler|flügelspieler|fluegelspieler)\b/giu,
-  en: /\b(?:player|striker|forward|defender|goalkeeper|midfielder|winger)\b/giu,
-  fr: /\b(?:joueur|joueuse|attaquant|attaquante|défenseur|defenseur|gardien|gardienne|milieu)\b/giu,
-  es: /\b(?:jugador|jugadora|delantero|delantera|defensa|portero|portera|centrocampista)\b/giu,
+  de: /(?<![\\p{L}\\p{N}])(?:spieler|stürmer|stuermer|verteidiger|torwart|mittelfeldspieler|flügelspieler|fluegelspieler)(?![\\p{L}\\p{N}])/giu,
+  en: /(?<![\\p{L}\\p{N}])(?:player|striker|forward|defender|goalkeeper|midfielder|winger)(?![\\p{L}\\p{N}])/giu,
+  fr: /(?<![\\p{L}\\p{N}])(?:joueur|joueuse|attaquant|attaquante|défenseur|defenseur|gardien|gardienne|milieu)(?![\\p{L}\\p{N}])/giu,
+  es: /(?<![\\p{L}\\p{N}])(?:jugador|jugadora|delantero|delantera|defensa|portero|portera|centrocampista)(?![\\p{L}\\p{N}])/giu,
   ar: /(?:اللاعب|لاعب|المهاجم|مهاجم|المدافع|مدافع|الحارس|حارس|لاعبة)/gu,
   'ar-tn': /(?:اللاعب|لاعب|joueur|el joueur|el la3eb|اللاعبة)/giu
 });
 const REFERENCE_PATTERNS = Object.freeze({
-  de: /\b(?:er|sie|es|ihn|ihm|dieser|diese|dieses)\b/giu,
-  en: /\b(?:he|she|it|they|him|her|them|this|that)\b/giu,
-  fr: /\b(?:il|elle|ils|elles|lui|ce|cet|cette)\b/giu,
-  es: /\b(?:él|ella|ellos|ellas|lo|eso|este|esta)\b/giu,
+  de: /(?<![\\p{L}\\p{N}])(?:er|sie|es|ihn|ihm|dieser|diese|dieses)(?![\\p{L}\\p{N}])/giu,
+  en: /(?<![\\p{L}\\p{N}])(?:he|she|it|they|him|her|them|this|that)(?![\\p{L}\\p{N}])/giu,
+  fr: /(?<![\\p{L}\\p{N}])(?:il|elle|ils|elles|lui|ce|cet|cette)(?![\\p{L}\\p{N}])/giu,
+  es: /(?<![\\p{L}\\p{N}])(?:él|ella|ellos|ellas|lo|eso|este|esta)(?![\\p{L}\\p{N}])/giu,
   ar: /(?:هو|هي|هم|هذا|هذه|ذلك|تلك)/gu,
-  'ar-tn': /\b(?:houwa|howa|hiya|hia|houma|hedha|hedhi)\b|(?:هو|هي|هم|هذا|هذي)/giu
+  'ar-tn': /(?<![\\p{L}\\p{N}])(?:houwa|howa|hiya|hia|houma|hedha|hedhi)(?![\\p{L}\\p{N}])|(?:هو|هي|هم|هذا|هذي)/giu
 });
 const LANGUAGE_IDS = Object.keys(MENTION_PATTERNS);
 const MAX_SEGMENTS = 12;
@@ -30,8 +30,8 @@ const MAX_LOOKBACK = 3;
 function safeText(value) {
   return typeof value === 'string' ? value.slice(0, 4000) : '';
 }
-function languageOf(segment) {
-  const value = segment?.language_analysis?.primary_language || segment?.language_hint;
+function languageOf(segment, fallbackLanguage = null) {
+  const value = segment?.language_analysis?.primary_language || segment?.language_hint || fallbackLanguage;
   return LANGUAGE_IDS.includes(value) ? value : null;
 }
 function collect(pattern, text, kind, segmentIndex, languageId) {
@@ -51,14 +51,14 @@ function collect(pattern, text, kind, segmentIndex, languageId) {
  * Output is deliberately candidate-based. It does not infer a player's identity,
  * gender, team membership, or the truth of a pronoun's intended antecedent.
  */
-export function buildMessinhoDiscourseReferenceAnalysis(inputSegments) {
+export function buildMessinhoDiscourseReferenceAnalysis(inputSegments, options = {}) {
   const segments = (Array.isArray(inputSegments) ? inputSegments : []).slice(-MAX_SEGMENTS);
   const mentions = [];
   const references = [];
   for (let index = 0; index < segments.length; index += 1) {
     const segment = segments[index];
     const text = safeText(segment?.text);
-    const languageId = languageOf(segment);
+    const languageId = languageOf(segment, options?.fallbackLanguage);
     if (!text || !languageId) continue;
     mentions.push(...collect(MENTION_PATTERNS[languageId], text, 'player_mention_candidate', index, languageId));
     references.push(...collect(REFERENCE_PATTERNS[languageId], text, 'pronoun_reference_candidate', index, languageId));
