@@ -68,6 +68,8 @@ export function buildMessinhoLanguageUnderstandingTrace({
         scope: 'bounded_candidates_not_verified_meaning'
       },
       dialogue: {
+        question_form: ['direct', 'indirect'].includes(linguisticContext?.signals?.question_form)
+          ? linguisticContext.signals.question_form : 'none',
         follow_up_signal: dialogueState?.continuity?.follow_up_signal || 'none',
         assistant_awaiting_answer: dialogueState?.continuity?.assistant_awaiting_answer === true,
         clarification_status: dialogueState?.continuity?.clarification_reply?.status || 'none',
