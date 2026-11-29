@@ -1,7 +1,9 @@
 /**
  * MESSINHO Full-Stack Intelligence & Sandbox Audit.
- * Read-only by default. Synthetic checks never execute tools, mutate memory,
- * change model weights, dispatch sandbox jobs or contact external providers.
+ * No tool execution, model-weight changes, sandbox dispatch or external-provider calls.
+ * Without an authenticated DB/owner context the audit is read-only. With that context,
+ * the memory-integrity layer performs one synthetic owner-scoped write/read/delete
+ * round-trip and records whether cleanup was confirmed.
  */
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
