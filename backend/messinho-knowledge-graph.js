@@ -5,6 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 import { MESSINHO_KNOWLEDGE_DOMAINS, classifyMessinhoKnowledgeDomain } from './messinho-domain-knowledge.js';
+import { mapMessinhoKnowledgeRecordToOntology } from './messinho-domain-ontology.js';
 import { verifyMessinhoSourceRights, isMessinhoRegisteredSourceUrl } from './messinho-rights-registry.js';
 
 const clean=(value,max=1800)=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max);
@@ -59,7 +60,9 @@ export function buildMessinhoKnowledgeConcept(input={},now=new Date()){
   valid_from:nowIso,valid_until:null,review_due_at:input.review_due_at||null,created_at:nowIso,updated_at:nowIso,
   content_fingerprint:contentFingerprint
  };
- return {eligible:true,record};
+ // Ontology metadata is returned beside the persistence payload. It is never
+ // included in the DB record until the staging schema migration is approved.
+ return {eligible:true,record,ontology_mapping:mapMessinhoKnowledgeRecordToOntology(record)};
 }
 
 function rank(question,rows,limit){
@@ -152,7 +155,7 @@ export async function findMessinhoKnowledgeConcepts(db,question,{limit=6}={}){
     ranked.unshift({record:exactActive,score:1,overlap:1,minimumOverlap:1,minimumScore:0});
    }
   }
-  const items=ranked.map(item=>({...item.record,relevance:Number(item.score.toFixed(3))})).slice(0,Math.max(1,Math.min(12,limit)));
+  const items=ranked.map(item=>({...item.record,relevance:Number(item.score.toFixed(3)),ontology_mapping:mapMessinhoKnowledgeRecordToOntology(item.record)})).slice(0,Math.max(1,Math.min(12,limit)));
   if(!items.length)return {status:'miss',items:[]};
   const ids=items.map(item=>item.id);
   const links=await db.from('messinho_knowledge_links').select('from_concept_id,to_concept_id,relation_type,rationale').or('from_concept_id.in.('+ids.join(',')+'),to_concept_id.in.('+ids.join(',')+')');
