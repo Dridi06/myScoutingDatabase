@@ -744,3 +744,11 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Keine Staging-Daten geschrieben oder geändert.
 - Keine Rechte-, RLS- oder Freigaberegeln verändert.
 - Kein Deployment und keine Production-Änderung.
+
+
+### Nachweis der Regressionstests
+- Vollständige Node-Test-Suite auf Code-Commit `93ac22585ab09c1236ba661286baa55c698998b5`: **902 Tests bestanden, 0 fehlgeschlagen** (Workflow `46208148807`).
+- Backend-Syntax-Workflow auf demselben Commit: **erfolgreich** (Workflow `46208148788`).
+- Der erste Lauf der Staging-Branch-CI wurde beim Folge-Commit abgebrochen, bevor Regression und Vite-Build ausgeführt wurden.
+- Der abgebrochene Staging-CI-Job wurde gezielt erneut gestartet; Run `46208148819`, Attempt 2, war zum Dokumentationszeitpunkt queued. Bis zum Abschluss gilt der Build nicht als bestanden.
+- Engineering-Sandbox wurde cancelled; daraus wird kein erfolgreicher Isolationstest abgeleitet.
