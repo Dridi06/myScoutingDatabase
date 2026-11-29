@@ -1,0 +1,47 @@
+name: MESSINHO governed pretraining tests
+
+on:
+  push:
+    branches:
+      - feature/messinho-conversation-engine
+    paths:
+      - "messinho-model/datasets/**"
+      - "messinho-model/tokenizer/**"
+      - "messinho-model/architecture/**"
+      - "messinho-model/checkpoints/**"
+      - "messinho-model/training/**"
+      - ".github/workflows/messinho-governed-pretraining.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "messinho-model/datasets/**"
+      - "messinho-model/tokenizer/**"
+      - "messinho-model/architecture/**"
+      - "messinho-model/checkpoints/**"
+      - "messinho-model/training/**"
+      - ".github/workflows/messinho-governed-pretraining.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  governed-pretraining-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out staging branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install CPU PyTorch
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+      - name: Run rights-gated dataset and training tests
+        working-directory: messinho-model/training
+        env:
+          PYTHONPATH: ../architecture:../datasets:../tokenizer:../checkpoints:.
+        run: |
+          python -m unittest -v test_messinho_dataset_pipeline.py test_messinho_train_run.py
