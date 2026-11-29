@@ -1,6 +1,8 @@
 import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { validateMessinhoReasoning } from './messinho-reasoning-validation.js';
+import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
+export { isSensitiveMessinhoMemoryText };
 
 export const MESSINHO_COGNITIVE_ROUTER_VERSION='1.6.0';
 
@@ -11,20 +13,21 @@ export const MESSINHO_INTENTS=Object.freeze([
 const MAX_MEMORY_ITEMS=50;
 const MAX_MEMORY_TEXT=320;
 
-const SENSITIVE_MEMORY_PATTERN=/(?:passw(?:ort|ord)|api[ _-]?key|access[ _-]?token|secret|private[ _-]?key|krank(?:heit|en)?|diagnos(?:e|ed)|medikament|therapie|depress(?:ion|iv)|diabetes|blutdruck|religion|muslim|islam|christ(?:entum|lich)|j[uü]disch|polit(?:ik|ische partei)|wahlentscheidung|ethn(?:ie|isch)|sexuell(?:e|er)? orientierung|homosexuell|straf(?:tat|verfahren)|vorstrafe)/iu;
-export function isSensitiveMessinhoMemoryText(value){
-  return SENSITIVE_MEMORY_PATTERN.test(String(value||''));
-}
-
 export function buildMessinhoCognitiveRouterMessages({message,history=[],memory={},linguisticContext=null,linguisticKnowledgeContext=[],conversationMemoryContext=null,reasoningContext=null,pragmaticContext=null,responseCompositionContext=null,conversationContinuityContext=null,intentEvidenceContext=null,contextIntelligenceContext=null,responseIntelligenceContext=null,reasoningIntelligenceContext=null,dialogueAdaptationContext=null,userRole='scout'}={}){
-  const safeHistory=(Array.isArray(history)?history:[]).slice(-12).map(item=>({
-    role:item?.role==='assistant'?'assistant':'user',
-    content:String(item?.text||'').slice(0,1600)
-  }));
+  const safeHistory=(Array.isArray(history)?history:[]).slice(-12)
+    .filter(item=>['user','assistant'].includes(item?.role)&&!isSensitiveMessinhoMemoryText(item?.text))
+    .map(item=>({
+      role:item.role,
+      content:String(item?.text||'').slice(0,1600)
+    }));
   const safeMemory=(Array.isArray(memory?.long_term_memory)?memory.long_term_memory:[])
-    .filter(item=>item&&typeof item.text==='string').slice(-20)
+    .filter(item=>item&&typeof item.text==='string'&&!isSensitiveMessinhoMemoryText(item.text)).slice(-20)
     .map(item=>({text:item.text,category:item.category||'fact'}));
-  const safeConversationMemory=conversationMemoryContext&&Array.isArray(conversationMemoryContext.items)?conversationMemoryContext.items.slice(-8).map(item=>({role:item.role==='assistant'?'assistant':'user',text:String(item.text||'').slice(0,260)})):[];
+  const safeConversationMemory=conversationMemoryContext&&Array.isArray(conversationMemoryContext.items)
+    ?conversationMemoryContext.items.slice(-8)
+      .filter(item=>typeof item?.text==='string'&&!isSensitiveMessinhoMemoryText(item.text))
+      .map(item=>({role:item.role==='assistant'?'assistant':'user',text:String(item.text||'').slice(0,260)}))
+    :[];
   const system=[
     'You are the semantic conversation-understanding layer for MESSINHO, a ChatGPT-like German-first assistant specialized in football scouting but also capable of ordinary general conversation.',
     'Input normalization discipline: use input_interpretation.normalized_message only when correction_status is applied. Medium-confidence spelling matches are suggestions, not facts, and must not silently change the request. Preserve player names, club names, numbers, quoted text and unknown words. If a correction could change the intended entity or meaning, use the original wording and ask one focused clarification when needed.',
