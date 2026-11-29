@@ -51,7 +51,7 @@ test('natural composer receives bounded first-party project knowledge and does n
  const payload=JSON.parse(messages[1].content);
  assert.equal(payload.project_knowledge_context.source_policy,'project_first_party_and_rights_cleared_only');
  assert.ok(payload.project_knowledge_context.core_knowledge.some(item=>item.key==='math.percentage'));
- assert.match(messages[0].content,/only factual\\/domain source for this initial pilot/i);
+ assert.ok(messages[0].content.includes('only factual/domain source for this initial pilot'));
  assert.match(messages[0].content,/do not invent/i);
  assert.ok(JSON.stringify(payload.project_knowledge_context).length<5000);
 });
