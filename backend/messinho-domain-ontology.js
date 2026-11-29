@@ -164,7 +164,7 @@ const DOMAIN_RULES = [
   ['computer_science',/\b(informatik|computer science|programmier\w*|programming|software|algorithm|datenbank|database|machine learning|neural network|ki-architektur)\b/u],
   ['linguistics',/\b(sprachwissenschaft|linguistik|linguistics|language science|lexikographie|lexicography|grammatik|grammar|morphologie|morphology)\b/u],
   ['economics',/\b(wirtschaft|ökonomie|economics|economy|volkswirtschaft|angebot|nachfrage|inflation|bruttoinlandsprodukt|geldpolitik)\b/u],
-  ['research_methods',/\b(wissenschaft|forschung|evidenz|quellenkritik|studiendesign|research methods|research design|evidence appraisal|kausalität|prognose)\b/u],
+  ['research_methods',/\b(wissenschaft|forschung|evidenz|quellenkritik|studiendesign|research methods|research design|evidence appraisal|kausalität|prognose|p[ -]?wert\w*|p-value|confidence interval|konfidenzintervall\w*|statistische signifikanz|statistical significance|signifikanztest|hypothesentest)\b/u],
   ['psychology',/\b(psychologie|psychologisch|psychology|psychological|motivation|gedächtnis|kognition|aufmerksamkeit|verhalten|behavior)\b/u],
   ['geography',/\b(geographie|geografie|geography|klimatologie|demographie|geodaten|bevölkerung)\b/u],
   ['neuroscience',/\b(neurowissenschaft|neuroscience|neuroanatomie|neurophysiologie|neuroplastizität|synapse|neuron)\b/u]
