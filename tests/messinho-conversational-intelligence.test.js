@@ -40,6 +40,37 @@ test('approved grammar and vocabulary knowledge reaches the same cognitive turn 
   assert.match(messages[0].content,/never transfer words or grammar rules from one language into another/i);
 });
 
+test('cognitive router receives relevant first-party project knowledge for factual intent understanding',()=>{
+ const messages=buildMessinhoCognitiveRouterMessages({message:'Wie berechne ich Prozent?'});
+ const payload=JSON.parse(messages[1].content);
+ assert.equal(payload.project_knowledge_context.source_policy,'project_first_party_and_rights_cleared_only');
+ assert.ok(payload.project_knowledge_context.core_knowledge.some(item=>item.key==='math.percentage'));
+ assert.match(messages[0].content,/only project-approved source/i);
+ assert.match(messages[0].content,/do not invent facts/i);
+});
+
+test('cognitive classifier forwards only rights-cleared active project records to the local model',async()=>{
+ const projectKnowledgeSources={
+  knowledge_graph:[
+   {concept_key:'mathematics.linear_algebra.matrix_multiplication',domain:'mathematics',topic:'Lineare Algebra',title:'Matrixmultiplikation',definition:'Die inneren Dimensionen zweier Matrizen müssen übereinstimmen.',knowledge_level:'foundational',knowledge_type:'formula',rights:{status:'verified_permitted',ai_tdm:true},knowledge_status:'active'},
+   {concept_key:'mathematics.pending',domain:'mathematics',title:'Nicht freigegeben',definition:'Nicht verwenden.',rights:{status:'pending',ai_tdm:false},knowledge_status:'active'}
+  ]
+ };
+ const result=await classifyMessinhoTurn({
+  message:'Wie funktioniert Matrixmultiplikation?',
+  projectKnowledgeSources,
+  scratchReplyImpl:async({messages})=>{
+   const payload=JSON.parse(messages[1].content);
+   assert.equal(payload.project_knowledge_context.knowledge_graph.length,1);
+   assert.equal(payload.project_knowledge_context.knowledge_graph[0].concept_key,'mathematics.linear_algebra.matrix_multiplication');
+   return {status:'completed',content:JSON.stringify({intent:'conversation',confidence:0.94,reply:'Die inneren Dimensionen müssen übereinstimmen.',clarification_question:'',memory_items:[]})};
+  }
+ });
+ assert.equal(result.status,'completed');
+ assert.equal(result.model_runtime,'messinho-scratch');
+ assert.equal(result.provider_independent,true);
+});
+
 test('decision validation rejects unknown intents, low confidence and sensitive/unsupported categories',()=>{
   assert.equal(validateMessinhoCognitiveDecision({intent:'player_guess',confidence:1}),null);
   assert.equal(validateMessinhoCognitiveDecision({intent:'clarify',confidence:2}),null);
