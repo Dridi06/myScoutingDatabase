@@ -2389,3 +2389,13 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 2. Sprachliche und fachliche Human-Reviews sowie separate Rechtefreigabe tatsächlich einholen; bis dahin keine Daten als trainierbar markieren.
 3. Erst danach freigegebenen Trainingssplit bilden, Tokenizer fitten, eigenes Modell trainieren, 100-Fälle-Benchmark ausführen und Checkpoint abnehmen.
 4. Render-Staging erst nach grüner CI und bestätigter Workspace-Auswahl deployen; anschließend Live-Commit, Health und authentifizierten Chat-Smoke prüfen.
+
+
+## 122. Externe Trainingsquellen rechtlich vorsortiert — 2026-11-29
+
+- Neue Kandidatenübersicht: messinho-model/datasets/SOURCE_CANDIDATES_2026-11-29.md.
+- MASSIVE (CC-BY-4.0) ist ein Kandidat für einen getrennten NLU-/Intent-/Slot-Task und deckt ar-SA, de-DE, en-US, es-ES und fr-FR ab. Es ist kein allgemeiner Dialogkorpus; ar-SA ist kein Tunisian Derja. Die offiziellen Train/Validation/Test-Splits müssen unverändert bleiben.
+- Mozilla Common Voice 27.0 (CC0-1.0) ist ein möglicher ASR-/Phonetik-Zusatz, aber keine Dialogbasis; Nutzung und Weitergabe müssen die Mozilla-Data-Collective-Bedingungen beachten.
+- CTAB auf Zenodo (CC-BY-4.0) ist nur ein kleiner Arabizi-Sample-Kandidat. Die Herkunft aus öffentlichen Facebook-Seiten erfordert vor jeder Nutzung eine gesonderte Datenschutz-, Plattform- und Rechteprüfung.
+- Keine der Quellen wurde heruntergeladen, importiert oder freigegeben. Die Übersicht ist eine Recherche-Vorsortierung, keine Rechtefreigabe.
+- Kein Training, Tokenizer-Fit, Supabase-Schreibzugriff, Render-Deploy oder Production-Eingriff.
