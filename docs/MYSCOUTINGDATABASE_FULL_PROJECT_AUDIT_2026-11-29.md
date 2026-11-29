@@ -3,9 +3,11 @@
 **Prüfdatum:** 2026-11-29  
 **Repository:** `Dridi06/myScoutingDatabase`  
 **Geprüfter Branch:** `feature/messinho-conversation-engine`  
-**Branch-HEAD:** `74d65e25e6d15b49b2a96000107e4ecfd66c0122`  
+**Audit-Basis-HEAD:** `74d65e25e6d15b49b2a96000107e4ecfd66c0122`  
+**Follow-up Runtime-Commit:** `572f42645453b3b12c85d4d15a5963f447d537f5`  
+**Branch-HEAD nach Follow-up:** `5d67efa88de8b5a1b4058c035f242f1a35193abd`  
 **Staging:** `myscoutingdatabase-messinho-staging`  
-**Prüfart:** Read-only Bestandsaufnahme von GitHub, Supabase und Render. Keine Anwendungscode-, Datenbank-, Secret-, Konfigurations- oder Produktionsänderung.
+**Prüfart:** Initiale Read-only-Bestandsaufnahme von GitHub, Supabase und Render; die späteren sicheren Code-/Dokumentations-Follow-ups und der Staging-Deploy sind in Abschnitt 13 getrennt protokolliert.
 
 ## 1. Gesamturteil
 
@@ -17,9 +19,9 @@ Das Projekt besitzt eine breite und in vielen Bereichen gut strukturierte techni
 
 | Bereich | Ergebnis | Einordnung |
 |---|---|---|
-| Repository / Backend / Frontend | 450 Dateien; 92 Backend-Dateien; 114 Testdateien | Umfangreiche Codebasis |
+| Repository / Backend / Frontend | 450 Dateien; 92 Backend-Dateien; 115 Testdateien | Umfangreiche Codebasis |
 | CI / Build | Neueste relevante Staging-CI, Node-Tests, Syntax- und Linguistik-Contract-Jobs erfolgreich | Grün |
-| Supabase-Schema | 44 öffentliche Tabellen, RLS aktiviert | Gute Grundabsicherung; Migrationen abgleichen |
+| Supabase-Schema | 43 öffentliche Tabellen, RLS aktiviert | Gute Grundabsicherung; Migrationen abgleichen |
 | Auth / Rollen / Support | Rollen- und Admin-/Scout-Flows im Code vorhanden | Codeprüfung positiv; Live-Rollen-Smoketest offen |
 | Linguistic Intelligence | 6 Profile, 84 aktive DB-Einträge | Substanzielle Grundlage, aber begrenzte Regel-/Lexikonabdeckung |
 | MESSINHO 100 Funktionen | 100 Katalogeinträge und 100 Dispatch-IDs | Registriert; keine 100 End-to-End-Abnahmen |
@@ -34,8 +36,8 @@ Das Projekt besitzt eine breite und in vielen Bereichen gut strukturierte techni
 
 - Der geprüfte Branch enthält 450 Dateien, darunter 92 Backend-Dateien, 114 Testdateien, 68 Dateien im eigenen Modellbereich und 65 SQL-Migrationsdateien.
 - Die Frontend-Hauptanwendung liegt in `src/main.jsx`; MESSINHO/ASI sind in separaten Workspace-Komponenten organisiert.
-- Der geprüfte Branch-HEAD ist `74d65e25e6d15b49b2a96000107e4ecfd66c0122`.
-- Render Staging läuft noch auf `005d35847fbd290fe2ddca54feb6b2621192e732`. Der Vergleich zeigt 14 Commits Abstand; die ermittelten Unterschiede betreffen `PROJECTSCOUT.md`, Release-Gate-/Coverage-Dokumentation und Dataset-Kandidaten-Metadaten, nicht den ausführbaren Backend-/Frontend-Code. Es wurde deshalb kein neuer Deploy ausgelöst.
+- Die initiale Audit-Basis war `74d65e25e6d15b49b2a96000107e4ecfd66c0122`; der spätere Runtime-Follow-up-Commit `572f42645453b3b12c85d4d15a5963f447d537f5` wurde auf Staging deployed. Der aktuelle Branch-HEAD `5d67efa88de8b5a1b4058c035f242f1a35193abd` enthält danach nur noch eine Workflow-Trigger-Erweiterung.
+- Zum initialen Audit lief Render Staging auf `005d35847fbd290fe2ddca54feb6b2621192e732`. Nach den sicheren Follow-up-Fixes ist Runtime-Commit `572f42645453b3b12c85d4d15a5963f447d537f5` live. Der aktuelle Branch-HEAD liegt einen Commit voraus; der einzige Diff ist `.github/workflows/messinho-staging-safe-smoke.yml`, also kein nicht-deployter App-Code.
 - `main` und der Staging-Feature-Branch sind historisch auseinander gelaufen. Die Branch-Historie darf nicht durch einen unkontrollierten Merge vereinheitlicht werden. Vor einer späteren Konsolidierung ist ein gezielter Datei-/Commit-Abgleich erforderlich.
 - Eine `package-lock.json` ist im geprüften Tree nicht vorhanden. Der Render-Build nutzt `npm install` statt eines reproduzierbaren Lockfile-basierten `npm ci`. Das erhöht das Risiko wechselnder transitive Abhängigkeiten.
 
@@ -178,7 +180,7 @@ Damit sind zentrale Datenmodelle vorhanden, aber die reale Scouting-Pipeline hat
 
 ### CI
 
-Die aktuellen relevanten Runs auf Branch-HEAD `74d65e25e6d15b49b2a96000107e4ecfd66c0122` waren erfolgreich:
+Die initialen relevanten Runs auf Audit-Basis-HEAD `74d65e25e6d15b49b2a96000107e4ecfd66c0122` waren erfolgreich:
 - Staging Branch CI: `46283463788`.
 - Node Tests: `46283463771`.
 - Backend Syntax: `46283463860`.
@@ -233,7 +235,8 @@ Noch nicht als Live-UI abgenommen:
 - Keine Supabase-SQL-Änderungen, Migrationen, Datenmutationen oder Grants.
 - Keine Render-Deploys, Environment-Variable- oder Secret-Änderungen.
 - Keine Production-Zugriffe oder Production-Änderungen.
-- Dieser Bericht ist eine Dokumentation des Read-only-Audits; offene Gates bleiben offen und werden nicht als erledigt markiert.
+- Dieser Abschnitt beschreibt ausschließlich die Read-only-Auditphase. Die nachfolgenden Code-/Dokumentations-Follow-ups sind in Abschnitt 13 mit CI- und Live-Nachweisen festgehalten.
+- Offene Gates bleiben offen und werden nicht als erledigt markiert.
 
 
 ## Nachprüfung nach dem Dokumentations-Commit
@@ -243,3 +246,45 @@ Noch nicht als Live-UI abgenommen:
 - Der erste Safe-Smoke-Aufruf `46285240321` lief in einen 15-Sekunden-Timeout, weil Render gerade eine neue Instanz startete. Render-Logs zeigen den Serverstart während des Timeouts. Der gezielte Read-only-Retry (Job `141416514111`) war anschließend erfolgreich.
 - Retry-Ergebnis: Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, MESSINHO-Core `provider_independent`, lokales Modell weiterhin `not_configured`, unauthentifizierter Chat HTTP 401, keine Datenbankmutation. Authentifizierte Modellgenerierung wurde nicht getestet.
 - Isolated Engineering Sandbox Run `46285240334` war beim letzten Abruf noch `pending`; er wird nicht als bestanden gewertet.
+
+
+## 13. Sichere Follow-up-Fixes und tatsächlicher Staging-Deploy — 2026-11-29
+
+### Implementierte Korrekturen
+- `backend/server.js`: Die Systemdiagnose-Route verlangt jetzt explizite Bestätigung sowohl für Datenbankschreibvorgänge als auch für temporäre Supabase-Auth-Testkonten. Die MESSINHO-Diagnose-Route verlangt explizite Bestätigung für den gespeicherten Diagnosebericht und den temporären owner-scoped Memory-Write/Read/Delete-Roundtrip. Ohne Bestätigung antworten beide Routen mit HTTP 409, bevor die jeweilige Diagnose ausgeführt wird.
+- `src/asi/SystemDiagnostics.jsx`: Beide Diagnoseaktionen zeigen vor dem Start eine klare Bestätigungsabfrage. Die MESSINHO-Modellprobe wird als lokale Probe des eigenen Checkpoints beschrieben; der irreführende Hinweis auf einen externen API-Aufruf wurde entfernt.
+- Die lokale Modellprobe war zuvor im Server falsch benannt/gebunden (`probeProvider` statt `probeLocalModel`). Die Route übergibt jetzt `probe_local_model` korrekt an den lokalen Scratch-Worker.
+- `backend/messinho-full-stack-audit.js`: Die Dokumentation unterscheidet nun korrekt zwischen einem Audit ohne DB-Kontext und dem temporären Memory-Schreib-/Lese-/Löschtest mit authentifiziertem Owner-Kontext.
+- `tests/messinho-chat-route-http.test.js`: Drei zusätzliche Regressionstests prüfen die Consent-Gates, das Ausbleiben von Datenbank-/Auth-Mutationen ohne Bestätigung und die korrekte lokale Modellprobe-Beschriftung. Die Gesamtsuite enthält jetzt 1.029 Tests.
+- `.env.example`: Alte `OPENAI_*`- und nicht verwendete Hosted-Model-App-Variablen entfernt; lokale Scratch-Checkpoint-/Tokenizer-Pfade dokumentiert. Die tatsächlichen Render-Environment-Variablen wurden nicht verändert.
+- `README.md`, `inference/README.md` und `inference/MODEL_SELECTION.md`: Die Projektentscheidung für das eigene MESSINHO-Modell ist verbindlich dokumentiert. Drittanbieter-Modellgewichte sind nur noch archivierte historische Notizen, nicht aktivierbare Runtime-Kandidaten. vLLM darf ausschließlich selbst gehostete, projekt-eigene MESSINHO-Gewichte bedienen; es gibt keinen Hosted-LLM-Fallback.
+- `scripts/messinho-staging-safe-smoke.mjs`: Health-Probe-Timeout auf 60 Sekunden mit einem begrenzten Retry für Render-Kaltstarts erhöht; Workflow-Zeitlimit auf vier Minuten gesetzt. Der Workflow wird jetzt auch nach Änderungen an den relevanten Backend-/UI-Dateien ausgelöst.
+
+### CI, Sandbox und Live-Verifikation
+- Runtime-Commit: `572f42645453b3b12c85d4d15a5963f447d537f5`.
+- Staging Branch CI `46285789591`: erfolgreich, inklusive Regressionstests, Backend-Syntax und Vite-Production-Build.
+- Node-Tests `46285789624`: **1.029 bestanden, 0 fehlgeschlagen**.
+- Linguistik-/Python-Contract `46285789576`: erfolgreich.
+- Backend-Syntax `46285789560`: erfolgreich.
+- Isolated Engineering Sandbox `46285784796`: Toolchain-/Projektvalidierung erfolgreich. Das Payload-Prepare und der Evidence-Callback wurden übersprungen; dies ist kein Nachweis eines autonomen Engineering-Jobs.
+- Render-Deploy `dep-dc65eid6e07s73csf9ug`: Status `live`, tatsächlicher Runtime-Commit `572f42645453b3b12c85d4d15a5963f447d537f5`.
+- Post-Deploy Safe-Smoke `46286207273`: erfolgreich. Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, MESSINHO-Core `provider_independent`, externe Recherche `ready`, unauthentifizierter Chat HTTP 401, keine Datenbankmutation.
+- Der Health-Smoke meldet weiterhin `local_model_status=not_configured`. Authentifizierte Modellgenerierung wurde nicht getestet.
+- Der aktuelle Branch-HEAD `5d67efa88de8b5a1b4058c035f242f1a35193abd` liegt einen Commit vor dem live Runtime-Commit; dieser Commit erweitert ausschließlich die Safe-Smoke-Workflow-Pfade. Render Auto-Deploy bleibt ausgeschaltet.
+
+### Aktualisierte Staging-Daten- und Kontrollbefunde
+- Das Supabase-Staging-Projekt hat **43 öffentliche Tabellen**, alle 43 mit RLS aktiviert, 52 Policies und 22 öffentliche Funktionen.
+- `messinho_language_knowledge` enthält 84 aktive, als `original_authored` gekennzeichnete Einträge: exakt 14 pro Profil (Deutsch, Englisch, Französisch, Spanisch, Hocharabisch, tunesische Derja). Pro Profil: 6 Grammatik-, 4 Lexikon-, 3 Pragmatik- und 1 Konversationseintrag.
+- `messinho_agent_tasks`, `messinho_agent_traces`, `messinho_agent_memory`, `messinho_engineering_jobs`, `messinho_engineering_memory`, `messinho_improvement_hypotheses`, `messinho_feedback` und `messinho_feedback_reviews` enthalten jeweils 0 Datensätze.
+- `messinho_agent_control` bleibt `paused` mit `stop_requested=true`. Der Stopp wurde nicht aufgehoben.
+- In `asi_model_versions` ist nur die deterministische Positionsgewichtungs-Baseline aktiv; ihr Datensatz sagt ausdrücklich `trained=false`. `asi_training_runs` bleibt leer.
+- Der Security Advisor meldet weiterhin deaktivierten Leaked-Password-Schutz. Die SECURITY-DEFINER-Funktion `admin_set_scout_approval` ist für `authenticated` ausführbar, prüft im Funktionskörper aber `auth.uid()` und `private.is_admin()`, hat einen leeren `search_path` und ist für `anon` nicht ausführbar.
+- Die 11 RLS-Tabellen ohne Policies haben weiterhin keine direkten Grants für `anon` oder `authenticated`; keine Rechteänderung wurde vorgenommen.
+- Migrations-Reconciliation bleibt offen: 74 Remote-Historieneinträge gegenüber 65 Repository-Dateien; 13 Remote-Namen ohne exakte Quelldatei und 7 Repository-Dateien ohne exakten Namensgegenpart. Keine Migration wurde angewendet.
+
+### Unveränderte Grenzen und Pilotstatus
+- Keine Supabase-Migration, kein SQL-Grant/RLS-Change, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Zugriff.
+- Die Diagnose-Endpunkte wurden nicht aufgerufen; die neuen Consent-Gates wurden ausschließlich mit Fake-Supabase-Clients in CI geprüft.
+- Kein Korpus wurde freigegeben, kein Training gestartet und kein Modellcheckpoint erstellt oder bereitgestellt.
+- Der Pilot ist **nicht abgenommen**: eigener Checkpoint/Tokenizer/Manifest fehlen in Staging, authentifizierter Chat und echte Modellantworten sind nicht getestet, der 100-Fälle-Live-Benchmark und die iPhone-Abnahme stehen aus.
+- Nächster nicht automatisierbarer Schritt: qualifizierte Reviewer für die sechs Sprachprofile und zuständige Rechte-/Datenschutzfreigabe benennen. Bis dahin bleiben die 65 Draft-Records nicht trainierbar.
