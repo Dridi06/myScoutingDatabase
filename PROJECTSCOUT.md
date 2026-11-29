@@ -3629,3 +3629,34 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Änderungen und Deployment betreffen ausschließlich `feature/messinho-conversation-engine` und den Render-Staging-Service `myscoutingdatabase-messinho-staging`.
 - Render Auto-Deploy bleibt deaktiviert; Deployments erfolgen manuell nach grüner CI.
 - Production, echte Nutzer-/Spielerdaten, Supabase-Schema/RLS, Secrets und externe Modellanbieter bleiben unangetastet.
+
+
+## 156. Ausführungspunkte 1–3: Sprachabdeckung geprüft, Quellen klassifiziert, Korpus-Gate verifiziert — 2026-11-29
+
+### Punkt 1 — sechs Sprachprofile / 36 Aufgaben-Kombinationen
+- Direkter Record-Audit der drei strukturierten Review-Dateien: 65 Records, 2.576 Whitespace-Tokens.
+- Profile: de 25, en 14, fr 6, es 6, ar 7, ar-tn 7.
+- Alle 36 Kombinationen aus sechs Profilen und sechs Aufgabenklassen besitzen mindestens einen strukturierten Record.
+- Aufgabenverteilung: smalltalk 14, dialogue_context 12, reasoning_math 10, translation_explanation 10, uncertainty_safety 9, football_scouting 10.
+- Exakte normalisierte Textduplikatprüfung über diese drei Dateien: 0 Duplikate.
+- Die ältere Datei `synthetic_dialogue_v0_1.jsonl` enthält 17 Beispiele ohne die aktuellen Sprach-/Aufgaben-Metadaten und ist nicht Teil dieser 36-Zellen-Abdeckung.
+- Status: **strukturelle Abdeckung vorhanden; inhaltliche Tiefe und menschliche Sprachprüfung offen**. Besonders fr/es/ar/ar-tn haben in jeder Zelle nur einen Record.
+
+### Punkt 2 — Quellen- und Rechteprüfung
+- Die Quellenkandidaten wurden einzeln nach Lizenzkompatibilität, Aufgabeneignung, Datenschutz, Provenienz und offenen Rechtsfragen klassifiziert; siehe Abschnitt 16 in `messinho-model/datasets/SOURCE_CANDIDATES_2026-11-29.md`.
+- FineWeb2 Tunisian Arabic und Amazon MASSIVE sind priorisierte, aber nicht freigegebene Kandidaten.
+- CC-BY-SA, NC, ND, Apache-2.0, CC-BY 2.0 FR und unklare Rechte bleiben nach aktueller technischer Allowlist gesperrt.
+- Kein externer Korpus wurde heruntergeladen oder importiert; keine Quelle wurde in die aktive Rights Registry aufgenommen.
+- Status: **Vorprüfung dokumentiert; echte source-specific Legal-/Privacy-Freigaben fehlen**.
+
+### Punkt 3 — freigegebener Korpus / Hash-Freeze
+- Der vorhandene Korpus besteht weiterhin aus 65 strukturierten Review-Records mit 2.576 geschätzten Whitespace-Tokens.
+- Alle drei strukturierten Review-Dateien stehen auf `pending_review`; alle zugehörigen Dataset-Manifeste stehen auf `rights_status: pending`. Zwei Draft-Manifeste verwenden bewusst `PENDING_HASH_GENERATION`, weil der Inhalt erst nach menschlicher Korrektur finalisiert und dann gehasht werden darf.
+- Kein Record ist menschlich freigegeben; es gibt keinen finalen freigegebenen Korpus-Hash.
+- Der Readiness-Test aus From-scratch-Model-Workflow Run `46282385448` ist **success** (Governance-, Tokenizer- und Architektur-Tests bestanden). Sein Read-only-Audit der älteren 17er-Synthetic-Datei meldet korrekt `trainable=false`, 639 geschätzte Tokens, fehlende Metadaten/Sprachprofile und `rights_status: pending`. Dieser CI-Test trainiert nicht auf Projekt-Drafts.
+- Die Projektpipeline verlangt standardmäßig mindestens 5.000.000 geschätzte Whitespace-Tokens, alle sechs Profile und alle 36 Sprach-/Aufgaben-Zellen, vollständige Record-Reviews, Rechte-/Privacy-Freigabe, Duplikatprüfung und hashgebundene Provenienz.
+- Status: **Korpus-Freeze und Freigabe nicht möglich**. Kein Review-Status, Hash oder Rechtebeleg wird fingiert.
+
+### Unveränderliche Grenzen
+- Kein Tokenizer-Fit auf Projekt-Drafts, kein Modelltraining, kein Checkpoint, keine Datenmutation, keine Supabase-Änderung, keine Secrets-/Umgebungsvariablenänderung, kein OpenAI-/Fremdmodell-Fallback und keine Production-Änderung.
+- Die nächste zulässige Aktion nach realer menschlicher Prüfung ist Korrektur, finaler Hash, unabhängige Rechte-/Privacy-Freigabe und erneuter Readiness-Audit.
