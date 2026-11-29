@@ -4185,3 +4185,42 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Den lokalen GGUF-Runtime-Adapter erst nach festgelegtem Modell-/Quantisierungsprofil implementieren und mit CPU-only-Integrationstests absichern.
 4. 65 Review-Drafts bleiben Entwürfe. Vor Tokenizer-Fit/Training sind menschliche Sprachreviews, Rechte-/Datenschutzprüfung und dokumentierte Freigaben erforderlich.
 5. Erst mit echten, integritätsgeprüften lokalen Modellartefakten authentifizierten Staging-Chat, tatsächlichen Live-Commit, Health und vollständigen 100-Fälle-Live-Benchmark verifizieren. Deploy weiterhin nur nach vollständig grüner CI und ohne Production-Eingriff.
+
+
+## 179. CPU-Speicherbudget vor lokaler Modellallokation — 2026-11-29
+
+### Umsetzung
+- Worker-Code: `b5cf230ec337709f2c25e098490a6e9da6904b5e`.
+- Regressionstests: `65b60746e469cc8dfa95e99b9eac603f97e86e45`.
+- Fail-closed-Korrektur für unvollständige cgroup-Daten: `01ba47c04e427a62703004e95a503b9e5f9159b3`.
+- Regressionstest für fehlende cgroup-Auslastung: `2af6c1e0c9255f1374491351b2ab6fe6e7d5cd6c`.
+- Die lokale Scratch-Runtime ermittelt freien Speicher vorrangig aus cgroup v2 bzw. v1 und berücksichtigt zusätzlich `MemAvailable` bzw. `SC_AVPHYS_PAGES`. Maßgeblich ist der engste verfügbare Wert, damit Host-RAM nicht irrtümlich als frei verfügbarer Container-Speicher gilt.
+- Ein bekannter cgroup-Speichergrenzwert ohne lesbare aktuelle Belegung wird mit null verfügbarem Speicher behandelt. Ein fehlender oder zu kleiner Speicher-Nachweis führt kontrolliert zu `unavailable`, nicht zu einem ungeprüften Modellstart.
+- Vor `MessinhoTransformer`-Allokation wird eine konservative CPU-Peak-Schätzung geprüft. Sie berücksichtigt Modellgewichte, temporäre Checkpoint-/State-Dict-Duplikation, Attention-Puffer, vollständige Sequenz-Logits, Aktivierungen und 128 MiB Prozessreserve.
+- `messinho-model/inference/README.md` wurde aktualisiert: Chat-/Tokenizer-/Worker-Funktionen und die weiterhin fehlende trainierte Modell-Readiness sind jetzt getrennt und korrekt beschrieben.
+- Kein Qwen-/GGUF-Modellprofil wurde ausgewählt oder geladen. Keine Downloads, Provider-Fallbacks oder Trainingsläufe.
+
+### Tests und CI-Nachweis
+- Vier gezielte Hilfsprüfungen im isolierten Python-Analyse-Harness bestanden: wachsender Speicherbedarf bei größerem Kontext, exakte Budgetgrenze, cgroup-v2-Restbudget und Host-`MemAvailable`-Fallback. Zusätzlich wurde der Fail-closed-Fall ohne `memory.current` geprüft.
+- Auf dem funktionalen Commit `2af6c1e` waren die PR-CI-Läufe erfolgreich:
+  - Backend-Syntax inkl. `npm test`: Run `46305667981`.
+  - Node-Tests: Run `46305668017`.
+  - Linguistik-Contract: Run `46305667968`.
+  - Staging-Branch-CI inkl. Regression Suite, Syntax und Vite-Build: Run `46305667977`.
+- Die Jobs wurden jeweils als `completed/success` ausgelesen.
+- Der dedizierte Workflow `.github/workflows/messinho-model-tests.yml` ist für Pushes mit Änderungen unter `messinho-model/**` und `PROJECTSCOUT.md` konfiguriert. Sein Push-Run für diese neuen Python-Worker-Tests konnte über die verfügbare Workflow-Abfrage nicht eingesehen werden; daher wird **kein** erfolgreicher From-scratch-Python-Testlauf für diesen Kandidaten behauptet. Der letzte nachweislich vollständige Python-Modelltest bleibt Run `46301014960` auf dem früheren Checkpoint `083ff532`.
+- Branch-HEAD vor diesem Dokumentationsupdate: `25d6a2c38f45412c03f62fcae5dd43e1c032b2b4`; der Branchvergleich gegen `feature/messinho-conversation-engine` war identisch (0 ahead / 0 behind).
+
+### Grenzen und Pilotstatus
+- Die Speicherprüfung reduziert das OOM-Risiko, ist aber keine Laufzeitgarantie und kein Benchmark eines konkreten Render-/Oracle-Hosts.
+- Kein trainierter MESSINHO-Checkpoint, kein freigegebenes Tokenizer-Artefakt und weiterhin null freigegebene Trainingsdatensätze. Die 65 Dialogentwürfe bleiben ungeprüft; kein Tokenizer-Fit und kein echtes Training.
+- Kein authentifizierter Staging-Chat und kein 100-Fälle-Live-Benchmark.
+- Kein Render-Deploy; kein Render-Service-Zugriff, weil die Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) weiterhin nicht ausdrücklich bestätigt ist.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, kein Testkonto, keine Secret-/Environment-Änderung und keine Production-Aktion.
+
+### Nächste Schritte
+1. Die ausstehende Render-Workspace-Auswahl nach ausdrücklicher Bestätigung ausschließlich lesend prüfen: Staging-Service, Service-Klasse, Live-Commit, Deploy- und AutoDeploy-Zustand.
+2. Den dedizierten From-scratch-Modelltest-Workflow auf dem neuen Python-Worker-Stand mit einem tatsächlichen Push-Run-Nachweis abschließen; Fehler gezielt beheben, bevor irgendein Deploy erwogen wird.
+3. Qwen3.8-27B bleibt für 2 OCPU/12 GB mit 4-Bit bereits speicherseitig ungeeignet; eine 2-Bit-Quantisierung ist nicht freigegeben und nicht qualitätsvalidiert. Keinen stillen Modellwechsel oder externen Dienst verwenden.
+4. Die 65 Datenentwürfe erst nach echter menschlicher Sprachprüfung sowie Rechte-/Datenschutzfreigabe in einen freigegebenen Trainingskorpus überführen.
+5. Erst nach einem echten, integritätsgeprüften Modellcheckpoint und Tokenizer authentifizierten Staging-Chat, tatsächlichen Live-Commit, Health und vollständigen 100-Fälle-Live-Benchmark nachweisen. Production bleibt unangetastet.
