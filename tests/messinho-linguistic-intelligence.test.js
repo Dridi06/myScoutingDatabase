@@ -548,3 +548,38 @@ test('keeps semantic relation output empty and explicit for neutral messages',()
   assert.equal(context.semantic_relations.status,'no_supported_relations');
   assert.equal(context.semantic_relations.relation_count,0);
 });
+
+
+test('recognizes indirect information requests without requiring a question mark in all six language profiles',()=>{
+  const cases=[
+    ['de','Ich würde gern wissen, ob der Spieler für U19 bereit ist.'],
+    ['en','I was wondering whether the player is ready for U19.'],
+    ['fr',"J'aimerais savoir si le joueur est prêt pour les U19."],
+    ['es','Quisiera saber si el jugador está listo para U19.'],
+    ['ar','أود أن أعرف هل اللاعب جاهز لفريق تحت 19 سنة.'],
+    ['ar-tn','Nheb na3ref ken el joueur bech ykoun ready lel U19.']
+  ];
+  for(const [language,message] of cases){
+    const result=analyzeMessinhoLanguage(message);
+    assert.equal(result.primary_language,language,message);
+    assert.equal(result.signals.questions,true,message);
+    assert.equal(result.signals.question_form,'indirect',message);
+    assert.equal(result.signals.question_evidence,'indirect_request_pattern',message);
+  }
+});
+
+test('does not classify a normal preference or intention as an indirect question',()=>{
+  const cases=[
+    'Ich möchte den Spieler weiterentwickeln.',
+    'I would like to improve the player.',
+    'Je voudrais améliorer le joueur.',
+    'Quisiera mejorar el rendimiento del jugador.',
+    'أريد تطوير اللاعب.',
+    'Nheb n7assen el joueur.'
+  ];
+  for(const message of cases){
+    const result=analyzeMessinhoLanguage(message);
+    assert.equal(result.signals.questions,false,message);
+    assert.equal(result.signals.question_form,'none',message);
+  }
+});
