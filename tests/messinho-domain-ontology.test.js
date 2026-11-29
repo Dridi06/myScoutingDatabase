@@ -136,3 +136,44 @@ test('maps all 23 active core concepts and all 25 technical candidates without a
   assert.ok(mappedCandidates.every(item=>item.knowledge_status==='candidate'));
   assert.ok(mappedCandidates.every(item=>item.mapping_status==='metadata_mapping_only_not_activated'));
 });
+
+
+test('unknown stored domains use text classification without pretending the legacy value is valid',()=>{
+  const mapped=mapMessinhoKnowledgeRecordToOntology({
+    concept_key:'future.geo.climate',domain:'future_domain',
+    topic:'Klimatologie',title:'Klimawandel und Klimasysteme',
+    level:'intermediate',status:'candidate'
+  });
+  assert.equal(mapped.domain,'geography');
+  assert.equal(mapped.subdomain,'climatology');
+  assert.equal(mapped.legacy_domain,'general');
+  assert.equal(mapped.requires_domain_migration,true);
+  assert.equal(mapped.requires_subdomain_column,true);
+  assert.equal(mapped.persistable_without_schema_change,false);
+  assert.equal(mapped.knowledge_status,'candidate');
+});
+
+test('unknown domains without classifiable text fall back explicitly to general',()=>{
+  const mapped=mapMessinhoKnowledgeRecordToOntology({
+    domain:'not_a_real_domain',topic:'Freies Thema',
+    title:'Unklassifizierter Eintrag',status:'candidate'
+  });
+  assert.equal(mapped.domain,'general');
+  assert.equal(mapped.legacy_domain,'general');
+  assert.equal(mapped.subdomain,null);
+  assert.equal(mapped.persistable_without_schema_change,true);
+  assert.equal(mapped.mapping_status,'metadata_mapping_only_not_activated');
+});
+
+test('explicit legacy domain is preserved when text points to a different domain',()=>{
+  const mapped=mapMessinhoKnowledgeRecordToOntology({
+    domain:'medicine',topic:'Psychologie und Aufmerksamkeit',
+    title:'Kognitive Prozesse',status:'candidate'
+  });
+  assert.equal(mapped.domain,'medicine');
+  assert.equal(mapped.subdomain,null);
+  assert.equal(mapped.legacy_domain,'medicine');
+  assert.equal(mapped.requires_domain_migration,false);
+  assert.equal(mapped.requires_subdomain_column,false);
+  assert.equal(mapped.persistable_without_schema_change,true);
+});
