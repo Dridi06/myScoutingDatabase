@@ -131,7 +131,7 @@ test('retrieves all 15 existing linguistic knowledge concepts and classifies the
   ['Wie analysiert man Satzstruktur und grammatische Beziehungen?','linguistics.syntax'],
   ['Was untersucht Semantik bei Wort- und Satzbedeutung?','linguistics.semantics'],
   ['Was bedeutet Pragmatik im Gesprächskontext?','linguistics.pragmatics'],
-  ['Wie erstellt man Wörterbücher und Bedeutungsbeschreibungen?','linguistics.lexicography'],
+  ['Was ist Lexikographie und wie wird ein Wörterbuchartikel aufgebaut?','linguistics.lexicography'],
   ['Wie nutzt Korpuslinguistik empirische Sprachbeobachtung?','linguistics.corpus-methods'],
   ['Was ist Zweitspracherwerb und wie übt man wirksam?','linguistics.second-language-acquisition'],
   ['Wie funktioniert Mehrsprachigkeit und Code-Switching?','linguistics.multilingual-code-switching'],
