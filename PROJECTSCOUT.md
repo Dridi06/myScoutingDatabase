@@ -4025,3 +4025,13 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Regressionstests ergänzen Versionsauflösung (einschließlich zweistelliger Versionen), Ablehnung unversionierter Dateien, Übernahme eines Live-Reports und Erkennung widersprüchlicher Metadaten.
 - Diese Änderung verbindet nur die bestehenden Evaluationswerkzeuge. Sie führt kein Modell aus, erzeugt keine Vorhersagen, trainiert keine Gewichte, verändert keine Datensätze oder Manifeste und benötigt keine Datenbank-/Service-Mutation.
 - CI-Nachweis für den neuen Commit wird nach dem Push separat dokumentiert. Kein Render-Deploy; kein Checkpoint vorhanden; keine authentifizierte Modellantwort und kein Pilotabschluss behauptet.
+
+## 174. Runtime-Wissensbestand und persistente Ontologie-Domänen abgeglichen — 2026-11-29
+
+- Die drei bestehenden Packs werden durch `backend/messinho-core-knowledge.js` geladen: 67 Core, 68 General World, 50 Medical/Sports = 185 Einträge; 20 Domains, 71 foundational, 68 intermediate, 46 advanced, 0 specialist.
+- Tests sichern Packzahlen, Domain-/Levelverteilung und Retrieval für alle 185 Einträge. `backend/server.js` lädt den Bestand in den allgemeinen Recherchepfad und nutzt ihn bei expliziten Grundlagenfragen als begrenzten lokalen Fallback, wenn das eigene Scratch-Modell nicht bereit ist. Kein neuer Wissenspack parallel aufgebaut.
+- Persistenzlücke: `backend/messinho-domain-knowledge.js` und die aktuelle DB-Constraint-Allowlist unterstützen nur 14 bzw. 12 Domains, während Runtime 20 Domänen nutzt. Neue Fächer wie economics, research_methods, psychology, geography, neuroscience und linguistics sind daher nicht vollständig in der dauerhaften Wissensspeicherung verfügbar.
+- Ontologie-v2-Entwurf `20261129010000_messinho_ontology_v2_fields.sql` wurde korrigiert und enthält jetzt alle 20 Runtime-Domänen, einschließlich der zuvor fehlenden `economics` und `research_methods`.
+- Die Migration bleibt ausdrücklich **nicht angewandt**. Keine Schemaänderung und keine Datenmutation. V1-Allowlist und DB-Constraints bleiben unverändert, bis eine getrennte Staging-Freigabe vorliegt.
+- Coverage-Matrix ergänzt: `docs/MESSINHO_KNOWLEDGE_COVERAGE_MATRIX_2026-11-29.md`.
+- Nächste Schritte: DB-Domänen-Migration fachlich/technisch reviewen; nach Freigabe Migration anwenden, danach DB-Persistenz-Allowlist und Klassifikation synchron auf 20 Domains erweitern und Tests für jede Domäne durchführen. Keine vorzeitige Aktivierung.
