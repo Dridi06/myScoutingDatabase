@@ -193,7 +193,11 @@ class CorpusReadinessTests(unittest.TestCase):
         result = audit(dataset, manifest, min_tokens=1)
         self.assertFalse(result["trainable"])
         self.assertEqual(result["record_count"], 17)
-        self.assertEqual(result["record_validation_errors"], {"review_not_approved": 17})
+        self.assertEqual(result["record_validation_errors"], {
+            "invalid_field:review_reference": 17,
+            "invalid_field:reviewed_by": 17,
+            "review_not_approved": 17,
+        })
         self.assertEqual(result["observed_language_counts"], {
             "ar": 1, "ar-tn": 1, "de": 14, "en": 1
         })
