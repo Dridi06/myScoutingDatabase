@@ -176,7 +176,7 @@ function buildMessinhoSemanticSummary(frames) {
 
 const INDIRECT_QUESTION_PATTERNS = Object.freeze([
   // German: polite, embedded and indirect information requests.
-  /\\b(?:ich\\s+)?(?:möchte|moechte|würde\\s+gern|wuerde\\s+gern)\\s+(?:gern\\s+)?wissen\\b/u,
+  /\\b(?:ich\\s+)?(?:(?:möchte|moechte)\\s+(?:gern\\s+)?wissen|(?:würde|wuerde)\\s+gern\\s+wissen)\\b/u,
   /\\b(?:kannst|könntest|koenntest)\\s+du\\s+mir\\s+sagen\\b/u,
   /\\b(?:ich\\s+frage\\s+mich|mich\\s+würde\\s+interessieren|mich\\s+wuerde\\s+interessieren)\\b/u,
   // English.
