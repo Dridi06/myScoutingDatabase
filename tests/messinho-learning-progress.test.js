@@ -123,7 +123,7 @@ test('a blocked or incomplete prerequisite path never reports learning completio
 test('requires a ready non-empty path and bounds mastery configuration', () => {
   assert.equal(evaluateMessinhoLearningProgress(null).status, 'blocked');
   const result = evaluateMessinhoLearningProgress(readyPath, [
-    { concept_key: 'root', score: 70, verified: true, assessed_at: '2026-11-28T12:00:00Z' }
+    { concept_key: 'root', score: 49, verified: true, assessed_at: '2026-11-28T12:00:00Z' }
   ], { now, masteryThreshold: 1, maxAgeDays: 99999 });
   assert.equal(result.mastery_threshold, 50);
   assert.equal(result.max_assessment_age_days, 3650);
