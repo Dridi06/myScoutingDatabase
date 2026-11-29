@@ -96,4 +96,4 @@ Run the harness tests:
 PYTHONPATH=messinho-model/evaluation python -m unittest -v test_messinho_live_benchmark.py
 ```
 
-The runner is intentionally fail-closed: absent, oversized, mismatched, or invalid artifacts stop evaluation. It performs local CPU inference only and has no provider, download, or network fallback. A deterministic rubric pass rate is not a semantic-quality score; every response remains subject to blind human review. Do not run it against held-out cases used for model tuning.
+The runner is intentionally fail-closed: absent, oversized, mismatched, or invalid artifacts stop evaluation. It performs local CPU inference only and has no provider, download, or network fallback. A deterministic rubric pass rate is not a semantic-quality score; every response remains subject to blind human review. Do not run it against held-out cases used for model tuning. The report also includes separate pass counts by language profile and difficulty band so a strong aggregate score cannot hide a weak language or hard-case segment.

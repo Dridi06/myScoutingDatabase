@@ -62,8 +62,16 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 - Die sechs Sprachprofile (Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesische Derja) bleiben im bestehenden Linguistic-Intelligence-Modul verankert.
 - `backend/server.js` lädt `findMessinhoLanguageKnowledge()` vor dem semantischen Turn und übergibt den formatierten Sprachwissenskontext an die Dialog-/Antwortpfade.
 - Die sprachspezifische Datenbankabfrage ist read-only und verwendet aktive, first-party verfasste Einträge. Fehlende oder nicht verfügbare Datenbankeinträge werden nicht erfunden.
-- Ein read-only Runtime-Curriculum-Adapter ordnet inzwischen alle **166 Runtime-Konzepte aus 20 Domains** in explizite Voraussetzungspfade ein. Die Pfade verwenden das bestehende Learning-Path-Modul, lösen auch domänenübergreifende Voraussetzungen auf und erzeugen keine Datenbankeinträge. Das ist kein Ersatz für den geprüften DB-Knowledge-Graph.
+- Ein read-only Runtime-Curriculum-Adapter ordnet inzwischen alle **185 Runtime-Konzepte aus 20 Domains** in explizite Voraussetzungspfade ein. Die Pfade verwenden das bestehende Learning-Path-Modul, lösen auch domänenübergreifende Voraussetzungen auf und erzeugen keine Datenbankeinträge. Das ist kein Ersatz für den geprüften DB-Knowledge-Graph.
 - Die Datenbank-Domain-Enum wird bewusst nicht ohne Migration erweitert; der Runtime-Domain-Label `linguistics` ist davon getrennt.
+
+
+## Dialog-Benchmark v2 — Abdeckungsgrenze
+
+- 100 Fälle, 20 pro Dimension; Schwierigkeitsverteilung 35 easy, 35 medium und 30 hard.
+- Sprachverteilung: 66 de, 17 en, 7 fr, 4 ar, 3 ar-tn und 3 de-en.
+- Die Abdeckung enthält alle sechs Profile, ist aber stark deutschlastig. Insbesondere Arabisch, tunesische Derja und Code-Switching sind für eine belastbare mehrsprachige Pilotfreigabe noch zu dünn vertreten.
+- Benchmarkfälle bleiben ausschließlich Evaluation und werden nicht als Trainingsdaten verwendet. Ein erfolgreicher Fixture-/Rubriktest ist kein Modell-Leistungsergebnis.
 
 ## Qualitätsvertrag für jeden weiteren Wissenseintrag
 

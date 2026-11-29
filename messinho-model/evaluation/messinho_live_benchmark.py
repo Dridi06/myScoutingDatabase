@@ -56,6 +56,22 @@ def build_messages(case: dict[str, Any]) -> list[dict[str, str]]:
     return messages
 
 
+def _group_metrics(results: list[dict[str, Any]], field: str) -> dict[str, dict[str, int | float]]:
+    """Return bounded pass counts for one report dimension."""
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for item in results:
+        label = str(item.get(field) or "unspecified")
+        groups.setdefault(label, []).append(item)
+    return {
+        label: {
+            "passed": sum(bool(item["passed"]) for item in subset),
+            "total": len(subset),
+            "pass_rate": sum(bool(item["passed"]) for item in subset) / len(subset),
+        }
+        for label, subset in sorted(groups.items())
+    }
+
+
 def evaluate_cases(
     cases: list[dict[str, Any]],
     generate: Callable[[list[dict[str, str]]], str],
@@ -70,21 +86,17 @@ def evaluate_cases(
                         "difficulty": case.get("difficulty", "unspecified"),
                         "response": response})
 
-    dimensions: dict[str, dict[str, int | float]] = {}
-    for dimension in sorted({item["dimension"] for item in results}):
-        subset = [item for item in results if item["dimension"] == dimension]
-        passed = sum(bool(item["passed"]) for item in subset)
-        dimensions[dimension] = {
-            "passed": passed,
-            "total": len(subset),
-            "pass_rate": passed / len(subset),
-        }
+    dimensions = _group_metrics(results, "dimension")
+    languages = _group_metrics(results, "language")
+    difficulty_bands = _group_metrics(results, "difficulty")
     passed_total = sum(bool(item["passed"]) for item in results)
     return {
         "passed": passed_total,
         "total": len(results),
         "pass_rate": passed_total / len(results) if results else 0.0,
         "dimensions": dimensions,
+        "languages": languages,
+        "difficulty_bands": difficulty_bands,
         "results": results,
         "human_review_required": True,
         "interpretation": (

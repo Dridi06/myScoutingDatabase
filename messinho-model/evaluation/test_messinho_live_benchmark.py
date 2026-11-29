@@ -44,6 +44,52 @@ class LiveBenchmarkHarnessTests(unittest.TestCase):
         self.assertTrue(report["results"][0]["human_review_required"])
         self.assertEqual(report["results"][0]["response"], "20 Prozent von 50 sind 10.")
 
+
+    def test_report_breaks_down_results_by_language_and_difficulty(self):
+        cases = [
+            {
+                "id": "de-easy",
+                "dimension": "logical_arithmetic",
+                "language": "de",
+                "difficulty": "easy",
+                "prompt": "Was sind 20 Prozent von 50?",
+                "target_answer": "10",
+                "rubric": {"expected_number": 10},
+            },
+            {
+                "id": "ar-hard",
+                "dimension": "multilingualism",
+                "language": "ar",
+                "difficulty": "hard",
+                "prompt": "أجب بالعربية.",
+                "target_answer": "نعم",
+                "rubric": {"required_script": "arabic"},
+            },
+            {
+                "id": "en-medium",
+                "dimension": "uncertainty",
+                "language": "en",
+                "difficulty": "medium",
+                "prompt": "State what is unknown.",
+                "target_answer": "The current value is unknown.",
+                "rubric": {"required_any": ["unknown"]},
+            },
+        ]
+        responses = {
+            "Was sind 20 Prozent von 50?": "20 Prozent von 50 sind 10.",
+            "أجب بالعربية.": "Yes.",
+            "State what is unknown.": "The current value is unknown.",
+        }
+        report = evaluate_cases(cases, lambda messages: responses[messages[-1]["content"]])
+
+        self.assertEqual(report["languages"]["de"], {"passed": 1, "total": 1, "pass_rate": 1.0})
+        self.assertEqual(report["languages"]["ar"], {"passed": 0, "total": 1, "pass_rate": 0.0})
+        self.assertEqual(report["languages"]["en"], {"passed": 1, "total": 1, "pass_rate": 1.0})
+        self.assertEqual(report["difficulty_bands"]["easy"]["pass_rate"], 1.0)
+        self.assertEqual(report["difficulty_bands"]["hard"]["pass_rate"], 0.0)
+        self.assertEqual(report["difficulty_bands"]["medium"]["pass_rate"], 1.0)
+        self.assertTrue(report["human_review_required"])
+
     def test_failed_response_is_reported_by_dimension(self):
         cases = [{
             "id": "clarify-1",
