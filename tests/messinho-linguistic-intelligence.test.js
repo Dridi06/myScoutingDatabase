@@ -583,3 +583,55 @@ test('does not classify a normal preference or intention as an indirect question
     assert.equal(result.signals.question_form,'none',message);
   }
 });
+
+
+test('matches paraphrased player-readiness phrases across all six language profiles',()=>{
+  const samples=[
+    ['de','Der Spieler ist fit zum Spielen.','player_readiness'],
+    ['en','The winger is cleared to play.','player_readiness'],
+    ['fr','Ce joueur est apte à jouer.','player_readiness'],
+    ['es','El delantero está listo para jugar.','player_readiness'],
+    ['ar','هذا اللاعب جاهز للعب.','player_readiness'],
+    ['ar-tn','El joueur mrigel lel match.','player_readiness']
+  ];
+  for(const [language,message,concept] of samples){
+    const result=buildMessinhoLinguisticContext(message,[]);
+    const frame=result.semantic_frames.find(item=>item.language_id===language);
+    assert.ok(frame,'expected a ' + language + ' semantic frame');
+    assert.ok(frame.concepts.includes(concept),language + ': ' + message);
+    assert.ok(frame.matched_phrases.some(item=>item.concept===concept));
+    assert.equal(frame.lexicon_version,'0.1.0');
+  }
+});
+
+test('maps meaning variants to performance, development, capability and availability concepts',()=>{
+  const cases=[
+    ['de','Der Spieler steht zur Verfügung.','availability'],
+    ['en','He has the ability to improve.','capability'],
+    ['fr','Il a une marge de progression.','development'],
+    ['es','Su rendimiento está por debajo de la media.','performance_quality'],
+    ['ar','اللاعب قادر على التطور.','capability'],
+    ['ar-tn','El joueur behi barcha.','performance_quality']
+  ];
+  for(const [language,message,concept] of cases){
+    const result=buildMessinhoLinguisticContext(message,[]);
+    const frame=result.semantic_frames.find(item=>item.language_id===language);
+    assert.ok(frame,'expected a ' + language + ' semantic frame');
+    assert.ok(frame.concepts.includes(concept),language + ': ' + message);
+  }
+});
+
+test('uses token boundaries so a substring such as already does not imply readiness',()=>{
+  const result=buildMessinhoLinguisticContext('The player already scored twice.',[]);
+  assert.equal(result.semantic_frames.some(frame=>frame.concepts.includes('player_readiness')),false);
+});
+
+test('keeps phrase matches as candidates and preserves the original message',()=>{
+  const message='Der Spieler ist vielleicht noch nicht einsatzbereit.';
+  const result=buildMessinhoLinguisticContext(message,[]);
+  const frame=result.semantic_frames.find(item=>item.language_id==='de');
+  assert.ok(frame.concepts.includes('player_readiness'));
+  assert.ok(frame.cues.negation_scope_cues.includes('not_yet'));
+  assert.equal(frame.source_text_preserved,true);
+  assert.match(result.semantic_summary.limitation,/candidates, not verified meaning/i);
+});
