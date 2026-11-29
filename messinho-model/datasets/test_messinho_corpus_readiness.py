@@ -296,7 +296,7 @@ class CorpusReadinessTests(unittest.TestCase):
             )
             rows = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines()]
             rows[0]["source_license_identifiers"] = ["CC-BY-4.0-UNVERIFIED"]
-            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
                                encoding="utf-8")
             data = json.loads(manifest.read_text(encoding="utf-8"))
             data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
@@ -314,7 +314,7 @@ class CorpusReadinessTests(unittest.TestCase):
             rows[0]["source_license_identifiers"] = [
                 "https://spdx.org/licenses/CC-BY-4.0.html"
             ]
-            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
                                encoding="utf-8")
             data = json.loads(manifest.read_text(encoding="utf-8"))
             data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
@@ -329,7 +329,7 @@ class CorpusReadinessTests(unittest.TestCase):
             )
             rows = [json.loads(line) for line in dataset.read_text(encoding="utf-8").splitlines()]
             rows[0]["source_license_identifiers"] = ["CC0-1.0", "CC-BY-4.0"]
-            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows),
+            dataset.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
                                encoding="utf-8")
             data = json.loads(manifest.read_text(encoding="utf-8"))
             data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
