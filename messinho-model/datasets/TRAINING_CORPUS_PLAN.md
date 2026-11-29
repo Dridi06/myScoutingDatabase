@@ -99,3 +99,17 @@ Jeder Datensatz braucht Herkunft, Lizenz, Lizenzbeleg, Hash, Versionsnummer, Spr
 ## 9. Freigabepunkt
 
 Vor einem echten Trainingslauf müssen Datensatzumfang, Quellen, Lizenzbelege, Manifestfreigabe und Rechenbudget feststehen. Eine technische CI-Freigabe ersetzt keine Datenrechtsfreigabe. Ein zufällig initialisiertes oder auf 17 Beispielen trainiertes Modell darf nicht als fertiges MESSINHO-Sprachmodell eingesetzt oder beworben werden.
+
+
+## 10. Tatsächliches Draft-Inventar (2026-11-29)
+
+| Datenpaket | Records | Whitespace-Schätzung | Status |
+|---|---:|---:|---|
+| synthetic_dialogue_v0_1 | 17 | 639 | pending; ältere Records ohne erforderliche Sprach-/Aufgaben-/Review-Metadaten |
+| authored_dialogue_draft_v0_1 | 24 | 996 | pending_review; Deutsch/Englisch |
+| multilingual_dialogue_draft_v0_1 | 24 | 941 | pending_review; Französisch/Spanisch/Hocharabisch/tunesische Derja |
+| **Gesamt** | **65** | **2.576** | **nicht trainierbar** |
+
+Die 48 Records der beiden neueren Review-Queues decken alle 36 Sprachprofil-/Aufgabenkombinationen ab. Ihre 1.937 geschätzten Whitespace-Tokens verteilen sich auf de: 452, en: 544, fr: 261, es: 256, ar: 213 und ar-tn: 211. Die Verteilung nach Aufgabenbereich beträgt smalltalk: 266, dialogue_context: 324, reasoning_math: 284, translation_explanation: 272, uncertainty_safety: 354 und football_scouting: 437.
+
+Die 639 Tokens des 17er-Grundpakets sind nicht nach Sprache/Aufgabe aufgeschlüsselt, weil die erforderlichen Record-Metadaten fehlen. Die Summe 2.576 ist eine Whitespace-Schätzung über die drei Dateien, kein exakter Tokenizer-Count. Alle drei Manifeste bzw. Reviews bleiben pending; diese Inventur ändert weder Status noch Freigaben.
