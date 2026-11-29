@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 
 process.env.NODE_ENV = 'test';
-process.env.MESSINHO_CONVERSATION_ENGINE = 'scratch';
+process.env.MESSINHO_CONVERSATION_ENGINE = 'hosted';
+process.env.MESSINHO_MODEL_BASE_URL = 'https://provider.example/v1';
+process.env.MESSINHO_MODEL_NAME = 'external-model';
+process.env.MESSINHO_MODEL_API_KEY = 'test-only-not-used';
 delete process.env.MESSINHO_SCRATCH_CHECKPOINT;
 delete process.env.MESSINHO_SCRATCH_TOKENIZER;
 
@@ -79,6 +82,14 @@ test('real Express chat route authenticates, stores both turns, fails closed loc
   await once(server, 'listening');
   const address = server.address();
   const endpoint = 'http://127.0.0.1:' + address.port + '/api/agent/chat';
+  const nativeFetch = globalThis.fetch;
+  let externalProviderCalls = 0;
+  globalThis.fetch = async (input, init) => {
+    const url = typeof input === 'string' ? input : input?.url || String(input);
+    if (url.startsWith('http://127.0.0.1:')) return nativeFetch(input, init);
+    externalProviderCalls += 1;
+    throw new Error('External model providers are forbidden in the MESSINHO chat runtime.');
+  };
 
   try {
     const unauthenticated = await fetch(endpoint, {
@@ -131,7 +142,9 @@ test('real Express chat route authenticates, stores both turns, fails closed loc
     assert.equal(knowledgePayload.knowledge_memory.kind, 'first_party_runtime_core');
     assert.equal(knowledgePayload.cognitive_routing.status, 'curated_knowledge_fallback');
     assert.equal(fakeDb.insertedMessages.length, 4);
+    assert.equal(externalProviderCalls, 0);
   } finally {
+    globalThis.fetch = nativeFetch;
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
 });

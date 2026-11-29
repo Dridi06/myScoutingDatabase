@@ -120,41 +120,24 @@ test('long-term memory merges, deduplicates, bounds length and preserves existin
   assert.equal(prefs.long_term_memory.length,50);
 });
 
-test('semantic router parses structured model decisions and fails closed on malformed output',async()=>{
-  const fetchImpl=async(_url,options)=>{
-    const body=JSON.parse(options.body);
-    assert.equal(body.response_format.json_schema.strict,true);
-    return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({
-      intent:'clarify',confidence:0.93,reply:'Meinst du, dass ich mir das merken soll?',
-      clarification_question:'Meinst du, dass ich mir das merken soll?',memory_items:[]
-    })}}]})};
-  };
-  const result=await classifyMessinhoTurn({message:'Merk die Staging Alpha',apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',fetchImpl});
-  assert.equal(result.status,'completed');
-  assert.equal(result.decision.intent,'clarify');
-  const malformed=await classifyMessinhoTurn({message:'x',apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',fetchImpl:async()=>({ok:true,json:async()=>({choices:[{message:{content:'not json'}}]})})});
-  assert.equal(malformed.status,'invalid_output');
-  assert.equal(malformed.decision,null);
+test('semantic router parses structured local decisions and fails closed on malformed output',async()=>{
+  let providerCalls=0;
+  const env={MESSINHO_CONVERSATION_ENGINE:'hosted',MESSINHO_MODEL_BASE_URL:'https://provider.example/v1',MESSINHO_MODEL_NAME:'external-model'};
+  const result=await classifyMessinhoTurn({message:'Merk die Staging Alpha',env,fetchImpl:async()=>{providerCalls++;throw new Error('hosted model must never be called');},scratchReplyImpl:async({messages})=>{
+    const input=JSON.parse(messages[1].content);assert.equal(input.current_message,'Merk die Staging Alpha');
+    return {status:'completed',content:JSON.stringify({intent:'clarify',confidence:0.93,reply:'Meinst du, dass ich mir das merken soll?',clarification_question:'Meinst du, dass ich mir das merken soll?',memory_items:[]})};
+  }});
+  assert.equal(result.status,'completed');assert.equal(result.decision.intent,'clarify');assert.equal(result.model_runtime,'messinho-scratch');assert.equal(result.provider_independent,true);
+  const malformed=await classifyMessinhoTurn({message:'x',env,fetchImpl:async()=>{providerCalls++;throw new Error('hosted model must never be called');},scratchReplyImpl:async()=>({status:'completed',content:'not json'})});
+  assert.equal(malformed.status,'invalid_output');assert.equal(malformed.decision,null);assert.equal(malformed.error_code,'invalid_decision_json');assert.equal(malformed.provider_independent,true);assert.equal(providerCalls,0);
 });
 
-test('semantic router recognizes a memory-save decision without depending on a fixed phrase',async()=>{
-  const fetchImpl=async(_url,options)=>{
-    const body=JSON.parse(options.body);
-    const input=JSON.parse(body.messages[1].content);
-    assert.equal(input.current_message,'Merk die Staging Alpha');
-    assert.equal(input.user_role,'admin');
-    assert.ok(input.linguistic_context);
-    return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({
-      intent:'memory_save',confidence:0.91,reply:'Ich halte das für dich fest.',
-      clarification_question:'',memory_items:[{text:'Staging Alpha',category:'project',confidence:0.92}]
-    })}}]})};
-  };
-  const result=await classifyMessinhoTurn({
-    message:'Merk die Staging Alpha',history:[],memory:{},linguisticContext:{response_language:'de'},
-    userRole:'admin',apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',fetchImpl
-  });
-  assert.equal(result.decision.intent,'memory_save');
-  assert.equal(result.decision.memory_items[0].text,'Staging Alpha');
+test('semantic router recognizes a memory-save decision from local model output',async()=>{
+  const result=await classifyMessinhoTurn({message:'Merk die Staging Alpha',userRole:'admin',linguisticContext:{response_language:'de'},env:{MESSINHO_CONVERSATION_ENGINE:'hosted',MESSINHO_MODEL_BASE_URL:'https://provider.example/v1'},scratchReplyImpl:async({messages})=>{
+    const input=JSON.parse(messages[1].content);assert.equal(input.current_message,'Merk die Staging Alpha');assert.equal(input.user_role,'admin');assert.ok(input.linguistic_context);
+    return {status:'completed',content:JSON.stringify({intent:'memory_save',confidence:0.91,reply:'Ich halte das für dich fest.',clarification_question:'',memory_items:[{text:'Staging Alpha',category:'project',confidence:0.92}]})};
+  }});
+  assert.equal(result.status,'completed');assert.equal(result.decision.intent,'memory_save');assert.equal(result.decision.memory_items[0].text,'Staging Alpha');assert.equal(result.provider_independent,true);
 });
 
 test('server applies semantic cognitive routing before fixed scouting and external research branches',async()=>{
@@ -174,6 +157,9 @@ test('server applies semantic cognitive routing before fixed scouting and extern
   assert.doesNotMatch(source,/isMessinhoGreeting|conversation_greeting/,'greetings must use the same conversational model path');
   const runtime=await readFile(new URL('../backend/messinho-model-runtime.js',import.meta.url),'utf8');
   assert.match(runtime,/MESSINHO_MODEL_BASE_URL/,'model provider endpoint must be configurable through the shared runtime');
+  const router=await readFile(new URL('../backend/messinho-conversational-intelligence.js',import.meta.url),'utf8');
+  assert.match(router,/generateMessinhoScratchReply/);
+  assert.doesNotMatch(router,/requestMessinhoModelCompletion|resolveMessinhoModelConfig/,'the cognitive chat router must not have a hosted-model fallback');
   const languageLookup=source.indexOf('const linguisticKnowledgeResult=await findMessinhoLanguageKnowledge(db,message,history)');
   assert.ok(languageLookup>0&&languageLookup<route,'approved language knowledge must be loaded before semantic routing');
   assert.match(source,/linguisticKnowledgeContext,/,'approved language knowledge must be passed into the cognitive turn');
@@ -191,20 +177,12 @@ test('bounded conversation memory is supplied separately from long-term user mem
   assert.equal(payload.existing_user_memory.length,0);
 });
 
-test('cognitive router forwards linguistic knowledge, conversation memory and reasoning evidence to the same model turn',async()=>{
- const fetchImpl=async(_url,options)=>{
-  const body=JSON.parse(options.body);const payload=JSON.parse(body.messages[1].content);
-  assert.equal(payload.approved_language_knowledge[0].language,'de');
-  assert.equal(payload.conversation_memory_context[0].text,'Wir arbeiten an Block 5.');
-  assert.equal(payload.reasoning_context.evidence_policy,'attributed_not_verified');
-  return {ok:true,status:200,json:async()=>({choices:[{message:{content:JSON.stringify({intent:'conversation',confidence:0.94,reply:'Wir können daran anknüpfen.',clarification_question:'',memory_items:[]})}}]})};
- };
- const result=await classifyMessinhoTurn({message:'Wie geht es weiter?',apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',fetchImpl,
-  linguisticKnowledgeContext:[{language:'de',type:'grammar',title:'Satzbau'}],
-  conversationMemoryContext:{items:[{role:'user',text:'Wir arbeiten an Block 5.'}]},
-  reasoningContext:{evidence_policy:'attributed_not_verified',evidence:[]}
- });
- assert.equal(result.status,'completed');
+test('cognitive router forwards linguistic knowledge, conversation memory and reasoning evidence to the local model',async()=>{
+ const result=await classifyMessinhoTurn({message:'Wie geht es weiter?',env:{MESSINHO_CONVERSATION_ENGINE:'hosted',MESSINHO_MODEL_BASE_URL:'https://provider.example/v1'},linguisticKnowledgeContext:[{language:'de',type:'grammar',title:'Satzbau'}],conversationMemoryContext:{items:[{role:'user',text:'Wir arbeiten an Block 5.'}]},reasoningContext:{evidence_policy:'attributed_not_verified',evidence:[]},scratchReplyImpl:async({messages})=>{
+  const payload=JSON.parse(messages[1].content);assert.equal(payload.approved_language_knowledge[0].language,'de');assert.equal(payload.conversation_memory_context[0].text,'Wir arbeiten an Block 5.');assert.equal(payload.reasoning_context.evidence_policy,'attributed_not_verified');
+  return {status:'completed',content:JSON.stringify({intent:'conversation',confidence:0.94,reply:'Wir können daran anknüpfen.',clarification_question:'',memory_items:[]})};
+ }});
+ assert.equal(result.status,'completed');assert.equal(result.model_runtime,'messinho-scratch');assert.equal(result.provider_independent,true);
 });
 
 test('cognitive router receives intent evidence as advisory context, not a permission',()=>{
@@ -224,22 +202,12 @@ test('cognitive router receives intent evidence as advisory context, not a permi
   assert.equal(Object.hasOwn(payload.intent_evidence_context,'permission'),false);
 });
 
-test('classifier forwards intent evidence to the live cognitive model request',async()=>{
-  const result=await classifyMessinhoTurn({
-    message:'Suche einen schnellen linken Flügelspieler.',
-    intentEvidenceContext:{status:'candidate_detected',suggested_intent:'scouting',domains:['football']},
-    apiKey:'test',baseUrl:'https://example.test/v1',model:'test-model',
-    fetchImpl:async(_url,options)=>{
-      const payload=JSON.parse(JSON.parse(options.body).messages[1].content);
-      assert.equal(payload.intent_evidence_context.suggested_intent,'scouting');
-      return {ok:true,json:async()=>({choices:[{message:{content:JSON.stringify({
-        intent:'scouting',confidence:0.94,reply:'Ich suche passende Spieler.',
-        clarification_question:'',memory_items:[]
-      })}}]})};
-    }
-  });
-  assert.equal(result.status,'completed');
-  assert.equal(result.decision.intent,'scouting');
+test('classifier forwards intent evidence to the local cognitive model',async()=>{
+ const result=await classifyMessinhoTurn({message:'Suche einen schnellen linken Flügelspieler.',intentEvidenceContext:{status:'candidate_detected',suggested_intent:'scouting',domains:['football']},env:{MESSINHO_CONVERSATION_ENGINE:'hosted',MESSINHO_MODEL_BASE_URL:'https://provider.example/v1'},scratchReplyImpl:async({messages})=>{
+  const payload=JSON.parse(messages[1].content);assert.equal(payload.intent_evidence_context.suggested_intent,'scouting');
+  return {status:'completed',content:JSON.stringify({intent:'scouting',confidence:0.94,reply:'Ich suche passende Spieler.',clarification_question:'',memory_items:[]})};
+ }});
+ assert.equal(result.status,'completed');assert.equal(result.decision.intent,'scouting');assert.equal(result.provider_independent,true);
 });
 
 test('authenticated chat builds intent evidence before semantic routing',async()=>{

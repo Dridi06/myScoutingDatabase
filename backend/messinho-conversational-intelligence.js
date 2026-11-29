@@ -1,9 +1,8 @@
-import { requestMessinhoModelCompletion, resolveMessinhoModelConfig } from './messinho-model-runtime.js';
 import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { validateMessinhoReasoning } from './messinho-reasoning-validation.js';
 
-export const MESSINHO_COGNITIVE_ROUTER_VERSION='1.5.0';
+export const MESSINHO_COGNITIVE_ROUTER_VERSION='1.6.0';
 
 export const MESSINHO_INTENTS=Object.freeze([
   'conversation','clarify','memory_save','memory_recall','scouting','general_research','engineering'
@@ -117,72 +116,34 @@ export function appendMessinhoLongTermMemories(preferences,candidates,createdAt=
   return next;
 }
 
-export async function classifyMessinhoTurn({message,history=[],memory={},linguisticContext=null,linguisticKnowledgeContext=[],conversationMemoryContext=null,reasoningContext=null,pragmaticContext=null,responseCompositionContext=null,conversationContinuityContext=null,intentEvidenceContext=null,contextIntelligenceContext=null,responseIntelligenceContext=null,reasoningIntelligenceContext=null,dialogueAdaptationContext=null,userRole='scout',apiKey,baseUrl,model,fetchImpl=fetch,timeoutMs=18000,scratchReplyImpl=generateMessinhoScratchReply,env=process.env}={}){
-  if(env.MESSINHO_CONVERSATION_ENGINE==='scratch'){
-    const local=await scratchReplyImpl({
-      messages:buildMessinhoCognitiveRouterMessages({message,history,memory,linguisticContext,linguisticKnowledgeContext,conversationMemoryContext,reasoningContext,pragmaticContext,responseCompositionContext,conversationContinuityContext,intentEvidenceContext,contextIntelligenceContext,responseIntelligenceContext,reasoningIntelligenceContext,dialogueAdaptationContext,userRole}),
-      linguisticContext:buildMessinhoScratchLinguisticContext(message,history,userRole),
-      maxNewTokens:256,timeoutMs,env
-    });
-    if(local.status!=='completed')return {...local,decision:null,provider_independent:true};
-    try{
-      const decision=validateMessinhoCognitiveDecision(JSON.parse(local.content));
-      if(!decision)return {status:'invalid_output',decision:null,error_code:'invalid_decision_schema',provider_independent:true};
-      const reasoningValidation=validateMessinhoReasoning({intent:decision.intent,reply:decision.reply,userMessage:message,reasoningContext});
-      if(!reasoningValidation.ok){
-        return {status:'completed',decision:{...decision,reply:reasoningValidation.reply,memory_items:[]},reasoning_validation:{status:'guarded',code:reasoningValidation.code},model_runtime:'messinho-scratch',provider_independent:true};
-      }
-      return {status:'completed',decision,reasoning_validation:{status:'accepted',code:reasoningValidation.code},model_runtime:'messinho-scratch',provider_independent:true};
-    }catch{
-      return {status:'invalid_output',decision:null,error_code:'invalid_decision_json',provider_independent:true};
-    }
+export async function classifyMessinhoTurn({
+  message,history=[],memory={},linguisticContext=null,linguisticKnowledgeContext=[],
+  conversationMemoryContext=null,reasoningContext=null,pragmaticContext=null,
+  responseCompositionContext=null,conversationContinuityContext=null,intentEvidenceContext=null,
+  contextIntelligenceContext=null,responseIntelligenceContext=null,reasoningIntelligenceContext=null,
+  dialogueAdaptationContext=null,userRole='scout',timeoutMs=18000,
+  scratchReplyImpl=generateMessinhoScratchReply,env=process.env
+}={}){
+  // The cognitive router is part of MESSINHO's own model runtime. It must never
+  // switch to a hosted model when local artifacts are missing or misconfigured.
+  const local=await scratchReplyImpl({
+    messages:buildMessinhoCognitiveRouterMessages({
+      message,history,memory,linguisticContext,linguisticKnowledgeContext,
+      conversationMemoryContext,reasoningContext,pragmaticContext,responseCompositionContext,
+      conversationContinuityContext,intentEvidenceContext,contextIntelligenceContext,
+      responseIntelligenceContext,reasoningIntelligenceContext,dialogueAdaptationContext,userRole
+    }),
+    linguisticContext:buildMessinhoScratchLinguisticContext(message,history,userRole),
+    maxNewTokens:256,timeoutMs,env
+  });
+  if(local?.status!=='completed'){
+    return {status:local?.status||'unavailable',decision:null,error_code:local?.error_code||'scratch_conversation_unavailable',provider_independent:true,model_runtime:'messinho-scratch'};
   }
-  const config=resolveMessinhoModelConfig({
-    ...process.env,
-    ...(apiKey!==undefined?{MESSINHO_MODEL_API_KEY:apiKey}:{}),
-    ...(baseUrl!==undefined?{MESSINHO_MODEL_BASE_URL:baseUrl}:{}),
-    ...(model!==undefined?{MESSINHO_MODEL_NAME:model}:{})
-  });
-  const result=await requestMessinhoModelCompletion({
-    messages:buildMessinhoCognitiveRouterMessages({message,history,memory,linguisticContext,linguisticKnowledgeContext,conversationMemoryContext,reasoningContext,pragmaticContext,responseCompositionContext,conversationContinuityContext,intentEvidenceContext,contextIntelligenceContext,responseIntelligenceContext,reasoningIntelligenceContext,dialogueAdaptationContext,userRole}),
-    model:config.model,apiKey:config.apiKey,baseUrl:config.baseUrl,fetchImpl,timeoutMs,temperature:0.1,
-    maxTokens:Math.min(config.maxCompletionTokens,512),maxTokensLimit:config.maxCompletionTokens,contextWindowTokens:config.contextWindowTokens,
-    responseFormat:{
-      type:'json_schema',
-      json_schema:{
-        name:'messinho_cognitive_route',
-        strict:true,
-        schema:{
-          type:'object',additionalProperties:false,
-          properties:{
-            intent:{type:'string',enum:MESSINHO_INTENTS},
-            confidence:{type:'number',minimum:0,maximum:1},
-            reply:{type:'string'},
-            clarification_question:{type:'string'},
-            memory_items:{type:'array',maxItems:3,items:{
-              type:'object',additionalProperties:false,
-              properties:{
-                text:{type:'string',maxLength:320},
-                category:{type:'string',enum:['preference','project','stable_fact','active_goal']},
-                confidence:{type:'number',minimum:0,maximum:1}
-              },required:['text','category','confidence']
-            }}
-          },required:['intent','confidence','reply','clarification_question','memory_items']
-        }
-      }
-    }
-  });
-  if(result.status!=='completed')return {...result,decision:null};
   try{
-    const parsed=JSON.parse(result.content);
-    const decision=validateMessinhoCognitiveDecision(parsed);
-    if(!decision)return {status:'invalid_output',decision:null,error_code:'invalid_decision_schema'};
+    const decision=validateMessinhoCognitiveDecision(JSON.parse(local.content));
+    if(!decision)return {status:'invalid_output',decision:null,error_code:'invalid_decision_schema',provider_independent:true,model_runtime:'messinho-scratch'};
     const reasoningValidation=validateMessinhoReasoning({intent:decision.intent,reply:decision.reply,userMessage:message,reasoningContext});
-    if(!reasoningValidation.ok){
-      return {status:'completed',decision:{...decision,reply:reasoningValidation.reply,memory_items:[]},reasoning_validation:{status:'guarded',code:reasoningValidation.code},provider_compatibility:result.compatibility_mode||'native'};
-    }
-    return {status:'completed',decision,reasoning_validation:{status:'accepted',code:reasoningValidation.code},provider_compatibility:result.compatibility_mode||'native'};
-  }catch{
-    return {status:'invalid_output',decision:null,error_code:'invalid_json_response'};
-  }
+    if(!reasoningValidation.ok)return {status:'completed',decision:{...decision,reply:reasoningValidation.reply,memory_items:[]},reasoning_validation:{status:'guarded',code:reasoningValidation.code},model_runtime:'messinho-scratch',provider_independent:true};
+    return {status:'completed',decision,reasoning_validation:{status:'accepted',code:reasoningValidation.code},model_runtime:'messinho-scratch',provider_independent:true};
+  }catch{return {status:'invalid_output',decision:null,error_code:'invalid_decision_json',provider_independent:true,model_runtime:'messinho-scratch'};}
 }

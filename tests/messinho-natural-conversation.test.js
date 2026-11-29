@@ -46,69 +46,30 @@ test('natural composer carries approved language knowledge without mixing langua
   assert.deepEqual(payload.approved_language_knowledge.map(item => item.language), ['de', 'ar-tn']);
 });
 
-test('natural reply uses a separate plain-text completion at conversational temperature', async () => {
-  let requestBody;
-  const result = await generateMessinhoNaturalConversationReply({
-    message: 'Ich sehe das anders.',
-    apiKey: 'test-key',
-    baseUrl: 'https://example.test/v1',
-    model: 'test-model',
-    fetchImpl: async (_url, options) => {
-      requestBody = JSON.parse(options.body);
-      return { ok: true, status: 200, json: async () => ({
-        model: 'test-model',
-        choices: [{ message: { content: 'Das ist ein fairer Einwand. Lass uns den Punkt noch einmal prüfen.' } }]
-      }) };
-    }
-  });
-  assert.equal(result.status, 'completed');
-  assert.match(result.reply, /fairer Einwand/);
-  assert.equal(requestBody.temperature, 0.55);
-  assert.equal(requestBody.response_format, undefined);
+test('natural reply always uses the local model even when a hosted endpoint is configured',async()=>{
+ let providerCalls=0,workerPayload;
+ const result=await generateMessinhoNaturalConversationReply({message:'Ich sehe das anders.',env:{MESSINHO_CONVERSATION_ENGINE:'hosted',MESSINHO_MODEL_BASE_URL:'https://provider.example/v1',MESSINHO_MODEL_NAME:'external-model'},fetchImpl:async()=>{providerCalls++;throw new Error('hosted model must never be called');},scratchReplyImpl:async payload=>{workerPayload=payload;return {status:'completed',content:'Das ist ein fairer Einwand. Lass uns den Punkt noch einmal prüfen.'};}});
+ assert.equal(result.status,'completed');assert.match(result.reply,/fairer Einwand/);assert.equal(result.model,'messinho-scratch');assert.equal(result.provider_independent,true);assert.equal(workerPayload.messages[0].role,'system');assert.equal(providerCalls,0);
 });
 
-test('natural reply reports provider failures so caller can safely retain the routed reply', async () => {
-  const result = await generateMessinhoNaturalConversationReply({
-    message: 'Hallo',
-    apiKey: 'test-key',
-    baseUrl: 'https://example.test/v1',
-    model: 'test-model',
-    fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({ error: { code: 'unavailable' } }) })
-  });
-  assert.equal(result.status, 'provider_error');
-  assert.equal(result.reply, null);
+test('natural reply fails closed when the local model is unavailable despite hosted configuration',async()=>{
+ let providerCalls=0;
+ const result=await generateMessinhoNaturalConversationReply({message:'Hallo',env:{MESSINHO_CONVERSATION_ENGINE:'hosted',MESSINHO_MODEL_BASE_URL:'https://provider.example/v1'},fetchImpl:async()=>{providerCalls++;throw new Error('hosted model must never be called');},scratchReplyImpl:async()=>({status:'unavailable',error_code:'scratch_model_artifacts_missing'})});
+ assert.equal(result.status,'unavailable');assert.equal(result.error_code,'scratch_model_artifacts_missing');assert.equal(result.reply,null);assert.equal(result.provider_independent,true);assert.equal(providerCalls,0);
 });
 
-test('natural reply rejects JSON-shaped model output', async () => {
-  const result = await generateMessinhoNaturalConversationReply({
-    message: 'Hallo',
-    apiKey: 'test-key',
-    baseUrl: 'https://example.test/v1',
-    model: 'test-model',
-    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({
-      choices: [{ message: { content: '{"intent":"conversation","reply":"Hallo"}' } }]
-    }) })
-  });
-  assert.equal(result.status, 'invalid_output');
-  assert.equal(result.error_code, 'invalid_conversation_reply');
+test('natural reply rejects JSON-shaped local model output',async()=>{
+ const result=await generateMessinhoNaturalConversationReply({message:'Hallo',scratchReplyImpl:async()=>({status:'completed',content:'{"intent":"conversation","reply":"Hallo"}'})});
+ assert.equal(result.status,'invalid_output');assert.equal(result.error_code,'invalid_conversation_reply');assert.equal(result.provider_independent,true);
 });
 
 test('natural conversation module exposes an explicit version', () => {
-  assert.equal(MESSINHO_NATURAL_CONVERSATION_VERSION, '1.2.0');
+  assert.equal(MESSINHO_NATURAL_CONVERSATION_VERSION, '1.3.0');
 });
 
-test('natural replies preserve paragraph breaks and readable multiline formatting', async () => {
-  const result = await generateMessinhoNaturalConversationReply({
-    message: 'Erkläre es mir kurz.',
-    apiKey: 'test-key',
-    baseUrl: 'https://example.test/v1',
-    model: 'test-model',
-    fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({
-      choices: [{ message: { content: 'Erster Absatz.\n\nZweiter Absatz.' } }]
-    }) })
-  });
-  assert.equal(result.status, 'completed');
-  assert.equal(result.reply, 'Erster Absatz.\n\nZweiter Absatz.');
+test('natural replies preserve paragraph breaks from the local model',async()=>{
+ const result=await generateMessinhoNaturalConversationReply({message:'Erkläre es mir kurz.',scratchReplyImpl:async()=>({status:'completed',content:'Erster Absatz.\n\nZweiter Absatz.'})});
+ assert.equal(result.status,'completed');assert.equal(result.reply,'Erster Absatz.\n\nZweiter Absatz.');assert.equal(result.provider_independent,true);
 });
 
 test('natural composer receives explicit continuity context without treating it as evidence',()=>{
@@ -155,8 +116,8 @@ test('scratch conversation mode uses the local worker and never calls a model en
   const result = await generateMessinhoNaturalConversationReply({
     message: 'Hallo MESSINHO',
     history: [{ role: 'assistant', text: 'Guten Abend!' }],
-    env: { MESSINHO_CONVERSATION_ENGINE: 'scratch' },
-    fetchImpl: async () => { throw new Error('provider transport must not be called'); },
+    env: { MESSINHO_CONVERSATION_ENGINE: 'hosted', MESSINHO_MODEL_BASE_URL: 'https://provider.example/v1' },
+    fetchImpl: async () => { throw new Error('hosted model transport must not be called'); },
     scratchReplyImpl: async payload => {
       workerPayload = payload;
       return { status: 'completed', content: 'Hallo! Schön, dass du da bist.' };
@@ -175,8 +136,8 @@ test('scratch conversation mode fails closed without provider fallback', async (
   let providerCalled = false;
   const result = await generateMessinhoNaturalConversationReply({
     message: 'Hallo',
-    env: { MESSINHO_CONVERSATION_ENGINE: 'scratch' },
-    fetchImpl: async () => { providerCalled = true; throw new Error('must not call provider'); },
+    env: { MESSINHO_CONVERSATION_ENGINE: 'hosted', MESSINHO_MODEL_BASE_URL: 'https://provider.example/v1' },
+    fetchImpl: async () => { providerCalled = true; throw new Error('must not call hosted model'); },
     scratchReplyImpl: async () => ({ status: 'unavailable', error_code: 'scratch_model_artifacts_missing' })
   });
   assert.equal(result.status, 'unavailable');

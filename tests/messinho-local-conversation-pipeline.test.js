@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { classifyMessinhoTurn } from '../backend/messinho-conversational-intelligence.js';
 import { generateMessinhoNaturalConversationReply } from '../backend/messinho-natural-conversation.js';
 
-test('local conversation pipeline routes intent then composes a natural reply without provider transport', async () => {
+test('local conversation pipeline always routes and composes through MESSINHO scratch without hosted fallback', async () => {
   const calls = [];
   const scratchReplyImpl = async ({ messages, linguisticContext, maxNewTokens, env }) => {
     calls.push({ messages, linguisticContext, maxNewTokens, env });
@@ -24,9 +24,9 @@ test('local conversation pipeline routes intent then composes a natural reply wi
       content: 'Ja, wir setzen die Entwicklung genau an diesem Punkt fort und prüfen jeden Schritt.'
     };
   };
-  const env = { MESSINHO_CONVERSATION_ENGINE: 'scratch' };
+  const env = { MESSINHO_CONVERSATION_ENGINE: 'hosted', MESSINHO_MODEL_BASE_URL: 'https://provider.example/v1', MESSINHO_MODEL_NAME: 'external-model' };
   const fetchImpl = async () => {
-    throw new Error('No hosted model endpoint may be called in scratch mode');
+    throw new Error('No hosted model endpoint may be called by the local-only conversation pipeline');
   };
   const input = {
     message: 'Wir machen mit der eigenen KI weiter.',
@@ -57,8 +57,8 @@ test('local conversation pipeline fails closed when the scratch worker is unavai
   let providerCalls = 0;
   const result = await classifyMessinhoTurn({
     message: 'Hallo',
-    env: { MESSINHO_CONVERSATION_ENGINE: 'scratch' },
-    fetchImpl: async () => { providerCalls += 1; throw new Error('provider must not be used'); },
+    env: { MESSINHO_CONVERSATION_ENGINE: 'hosted', MESSINHO_MODEL_BASE_URL: 'https://provider.example/v1' },
+    fetchImpl: async () => { providerCalls += 1; throw new Error('hosted model must not be used'); },
     scratchReplyImpl: async () => ({ status: 'unavailable', error_code: 'scratch_model_artifacts_not_configured' })
   });
   assert.equal(result.status, 'unavailable');
