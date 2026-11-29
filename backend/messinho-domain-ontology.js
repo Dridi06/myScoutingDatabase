@@ -74,7 +74,7 @@ const SUBDOMAIN_RULES = [
   ['chemistry','stoichiometry',/\b(stöchiometrie|stoichiometry|molare masse|molar mass)\b/u],
   ['chemistry','acid_base_chemistry',/\b(ph[- ]?wert|säure.base|acid.base|pka|pufferlösung)\b/u],
   ['biology','cell_biology',/\b(zellbiologie|cell biology|zelle|cell membrane)\b/u],
-  ['biology','genetics',/\b(genetik|genetics|dna|rna|vererbung)\b/u],
+  ['biology','genetics',/\b(populationsgenetik|populations genetics|genetik|genetics|dna|rna|vererbung|allelfrequenz)\b/u],
   ['biology','evolution',/\b(evolution|evolutionär|natürliche selektion|natural selection|genetische drift)\b/u],
   ['biology','physiology',/\b(biologische physiologie|humanphysiologie|organphysiologie|physiologie des menschen)\b/u],
   ['biology','homeostasis',/\b(homöostase|homeostasis|regelkreis|thermoregulation)\b/u],
