@@ -112,7 +112,7 @@ class ReviewQueueTests(unittest.TestCase):
     def test_duplicate_json_keys_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "duplicate.jsonl"
-            path.write_text('{"text": "first", "text": "second"}\\n', encoding="utf-8")
+            path.write_text('{"text": "first", "text": "second"}', encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "duplicate JSON key: text"):
                 build_rows([path])
 
