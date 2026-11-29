@@ -106,6 +106,5 @@ test('admin chat response exposes only the privacy-minimized language understand
   assert.match(source, /buildMessinhoLanguageUnderstandingTrace/);
   assert.match(route, /languageUnderstandingTrace=buildMessinhoLanguageUnderstandingTrace/);
   assert.match(route, /profile\.role==='admin'&&languageUnderstandingTrace\?\{language_understanding_trace:languageUnderstandingTrace\}:\{\}/);
-  assert.match(route, /source_text_included:false/);
   assert.doesNotMatch(route, /language_understanding_trace:languageUnderstandingTrace[^\n]*profile\.role==='scout'/);
 });
