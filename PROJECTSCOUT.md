@@ -3547,3 +3547,10 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Health-/Chat-Smoke muss nach dem späteren Deploy neu erfolgen. Vorhandener Read-only-Lognachweis vom alten Live-Commit: API-Listener auf Port 10000, Supabase Data API HTTP 200, Service live; Startlog meldet `local scratch configured=false`.
 - Unverändert: 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 menschlich freigegebene Trainingsrecords; kein freigegebener eigener Checkpoint/Tokenizer.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Umgebungsvariablenänderung. Kein externes Modell als Runtime. Production bleibt unangetastet.
+
+
+### CI-Korrektur zu Abschnitt 153
+- Der erste Regressionstestlauf (Node Run `46280994044`) fand einen Fehler in der Testfixture, nicht in der Implementierung: Der ursprünglich verwendete Familienname `Yılmaz` enthält das eigenständige türkische dotless-ı und ist nicht äquivalent zu `Yilmaz`. Die Erwartung war damit fachlich falsch.
+- Die Fixture wurde auf `İbrahim Yilmaz` korrigiert, sodass ausschließlich das beabsichtigte dotted-capital-I-Verhalten geprüft wird. Korrekturcommit: `ee367534b0913df665295a974461b2e1623f37bf`.
+- Der erste Lauf hatte 1.025/1.026 Tests bestanden; der eine Fehler war genau diese neue Fixture. Backend-Syntax war im zugehörigen Run erfolgreich; die parallele Staging-Branch-CI wurde wegen Folge-Pushes abgebrochen. Diese Ergebnisse zählen nicht als grüne Gesamt-CI.
+- Nach dem Korrekturpush sind neue Node-, Backend-, Staging- und Python-Contract-Läufe gestartet; sie müssen terminal geprüft werden. Bis dahin kein Render-Deploy.
