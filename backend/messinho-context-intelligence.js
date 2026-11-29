@@ -22,7 +22,7 @@ const safeTurn = item => {
 export function buildMessinhoContextIntelligence({
   message, history = [], dialogueState = null, clarificationContinuity = null,
   conversationContinuityContext = null, conversationMemoryContext = null,
-  entityResolution = null, reasoningContext = null, intentEvidenceContext = null
+  entityResolution = null, discourseReferences = null, reasoningContext = null, intentEvidenceContext = null
 } = {}) {
   const current = clean(message, 1200);
   const turns = (Array.isArray(history) ? history : []).slice(-MAX_TURNS).map(safeTurn).filter(Boolean);
@@ -76,6 +76,28 @@ export function buildMessinhoContextIntelligence({
     confidence: Number.isFinite(entityResolution.confidence) ? Math.max(0, Math.min(1, entityResolution.confidence)) : 0,
     reason: clean(entityResolution.reason, 100)
   } : null;
+  const discourse = discourseReferences && typeof discourseReferences === 'object' ? {
+    version: clean(discourseReferences.version, 40) || null,
+    status: ['reference_candidates_found','no_reference_candidates'].includes(discourseReferences.status)
+      ? discourseReferences.status : 'no_reference_candidates',
+    links: Array.isArray(discourseReferences.links) ? discourseReferences.links.slice(0, 8).map(item => ({
+      reference: {
+        phrase: clean(item?.reference?.phrase, 40),
+        segment_index: Number.isInteger(item?.reference?.segment_index) ? Math.max(0, Math.min(20, item.reference.segment_index)) : null,
+        language_id: ['de','en','fr','es','ar','ar-tn'].includes(item?.reference?.language_id) ? item.reference.language_id : null
+      },
+      antecedent_candidates: Array.isArray(item?.antecedent_candidates) ? item.antecedent_candidates.slice(0, 5).map(candidate => ({
+        phrase: clean(candidate?.phrase, 40),
+        segment_index: Number.isInteger(candidate?.segment_index) ? Math.max(0, Math.min(20, candidate.segment_index)) : null,
+        language_id: ['de','en','fr','es','ar','ar-tn'].includes(candidate?.language_id) ? candidate.language_id : null
+      })) : [],
+      status: ['single_antecedent_candidate','ambiguous_antecedent_candidates','unresolved_no_supported_antecedent'].includes(item?.status)
+        ? item.status : 'unresolved_no_supported_antecedent',
+      identity_resolved: false
+    })) : [],
+    identity_resolved: false,
+    source_text_preserved: true
+  } : null;
   const intent = intentEvidenceContext && typeof intentEvidenceContext === 'object' ? {
     status: clean(intentEvidenceContext.status, 40),
     candidate: clean(intentEvidenceContext.suggested_intent, 40) || null,
@@ -113,6 +135,7 @@ export function buildMessinhoContextIntelligence({
     confirmed_user_constraints: [],
     user_constraint_candidates: constraintCandidates.slice(0, 4),
     entity_reference: entity,
+    discourse_reference_candidates: discourse,
     source_attribution: {
       user_context_candidates: userCandidates,
       assistant_context_candidates: assistantCandidates,
