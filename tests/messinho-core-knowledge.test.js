@@ -10,6 +10,7 @@ test('core knowledge is loaded and versioned at runtime',()=>{
  assert.ok(manifest.domains.includes('medicine'));
  assert.ok(manifest.domains.includes('banking'));
  assert.ok(manifest.domains.includes('chemistry'));
+ assert.ok(manifest.entry_count>=38);
 });
 
 test('retrieves foundational ACL knowledge without database or external research',()=>{
@@ -25,6 +26,13 @@ test('retrieves mathematical, scientific, financial and football foundations',()
  assert.ok(getMessinhoCoreKnowledgeContext('Wie funktioniert Zinseszins?').items.some(item=>item.key==='finance.compounding'));
  assert.ok(getMessinhoCoreKnowledgeContext('Was bedeutet Liquidität bei einer Bank?').items.some(item=>item.key==='banking.liquidity'));
  assert.ok(getMessinhoCoreKnowledgeContext('Wie bewerte ich einen Fußballspieler?').items.some(item=>item.key==='football.scouting-context'));
+ assert.ok(getMessinhoCoreKnowledgeContext('Was ist Neuroplastizität?').items.some(item=>item.key==='medicine.neuroplasticity'));
+ assert.ok(getMessinhoCoreKnowledgeContext('Was passiert bei einem Schlaganfall?').items.some(item=>item.key==='medicine.stroke'));
+ assert.ok(getMessinhoCoreKnowledgeContext('Wie funktioniert eine Synapse?').items.some(item=>item.key==='medicine.neuron-signalling'));
+ assert.ok(getMessinhoCoreKnowledgeContext('Was ist VO2max?').items.some(item=>item.key==='sports.vo2max'));
+ assert.ok(getMessinhoCoreKnowledgeContext('Was bedeutet Laktatschwelle?').items.some(item=>item.key==='sports.lactate-threshold'));
+ assert.ok(getMessinhoCoreKnowledgeContext('Was ist Periodisierung im Training?').items.some(item=>item.key==='sports.periodization'));
+ assert.ok(getMessinhoCoreKnowledgeContext('Wie funktioniert Muskelhypertrophie?').items.some(item=>item.key==='sports.strength-hypertrophy'));
 });
 
 test('does not fabricate a hit for unrelated empty input',()=>{
