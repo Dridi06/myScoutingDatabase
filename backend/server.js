@@ -2375,7 +2375,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       })):[],
       policy:'Only high-confidence German corrections are applied to routing and parsing. Medium-confidence matches are suggestions only. Other languages and mixed-language messages are preserved unchanged. Proper names and unknown words must not be guessed.'
     };
-    const linguisticContext={...baseLinguisticContext,input_interpretation:inputInterpretation};
+    const linguisticContext={...(correctionApplied?buildMessinhoLinguisticContext(interpretedMessage,safeContextHistory):baseLinguisticContext),input_interpretation:inputInterpretation};
     let linguisticKnowledgeStatus='not_loaded';
     const respond=async payload=>{
       const researchContext=payload.researchContext||((payload.sources?.length||payload.profile||payload.player||payload.club||payload.team||payload.entities?.length)?{
@@ -2437,7 +2437,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
     const playerFollowUpName=resolvedPlayerReference||legacyPlayerFollowUp;
     const normalized=interpretedMessage.toLocaleLowerCase('de-DE').normalize('NFKC');
     // Load approved first-party grammar and vocabulary before the semantic turn.
-    const linguisticKnowledgeResult=await findMessinhoLanguageKnowledge(db,message,history);
+    const linguisticKnowledgeResult=await findMessinhoLanguageKnowledge(db,interpretedMessage,safeContextHistory);
     linguisticKnowledgeStatus=linguisticKnowledgeResult.status;
     const linguisticKnowledgeContext=formatMessinhoLanguageKnowledge(linguisticKnowledgeResult);
     // Approved, first-party language knowledge is part of the same cognitive turn.
