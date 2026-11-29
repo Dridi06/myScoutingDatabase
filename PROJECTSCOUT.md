@@ -2111,5 +2111,7 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Die vorhandenen sechs Sprachprofile und die bestehende Language-Knowledge-Datenbank bleiben die sprachspezifische Lern- und Grammatikbasis.
 - Regressionstests prüfen alle 15 vorhandenen Linguistik-Konzepte über natürlich formulierte Fragen und erwarten 154 Runtime-Einträge.
 - General World Knowledge bleibt Version 1.3.0; Core Knowledge Version 1.5.0 wegen der Domain-Erkennungsintegration.
-- Die CI-Läufe des fehlerhaften Zwischenstands waren nicht erfolgreich. Der bereinigte Stand muss vollständig neu geprüft werden.
+- MESSINHO Node Tests Run 46260412503: **950/951 bestanden**. Alle 15 Linguistik-Retrieval-Fälle bestanden. Der einzige Fehler lag in vier veralteten Ontologie-Testassertions, die noch auf inzwischen entfernte Zwischenstands-Konzepte zeigten; diese Assertions wurden im Commit e08ac8d7 entfernt. Ein erneuter Lauf auf exakt diesem bereinigten Commit ist noch nicht bestätigt.
+- Backend-Syntax-Run 46260412508: JavaScript-Syntaxprüfungen für server.js, messinho-agent-core.js und messinho-orchestrator.js bestanden; der Workflow endete wegen desselben npm-test-Fehlers dennoch als failure.
+- Staging Branch CI Run 46260412437: cancelled; kein Deploy und keine Produktionsänderung.
 - Keine Migration, Datenbankmutation, Render-Deployment-, Secrets- oder Produktionsänderung. Trainingsstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, local_model_status=not_configured.
