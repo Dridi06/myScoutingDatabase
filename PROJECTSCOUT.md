@@ -2571,3 +2571,70 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 3. Menschliche Native-Speaker-, Fach-, Datenschutz- und Quellenrechte-Reviews für den vorgesehenen Korpus dokumentieren. Bis dahin bleiben alle Trainingsdaten gesperrt.
 4. Erst nach grüner Python-CI und dokumentierten Freigaben einen rights-approved Korpus außerhalb Git bereitstellen, exakt vermessen und den eigenen Pretraining-Runner ausführen.
 5. Den danach freigegebenen Anwendungscode kontrolliert auf genau diesem STAGING-Service deployen und Health sowie authentifizierten Chat-Smoke nachweisen. Produktion bleibt unangetastet.
+
+
+
+## 129. Vollständiger Sprachverständnis-Audit — 2026-11-29
+
+### Geprüfte Grundlage — vorhanden und weiterzuverwenden
+
+Der Audit wurde gegen den aktuellen Inhalt von `feature/messinho-conversation-engine` durchgeführt. Maßgebliche geprüfte Dateien:
+
+- `backend/messinho-linguistic-intelligence.js` — Version 1.5.0
+- `backend/messinho-grammar-engine.js` — Version 0.2.0
+- `backend/messinho-language-knowledge.js` — Version 1.2.5
+- `backend/messinho-semantic-relations.js` — Version 0.1.0
+- `backend/messinho-intent-intelligence.js` — Version 1.0.0
+- `backend/messinho-dialogue-engine.js`
+- `backend/messinho-conversation-continuity.js`
+- `backend/messinho-conversation-memory.js`
+- `backend/messinho-conversational-intelligence.js` — kognitiver Router 1.6.0
+- `backend/messinho-natural-conversation.js`
+- `backend/messinho-scratch-context-adapter.js`
+- `backend/messinho-scratch-runtime-bridge.js`
+- `backend/server.js`, authentifizierte Route `POST /api/agent/chat`
+- `messinho-model/tokenizer/messinho_tokenizer.py`
+- `messinho-model/inference/messinho_chat.py` und `messinho_linguistic_context.py`
+- Zugehörige Node-Tests für Linguistik, Grammatik, Semantik, Intent, Dialog, Chat-Route und lokale Conversation-Pipeline.
+
+Die sechs Sprachprofile sind bereits getrennt angelegt: Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesische Derja. Arabizi, arabische Schrift und Code-Switching werden teilweise berücksichtigt. Grammatik-, Satzstruktur-, Dialog-, Kontext-, Referenz- und Intent-Komponenten existieren bereits. Die Linguistik wird in der Chat-Route vor der kognitiven Entscheidung aufgebaut; die freigegebene Sprachwissensbasis wird pro Nachricht abgefragt und dem kognitiven Router übergeben.
+
+### Präzise Grenzen der vorhandenen Komponenten
+
+1. **Wortschatz ist kein vollständiges Lexikon.** Die eingebauten `WORDS`-Sets in `messinho-linguistic-intelligence.js` sind kleine Erkennungs-/Scoring-Vokabulare. Die Funktion weist ausdrücklich `dictionary_corpus_included:false` aus. Die Datenbank `messinho_language_knowledge` enthält kuratierte, eigene Sprachpakete mit Begriffen, Beispielen, Grammatik- und Pragmatikhinweisen; die Laufzeit wählt höchstens acht passende Einträge aus. Das ist wertvolles Grundlagenwissen, aber kein umfassender allgemeiner Wortschatz mit allen Bedeutungen, Flexionsformen, Synonymen, Polysemien, Kollokationen und Registern.
+2. **Grammatik ist heuristisch.** Der Grammatik- und Satzstruktur-Analyzer liefert nachvollziehbare Hinweise und mögliche Strukturen. Er ist ausdrücklich kein vollständiger Parser und beweist keine grammatische Korrektheit.
+3. **Semantik ist begrenzt.** Die vorhandenen Semantic Frames erkennen ausgewählte Konzepte und Diskursmarker (u. a. Negation, Einschränkung, Unsicherheit und Kontrast). Die Ausgabe bezeichnet sich ausdrücklich als segment-level und nicht als vollständiges semantisches Parsing. Pronomenauflösung, Ironie, implizite Bedeutung, Kausalität und vollständiger Negationsbereich sind nicht durchgängig gelöst.
+4. **Intent-Signale sind Kandidaten.** Die regelbasierte Intent-Intelligence sammelt lexikalische Hinweise. Die finale Entscheidung soll der kognitive Router anhand der gesamten Nachricht und des Gesprächskontexts treffen.
+5. **Der Dialogzustand ist kein Sprachmodell.** Die Dialog-Engine stellt begrenzte Kontext- und Rückfragehinweise bereit. Sie interpretiert Bedeutung nicht selbstständig abschließend.
+6. **Tokenizer ist keine Bedeutungsdatenbank.** Der projekt-eigene Byte-Level-BPE-Tokenizer zerlegt UTF-8-Text und kann gelernte Token-Merges speichern. Er ordnet Wörtern nicht automatisch Bedeutungen zu.
+7. **Eigene Modell-Runtime fehlt weiterhin.** Der lokale Scratch-Bridge-Pfad ist vorhanden und providerunabhängig, verlangt aber einen geprüften Checkpoint und den dazugehörigen Tokenizer. Auf dem zuletzt dokumentierten Staging-Stand war `local_model_status=not_configured`. Ohne Artefakte liefern sowohl kognitiver Router als auch freier Antwortgenerator keinen eigenen Modelltext.
+8. **Chat-Fallback ist absichtlich eng.** Wenn der lokale Modellaufruf ausfällt, bleiben soziale Standardantworten und einzelne deterministische Rückfragen verfügbar. Der Grundlagenwissens-Fallback greift nur bei expliziten, vordefinierten Frageanfängen und passenden kuratierten Einträgen. Andere normale Fragen enden derzeit mit dem Hinweis, dass das eigene Modell nicht bereitsteht. Das erklärt unmittelbar, warum MESSINHO trotz vorhandener Linguistik viele frei formulierte Fragen nicht wie ein Gesprächspartner beantworten kann.
+
+### Benchmark- und Testlage
+
+- Die bestehende Dialogue Task Benchmark v2 enthält 100 Fälle: je 20 für Gesprächsverständnis, Mehrsprachigkeit, logisches Rechnen, Unsicherheit und Rückfragen.
+- Die Sprachverteilung ist unausgewogen: 66 Deutsch, 17 Englisch, 7 Französisch, 4 Hocharabisch, 3 tunesische Derja und 3 Deutsch/Englisch.
+- Die vorhandenen Unit- und Route-Contract-Tests belegen einzelne Komponenten und Integrationsverträge. Sie sind kein Nachweis, dass ein trainiertes Modell frei formulierte Alltagsdialoge tatsächlich versteht.
+- Ohne eigenen Checkpoint kann der 100-Fälle-Test keinen echten Modellkompetenzwert liefern. Ein synthetischer Checkpoint-/Worker-Test belegt nur den technischen Inferenzpfad, nicht Sprachverständnis.
+- Trainingsdaten- und Rechtegates aus Abschnitt 127/128 bleiben unverändert: keine Freigabe durch technische Tests ersetzen, keine ungeprüften Quellen trainieren.
+
+### Hauptursache der aktuellen Chat-Schwäche
+
+Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend deterministische Analyse- und Kontextbausteine. Die eigentliche freie Bedeutungsinterpretation und Antwortbildung hängt am projekt-eigenen lokalen Transformer. Da dessen Checkpoint/Tokenizer nicht konfiguriert sind und kein freigegebener Trainingskorpus vorliegt, kann die Anwendung die vorhandenen Sprachsignale nicht in verlässliches freies Sprachverständnis umsetzen. Mehr einzelne Wörter oder weitere Regex-Regeln allein schließen diese Lücke nicht.
+
+### Verbindliche nächste Entwicklungsreihenfolge
+
+1. **Bestandsinventar maschinenlesbar machen:** Sprachprofile, Lexikon-/Grammatik-/Pragmatik-Einträge, Testabdeckung, Schnittstellen und bekannte Grenzen je Sprache erfassen. Vorhandene Inhalte wiederverwenden; keine parallele Wissensbasis anlegen.
+2. **Semantik-Benchmark vor Modelltraining ausbauen:** reale, mehrstufige Chatfälle für Paraphrasen, Umgangssprache, Tippfehler, Pronomen/Referenzen, elliptische Antworten, Negation, Kontrast, Modalität, Mehrdeutigkeit und Code-Switching. Fälle pro Sprache und Schwierigkeit ausgleichen; erwartete Bedeutung und Rubrik getrennt vom exakten Wortlaut speichern.
+3. **End-to-End-Diagnose am echten Chat-Handler:** je Testfall Eingabe, Sprachprofil, Grammatik-/Satzstrukturhinweise, Lexikon-Treffer, Semantic Frames, Dialogreferenz, Intent-Entscheidung, Modellstatus und Antwort prüfen. PII-freie synthetische Testdaten verwenden; keine produktiven Nutzernachrichten in Testartefakte kopieren.
+4. **Linguistische Lücken gezielt schließen:** nur nach Benchmark-Nachweis erweitern. Priorität: häufige Alltagswörter und Mehrdeutigkeiten, Wortfamilien/Flexion, Synonymie, Satzrollen, Negationsreichweite, Pronomen- und Referenzauflösung sowie Derja-/Arabizi-Varianten. Neue Einträge bleiben first-party authored oder benötigen dokumentierte Rechtefreigabe.
+5. **Eigenes Modell ermöglichen:** Rechte- und Native-Speaker-Reviews abschließen, genehmigten Korpus provenance-sicher bereitstellen, Tokenizer nur auf dem Trainingssplit fitten, eigenes Modell trainieren und Checkpoint/Tokenizer-Hash prüfen.
+6. **Qualität messen und iterieren:** Benchmark blind ausführen, Fehler nach Sprache und Fähigkeit clustern, gezielt nachbessern und Regression erneut laufen lassen. Keine Fertigmeldung aufgrund von Syntax- oder Unit-Tests allein.
+7. **Staging-Abnahme:** erst nach grüner vollständiger CI und gültigen Modellartefakten kontrolliert auf dem dedizierten Staging-Service deployen; authentifizierte Live-Chat-Smokes prüfen. Production bleibt unangetastet.
+
+### Sicherheits- und Änderungsgrenzen dieses Audits
+
+- Ausschließlich GitHub-Dateien und bestehende Dokumentation read-only untersucht.
+- Keine App-Codeänderung, keine Supabase-Migration oder Datenmutation, keine Trainingsdatenfreigabe, kein Tokenizer-Fit, kein Modelltraining.
+- Kein Render-Deploy, keine Secrets-/Environment-Änderung und kein Production-Zugriff.
+- Dieser Abschnitt ist der neue verbindliche Ausgangspunkt für die Sprachverständnis-Arbeit. Bestehende Linguistik, Sprachdatenbank, Dialog- und Kontextmodule sind zu erweitern und zu verbinden, nicht neu zu erstellen.
