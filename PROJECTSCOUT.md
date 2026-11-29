@@ -2851,3 +2851,48 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Post-Deploy-Smoke auf Live-Version bestätigen.
 - Anschließend kann die Staging-Integration der verbesserten linguistischen Vorverarbeitung und der Admin-Diagnose als technisch ausgerollt gelten.
 - Freies natürliches Sprachverständnis bleibt bis zum rights-approved Trainingskorpus und einem unabhängig verifizierten eigenen Checkpoint offen.
+
+## 136. Kognitive Dialogroute vor deterministischem Smalltalk-Fallback — 2026-11-29
+
+### Gefundener Architekturfehler
+- In `backend/server.js` wurden `getMessinhoSocialReply` und `resolveMessinhoDeterministicFollowUp` vor `classifyMessinhoTurn` ausgeführt.
+- Dadurch wurden Begrüßungen und bestimmte kurze Anschlussnachrichten bereits deterministisch beantwortet, bevor MESSINHOs eigener kognitiver Router oder lokaler Sprachmodellpfad sie sehen konnte.
+- Der Kommentar bezeichnete diese Handler als Fallback bei nicht verfügbarem Modell; ihre tatsächliche Position machte sie jedoch zu einem permanenten Vorfilter. Das reduzierte gerade bei natürlichen Dialogen die Möglichkeit, die eigene Sprach-KI einzusetzen.
+
+### Implementierte Korrektur
+- Die beiden deterministischen Handler wurden aus dem frühen Chatpfad entfernt.
+- Neue Reihenfolge:
+  1. Rollen-/Admin-Autorisierung.
+  2. Dialog-, Entity-, Klärungs- und Sprachkontext aufbauen.
+  3. `classifyMessinhoTurn` mit dem eigenen kognitiven Router ausführen.
+  4. Bei Router-Ausfall den lokalen Scratch-Worker versuchen.
+  5. Nur wenn auch der lokale Modellpfad nicht verfügbar ist, deterministische Social-/Follow-up-Antworten als sichere, nicht ausführende Fallbacks verwenden.
+  6. Danach erst kuratierten Wissens-Fallback prüfen.
+- Der Fallback bleibt damit verfügbar, kann aber die lokale Sprach-KI nicht mehr vorzeitig umgehen.
+- Ergänzt wurden Route-Contract-Tests und die bisherigen Tests für Begrüßungen/Smalltalk wurden auf die neue Reihenfolge aktualisiert.
+
+### Verifizierte CI auf Branch-HEAD
+- Branch-HEAD: `8868b8a48ddd1f5335b1f2508bc9a22197bfa576`.
+- Node-Tests — Run `46270835660`: **987/987 erfolgreich**.
+- Backend-Syntax — Run `46270835665`: **success**.
+- Staging-Branch-CI einschließlich Regression und Vite-Production-Build — Run `46270835667`: **success**.
+- From-scratch-Modelltests — Run `46270830092`: Tokenizer, Dataset-Governance und Architektur-/Inference-/Worker-Tests **success**.
+- Staging safe smoke — Run `46270830153`: Health und unauthentifizierter Chat-Schutz **success**. Dieser Smoke prüft die bereits live geschaltete Version, nicht die noch nicht deployte neuere Dialogroute.
+- Isolated engineering sandbox — Run `46270830104`: zum Checkpoint noch `pending`, keine Jobs gestartet; nicht als bestanden gewertet.
+
+### Deployment- und Freigabestatus
+- Der dedizierte Staging-Service ist auf Branch `feature/messinho-conversation-engine`, Auto-Deploy bleibt deaktiviert.
+- Live-Commit laut Render: `86b5183ee850d853c09b1716d5de775153f0ee0a`. Der neue kognitive Dialog-Routing-Fix liegt auf einem neueren Branch-Commit und ist daher noch nicht live.
+- Der Staging-Deploy wurde nicht ausgelöst: Render verlangt vor der Aktion eine explizite Workspace-Auswahl. Gefundener Workspace: `My Workspace`. Vor dem Deploy ist die Auswahl durch den Nutzer zu bestätigen.
+- Production bleibt unangetastet; keine Production-Deploys, Supabase-Migrationen oder Datenmutationen.
+
+### Modellreife bleibt unverändert
+- Der Routing-Fix stellt sicher, dass ein künftig bereitgestelltes eigenes Modell natürliche Nachrichten tatsächlich zuerst erhält.
+- Aktuell bleibt `local_model_status=not_configured`. Ohne rights-approved Korpus und unabhängig verifizierten eigenen Checkpoint kann der Fix noch keine freie Modellgenerierung live demonstrieren.
+- Der letzte Trainingsdaten-Audit bleibt bei 17 Datensätzen / ca. 639 Tokens und `rights_status=pending`; kein echtes Training gestartet.
+
+### Nächste Schritte
+1. Explizite Workspace-Bestätigung für `My Workspace` einholen und danach ausschließlich den dedizierten Staging-Service auf den geprüften Branch-HEAD deployen.
+2. Nach dem Deploy Live-Commit-SHA, Service-Status, Health und unauthentifizierten Chat-401-Schutz erneut prüfen.
+3. Isolierte Engineering-Sandbox abschließen.
+4. Danach den vollständigen freien Mehrturn-Benchmark und die Korpus-Rechte-/Review-Gates weiterbearbeiten.
