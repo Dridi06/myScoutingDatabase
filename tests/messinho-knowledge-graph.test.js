@@ -129,7 +129,7 @@ test('canonical VO2max exact lookup runs even when broad lexical results already
  const broad={...canonical,id:'broad-row',concept_key:'sports_science.physiology.other'};
  let exactRequested=false;
  const query={select(){return this;},eq(column,value){if(column==='concept_key'&&value===canonical.concept_key)exactRequested=true;return this;},
-  in(){return this;},or(){return this;},order(){return this;},async limit(){return {data:exactRequested?[canonical]:[broad],error:null};}};
+  contains(){return this;},lte(){return this;},in(){return this;},or(){return this;},order(){return this;},async limit(){return {data:exactRequested?[canonical]:[broad],error:null};}};
  const links={select(){return this;},async or(){return {data:[],error:null};}};
  const db={from(table){return table==='messinho_knowledge_links'?links:query;}};
  const result=await findMessinhoKnowledgeConcepts(db,'Wie kann ich die VO₂max eines Fußballspielers für seine Leistungsbewertung nutzen?');
@@ -143,7 +143,7 @@ test('canonical VO2max exact lookup bypasses a restrictive broad-query validity 
   knowledge_level:'foundational',knowledge_type:'metric',knowledge_status:'active',rights:{status:'verified_permitted',ai_tdm:true},valid_from:'2026-01-01T00:00:00.000Z',version:1,confidence:0.88,sources:[],claims:[],valid_until:null};
  let exactLookup=false;
  const query={select(fields){assert.match(fields,/knowledge_status/,'both broad and exact projections must include the field used by the active-state guard');return this;},eq(column,value){if(column==='concept_key')exactLookup=value===row.concept_key;return this;},
-  in(){return this;},or(){return this;},order(){return this;},
+  contains(){return this;},lte(){return this;},in(){return this;},or(){return this;},order(){return this;},
   async limit(){return {data:exactLookup?[row]:[],error:null};}};
  const links={select(){return this;},async or(){return {data:[],error:null};}};
  const db={from(table){return table==='messinho_knowledge_links'?links:query;}};
@@ -159,7 +159,7 @@ test('canonical VO2max lookup recovers active knowledge when broad lexical ranki
  let exactLookup=false;
  const query={select(fields){if(exactLookup)assert.match(fields,/concept_key/);return this;},
   eq(column,value){if(column==='concept_key'&&value===row.concept_key)exactLookup=true;return this;},
-  in(){return this;},or(){return this;},order(){return this;},
+  contains(){return this;},lte(){return this;},in(){return this;},or(){return this;},order(){return this;},
   async limit(){return {data:exactLookup?[row]:[],error:null};}};
  const links={select(){return this;},async or(){return {data:[],error:null};}};
  const db={from(table){return table==='messinho_knowledge_links'?links:query;}};
