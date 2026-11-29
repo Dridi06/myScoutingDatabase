@@ -8,10 +8,10 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 
 | Pack | Einträge |
 |---|---:|
-| Core Knowledge | 54 |
-| General World Knowledge | 60 |
+| Core Knowledge | 55 |
+| General World Knowledge | 64 |
 | Medical & Sports Science | 47 |
-| **Gesamt** | **161** |
+| **Gesamt** | **166** |
 
 | Wissensstufe | Einträge |
 |---|---:|
@@ -22,7 +22,7 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 | **Gesamt** | **161** |
 
 - 20 der 20 Ontologie-Domains besitzen mindestens einen aktiven Runtime-Eintrag.
-- Linguistics besitzt 19 Einträge: 6 foundational, 8 intermediate, 5 advanced.
+- Linguistics besitzt 19 Einträge: 6 foundational, 8 intermediate, 5 advanced. Neuroscience besitzt 6 Einträge: 3 foundational, 2 intermediate, 1 advanced.
 - Neuroscience besitzt jetzt 6 Einträge: 3 foundational, 2 intermediate, 1 advanced.
 - Alle 161 Wissensschlüssel sind global eindeutig.
 - Die 25 technischen Kandidatenkonzepte bleiben außerhalb des aktiven Wissensbestands.
@@ -38,12 +38,12 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 | Biology | 2 | 4 | 1 | 0 | 7 |
 | Medicine | 13 | 10 | 3 | 0 | 26 |
 | Sports Science | 14 | 4 | 1 | 0 | 19 |
-| Banking | 1 | 2 | 0 | 0 | 3 |
-| Financial Markets | 1 | 2 | 0 | 0 | 3 |
-| Risk Management | 1 | 2 | 0 | 0 | 3 |
-| Ethics | 1 | 2 | 0 | 0 | 3 |
+| Banking | 1 | 2 | 1 | 0 | 4 |
+| Financial Markets | 1 | 2 | 1 | 0 | 4 |
+| Risk Management | 1 | 2 | 1 | 0 | 4 |
+| Ethics | 1 | 2 | 1 | 0 | 4 |
 | Computer Science | 2 | 3 | 1 | 0 | 6 |
-| Football | 1 | 1 | 0 | 0 | 2 |
+| Football | 1 | 1 | 1 | 0 | 3 |
 | General | 1 | 0 | 0 | 0 | 1 |
 | Economics | 5 | 4 | 2 | 0 | 11 |
 | Research Methods | 3 | 3 | 2 | 0 | 8 |
@@ -51,7 +51,7 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 | Geography | 4 | 3 | 1 | 0 | 8 |
 | Neuroscience | 3 | 2 | 1 | 0 | 6 |
 | Linguistics | 6 | 8 | 5 | 0 | 19 |
-| **Gesamt** | **71** | **68** | **22** | **0** | **161** |
+| **Gesamt** | **71** | **68** | **27** | **0** | **166** |
 
 ## Fachliche Lücken mit höchster Priorität
 
