@@ -21,10 +21,14 @@ def sample_context():
             "qualified_evaluation_cues": [],
             "uncertainty_cues": ["uncertainty"],
             "contrast_cues": ["contrast"],
+            "causal_cues": ["causal"],
+            "conditional_cues": ["conditional"],
+            "comparative_cues": ["comparative"],
+            "temporal_cues": ["temporal"],
         },
         "grammar_finding_codes": ["de_subject_verb_pattern", "ar_tn_word_order_candidate"],
         "sentence_structure_codes": ["clause_main_or_initial", "order_subject_before_verb_candidate"],
-        "semantic_relation_types": ["qualification_candidate"],
+        "semantic_relation_types": ["qualification_candidate", "causal_candidate", "conditional_candidate", "comparative_candidate", "temporal_candidate"],
         "action": {"mode": "answer", "explicit": False, "target_language": None, "requires_clarification": False},
         "dialogue": {
             "follow_up_signal": "pending_question_reply",
@@ -119,3 +123,19 @@ class LinguisticContextContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_accepts_expanded_discourse_cues_and_relation_candidates(self):
+        context = sample_context()
+        result = validate_linguistic_context(context)
+        self.assertEqual(result["semantic_cues"]["causal_cues"], ["causal"])
+        self.assertEqual(result["semantic_cues"]["conditional_cues"], ["conditional"])
+        self.assertEqual(result["semantic_cues"]["comparative_cues"], ["comparative"])
+        self.assertEqual(result["semantic_cues"]["temporal_cues"], ["temporal"])
+        self.assertIn("temporal_candidate", result["semantic_relation_types"])
+
+    def test_rejects_unknown_expanded_discourse_cues(self):
+        context = sample_context()
+        context["semantic_cues"]["causal_cues"] = ["cause_is_true"]
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
