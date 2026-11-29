@@ -94,18 +94,17 @@ function classifyCoreKnowledgeDomain(question) {
 }
 
 export function getMessinhoCoreKnowledgeManifest() {
-  const allKnowledge = [...PACK,...MESSINHO_GENERAL_WORLD_KNOWLEDGE,...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE];
-  const domains = [...new Set(allKnowledge.map(item => item.domain))].sort();
+  const domains = [...new Set(PACK.map(item => item.domain))].sort();
   return Object.freeze({
     version:MESSINHO_CORE_KNOWLEDGE_VERSION,
     updated_at:MESSINHO_CORE_KNOWLEDGE_UPDATED_AT,
     loaded:true,
-    entry_count:allKnowledge.length,
-    core_entry_count:PACK.length,
+    entry_count:PACK.length,
+    core_entry_count:PACK.length-MESSINHO_GENERAL_WORLD_KNOWLEDGE.length-MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length,
     general_world_entry_count:MESSINHO_GENERAL_WORLD_KNOWLEDGE.length,
     medical_sports_entry_count:MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length,
     domains,
-    levels:[...new Set(allKnowledge.map(item=>item.level))].sort(),
+    levels:[...new Set(PACK.map(item=>item.level))].sort(),
     source_type:'first_party_curated',
     external_research_required_for_current_or_specialist_facts:true
   });
