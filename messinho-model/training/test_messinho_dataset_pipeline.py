@@ -37,25 +37,41 @@ class DatasetPipelineTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def _write_documents(self, documents):
+    def _write_documents(self, documents, *, source_metadata=False, source_rights_status="approved"):
         self.documents = list(documents)
         rows = []
         for index, item in enumerate(documents):
             text, language, category = item
-            rows.append({
+            row = {
                 "text": text,
                 "language_profile": language,
                 "task_category": category,
                 "review_status": "approved",
                 "reviewed_by": f"fixture-reviewer-{index}",
                 "review_reference": f"FIXTURE-{index:03d}",
-            })
+            }
+            if source_metadata:
+                row.update({
+                    "source_dataset_id": "fixture-source",
+                    "source_record_id": f"fixture-record-{index:03d}",
+                    "source_uri": f"https://example.invalid/source/{index}",
+                    "source_license_identifiers": ["CC0-1.0"],
+                    "source_license_evidence_uri": "https://example.invalid/license",
+                    "source_attribution": "Synthetic fixture source attribution",
+                    "source_rights_status": source_rights_status,
+                    "source_approved_by": "source-reviewer" if source_rights_status == "approved" else "",
+                    "source_approval_reference": "SOURCE-REVIEW-001" if source_rights_status == "approved" else "",
+                })
+            rows.append(row)
         self.dataset_path.write_text(
             "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
             encoding="utf-8",
         )
 
-    def _write_manifest(self, status, *, record_count=None, personal=False):
+    def _write_manifest(
+        self, status, *, record_count=None, personal=False,
+        record_level_rights_required=False,
+    ):
         manifest = DatasetManifest(
             dataset_id="messinho-synthetic-fixture",
             version="1.0.0",
@@ -72,6 +88,7 @@ class DatasetPipelineTests(unittest.TestCase):
             contains_personal_data=personal,
             approved_by="project-owner-test-fixture",
             approval_reference="synthetic-fixture-only",
+            record_level_rights_required=record_level_rights_required,
         )
         save_manifest(manifest, self.manifest_path)
 
@@ -213,6 +230,36 @@ class DatasetPipelineTests(unittest.TestCase):
             task_labels.append(task)
         self.assertEqual(len(task_labels), len(set(task_labels)))
 
+
+    def test_rejects_external_source_without_record_level_license_provenance(self):
+        self._write_manifest(RightsStatus.APPROVED, record_level_rights_required=True)
+        with self.assertRaisesRegex(ValueError, "missing_source_field:source_dataset_id"):
+            prepare_training_dataset(
+                self.manifest_path, self.dataset_path,
+                tokenizer_path=self.tokenizer_path,
+            )
+        self.assertFalse(self.tokenizer_path.exists())
+
+    def test_accepts_complete_approved_record_level_source_metadata(self):
+        self._write_documents(self.documents, source_metadata=True)
+        self._write_manifest(RightsStatus.APPROVED, record_level_rights_required=True)
+        prepared = prepare_training_dataset(
+            self.manifest_path, self.dataset_path, validation_fraction=0.2, seed=31
+        )
+        self.assertTrue(prepared.metadata["record_level_rights_required"])
+        self.assertFalse(prepared.metadata["training_started"])
+
+    def test_rejects_pending_record_level_source_rights_before_tokenizer_creation(self):
+        self._write_documents(
+            self.documents, source_metadata=True, source_rights_status="pending"
+        )
+        self._write_manifest(RightsStatus.APPROVED, record_level_rights_required=True)
+        with self.assertRaisesRegex(ValueError, "source_rights_not_approved"):
+            prepare_training_dataset(
+                self.manifest_path, self.dataset_path,
+                tokenizer_path=self.tokenizer_path,
+            )
+        self.assertFalse(self.tokenizer_path.exists())
 
 if __name__ == "__main__":
     unittest.main()
