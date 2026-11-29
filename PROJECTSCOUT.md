@@ -1912,78 +1912,40 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Keine parallele Wissensdatenbank und keine Neuentwicklung bereits vorhandener Sprach-, Wissens- oder Lernmodule. Bestehende Module und Datensätze bleiben die Grundlage.
 - MESSINHO bleibt providerunabhängig; kein OpenAI-Modell als Laufzeit. Änderungen ausschließlich auf `feature/messinho-conversation-engine`; kein Production-Eingriff.
 
-### Gefundene Bestandslücke und Umsetzung
-- Der vorhandene Runtime-Wissensbestand umfasst 62 explizit kuratierte Einträge:
-  - Core Knowledge: 23 Einträge über 14 Legacy-Domains.
-  - General World Knowledge: 16 Einträge (Psychologie 4, Geographie 4, Wirtschaft 5, Forschungsmethoden 3).
-  - Medical & Sports Science: 23 Einträge (Medizin 11, Sportwissenschaft 12).
-- Alle 62 Einträge sind aktuell Grundlagenwissen. Das ist eine belastbare Basis, aber noch keine vollständige Abdeckung auf Intermediate-, Advanced- oder Specialist-Niveau.
-- Zusätzlich existiert ein technisches Kandidatenpaket mit 25 Konzepten; diese bleiben Kandidaten und wurden nicht aktiviert.
-- Die Ontologie v2 hatte Wirtschaft (`economics`) und Forschungsmethoden (`research_methods`) im vorhandenen Inhalt, aber nicht vollständig als explizite Ontologie-Domains/Subdomains abgebildet. Dadurch konnte vorhandenes Wissen bei der Zuordnung an Präzision verlieren.
-- Korrektur in `backend/messinho-domain-ontology.js`:
-  - Ontologie umfasst nun 20 Domains einschließlich `economics` und `research_methods`.
-  - Untergebiete für Angebot/Nachfrage, Inflation, BIP, Geldpolitik, Knappheit/Opportunitätskosten sowie Quellenkritik, Studiendesign, Evidenzbewertung und Prognosekalibrierung ergänzt.
-  - Klassifikationsregeln für Psychologie, Geographie und Neurowissenschaften erweitert.
-  - Bestehende Legacy-Domain-IDs bleiben unverändert. Neue Domain-IDs sind weiterhin migrationspflichtige Vorschläge; es wurde keine Datenbankmigration angewendet.
-  - Wirtschaftliche Angebots-/Nachfrageeinträge werden auch bei abweichender Formulierung/Interpunktion erkannt.
-- `tests/messinho-domain-ontology.test.js` prüft jetzt alle bestehenden Core-, World-Knowledge- und Medical/Sports-Packs sowie die 25 technischen Kandidaten auf korrekte Zuordnung, ohne Kandidaten zu aktivieren.
+### Aktueller Wissensbestand nach erneuter Zählung
+- Insgesamt **110 aktiv im Code definierte, kuratierte Wissenseinträge** in den drei bestehenden Packs:
+  - Core Knowledge: 46 Einträge.
+  - General World Knowledge: 29 Einträge.
+  - Medical & Sports Science: 35 Einträge.
+- Tiefenverteilung: **62 foundational**, **48 intermediate**. Advanced- und Specialist-Level sind noch nicht ausreichend vertreten; die 110 Einträge bedeuten daher ausdrücklich keine vollständige fachliche Abdeckung.
+- Die 25 technischen Kandidatenkonzepte bleiben separat und nicht aktiviert.
+- Fachliche Abdeckung über 18 Domains: Mathematik, Statistik, Physik, Chemie, Biologie, Medizin, Sportwissenschaft, Banking, Finanzmärkte, Risikomanagement, Ethik, Informatik, Fußball, Allgemeinwissen, Psychologie, Geographie, Wirtschaft und Forschungsmethoden.
+- Erkennbare nächste Vertiefungsfelder: Chemie, Physik, Biologie, Statistik/Forschungsmethoden, Neurowissenschaften und Orthopädie; außerdem Advanced-/Specialist-Tiefe statt bloßer Zunahme von Einträgen.
 
-### Commits und CI
-- Ontologie-Domain-Erweiterung: `bfa07dd4bb88112f394ae001e6468f16df9b7e42`.
-- Subdomain-Klassifikatoren: `4b0ca0a71a8d71708bb6dc53fadecb67437b0ca1`.
-- Erweiterte Bestands-/Regressionstests: `cf444ee140a7975c15ee8b0a87c32a4da2a2a903`.
-- Testkorrektur zur vorhandenen Statistik-Priorität: `3543ccded20c3ebeee85f70b8be44c3414c9d229`.
-- Präzisierung der Angebots-/Nachfrageerkennung: aktueller Code-Commit `f50d2bdbe342d02a43ab410d8f0cc86162c7cb79`.
-- Für den aktuellen Code-Commit `f50d2bdbe342d02a43ab410d8f0cc86162c7cb79`:
-  - MESSINHO Node Tests: completed/success, 945 Tests bestanden, 0 fehlgeschlagen (Run `46257092567`).
-  - Backend-Syntax: completed/success (Run `46257092453`).
-  - Staging Branch CI einschließlich Build/Regression: completed/success (Run `46257092524`).
-  - Isolated Engineering Sandbox: Run `46257088592` noch pending; nicht als bestanden werten.
+### Ontologie und Klassifikation
+- Ontologie v2 umfasst 20 Domains einschließlich `economics` und `research_methods`.
+- Untergebiete für Angebot/Nachfrage, Inflation, BIP, Geldpolitik, Knappheit/Opportunitätskosten sowie Quellenkritik, Studiendesign, Evidenzbewertung und Prognosekalibrierung sind abgebildet.
+- Bestehende Legacy-Domain-IDs bleiben unverändert. Neue Domain-IDs sind migrationspflichtige Vorschläge; es wurde keine Datenbankmigration angewendet.
+- Die Klassifikation wurde um explizite Sonderfälle für statistische Inferenz und Force-Velocity-/Leistungswissen ergänzt.
+- Ein fehlerhaftes leeres Regex-Alternativmuster, das beliebige Inhalte als Prognosewissen klassifizieren konnte, wurde entfernt.
+- Regressionstests decken Stress-Test- vs. Prognosezuordnung, medizinische Themen, unbekannte Themen und bestehende Knowledge-Packs ab. Mapping bleibt Metadatenklassifikation und aktiviert oder persistiert keine Kandidaten.
+
+### Aktuelle Code- und Testnachweise
+- Fehlerkorrektur des leeren Regex-Alternativmusters: Commit `152fd1b508c618c59eeead58cc0e48759dcc53b1`.
+- Regressionstests für Stress- und Prognoseklassifikation: Commit `d2521752c8d87b28e5d2eff8cad5d8165cdc78ff`.
+- Ergänzung der statistischen Inferenz-Erkennung: Commit `87302f24ea5261c6a6daba32fc667484e50a9c94`.
+- Priorisierung statistischer Inferenz: Commit `cbd23994e051d235cdc8a67727e73b344f9348ca`.
+- Priorisierung Force-Velocity-/Leistungswissen: aktueller Code-Commit `30115af45b46c13bda8343d1cbb7629fa44da032`.
+- Auf diesem Code-HEAD:
+  - MESSINHO Node Tests Run `46258187684`: completed/success, **946 Tests bestanden, 0 fehlgeschlagen**.
+  - Backend-Syntax Run `46258187675`: completed/success.
+  - Staging Branch CI Push-Run `46258181836`: completed/success.
+  - Staging Branch CI Pull-Request-Run `46258187671`: zum Zeitpunkt dieses Checkpoints noch in Arbeit.
+  - Isolated Engineering Sandbox Run `46258181817`: pending; nicht als bestanden werten.
 
 ### Grenzen und nächster Arbeitsblock
-- Die Ontologieänderung ist Code-/Testarbeit, keine Live-Supabase-Migration und keine Aktivierung neuer Datenbank-Domains.
-- Keine Änderung an Staging-Daten, Secrets, Umgebungsvariablen oder Render-Deploy; Production unangetastet.
-- Live-Row-Counts und aktuelle Migrationen wurden in diesem Schritt nicht erneut abgefragt.
-- Der Wissensbestand ist weiterhin überwiegend foundational. Nächster Wissensblock: vorhandene 62 Einträge fachlich gegen die gewünschte Themen-/Tiefenmatrix prüfen, Lücken je Domain und Level ermitteln und die bestehenden Packs gezielt vertiefen, ohne Inhalte zu duplizieren.
-- Danach: rechtlich/reviewer-seitig freigegebene Trainingsdaten konsolidieren, Sprach-/Aufgabenabdeckung vervollständigen, Tokenizer auf dem freigegebenen Trainingssplit fitten, eigenes Modell trainieren, Benchmark v2 ausführen und erst nach bestandener Evaluation den lokalen Checkpoint freigeben.
-- Aktueller dokumentierter Trainingsstatus bleibt unverändert: 65 Draft-/Review-Records, 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
-
-
-## 104. Wissensbestand fachlich vertieft: 110 aktive Runtime-Einträge — 2026-11-29
-
-### Ergebnis der Erweiterung
-- Bestehende Wissensmodule wurden erweitert; keine parallele Wissensdatenbank angelegt.
-- Runtime-Paket jetzt 110 Einträge:
-  - Core Knowledge: 46 Einträge (23 foundational, 23 intermediate).
-  - General World Knowledge: 29 Einträge (16 foundational, 13 intermediate).
-  - Medical & Sports Science: 35 Einträge (23 foundational, 12 intermediate).
-  - Gesamt: 62 foundational + 48 intermediate = 110.
-- Core-Erweiterung umfasst u. a. Algebra/Funktionen, lineare Algebra, Differential-/Integralrechnung, Regression, Bayes, Impuls, Thermodynamik, Stöchiometrie, Genetik, Evolution, Datenstrukturen, relationale Datenbanken, maschinelles Lernen und taktische Analyse.
-- Weltwissen-Erweiterung umfasst Arbeitsgedächtnis, operantes Lernen, kognitive Verzerrungen, Emotionsregulation, Klimarückkopplungen, Hydrologie, GIS, Preiselastizität, Marktformen, reale/nominale Größen, Fiskalpolitik, p-Werte/Konfidenzintervalle und Prognosegüte.
-- Medizin-/Sport-Erweiterung umfasst Schlaganfallmechanismen, epileptische Anfälle, periphere Nerven-/Wurzelprobleme, Kreuzbandbiomechanik, Rotatorenmanschette, Knorpel, Gewebebelastbarkeit, Return-to-Sport, Kraft-Geschwindigkeits-Beziehung, Ausdaueranpassungen, Intensitätszonen und Belastungsmonitoring.
-- Core Knowledge Version `1.3.0`; General World Knowledge `1.1.0`; Medical & Sports Knowledge `1.1.0`.
-- Core Knowledge Manifest leitet die tatsächlich vorhandenen Wissenslevel dynamisch aus dem aktiven Runtime-Pack ab (foundational und intermediate).
-
-### Ontologie- und Zuordnungsverbesserungen
-- Ontologie umfasst 20 Domains. Fachliche Subdomains für Wirtschaft, Forschungsmethoden, Psychologie, Neurowissenschaften, Medizin/Orthopädie, Sportwissenschaft, Banking, Finanzmärkte, Risikomanagement und Ethik wurden erweitert.
-- Wissensdatensätze werden bei der Zuordnung jetzt innerhalb ihrer gewählten Domain klassifiziert. Dadurch verhindert ein fachübergreifender Begriff (z. B. Wahrscheinlichkeit in einem p-Wert-Artikel oder Kraft in einer sportwissenschaftlichen Erklärung) nicht mehr automatisch die korrekte Subdomain.
-- Spezifische Präzedenztests prüfen Stress- und Szenarioanalyse, Prognosekalibrierung, klinische Medizin, unbekannte Texte und p-Wert-/Konfidenzintervall-Zuordnung.
-- Wissenspaket- und Ontologietests prüfen Eintragsanzahl, Level, Schlüssel-Eindeutigkeit und Domain/Subdomain-Zuordnung. Kandidaten bleiben Kandidaten und werden durch Mapping nicht aktiviert.
-
-### CI-Stand
-- Aktueller Code-Commit: `2c3d7a8f977cac02d903761a6d11ab59bbe9604e`.
-- MESSINHO Node Tests: completed/success, **946 bestanden, 0 fehlgeschlagen** (Run `46258177550`).
-- Backend-Syntax: completed/success (Run `46258177507`).
-- Staging Branch CI und isolierter Engineering Sandbox-Lauf wurden durch konkurrierende/duplizierte Workflow-Runs abgebrochen; sie sind für diesen Commit nicht als bestanden zu werten.
-- Kein Render-Deploy, keine Supabase-Migration, keine Datenbankänderung und keine Production-Änderung.
-
-### Noch offene Wissensarbeit — nicht als abgeschlossen markieren
-- Die 110 Einträge reichen noch nicht für die gewünschte fachliche Breite und Tiefe. 48 Einträge sind intermediate; Advanced-/Specialist-Abdeckung ist weiterhin unvollständig.
-- Banking, Finanzmärkte, Risikomanagement und Ethik haben erst einzelne Zwischenstufen-Konzepte; weitere Vertiefung nötig. Auch Mathematik, Physik, Informatik, Biologie, Geographie, Psychologie, Medizin/Neurologie und Orthopädie brauchen noch systematische Tiefenabdeckung.
-- Die neuen Einträge sind originär formulierte Lerninhalte, keine medizinische Diagnosegrundlage und keine extern lizenzierten Textimporte. Für medizinische Spezialinhalte bleibt fachliche Prüfung erforderlich.
-- Der Wissensbestand ist Runtime-Wissen und nicht automatisch Trainingsmaterial. Kein automatischer Trainingsfreigabestatus wird daraus abgeleitet.
-
-### Lernabschluss bleibt nachgelagert
-- Trainingsstatus unverändert: 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
-- Nach Abschluss der Wissensmatrix: Datensatz- und Rechteprüfung, Review/Freigabe, Trainingssplit, Tokenizer-Fit, lokales Training, reproduzierbarer Benchmark und Checkpoint-Freigabe.
-- Kein OpenAI-Modell als Laufzeit; kein Training ohne freigegebene Daten und Messkriterien.
+- Keine Live-Supabase-Migration, keine Aktivierung neuer Datenbank-Domains, keine Änderungen an Staging-Daten, Secrets, Umgebungsvariablen oder Render-Deploy; Production bleibt unangetastet.
+- Live-Row-Counts und aktuelle Migrationen wurden nicht erneut abgefragt.
+- Nächster Wissensblock: vorhandene Packs anhand einer Domain-/Tiefenmatrix weiter vertiefen, beginnend mit den identifizierten Lücken. Einträge müssen Definition, belastbare Abgrenzung, Anwendungsbezug und Limitation enthalten; keine Duplikate und keine ungeprüften medizinischen Handlungsanweisungen.
+- Danach: rechtlich/reviewer-seitig freigegebene Trainingsdaten konsolidieren, Sprach-/Aufgabenabdeckung vervollständigen, Tokenizer ausschließlich auf dem freigegebenen Trainingssplit fitten, eigenes Modell trainieren, Benchmark v2 ausführen und erst nach bestandener Evaluation den lokalen Checkpoint freigeben.
+- Trainingsstatus bleibt unverändert: 65 Draft-/Review-Records, 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, `local_model_status=not_configured`.
