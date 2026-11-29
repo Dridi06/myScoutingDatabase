@@ -2224,3 +2224,18 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Letzter beobachteter CI-Lauf `46261413554` stammt von vor dieser finalen Korrektur und schlug bei vier Ontologie-Tests wegen des fehlerhaften Tupels fehl. Ein neuer erfolgreicher Lauf auf dem finalen Fix-Commit ist noch nicht verfügbar.
 - Runtime-Inventur bleibt bei 166 eindeutigen Einträgen (55 Core, 64 General World, 47 Medical/Sports), 20 Domains und Levelverteilung 71/68/27/0.
 - Keine Migration, keine Supabase-Schreiboperation, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+
+
+
+## 116. Linguistik-Lernpfad an Runtime-Wissen angebunden und Ontologie-Fehlzuordnungen korrigiert — 2026-11-29
+
+- Neues read-only Adaptermodul `backend/messinho-runtime-learning-path.js` verbindet die 19 vorhandenen Linguistik-Konzepte aus dem aktiven Runtime-Pack mit dem bestehenden `buildMessinhoLearningPath()`.
+- Die Lernprogression definiert explizite Voraussetzungen für alle 19 Konzepte, einschließlich Phonetik/Phonologie, Morphologie/Syntax, Semantik/Pragmatik, arabischer Diglossie/Arabizi, Mehrsprachigkeit, Diskursanalyse, Computerlinguistik und Prosodie.
+- Die Pfade werden prerequisite-first aufgebaut; fehlende Voraussetzungen und Zyklen blockieren die Freigabe. Der Adapter schreibt oder aktiviert keine Supabase-Daten und ersetzt nicht den rights-reviewed DB-Knowledge-Graph.
+- Neue Tests prüfen die Zuordnung aller 19 Konzepte, Pfadbereitschaft, Zyklenfreiheit, Reihenfolge und fail-closed Verhalten bei nicht abgedeckten Domains.
+- CI deckte danach zwei echte Ontologie-Prioritätsfehler auf: Fluid Mechanics wurde durch die breite Classical-Mechanics-Regel überdeckt; der Monetary-Policy-Eintrag wurde durch eine zu breite Supply-and-Demand-Regel fehlklassifiziert.
+- Fluid Mechanics wurde vor Classical Mechanics priorisiert (Code-Commit `bf7c6c2df9ba8b556c5c668ac0d07f4b7a275ff5`). Monetary Policy wurde vor Supply and Demand priorisiert und die Supply-and-Demand-Phrasenregel enger gefasst (Code-Commit `d8c1fad688c0e3c30bb534cb153531ae59a2893e`).
+- Der letzte beobachtete Node-Testlauf `46261858173` enthielt 960 Tests: 959 bestanden, 1 fehlgeschlagen (Monetary-Policy-/Supply-and-Demand-Zuordnung). Dieser Lauf liegt vor dem finalen Monetary-Policy-Fix. Ein erfolgreicher CI-Lauf auf dem finalen Commit ist noch nicht bestätigt.
+- Wissensbestand unverändert: 166 eindeutige Runtime-Einträge; 71 foundational, 68 intermediate, 27 advanced, 0 specialist.
+- Keine Render-Deployment-Aktion, keine Supabase-Migration oder -Schreiboperation, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+- Trainingsstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
