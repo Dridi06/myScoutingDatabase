@@ -28,7 +28,7 @@ For a dataset that combines multiple upstream sources or has different licenses 
 - `source_license_evidence_uri` and `source_attribution`;
 - `source_rights_status: approved`, `source_approved_by`, and `source_approval_reference`.
 
-A missing, mixed/unclear, pending, or rejected record is blocked. Unknown record fields are rejected rather than silently discarded. For a single-source dataset with one uniform license, the dataset-level manifest remains the rights authority; do not set the record-level flag unless every record can satisfy it.
+A missing, mixed/unclear, pending, or rejected record is blocked. `Various`, `NOASSERTION`, unknown, non-commercial (`NC`) and no-derivatives (`ND`) license identifiers are blocked even if a record is marked approved. Unknown record fields are rejected rather than silently discarded. For a single-source dataset with one uniform license, the dataset-level manifest remains the rights authority; do not set the record-level flag unless every record can satisfy it.
 
 ## Rights policy
 
