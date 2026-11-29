@@ -1,4 +1,4 @@
-import { isSensitiveMessinhoMemoryText } from './messinho-conversational-intelligence.js';
+import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 
 export const MESSINHO_CONVERSATION_MEMORY_VERSION = '1.1.0';
 const MAX_ITEMS = 8;
