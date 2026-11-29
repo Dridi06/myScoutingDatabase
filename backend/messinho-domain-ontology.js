@@ -20,7 +20,7 @@ export const MESSINHO_ONTOLOGY_DOMAINS = Object.freeze([
 
 export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
   mathematics: Object.freeze(['arithmetic_and_proportions','algebra','geometry','calculus','linear_algebra','optimization','numerical_methods', 'discrete_mathematics']),
-  statistics: Object.freeze(['probability','descriptive_statistics','inferential_statistics','regression','causal_inference','time_series_and_forecasting', 'bayesian_statistics', 'multiple_testing']),
+  statistics: Object.freeze(['probability','descriptive_statistics','inferential_statistics','regression','causal_inference','time_series_and_forecasting', 'bayesian_statistics']),
   physics: Object.freeze(['classical_mechanics','energy_and_work','thermodynamics','waves_and_optics','electricity_and_magnetism','fluid_mechanics']),
   chemistry: Object.freeze(['general_chemistry','atomic_structure','chemical_bonding','stoichiometry','acid_base_chemistry','chemical_equilibrium','thermochemistry','chemical_kinetics']),
   biology: Object.freeze(['cell_biology','genetics','molecular_biology','physiology','homeostasis','evolution','ecology']),
@@ -43,7 +43,7 @@ export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
   computer_science: Object.freeze(['computing_foundations','algorithms_and_complexity','programming_languages','data_structures','databases','software_engineering','cybersecurity','machine_learning','retrieval_and_knowledge_systems','agent_orchestration', 'distributed_systems']),
   linguistics: Object.freeze(['grammar','morphology','syntax','semantics','pragmatics','phonetics','phonology','lexicography','lexical_semantics','corpus_linguistics','language_acquisition','multilingualism','linguistic_typology','semantics_and_pragmatics','diglossia_and_varieties','orthography_and_transliteration','arabic_morphosyntax','comparative_linguistics','language_evaluation','sociolinguistics','discourse_analysis','computational_linguistics','prosody']),
   economics: Object.freeze(['scarcity_and_choice','supply_and_demand','market_equilibrium','macroeconomics','inflation_and_price_indices','gross_domestic_product','monetary_policy','public_finance','international_economics','price_elasticity','market_structures','real_and_nominal_values','fiscal_policy']),
-  research_methods: Object.freeze(['research_design','source_criticism','evidence_appraisal','causal_inference','measurement_and_validity','forecasting_and_calibration','reproducibility','statistical_inference','forecast_evaluation']),
+  research_methods: Object.freeze(['research_design','source_criticism','evidence_appraisal','causal_inference','measurement_and_validity','forecasting_and_calibration','reproducibility','statistical_inference','forecast_evaluation', 'multiple_testing']),
   banking: Object.freeze(['banking_fundamentals','credit_and_lending','liquidity_management','capital_and_funding','prudential_regulation', 'interest_rate_risk']),
   financial_markets: Object.freeze(['market_fundamentals','equities_and_bonds','funds_and_etfs','derivatives','market_microstructure','portfolio_theory']),
   risk_management: Object.freeze(['risk_identification','qualitative_assessment','quantitative_risk','stress_testing','model_risk', 'operational_risk']),
