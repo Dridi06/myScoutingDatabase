@@ -9,7 +9,7 @@ import {
   mapMessinhoKnowledgeRecordToOntology,
   getMessinhoOntologyCoverage
 } from '../backend/messinho-domain-ontology.js';
-import { getMessinhoCoreKnowledgeManifest } from '../backend/messinho-core-knowledge.js';
+import { getMessinhoCoreKnowledgeManifest, getMessinhoCoreKnowledgeEntries } from '../backend/messinho-core-knowledge.js';
 import { MESSINHO_KNOWLEDGE_DOMAINS, classifyMessinhoKnowledgeDomain } from '../backend/messinho-domain-knowledge.js';
 import { MESSINHO_GENERAL_WORLD_KNOWLEDGE } from '../backend/messinho-general-world-knowledge.js';
 import { MESSINHO_MEDICAL_SPORTS_KNOWLEDGE } from '../backend/messinho-medical-sports-knowledge.js';
@@ -193,17 +193,15 @@ test('general medicine and linguistics topics do not silently fall into unrelate
 });
 
 test('maps core, general-world, medical and technical candidate knowledge without activation',async()=>{
-  const coreSource=await readFile(new URL('../backend/messinho-core-knowledge.js',import.meta.url),'utf8');
-  const core=[...coreSource.matchAll(/\{key:'([^']+)',domain:'([^']+)',level:'([^']+)',title:'([^']+)'/g)]
-    .map(match=>({key:match[1],domain:match[2],level:match[3],title:match[4],status:'active'}));
+  const core=getMessinhoCoreKnowledgeEntries().map(item=>({...item,status:'active'}));
   assert.ok(core.length>=23);
   assert.equal(new Set(core.map(item=>item.key)).size,core.length,'core knowledge keys must be unique');
   const coreManifest=getMessinhoCoreKnowledgeManifest();
   assert.equal(coreManifest.entry_count,core.length+MESSINHO_GENERAL_WORLD_KNOWLEDGE.length+MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
   assert.equal(coreManifest.entry_count,166);
   const linguisticEntries=MESSINHO_GENERAL_WORLD_KNOWLEDGE.filter(item=>item.domain==='linguistics');
-  assert.equal(linguisticEntries.length,15);
-  assert.equal(new Set(linguisticEntries.map(item=>item.key)).size,15);
+  assert.equal(linguisticEntries.length,19);
+  assert.equal(new Set(linguisticEntries.map(item=>item.key)).size,19);
   const mappedLinguistics=linguisticEntries.map(mapMessinhoKnowledgeRecordToOntology);
   assert.ok(mappedLinguistics.every(item=>item.domain==='linguistics'&&item.mapping_status==='metadata_mapping_only_not_activated'));
   assert.deepEqual(coreManifest.levels,['advanced','foundational','intermediate']);
