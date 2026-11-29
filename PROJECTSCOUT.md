@@ -3281,3 +3281,35 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 3. Semantik-/Dialogbenchmark um unabhängig geprüfte Mehrdeutigkeits-, Pronomen-, Ellipsen- und Referenzkettenfälle erweitern.
 4. Rechte-/Datenschutzfreigabe und sechs Sprachreviews des Trainingskorpus bleiben harte Voraussetzungen für Tokenizer-Fit und eigenes Modelltraining.
 5. Authentifizierten Chat-Smoke nur mit einer bereits autorisierten Sitzung ausführen. Kein Testkonto erstellen und keine Produktionsänderung.
+
+## 146. Discourse-Kandidaten in die zentrale Kontextintelligenz integriert — 2026-11-29
+
+### Umsetzung
+- `backend/messinho-context-intelligence.js` akzeptiert jetzt `discourseReferences` als eigene, getrennte Evidenzquelle.
+- Die Ausgabe `discourse_reference_candidates` ist strikt begrenzt: maximal 8 Referenzlinks, maximal 5 Antezedenzkandidaten pro Link, kurze Textfelder und nur die sechs freigegebenen Sprachprofile.
+- Unbekannte Statuswerte werden auf `unresolved_no_supported_antecedent` zurückgesetzt. `identity_resolved` wird immer auf `false` gesetzt.
+- Die vorhandene strukturierte `entity_reference` bleibt getrennt. Ein linguistischer Phrase-Treffer kann niemals einen owner-scoped Spieler-/Club-/Teamdatensatz ersetzen oder eine Identität als Tatsache bestätigen.
+- `backend/server.js` übergibt die Linguistik-Kandidaten aus dem aktuellen Gesprächskontext in die zentrale Kontextintelligenz. Die bestehende Entity-Auflösung, Rollenprüfung und Owner-Isolation bleiben unverändert.
+
+### Verifikation
+- Neue Tests prüfen die Trennung von lexikalischen Kandidaten und strukturierter Entity-Auflösung, Begrenzung/Sanitization und die tatsächliche Übergabe durch den Server.
+- Node-Tests Run 46275323954: **success, 1.015/1.015 bestanden, 0 fehlgeschlagen**.
+- Backend-Syntax-/npm-Test Run 46275323899: **success**.
+- Staging-Branch-CI einschließlich Vite-Production-Build Run 46275323887: **success**.
+- Python-v5-Vertragsworkflow Run 46275323969: **success**.
+- Render-Build `bld-dc63p9sipgvc73bnc9v0`: erfolgreich; 1.015/1.015 Node-Tests bestanden; Vite 1.643 Module transformiert und Build erfolgreich.
+
+### Staging-Deployment
+- Anwendungscommit: `b00e0cb015c69a1e20539624e03e42a409ce8041`.
+- Deployment: `dep-dc63p9sipgvc73bnc9u0` — **live**.
+- Runtime-Logs: `npm start`, API-Listener Port 10000; Supabase Data API HTTP 200 wurde beim vorangegangenen Deploy nachgewiesen. Für den neuen Deploy ist der Listener bestätigt; ein erneuter HTTP-Health-/Auth-Smoke wurde nicht ausgeführt.
+- Runtime meldet weiterhin `MESSINHO local scratch configured=false`; der eigene Modellcheckpoint und Tokenizer sind nicht konfiguriert.
+- Kein authentifizierter Chat mit eigenem Modell getestet; keine Testkonten oder Test-Sessions erzeugt.
+- Render-Service bleibt auf `feature/messinho-conversation-engine`, Auto-Deploy aus. Nur Staging wurde manuell deployed; Production, Datenbank-Schema, Secrets und produktive Daten blieben unangetastet.
+
+### Nächste Schritte
+1. Pronomen- und Referenzketten über längere Verläufe fortsetzen, einschließlich Kettenweitergabe und Ellipsen; Kandidaten ohne eindeutige Evidenz weiterhin offen lassen.
+2. Getrennte Referenztypen (Person, Team, Club, Sachverhalt) mit sprachübergreifenden und code-switching Beispielen testen.
+3. Den integrierten Kontext in einem read-only Staging-Health-/Auth-Smoke verifizieren; authentifizierte Modellgenerierung erst mit einer bereits autorisierten Sitzung.
+4. Trainingskorpus-Rechte, Datenschutz und menschliche Sprachreviews aller sechs Profile bleiben Voraussetzung für Tokenizer-Fit und eigenes Modelltraining.
+5. Keine Fremdmodell-Runtime, keine Freigabeumgehung und keine Production-Änderung.
