@@ -54,7 +54,7 @@ function safeKnowledgeGraph(value) {
     formula: clean(item?.formula, 180) || null,
     applicability: clean(item?.applicability, 240) || null,
     limitations: cleanList(item?.limitations, 2, 180),
-    claims: cleanList((item?.claims || []).map(claim => (
+    claims: cleanList((Array.isArray(item?.claims) ? item.claims : []).map(claim => (
       typeof claim === 'string' ? claim : claim?.text
     )), 3, 220),
     sources: safeSources(item?.sources),
