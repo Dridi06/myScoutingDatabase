@@ -1015,3 +1015,25 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 - Keine Migration erstellt/ausgeführt, keine Tabelle/Policy/Grant geändert, keine Daten verändert, kein Deployment.
 - CI für die vorherige Lernfortschritts-Korrektur: 940/940 Node-Tests erfolgreich, Backend-Syntaxchecks erfolgreich. Die zusammengefassten Build-Jobs wurden teils durch neuere Läufe abgelöst; für den neuen reinen Dokumentationscommit ist kein zusätzlicher Buildstatus erforderlich.
 - Nächster Schritt: Freigabepunkte für Aufbewahrung, private Sichtbarkeit und Verifikationsmethoden klären. Erst danach eine konkrete Staging-Migration und isolierte RLS-/API-Tests vorbereiten; Ausführung separat freigeben lassen.
+
+
+## 70. Sichere Boundary für persistente Lernhistorie — 2026-11-29
+
+### Implementierung (ohne Persistenz)
+- Neues reines Backend-Modul: `backend/messinho-learning-history.js`.
+- `normalizeMessinhoLearningAssessmentInput` validiert untrusted Assessment-Eingaben und erzeugt ausschließlich einen serverseitig datierten Datensatz im Status `pending`.
+- Clientseitig übermittelte Eigentümer-, Verifikations- und Zeitstempelfelder (`owner_id`, `verified`, `verification_status`, `verified_by`, `verified_at`, `assessed_at`, `created_at`, `expires_at`) werden fail-closed abgewiesen.
+- Rubrikschlüssel müssen explizit durch den Aufrufer freigegeben sein; Freitextwerte, ungültige Zahlen, unbekannte Felder und Payloads über maximal 8 KB werden abgewiesen.
+- `buildMessinhoLearningProgressFromHistory` übernimmt ausschließlich Datensätze des authentifizierten Owners, mit serverseitigem Status `verified`, gültigen Prüf-/Verifikationszeitpunkten und nicht abgelaufener Aufbewahrung. Spätere pending-Ereignisse verdrängen keine älteren verifizierten Ergebnisse.
+- Beide Funktionen sind reine Validierungs-/Mapping-Helfer. Sie schreiben nichts, authentifizieren nicht selbst, verifizieren keine Person und trainieren keine Modellgewichte.
+
+### Tests und Grenzen
+- Neue Tests: `tests/messinho-learning-history.test.js` für sichere Normalisierung, manipulierte serververwaltete Felder, Rubrik-Allowlist, Größenlimit, Owner-Isolation, Ablauf, Zeitgrenzen und den Vorrang eines früher verifizierten Ergebnisses gegenüber späteren pending-Ereignissen.
+- Die Implementierung ist noch nicht an Express-Routen, Supabase oder eine UI angeschlossen. Das ist beabsichtigt, bis Auth-Kontext, Admin-Verifikation, Idempotenzspeicher und Schema freigegeben und vollständig getestet sind.
+- Keine Migration erstellt/ausgeführt, keine Supabase-Tabellen, Policies, Grants oder Daten verändert, keine Testnutzer/Credentials angelegt, kein Render-Deployment. Production bleibt unangetastet.
+- CI muss für den finalen Commit dieses Arbeitsschritts noch vollständig ausgewertet werden.
+
+### Nächste Schritte
+1. CI des Lernhistorie-Moduls vollständig abwarten und alle Test-/Syntax-/Buildfehler beheben.
+2. Danach die reine Backend-Policy für serverseitige Verifikation und Idempotenz als isolierte, testbare Funktionen ergänzen.
+3. Erst nach fachlicher Freigabe von Aufbewahrung, Sichtbarkeit, Rubriktypen und Adminmodell eine Staging-Migration vorbereiten. Ausführung, Testdaten und Deployment bleiben separat freigabepflichtig.
