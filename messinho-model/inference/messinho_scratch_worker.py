@@ -37,6 +37,100 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _read_integer(path: Path) -> int | None:
+    try:
+        raw = path.read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError):
+        return None
+    return int(raw) if raw.isdigit() else None
+
+
+def available_memory_bytes(
+    cgroup_root: Path = Path("/sys/fs/cgroup"),
+    meminfo_path: Path = Path("/proc/meminfo"),
+) -> int | None:
+    """Return the tightest available-memory estimate from cgroup and host data."""
+    candidates: list[int] = []
+
+    # cgroup v2: the service container's remaining memory is more relevant
+    # than host RAM when the process runs under a container memory limit.
+    limit_text = None
+    try:
+        limit_text = (cgroup_root / "memory.max").read_text(encoding="ascii").strip()
+    except (OSError, UnicodeError):
+        pass
+    if limit_text and limit_text != "max" and limit_text.isdigit():
+        limit = int(limit_text)
+        current = _read_integer(cgroup_root / "memory.current")
+        if current is not None and 0 < limit < (1 << 60):
+            candidates.append(max(0, limit - current))
+
+    # cgroup v1 compatibility; ignore its very large "unlimited" sentinel.
+    v1_root = cgroup_root / "memory"
+    v1_limit = _read_integer(v1_root / "memory.limit_in_bytes")
+    v1_current = _read_integer(v1_root / "memory.usage_in_bytes")
+    if (v1_limit is not None and v1_current is not None
+            and 0 < v1_limit < (1 << 60)):
+        candidates.append(max(0, v1_limit - v1_current))
+
+    try:
+        for line in meminfo_path.read_text(encoding="ascii").splitlines():
+            if line.startswith("MemAvailable:"):
+                fields = line.split()
+                if len(fields) >= 2 and fields[1].isdigit():
+                    candidates.append(int(fields[1]) * 1024)
+                break
+    except (OSError, UnicodeError):
+        pass
+
+    if not candidates:
+        try:
+            pages = int(os.sysconf("SC_AVPHYS_PAGES"))
+            page_size = int(os.sysconf("SC_PAGE_SIZE"))
+            if pages >= 0 and page_size > 0:
+                candidates.append(pages * page_size)
+        except (AttributeError, OSError, TypeError, ValueError):
+            pass
+
+    return min(candidates) if candidates else None
+
+
+def estimate_inference_memory_bytes(config, checkpoint_bytes: int = 0) -> int:
+    """Conservative CPU inference peak estimate, including full-sequence logits."""
+    if (isinstance(checkpoint_bytes, bool) or not isinstance(checkpoint_bytes, int)
+            or checkpoint_bytes < 0):
+        raise ValueError("invalid_checkpoint_size")
+    width = config.d_model
+    parameters = (config.vocab_size * width
+                  + config.n_layers * (4 * width * width
+                                       + 3 * width * config.d_ff + 2 * width)
+                  + width)
+    sequence = config.context_length
+    weights = parameters * 4
+    attention = config.n_heads * sequence * sequence * 4
+    activations_and_logits = sequence * (
+        6 * width + 2 * config.d_ff + config.vocab_size
+    ) * 4
+    # Account for temporary state-dict duplication during torch.load, attention
+    # score/probability buffers, allocator overhead, and non-model service memory.
+    reserve = 128 * 1024 * 1024
+    return (2 * weights + checkpoint_bytes
+            + 2 * (attention + activations_and_logits) + reserve)
+
+
+def ensure_inference_memory_budget(
+    config, checkpoint_bytes: int, available_bytes: int | None
+) -> int:
+    """Fail closed if the runtime cannot establish a safe CPU memory budget."""
+    if (isinstance(available_bytes, bool) or not isinstance(available_bytes, int)
+            or available_bytes < 0):
+        raise ValueError("scratch_memory_probe_unavailable")
+    required = estimate_inference_memory_bytes(config, checkpoint_bytes)
+    if available_bytes < required:
+        raise ValueError("scratch_model_memory_budget_exceeded")
+    return required
+
+
 def validate_model_config(config_data: object):
     """Reject malformed or resource-exhausting manifest configs before allocation."""
     from messinho_transformer import ModelConfig
@@ -146,6 +240,13 @@ def main() -> None:
     tokenizer = MessinhoTokenizer.load(tokenizer_path)
     if tokenizer.vocab_size > config.vocab_size:
         emit({"status": "unavailable", "error_code": "scratch_tokenizer_vocab_mismatch"})
+
+    try:
+        ensure_inference_memory_budget(
+            config, checkpoint.stat().st_size, available_memory_bytes()
+        )
+    except ValueError as exc:
+        emit({"status": "unavailable", "error_code": str(exc)})
 
     model = MessinhoTransformer(config)
     load_checkpoint(checkpoint, model, map_location="cpu")
