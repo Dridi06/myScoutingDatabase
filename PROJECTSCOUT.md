@@ -2537,3 +2537,37 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 4. Checkpoint/Tokenizer-Hash prüfen, 100-Fälle-Live-Benchmark ausführen und Qualität je Sprache durch Menschen bewerten.
 5. Erst nach grüner vollständiger CI den Runtime-Checkpoint auf genau dem Staging-Service aktivieren; danach direkten Health-HTTP- und authentifizierten Chat-Smoke durchführen.
 6. Pilot erst nach tatsächlicher Modellantwort und verifizierter Staging-Sitzung abnehmen.
+
+## 128. Unabhängiger Ist-Abgleich von GitHub, Render STAGING und Pretraining-Gates — 2026-11-29
+
+### Repository- und Branch-Abgleich
+- Die maßgebliche Entwicklungs- und Staging-Linie ist weiterhin `feature/messinho-conversation-engine`; der dedizierte Render-Service ist exakt auf diesen Branch konfiguriert.
+- Der neueste im Abschnitt 127 dokumentierte Anwendungscode-Commit `be11aae92364c63e9be6ef83a25c9bc26f860707` wurde direkt in GitHub erneut abgerufen. Er ändert ausschließlich die Typannotation des Rückgabewerts in `messinho_pretraining_pipeline.py`.
+- Die aktuelle PROJECTSCOUT-Datei dieses Branches wurde bis Abschnitt 127 gelesen; dieser Abschnitt bleibt der maßgebliche fachliche und technische Ausgangspunkt.
+
+### Read-only Render-Verifikation
+- Render-Workspace: `My Workspace`, `tea-dboagk9srm7s73bdor10`.
+- Staging-Service: `myscoutingdatabase-messinho-staging`, `srv-dc3chlqjnfac73acd6ig`.
+- Service-Konfiguration erneut bestätigt: Repository `Dridi06/myScoutingDatabase`, Branch `feature/messinho-conversation-engine`, Auto-Deploy deaktiviert, Frankfurt, Free-Plan.
+- Letzter Deploy weiterhin `dep-dc629v61egvs73docln0`, Status `live`, Commit `5c659c4a5b355f5aa56c3876176837b2d1f55428`, abgeschlossen `2026-11-29T13:14:31Z`.
+- Der Anwendungscode-Commit `be11aae92364c63e9be6ef83a25c9bc26f860707` wurde um `13:25:31Z` erstellt und liegt zeitlich nach dem aktuell live geschalteten Staging-Commit. Er ist daher **noch nicht als auf Render STAGING deployed verifiziert**.
+- Der LIVE-Service `myscoutingdatabase` bleibt auf `main`; es wurde keine Live-Service-Aktion ausgeführt.
+
+### Python-Pretraining-CI — Verifikationsstatus
+- Workflow `.github/workflows/messinho-governed-pretraining.yml` ist vorhanden und auf Pushes in `feature/messinho-conversation-engine` für Änderungen an Dataset-, Tokenizer-, Architektur-, Checkpoint- und Training-Dateien konfiguriert.
+- Er führt Python 3.11, CPU-PyTorch und die beiden Testmodule `test_messinho_dataset_pipeline.py` sowie `test_messinho_train_run.py` aus.
+- Die Workflow-Datei und beide Testmodule wurden im Branch read-only geprüft. Die Testfälle decken unter anderem fehlende Rechtefreigaben, per-record Lizenzprüfung, Content-/Language-/Privacy-Review, sechs Sprachprofile, Mindestumfang, Duplikate, Split-vor-Tokenizer, Artefaktschutz und einen synthetischen lokalen Checkpoint-/Inference-Test ab.
+- Für den Code-Commit `be11aae92364c63e9be6ef83a25c9bc26f860707` konnte in der verfügbaren GitHub-Statusabfrage kein abgeschlossener Python-Workflow-Nachweis bestätigt werden. Daher bleibt der Python-Pretraining-CI-Status **nicht verifiziert**; ein Erfolg wird nicht behauptet.
+
+### Unveränderte harte Gates
+- Kein freigegebener echter Trainingskorpus; die 65 Dialog-Drafts bleiben pending_review und die Quellenrechte pending.
+- Kein echter Tokenizer-Fit auf freigegebenen Daten, kein trainierter MESSINHO-Checkpoint und `local_model_status=not_configured`.
+- Kein Training gestartet, keine externen Daten heruntergeladen/importiert/freigegeben, keine Supabase-Migration oder -Datenmutation.
+- Keine Render-Konfigurations- oder Secret-Änderung, kein neuer Deploy und keine Production-Änderung im Rahmen dieses Audits.
+
+### Nächste Schritte
+1. Einen nachweisbaren grünen Lauf des Governed-Pretraining-Python-Workflows auf dem aktuellen Branch-Code herstellen und die Job-Logs prüfen.
+2. Falls der Workflow nicht automatisch ausgelöst wurde, Ursache anhand der tatsächlichen GitHub-Workflow-Historie feststellen; keine künstliche Codeänderung nur zum Erzeugen eines grünen Laufs vornehmen.
+3. Menschliche Native-Speaker-, Fach-, Datenschutz- und Quellenrechte-Reviews für den vorgesehenen Korpus dokumentieren. Bis dahin bleiben alle Trainingsdaten gesperrt.
+4. Erst nach grüner Python-CI und dokumentierten Freigaben einen rights-approved Korpus außerhalb Git bereitstellen, exakt vermessen und den eigenen Pretraining-Runner ausführen.
+5. Den danach freigegebenen Anwendungscode kontrolliert auf genau diesem STAGING-Service deployen und Health sowie authentifizierten Chat-Smoke nachweisen. Produktion bleibt unangetastet.
