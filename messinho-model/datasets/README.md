@@ -123,3 +123,13 @@ The read-only readiness report now breaks the existing whitespace-token estimate
 `legacy_dialogue_review_queue_v0_1.jsonl` is a separate 17-record copy of the original `synthetic_dialogue_v0_1.jsonl`. It adds proposed `language_profile` and `task_category` values, changes the TASK prefix in the copy to the corresponding category namespace, and sets every `review_status` to `pending_review`. `reviewed_by` and `review_reference` remain blank. The original source file is not modified.
 
 The proposed classifications are administrative suggestions, not language-expert judgments. In particular, the translation examples are classified by their target/output language. Every row still requires a competent human review of both language and task classification. The manifest remains `rights_status: pending`; no record is trainable. The current 17-record batch does not cover French or Spanish and does not satisfy the 36-pair language/task coverage gate. Do not mark records approved or populate reviewer evidence until an actual review has occurred.
+
+
+## Preliminary AI-assisted dialogue reviews
+
+The following reports are triage aids only. They are **not** human language certification, rights approval or training authorization:
+
+- \`LEGACY_DIALOGUE_PRE_REVIEW_v0_1.md\`: preliminary review of the 17-record legacy metadata queue.
+- \`AUTHORED_DIALOGUE_PRE_REVIEW_v0_1.md\`: preliminary review of the 48 German/English and multilingual draft records.
+
+Every record remains \`pending_review\`. Use \`LANGUAGE_REVIEW_GUIDE.md\` and the deterministic CSV exporter to collect actual reviewer identity, date, result, notes and traceable evidence. Tunisian Derja requires a competent native reviewer. Rights approval remains a separate project-owner decision.
