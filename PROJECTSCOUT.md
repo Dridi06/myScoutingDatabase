@@ -3843,3 +3843,12 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Neueste relevante CI-/Sandbox-/Safe-Smoke-Läufe auf Branch-HEAD waren erfolgreich. Das belegt Tests/Build, nicht echtes Modelltraining oder Live-Scouting.
 - Render Staging bleibt auf Runtime-Commit `005d35847fbd290fe2ddca54feb6b2621192e732`; Branch-HEAD enthält 14 spätere Commits, deren geprüfte Unterschiede nur Dokumentation/Dataset-Metadaten betreffen. Kein Deploy wurde ausgelöst.
 - Keine Code-, Datenbank-, Secret-, Environment-, Render- oder Production-Änderungen im Audit. Nächste Priorität: Migration-Reconciliation, Auth-/Health-Konfiguration, Build-Reproduzierbarkeit und danach die bestehenden Modell-/Korpus-Gates in ihrer dokumentierten Reihenfolge.
+
+
+### 164a. Nachprüfung der Audit-Dokumentation und Safe-Smoke-Retry — 2026-11-29
+
+- Branch-HEAD nach dem Audit-Dokumentations-Commit: `855223e815c414d330d10019cdf7d6ef84b55990`; die Abweichung zum Render-Runtime-Commit betrifft ausschließlich Dokumentation und Dataset-Metadaten, keinen ausführbaren Code.
+- CI auf dem Dokumentationscheckpoint: Staging-Branch-CI `46285242722`, Node `46285242800`, Backend-Syntax `46285242688`, Linguistik-Contract `46285242689` und From-scratch-Model-Tests `46285240332` erfolgreich.
+- Safe-Smoke `46285240321` hatte zunächst einen 15-Sekunden-Timeout während des Render-Kaltstarts. Render-Logs bestätigten den zeitgleichen Start einer neuen Instanz. Der Read-only-Retry-Job `141416514111` war erfolgreich: Health HTTP 200, DB `ok`, Auth `ready`, provider-independent MESSINHO-Core, lokales Modell `not_configured`, unauthentifizierter Chat HTTP 401, keine Datenbankmutation.
+- Authentifizierte Modellgenerierung wurde nicht getestet. Isolated Engineering Sandbox Run `46285240334` war beim letzten Abruf noch `pending` und wird nicht als bestanden ausgegeben.
+- Kein Render-Deploy, keine Supabase-/Secret-/Environment-Änderung und keine Production-Aktion.
