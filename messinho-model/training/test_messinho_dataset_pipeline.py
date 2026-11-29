@@ -345,6 +345,7 @@ class PretrainingDatasetPipelineTests(unittest.TestCase):
                     "privacy_review_reference": "PRIVACY-FIXTURE-001",
                     "source_dataset_id": f"fixture-source-{language}",
                     "source_record_id": f"{language}-{index:03d}",
+                    "source_language_tag": "aeb" if language == "ar-tn" else language,
                     "source_uri": f"https://example.invalid/source/{language}/{index}",
                     "source_license_identifiers": ["ODC-BY-1.0"],
                     "source_license_evidence_uri": "https://example.invalid/licenses/ODC-BY-1.0",
@@ -404,6 +405,12 @@ class PretrainingDatasetPipelineTests(unittest.TestCase):
         self.assertEqual(prepared.metadata["tokenizer_trained_on"], "train_split_only")
         self.assertEqual(set(prepared.metadata["train_language_counts"]), set(self.languages))
         self.assertEqual(set(prepared.metadata["validation_language_counts"]), set(self.languages))
+        self.assertEqual(
+            sum(prepared.metadata["language_token_counts"].values()),
+            prepared.metadata["approximate_whitespace_tokens"],
+        )
+        self.assertTrue(all(value > 0 for value in prepared.metadata["train_language_token_counts"].values()))
+        self.assertTrue(all(value > 0 for value in prepared.metadata["validation_language_token_counts"].values()))
         self.assertEqual(len(prepared.train_sequences), 6)
         self.assertEqual(len(prepared.validation_sequences), 6)
         self.assertTrue(self.tokenizer_path.is_file())
@@ -483,6 +490,12 @@ class PretrainingDatasetPipelineTests(unittest.TestCase):
         self.rows[1]["text"] = self.rows[0]["text"]
         self._write_dataset_and_manifest()
         with self.assertRaisesRegex(ValueError, "duplicate text"):
+            prepare_pretraining_dataset(self.manifest_path, self.dataset_path, min_tokens=1)
+
+    def test_missing_original_source_language_tag_is_rejected(self):
+        del self.rows[0]["source_language_tag"]
+        self._write_dataset_and_manifest()
+        with self.assertRaisesRegex(ValueError, "missing required fields"):
             prepare_pretraining_dataset(self.manifest_path, self.dataset_path, min_tokens=1)
 
     def test_existing_tokenizer_is_never_overwritten(self):
