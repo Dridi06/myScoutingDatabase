@@ -3245,3 +3245,39 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 4. Danach ausschließlich das eigene MESSINHO-Modell trainieren, Benchmark v2 mit echten Modellantworten ausführen und einen lokalen Checkpoint freigeben.
 5. Authentifizierten Chat-Smoke nur mit einer bereits autorisierten Sitzung durchführen. Keine Testkonto-Erstellung.
 6. Keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen oder Secrets-/Umgebungsvariablenänderungen ohne separate Zustimmung. Keine OpenAI-/Fremdmodell-Runtime. Production bleibt unangetastet.
+
+## 145. Mehrsprachige Referenzkandidaten und turnübergreifende Kontinuität — 2026-11-29
+
+### Implementierung
+- Neues Modul `backend/messinho-discourse-reference.js`, Version 0.1.0.
+- Erkennt begrenzte Spieler-Erwähnungskandidaten und nachfolgende Pronomen-/Demonstrativreferenzen in Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesischem Derja.
+- Ergebnisstatus unterscheidet `single_antecedent_candidate`, `ambiguous_antecedent_candidates` und `unresolved_no_supported_antecedent`. Das Modul behauptet ausdrücklich keine bestätigte Coreferenz und leitet keine Identität, Geschlechtsangabe, Teamzugehörigkeit oder Berechtigung ab.
+- Die Sprachzuordnung einzelner Sätze verwendet nur dann die aggregierte Nachrichtensprache als Fallback, wenn der Satz selbst keine Sprachzuordnung liefert. Unicode-Wortgrenzen verhindern Fehlertreffer in Wörtern mit Akzenten.
+- Die Kandidatenanalyse ist in `buildMessinhoLinguisticContext` und die stabile Chat-Metadatenstruktur integriert.
+- Für turnübergreifende Bezüge werden ausschließlich vorherige Nutzernachrichten als Kandidatenkontext berücksichtigt. Assistant-Text wird ausdrücklich nicht als Nutzer-Fakt oder Antezedens verwendet.
+- Die vorhandene owner-scoped `messinho-entity-resolution.js` bleibt die Autorität für tatsächliche strukturierte Spieler-/Club-/Teamauflösung aus vorhandenen Research-Metadaten bzw. aktivem Kontext. Das neue Linguistikmodul ersetzt diese sichere Entity-Auflösung nicht.
+
+### Regression und CI
+- Neue Tests in `tests/messinho-discourse-reference.test.js` decken eindeutige Kandidaten, Mehrdeutigkeit, fehlende Antezedenz, sechs Sprachprofile, Begrenzung und neutralen Inhalt ab.
+- Zusätzliche Integrationstests prüfen stabile Chat-Metadaten, turnübergreifende Nutzernachrichten und den Ausschluss assistant-verfasster Antezedenz.
+- Ein erster CI-Lauf deckte Unicode-Grenzfehler und eine zu enge Satz-Spracherkennung auf. Beide Ursachen wurden korrigiert; der finale Stand ist grün.
+- Node-Tests Run 46275078676: **success**.
+- Backend-Syntax-/npm-Test Run 46275078644: **success**.
+- Staging-Branch-CI einschließlich Vite-Build Run 46275078672: **success**.
+- Python-v5-Vertragsworkflow Run 46275078705: **success**.
+- Der Staging-Build selbst meldet 1.012/1.012 Node-Tests bestanden, 0 fehlgeschlagen; Vite-Build erfolgreich (1.643 Module transformiert).
+
+### Deployment und Runtime
+- Branch-HEAD: `387926198c275044c7c678ad659288d985b8f050`.
+- Render-Staging-Service `srv-dc3chlqjnfac73acd6ig`, Deployment `dep-dc63o0uc6qcc73b0euag`: **live**; Build erfolgreich.
+- Runtime-Logs bestätigen `npm start`, API-Listener Port 10000 und Supabase Data API HTTP 200.
+- `MESSINHO local scratch configured=false` bleibt unverändert. Kein eigener Modellcheckpoint/Tokenizer geladen; kein Modelltraining oder Provider-Fallback.
+- Kein authentifizierter Chat- oder Modellgenerierungstest nach diesem Deployment behauptet. Kein Testkonto angelegt, keine Datenmutation durchgeführt.
+- Auto-Deploy bleibt deaktiviert; ausschließlich der bestätigte Staging-Service wurde manuell deployed. Production, Supabase-Schema, Secrets und produktive Daten blieben unangetastet.
+
+### Nächste Schritte
+1. Die Kandidatenlogik um explizite Kettenweitergabe über längere Gesprächsverläufe und getrennte Referenztypen (Person, Team, Club, Sachverhalt) erweitern; mehrdeutige Ketten müssen mehrdeutig bleiben.
+2. Vorhandene Entity-Auflösung und Linguistik-Kandidaten als getrennte Evidenzquellen in der Kontextintelligenz zusammenführen, ohne assistant claims zu Nutzerfakten aufzuwerten.
+3. Semantik-/Dialogbenchmark um unabhängig geprüfte Mehrdeutigkeits-, Pronomen-, Ellipsen- und Referenzkettenfälle erweitern.
+4. Rechte-/Datenschutzfreigabe und sechs Sprachreviews des Trainingskorpus bleiben harte Voraussetzungen für Tokenizer-Fit und eigenes Modelltraining.
+5. Authentifizierten Chat-Smoke nur mit einer bereits autorisierten Sitzung ausführen. Kein Testkonto erstellen und keine Produktionsänderung.
