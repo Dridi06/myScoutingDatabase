@@ -1458,3 +1458,17 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Deshalb keine echte Modellantwort, keine belastbare Sprachqualitätsmessung und kein 100-Fälle-Benchmark mit einem trainierten Checkpoint.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Production blieb unangetastet.
 - Automation bleibt aktiv. Sie darf erst nach freigegebenem Korpus, eigenem Checkpoint/Tokenizer, tatsächlicher Staging-Modellantwort und vollständigem Benchmark-Abschluss deaktiviert werden.
+
+
+## 87. Production-Host-Schutz des Staging-Smoke-Harness getestet — 2026-11-29
+
+- `tests/messinho-staging-safe-smoke.test.js` ergänzt vier negative Host-/URL-Tests für den Live-Smoke-Harness.
+- Der Harness verweigert vor jedem Netzwerkaufruf:
+  - die Production-Domain,
+  - einen fremden HTTPS-Host,
+  - HTTP statt HTTPS,
+  - einen abweichenden URL-Pfad.
+- Test-Commit: `4913d612299e81e5ef824650e0ee7345a31eaf18`.
+- CI auf diesem Commit: **944/944 Node-Tests bestanden**, Backend-Syntax und Staging-Branch-Build erfolgreich; die vier neuen Host-Guard-Tests sind einzeln als `ok` protokolliert.
+- Der Live-Staging-Deploy bleibt unverändert auf `c44dd42e36540c07b2260a9f43f6ac62783d0f2f`, da die Folge-Commits ausschließlich Dokumentation, Smoke-Harness und Tests enthalten und keine Backend-Runtime ändern.
+- Kein Zugriff auf Production, keine Datenmutation und keine Secret-/Umgebungsvariablenänderung.
