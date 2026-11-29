@@ -33,6 +33,31 @@ REQUIRED_SOURCE_RECORD_FIELDS = (
 )
 ALLOWED_RECORD_FIELDS = frozenset(REQUIRED_RECORD_FIELDS + REQUIRED_SOURCE_RECORD_FIELDS)
 
+# Deliberately narrow training-data allowlist. Share-alike, non-commercial,
+# no-derivatives, software-only, unknown and custom licenses stay blocked until
+# a separate legal review explicitly expands this policy.
+ALLOWED_SOURCE_LICENSE_IDENTIFIERS = frozenset({
+    "CC0-1.0",
+    "CC-BY-4.0",
+    "ODC-BY-1.0",
+    "PDDL-1.0",
+})
+SPDX_LICENSE_URL = re.compile(
+    r"https://spdx\\.org/licenses/([A-Za-z0-9.+-]+)\\.html"
+)
+
+
+def normalize_source_license_identifier(value: object) -> str | None:
+    if not isinstance(value, str) or value != value.strip():
+        return None
+    if value in ALLOWED_SOURCE_LICENSE_IDENTIFIERS:
+        return value
+    match = SPDX_LICENSE_URL.fullmatch(value)
+    if not match:
+        return None
+    identifier = match.group(1)
+    return identifier if identifier in ALLOWED_SOURCE_LICENSE_IDENTIFIERS else None
+
 
 def record_metadata_errors(record: dict, *, require_source_metadata: bool = False) -> list[str]:
     """Return stable validation codes; never mutates the input record."""
@@ -85,16 +110,15 @@ def record_metadata_errors(record: dict, *, require_source_metadata: bool = Fals
         if record.get("source_rights_status") != "approved":
             errors.append("source_rights_not_approved")
         else:
-            license_parts = [
-                part
-                for item in (identifiers if isinstance(identifiers, list) else [])
-                if isinstance(item, str)
-                for part in re.split(r"[^a-z0-9]+", item.casefold())
-                if part
-            ]
-            unclear = {"various", "noassertion", "none", "unknown", "unspecified", "nolicense"}
-            if any(part in unclear or part in {"nc", "nd", "noncommercial", "noderivatives"}
-                   for part in license_parts):
+            # Fail closed: only explicitly reviewed, data-oriented SPDX licenses
+            # are accepted. A plausible-looking or unknown identifier is not enough.
+            normalized_identifiers = [
+                normalize_source_license_identifier(item)
+                for item in identifiers
+            ] if isinstance(identifiers, list) else []
+            if len(identifiers) != 1 if isinstance(identifiers, list) else True:
+                errors.append("source_license_not_allowed_for_training")
+            elif len(normalized_identifiers) != 1 or normalized_identifiers[0] is None:
                 errors.append("source_license_not_allowed_for_training")
 
     return errors
