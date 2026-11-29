@@ -115,7 +115,7 @@ test('detects causal, conditional, comparative and temporal discourse cues acros
     ['fr', 'Le joueur est meilleur que la saison dernière.', 'comparative_cues'],
     ['es', 'Después del partido, el jugador estaba disponible.', 'temporal_cues'],
     ['ar', 'لأن اللاعب يتدرب بانتظام، يمكنه أن يتحسن.', 'causal_cues'],
-    ['ar-tn', 'Aslema, ken el joueur yetrena barcha, ynajem yet7assen.', 'conditional_cues']
+    ['ar-tn', 'Aslema, chnowa rayek? Ken el joueur yetrena barcha, ynajem yet7assen.', 'conditional_cues']
   ];
   for (const [language, input, cue] of fixtures) {
     const context = buildMessinhoScratchLinguisticContext(input);
