@@ -14,6 +14,23 @@ import { MESSINHO_KNOWLEDGE_DOMAINS, classifyMessinhoKnowledgeDomain } from '../
 import { MESSINHO_GENERAL_WORLD_KNOWLEDGE } from '../backend/messinho-general-world-knowledge.js';
 import { MESSINHO_MEDICAL_SPORTS_KNOWLEDGE } from '../backend/messinho-medical-sports-knowledge.js';
 
+test('forecasting and stress-testing classifiers do not match empty text or unrelated domains',()=>{
+  const stress=classifyMessinhoKnowledgeOntology('Szenarioanalyse für ein Extremrisiko und Stresstest');
+  assert.equal(stress.domain,'risk_management');
+  assert.equal(stress.subdomain,'stress_testing');
+
+  const forecast=classifyMessinhoKnowledgeOntology('Prognosekalibrierung und Forecast Evaluation');
+  assert.equal(forecast.domain,'research_methods');
+  assert.ok(['forecasting_and_calibration','forecast_evaluation'].includes(forecast.subdomain));
+
+  const medicine=classifyMessinhoKnowledgeOntology('Grundlagen der klinischen Medizin');
+  assert.equal(medicine.domain,'medicine');
+
+  const unknown=classifyMessinhoKnowledgeOntology('Freies Thema ohne Klassifikationshinweis');
+  assert.equal(unknown.domain,'general');
+  assert.equal(unknown.subdomain,null);
+});
+
 test('ontology v2 preserves all legacy domain identifiers and includes every existing knowledge domain',()=>{
   for(const domain of MESSINHO_KNOWLEDGE_DOMAINS) assert.ok(MESSINHO_ONTOLOGY_DOMAINS.includes(domain));
   for(const domain of ['geography','psychology','neuroscience','linguistics','economics','research_methods']) assert.ok(MESSINHO_ONTOLOGY_DOMAINS.includes(domain));
