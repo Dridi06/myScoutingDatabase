@@ -2946,3 +2946,32 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Nächste Arbeit: Frage-/Sprechakt-Erkennung und Bedeutungsvarianten mit paraphrasierten, mehrsprachigen Minimalpaaren erweitern; danach Pronomen, Ellipsen und mehrstufige Referenzketten prüfen.
 - Der eigene Modellstatus bleibt `not_configured`; Korpus-Rechte- und Review-Gates bleiben unverändert gesperrt.
 - Kein Render-Deploy dieses neuen Codes, keine Supabase-Migration und keine Produktionsänderung.
+
+
+
+## 138. Indirekte Fragen in sechs Sprachprofilen und dritter Staging-Deploy — 2026-11-29
+
+### Sprachverständnis-Erweiterung
+- `backend/messinho-linguistic-intelligence.js`: erkennt jetzt zusätzliche indirekte Informationsfragen ohne Fragezeichen in Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesischer Derja/Arabizi.
+- Beispiele der abgedeckten Muster sind sinngemäß „ich würde gern wissen, ob …“, „I was wondering whether …“, „J'aimerais savoir si …“, „Quisiera saber si …“, arabische höfliche Informationsbitten und tunesische Derja-/Arabizi-Formen.
+- Normale Wünsche und Absichten wie „Ich möchte den Spieler weiterentwickeln“ werden separat getestet und nicht fälschlich als indirekte Frage eingestuft.
+- Die Muster sind begrenzte sprachliche Hinweise, kein vollständiges Intent- oder Bedeutungsverständnis.
+
+### Regression und CI
+- Neue Tests prüfen indirekte Fragen und Negativfälle in allen sechs Profilen.
+- Node-Suite: **989/989 erfolgreich** auf dem geprüften Branch-Stand.
+- Backend-Syntax und Staging-Branch-Build inklusive Vite-Production-Build: erfolgreich.
+- From-scratch-Modelltests und Dataset-Governance waren auf dem unmittelbar vorherigen, codegleichen Python-Stand erfolgreich; die letzte Änderung betrifft nur die JavaScript-Linguistik.
+
+### Dritter Staging-Deploy
+- Service: `myscoutingdatabase-messinho-staging`, Branch `feature/messinho-conversation-engine`.
+- Deployment-ID: `dep-dc634aou01pc73b2tco0`.
+- Build-ID: `bld-dc634aou01pc73b2tcog`.
+- Live-Commit: `60aa5e44711bf37f8baefe0b23d3b505d8e2def5`.
+- Build und Deploy: erfolgreich; Status `live`.
+- Der Deploy enthält die korrigierten sechs Sprachprofile und den kognitiven-first Dialogpfad. Auto-Deploy bleibt deaktiviert; Production wurde nicht verändert.
+
+### Post-Deploy-Prüfung
+- Der sichere, read-only Staging-Smoke wird durch diesen PROJECTSCOUT-Push erneut gegen die nun live geschaltete Version ausgelöst.
+- Erwartet werden Health HTTP 200, Datenbank/Auth bereit, Chat ohne Anmeldung HTTP 401 und keine Datenbankmutation.
+- Authentifizierte Modellgenerierung bleibt wegen `local_model_status=not_configured` ungetestet.
