@@ -2115,3 +2115,17 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Backend-Syntax-Run 46260412508: JavaScript-Syntaxprüfungen für server.js, messinho-agent-core.js und messinho-orchestrator.js bestanden; der Workflow endete wegen desselben npm-test-Fehlers dennoch als failure.
 - Staging Branch CI Run 46260412437: cancelled; kein Deploy und keine Produktionsänderung.
 - Keine Migration, Datenbankmutation, Render-Deployment-, Secrets- oder Produktionsänderung. Trainingsstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, local_model_status=not_configured.
+
+
+## 109. Linguistik auf 19 Runtime-Konzepte erweitert; Coverage-Matrix korrigiert — 2026-11-29
+
+- Das bestehende General-World-Knowledge-Pack wurde erweitert, nicht durch ein paralleles Pack ersetzt.
+- Vier eindeutige Inhalte ergänzt: Soziolinguistik/Sprachregister (intermediate), Diskursanalyse/Kohäsion und Kohärenz (intermediate), Computerlinguistik/NLP-Fehleranalyse (advanced), Prosodie/pragmatische Bedeutungssteuerung (advanced).
+- General World Knowledge auf Version 1.4.0 angehoben.
+- Linguistik umfasst jetzt 19 Einträge: 6 foundational, 8 intermediate, 5 advanced.
+- Runtime-Gesamtbestand anhand der drei tatsächlichen Quellpacks neu gezählt: Core 54, General World 64, Medical/Sports 44; zusammen **158**. Levelverteilung: **68 foundational, 70 intermediate, 24 advanced, 0 specialist**.
+- Die Coverage-Matrix wurde vollständig aus den aktuellen Quellschlüsseln neu berechnet. Frühere fehlerhafte Summen wurden ersetzt; alle 158 Schlüssel sind eindeutig.
+- Die Linguistik-Regression prüft nun 19 natürliche Fragen; die allgemeine Retrieval-Coverage prüft alle 158 Runtime-Einträge über Titelabfragen.
+- Noch ausstehend: GitHub Actions muss die neuen Änderungen ausführen und erfolgreich abschließen. Erst dann Testzahlen als bestanden dokumentieren.
+- Keine Datenbankmigration, keine Live-Datenmutation, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und kein Production-Eingriff.
+- Lernstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
