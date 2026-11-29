@@ -1,72 +1,72 @@
 # MESSINHO Ontology v2 – Coverage Mapping
 
-Status: read-only classification map; not imported into the database and not evidence of execution or mastery.
+Status: read-only classification map. No records are imported, activated or rewritten. Mapping does not prove execution, accuracy or mastery.
 
 ## 1. Active Core Knowledge (23)
 
-| Key | Existing domain | Proposed subdomain | Level | Concept |
+| Key | Domain | Subdomain | Level | Concept |
 |---|---|---|---|---|
-| `math.percentage` | `mathematics` | — | foundational | Prozentrechnung |
-| `math.proportion` | `mathematics` | — | foundational | Verhältnisse und Dreisatz |
-| `math.statistics` | `statistics` | — | foundational | Mittelwert und Median |
-| `statistics.correlation` | `statistics` | — | foundational | Korrelation und Kausalität |
-| `statistics.probability` | `statistics` | — | foundational | Wahrscheinlichkeit und Unsicherheit |
-| `physics.newton` | `physics` | — | foundational | Kraft und Beschleunigung |
-| `physics.energy` | `physics` | — | foundational | Arbeit und Energie |
-| `chemistry.conservation` | `chemistry` | — | foundational | Erhaltung der Masse bei chemischen Reaktionen |
-| `chemistry.ph` | `chemistry` | — | foundational | pH-Wert |
-| `biology.cell` | `biology` | — | foundational | Zelle als Grundeinheit des Lebens |
-| `biology.homeostasis` | `biology` | — | foundational | Homöostase |
+| `math.percentage` | `mathematics` | `arithmetic_and_proportions` | foundational | Prozentrechnung |
+| `math.proportion` | `mathematics` | `arithmetic_and_proportions` | foundational | Verhältnisse und Dreisatz |
+| `math.statistics` | `statistics` | `descriptive_statistics` | foundational | Mittelwert und Median |
+| `statistics.correlation` | `statistics` | `causal_inference` | foundational | Korrelation und Kausalität |
+| `statistics.probability` | `statistics` | `probability` | foundational | Wahrscheinlichkeit und Unsicherheit |
+| `physics.newton` | `physics` | `classical_mechanics` | foundational | Kraft und Beschleunigung |
+| `physics.energy` | `physics` | `energy_and_work` | foundational | Arbeit und Energie |
+| `chemistry.conservation` | `chemistry` | `general_chemistry` | foundational | Erhaltung der Masse bei chemischen Reaktionen |
+| `chemistry.ph` | `chemistry` | `acid_base_chemistry` | foundational | pH-Wert |
+| `biology.cell` | `biology` | `cell_biology` | foundational | Zelle als Grundeinheit des Lebens |
+| `biology.homeostasis` | `biology` | `homeostasis` | foundational | Homöostase |
 | `medicine.acl` | `medicine` | `orthopaedics` | foundational | Vorderes Kreuzband und Rehabilitation |
 | `medicine.evidence` | `medicine` | `evidence_based_medicine` | foundational | Medizinische Evidenz und individuelle Beurteilung |
-| `sports.training` | `sports_science` | — | foundational | Trainingsbelastung und Anpassung |
-| `sports.specificity` | `sports_science` | — | foundational | Spezifität sportlicher Leistungsfähigkeit |
-| `banking.liquidity` | `banking` | — | foundational | Liquidität und Zahlungsfähigkeit |
-| `finance.compounding` | `financial_markets` | — | foundational | Zinseszinseffekt |
-| `finance.risk-return` | `risk_management` | — | foundational | Risiko und erwartete Rendite |
-| `ethics.autonomy` | `ethics` | — | foundational | Autonomie, Nutzen und Schadensvermeidung |
-| `computer.complexity` | `computer_science` | `software_engineering_and_verification` | foundational | Algorithmische Komplexität |
-| `computer.testing` | `computer_science` | `software_engineering_and_verification` | foundational | Softwaretests und Verifikation |
+| `sports.training` | `sports_science` | `training_science` | foundational | Trainingsbelastung und Anpassung |
+| `sports.specificity` | `sports_science` | `training_science` | foundational | Spezifität sportlicher Leistungsfähigkeit |
+| `banking.liquidity` | `banking` | `liquidity_management` | foundational | Liquidität und Zahlungsfähigkeit |
+| `finance.compounding` | `financial_markets` | `portfolio_theory` | foundational | Zinseszinseffekt |
+| `finance.risk-return` | `risk_management` | `quantitative_risk` | foundational | Risiko und erwartete Rendite |
+| `ethics.autonomy` | `ethics` | `applied_ethics` | foundational | Autonomie, Nutzen und Schadensvermeidung |
+| `computer.complexity` | `computer_science` | `algorithms_and_complexity` | foundational | Algorithmische Komplexität |
+| `computer.testing` | `computer_science` | `software_engineering` | foundational | Softwaretests und Verifikation |
 | `football.scouting-context` | `football` | `player_projection_and_uncertainty` | foundational | Kontextabhängige Spielerbewertung |
-| `general.systems-thinking` | `general` | — | foundational | Systemdenken und Wechselwirkungen |
+| `general.systems-thinking` | `general` | `systems_thinking` | foundational | Systemdenken und Wechselwirkungen |
 
-All active core records remain foundational. The table maps existing concepts; it does not upgrade their depth.
+All 23 active core concepts remain foundational. The subdomain labels are classification metadata; they do not upgrade content depth.
 
 ## 2. Technical candidate curriculum (25)
 
-| Key | Domain | Level | Concept | Status |
-|---|---|---|---|---|
-| `computer_science.foundations.problem_decomposition` | `computer_science` | foundational | Problemanalyse und Zerlegung | candidate |
-| `computer_science.foundations.data_representation` | `computer_science` | foundational | Datenrepräsentation | candidate |
-| `computer_science.foundations.algorithms` | `computer_science` | foundational | Algorithmen und Korrektheit | candidate |
-| `computer_science.foundations.complexity` | `computer_science` | foundational | Zeit- und Speicherkomplexität | candidate |
-| `computer_science.programming.types_validation` | `computer_science` | intermediate | Datentypen und Eingabevalidierung | candidate |
-| `computer_science.programming.functions_modules` | `computer_science` | intermediate | Funktionen und Module | candidate |
-| `computer_science.programming.data_structures` | `computer_science` | intermediate | Datenstrukturen | candidate |
-| `computer_science.programming.errors_async` | `computer_science` | intermediate | Fehlerbehandlung und asynchrone Abläufe | candidate |
-| `computer_science.languages.python` | `computer_science` | intermediate | Python | candidate |
-| `computer_science.languages.javascript_typescript` | `computer_science` | intermediate | JavaScript und TypeScript | candidate |
-| `computer_science.databases.relational_model` | `computer_science` | intermediate | Relationale Datenmodellierung | candidate |
-| `computer_science.databases.sql_transactions` | `computer_science` | intermediate | SQL und Transaktionen | candidate |
-| `computer_science.web.http_api_design` | `computer_science` | intermediate | HTTP und API-Verträge | candidate |
-| `computer_science.engineering.git_workflows` | `computer_science` | advanced | Git und Versionskontrolle | candidate |
-| `computer_science.engineering.architecture` | `computer_science` | advanced | Softwarearchitektur und Verantwortungsgrenzen | candidate |
-| `computer_science.engineering.testing` | `computer_science` | advanced | Teststrategien | candidate |
-| `computer_science.engineering.debugging` | `computer_science` | advanced | Systematische Fehlerdiagnose | candidate |
-| `computer_science.security.identity_access` | `computer_science` | advanced | Authentifizierung und Autorisierung | candidate |
-| `computer_science.security.secure_development` | `computer_science` | advanced | Secure Software Development | candidate |
-| `computer_science.operations.cicd_release` | `computer_science` | advanced | CI/CD und kontrollierte Releases | candidate |
-| `computer_science.operations.observability` | `computer_science` | advanced | Logs, Metriken und Traces | candidate |
-| `computer_science.ai.machine_learning` | `computer_science` | specialist | Grundlagen des maschinellen Lernens | candidate |
-| `computer_science.ai.retrieval_rag` | `computer_science` | specialist | Retrieval-Augmented Generation | candidate |
-| `computer_science.ai.agent_orchestration` | `computer_science` | specialist | Agenten-Orchestrierung und Werkzeugkontrolle | candidate |
-| `computer_science.autonomy.controlled_change` | `computer_science` | specialist | Kontrollierte technische Selbstverbesserung | candidate |
+| Key | Domain | Subdomain | Level | Concept | Status |
+|---|---|---|---|---|---|
+| `computer_science.foundations.problem_decomposition` | `computer_science` | `computing_foundations` | foundational | Problemanalyse und Zerlegung | candidate |
+| `computer_science.foundations.data_representation` | `computer_science` | `computing_foundations` | foundational | Datenrepräsentation | candidate |
+| `computer_science.foundations.algorithms` | `computer_science` | `computing_foundations` | foundational | Algorithmen und Korrektheit | candidate |
+| `computer_science.foundations.complexity` | `computer_science` | `computing_foundations` | foundational | Zeit- und Speicherkomplexität | candidate |
+| `computer_science.programming.types_validation` | `computer_science` | `programming_languages` | intermediate | Datentypen und Eingabevalidierung | candidate |
+| `computer_science.programming.functions_modules` | `computer_science` | `programming_languages` | intermediate | Funktionen und Module | candidate |
+| `computer_science.programming.data_structures` | `computer_science` | `programming_languages` | intermediate | Datenstrukturen | candidate |
+| `computer_science.programming.errors_async` | `computer_science` | `programming_languages` | intermediate | Fehlerbehandlung und asynchrone Abläufe | candidate |
+| `computer_science.languages.python` | `computer_science` | `programming_languages` | intermediate | Python | candidate |
+| `computer_science.languages.javascript_typescript` | `computer_science` | `programming_languages` | intermediate | JavaScript und TypeScript | candidate |
+| `computer_science.databases.relational_model` | `computer_science` | `databases` | intermediate | Relationale Datenmodellierung | candidate |
+| `computer_science.databases.sql_transactions` | `computer_science` | `databases` | intermediate | SQL und Transaktionen | candidate |
+| `computer_science.web.http_api_design` | `computer_science` | `software_engineering` | intermediate | HTTP und API-Verträge | candidate |
+| `computer_science.engineering.git_workflows` | `computer_science` | `software_engineering` | advanced | Git und Versionskontrolle | candidate |
+| `computer_science.engineering.architecture` | `computer_science` | `software_engineering` | advanced | Softwarearchitektur und Verantwortungsgrenzen | candidate |
+| `computer_science.engineering.testing` | `computer_science` | `software_engineering` | advanced | Teststrategien | candidate |
+| `computer_science.engineering.debugging` | `computer_science` | `software_engineering` | advanced | Systematische Fehlerdiagnose | candidate |
+| `computer_science.security.identity_access` | `computer_science` | `cybersecurity` | advanced | Authentifizierung und Autorisierung | candidate |
+| `computer_science.security.secure_development` | `computer_science` | `cybersecurity` | advanced | Secure Software Development | candidate |
+| `computer_science.operations.cicd_release` | `computer_science` | `software_engineering` | advanced | CI/CD und kontrollierte Releases | candidate |
+| `computer_science.operations.observability` | `computer_science` | `software_engineering` | advanced | Logs, Metriken und Traces | candidate |
+| `computer_science.ai.machine_learning` | `computer_science` | `machine_learning` | specialist | Grundlagen des maschinellen Lernens | candidate |
+| `computer_science.ai.retrieval_rag` | `computer_science` | `retrieval_and_knowledge_systems` | specialist | Retrieval-Augmented Generation | candidate |
+| `computer_science.ai.agent_orchestration` | `computer_science` | `agent_orchestration` | specialist | Agenten-Orchestrierung und Werkzeugkontrolle | candidate |
+| `computer_science.autonomy.controlled_change` | `computer_science` | `agent_orchestration` | specialist | Kontrollierte technische Selbstverbesserung | candidate |
 
-All technical concepts remain candidates. This mapping does not import, approve or activate them.
+All 25 technical concepts remain candidates and rights-review gated. This map does not import or activate them.
 
 ## 3. Scouting capability map (100)
 
-| Group | Capability ID | Assigned football subdomain |
+| Group | Capability ID | Football subdomain |
 |---|---|---|
 | Analyse | `holistic_player_analysis` | `player_performance_analysis` |
 | Analyse | `position_analysis` | `position_and_role_models` |
@@ -169,11 +169,13 @@ All technical concepts remain candidates. This mapping does not import, approve 
 | Recherche | `new_talent_monitoring` | `talent_identification` |
 | Recherche | `research_report_generation` | `player_performance_analysis` |
 
-Every capability maps to the football knowledge domain with relevant cross-domain dependencies (statistics, sports science, medicine, psychology, risk management or computer science) declared by the ontology module. The mapping is organizational metadata only. It does not change the capability runtime's implementation status.
+Every capability maps to the football knowledge domain with cross-domain dependencies declared in the ontology module. The mapping is organizational metadata only; the capability runtime's execution and verification status is unchanged.
 
-## 4. Limits and next step
+## 4. Schema and safety status
 
-- The four proposed top-level domains (geography, psychology, neuroscience, linguistics) and the new subdomain field require the additive migration proposal `20261129010000_messinho_ontology_v2_fields.sql`.
-- That migration file is committed but not applied.
-- New-domain concepts must not be persisted until staging schema readiness is explicitly confirmed.
-- Next: add ontology retrieval to the knowledge graph only after the staging migration is approved and applied; preserve old records with null subdomains.
+- Four proposed top-level domains: geography, psychology, neuroscience and linguistics.
+- Medical specialties and football scouting specialties use controlled subdomain identifiers.
+- Additive schema proposal: `supabase/migrations/20261129010000_messinho_ontology_v2_fields.sql`.
+- Migration is committed but NOT applied. The runtime does not write new domain/subdomain values.
+- Existing records remain valid with null subdomains; candidate concepts remain candidates.
+- No database writes, model training, player-score changes, deployment or Production changes occurred.
