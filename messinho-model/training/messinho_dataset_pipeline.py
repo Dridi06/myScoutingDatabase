@@ -12,7 +12,11 @@ from pathlib import Path
 from typing import Any
 
 from messinho_dataset_manifest import load_manifest, sha256_file
-from messinho_dataset_schema import ALLOWED_RECORD_FIELDS, record_metadata_errors
+from messinho_dataset_schema import (
+    ALLOWED_RECORD_FIELDS,
+    loads_json_strict,
+    record_metadata_errors,
+)
 from messinho_tokenizer import MessinhoTokenizer
 from messinho_training import split_documents
 
@@ -41,8 +45,8 @@ def _read_jsonl_documents(
             if not line.strip():
                 continue
             try:
-                record = json.loads(line)
-            except json.JSONDecodeError as exc:
+                record = loads_json_strict(line)
+            except (json.JSONDecodeError, ValueError) as exc:
                 raise ValueError(f"invalid JSONL record at line {line_number}") from exc
             if not isinstance(record, dict):
                 raise ValueError(f"record at line {line_number} must be a JSON object")

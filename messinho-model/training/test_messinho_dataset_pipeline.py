@@ -294,5 +294,22 @@ class DatasetPipelineTests(unittest.TestCase):
             )
         self.assertFalse(self.tokenizer_path.exists())
 
+
+    def test_rejects_duplicate_record_keys_before_tokenizer_creation(self):
+        rows = self.dataset_path.read_text(encoding="utf-8").splitlines()
+        rows[0] = rows[0].replace(
+            '"review_status": "approved"',
+            '"review_status": "pending_review", "review_status": "approved"',
+            1,
+        )
+        self.dataset_path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+        self._write_manifest(RightsStatus.APPROVED)
+        with self.assertRaisesRegex(ValueError, "duplicate JSON key: review_status"):
+            prepare_training_dataset(
+                self.manifest_path, self.dataset_path,
+                tokenizer_path=self.tokenizer_path,
+            )
+        self.assertFalse(self.tokenizer_path.exists())
+
 if __name__ == "__main__":
     unittest.main()
