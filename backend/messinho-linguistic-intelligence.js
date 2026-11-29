@@ -90,7 +90,7 @@ function scriptOf(text) {
 }
 const SEMANTIC_CUE_PATTERNS = Object.freeze({
   not_necessarily: /(?:\bnot\s+necessarily\b|\bnicht\s+unbedingt\b|\bpas\s+forcement\b|\bno\s+necesariamente\b|(?:ليس|وليس|لا)[\s\S]{0,40}بالضرورة|موش\s+بالضرورة|\bmouch\s+bel\s+dh(?:ar|er)oura\b)/u,
-  not_yet: /(?:\bnot\s+yet\b|\bnot\s+ready\s+yet\b|\bnoch\s+nicht\b|\bpas\s+encore\b|\btodavia\s+no\b|لم.{0,24}بعد|مازالش)/u,
+  not_yet: /(?:\bnot\s+yet\b|\bnot\s+ready\s+yet\b|\bnoch\s+nicht\b|\bpas\s+encore\b|\btodavia\s+no\b|\bno(?:\s+\p{L}+){0,4}\s+todavia\b|لم.{0,24}بعد|ليس.{0,24}(?:جاهز|مستعد|لائق).{0,12}بعد|مازالش|موش.{0,24}(?:جاهز|مريقل|ready)|\bmouch.{0,24}(?:mrigel|ready)\b)/u,
   not_bad: /(?:\bnot\s+bad\b|\bnicht\s+schlecht\b|\bpas\s+(?:mal|mauvais)\b|\bno\s+esta\s+mal\b|\bno\s+es\s+malo\b|ليس\s+(?:بالضرورة\s+)?سييا|موش\s+(?:بالضرورة\s+)?خايب|\bmouch\s+khayeb\b)/u,
   not_enough: /(?:\bnot\s+enough\b|\bnicht\s+ausreichend\b|\bpas\s+suffisant\b|\bno\s+es\s+suficiente\b|لا\s+يكفي|موش\s+كافي)/u,
   not_only: /(?:\bnot\s+only\b|\bnicht\s+nur\b|\bpas\s+seulement\b|\bno\s+solo\b|ليس\s+فقط)/u,
@@ -121,7 +121,7 @@ function collectMessinhoSemanticCues(input) {
   };
 }
 
-export const MESSINHO_SEMANTIC_LEXICON_VERSION = '0.1.0';
+export const MESSINHO_SEMANTIC_LEXICON_VERSION = '0.2.0';
 
 // Curated phrase variants are evidence hints, not dictionary coverage or verified facts.
 // Keep language and dialect labels separate; do not collapse Tunisian Derja into MSA.
@@ -137,10 +137,10 @@ const SEMANTIC_CONCEPT_LEXICON = Object.freeze({
   performance_quality: Object.freeze({
     de: ['gut', 'besser', 'schlechter', 'stark', 'schwach', 'schlecht', 'solide', 'überzeugend', 'unterdurchschnittlich'],
     en: ['good', 'better', 'worse', 'bad', 'strong', 'weak', 'poor', 'solid', 'impressive', 'below average'], 
-    fr: ['bon', 'meilleur', 'meilleure', 'moins bon', 'mauvais', 'fort', 'faible', 'solide', 'convaincant', 'sous la moyenne'], 
-    es: ['bueno', 'mejor', 'peor', 'malo', 'fuerte', 'debil', 'solido', 'convincente', 'por debajo de la media'], 
-    ar: ['جيد', 'أفضل', 'أحسن', 'أسوأ', 'قوي', 'ضعيف', 'سيئ', 'ممتاز', 'مقنع', 'دون المتوسط'],
-    'ar-tn': ['behi', 'khayeb', '9wi', 'dh3if', 'khir', 'a7sen', 'barcha behi', 'باهي', 'خايب', 'خير', 'أحسن', 'قوي', 'ضعيف']
+    fr: ['bon', 'meilleur', 'meilleure', 'moins bon', 'mauvais', 'pas mal', 'fort', 'faible', 'solide', 'convaincant', 'sous la moyenne'], 
+    es: ['bueno', 'mejor', 'peor', 'malo', 'no esta mal', 'fuerte', 'debil', 'solido', 'convincente', 'por debajo de la media'], 
+    ar: ['جيد', 'أفضل', 'أحسن', 'أسوأ', 'قوي', 'ضعيف', 'سيئ', 'ليس سيئا', 'ممتاز', 'مقنع', 'دون المتوسط'],
+    'ar-tn': ['behi', 'khayeb', 'mouch khayeb', '9wi', 'dh3if', 'khir', 'a7sen', 'barcha behi', 'باهي', 'خايب', 'موش خايب', 'خير', 'أحسن', 'قوي', 'ضعيف']
   }),
   development: Object.freeze({
     de: ['verbessern', 'entwickeln', 'macht fortschritte', 'entwickelt sich weiter', 'steigerungspotenzial'],
