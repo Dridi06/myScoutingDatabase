@@ -891,7 +891,7 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 ### Implementierung auf dem Staging-Branch
 - Branch: feature/messinho-conversation-engine.
 - Ausgangscheckpoint: 81da381943adeb3e551b1254a1e687625a423775.
-- Letzter Implementierungs-/Testcommit zum Eintrag: 91e4134536b5d9da655057c2f79f314415b70661.
+- Letzter Implementierungs-/Testcommit zum Eintrag: 73543625110c0c7ad693f5c3f83f2daf71f0e0aa.
 - backend/messinho-learning-path.js ergänzt resolveMessinhoLearningPath als asynchrone, deterministische und begrenzte Graphauflösung.
 - Harte, intern gekappte Obergrenzen: 40 unterschiedliche aktive Knoten und sechs Voraussetzungskanten Rekursionstiefe. Konfigurationswerte oberhalb der Grenzen können die Obergrenzen nicht erhöhen.
 - Explizite prerequisites, parent_concept_key und typisierte prerequisite-Links werden rekursiv verarbeitet. Linkrichtung bleibt: from_concept_id hängt von to_concept_id ab.
@@ -916,7 +916,8 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 - Zwischenstände 22674a7, 37fcf2f und b979ed8 deckten Fehler in Testaufbau und Scope des neuen Arbeitszählers auf; diese wurden mit ed96805, d771fbc und bd05e93 korrigiert.
 - Auf Code-Commit bd05e93: Node-Tests erfolgreich (Run 46210132034; 928/928) und Backend-Syntax plus ergänzender npm-Testlauf erfolgreich (Run 46210131997).
 - Auf Dokumentationscommit da2f88c: Node-Tests erfolgreich (Run 46210198068), Backend-Syntax/npm test erfolgreich (Run 46210198076). Im Staging-Branch-CI-Lauf 46210198070 wurde der Schritt Regression suite + Syntax + Vite build erfolgreich abgeschlossen; der Job wurde anschließend im Cleanup als cancelled markiert. Das ist kein formal grüner Gesamtjob.
-- Nachfolgende Rights-/Validity-Codeänderungen auf 5a04c78, 07b70cf, edb42ca und 91e4134 benötigen einen erneuten vollständigen CI-Lauf auf dem aktuellen HEAD.
+- Auf dem neueren Commit 016bea7 schlugen fünf bestehende Knowledge-Graph-Tests fehl, weil ihre Mock-Query-Builder die ergänzten contains-/lte-Filter noch nicht abbildeten (929 Tests, 924 bestanden, 5 fehlgeschlagen). Das war ein Test-Fixture-Vertragsproblem, kein Grund, die Rechte-/Gültigkeitsfilter zu entfernen.
+- Die Fixtures wurden mit e348132, b0ed99d und 7354362 um die beiden Filtermethoden sowie rechtegeprüfte und gültige Datensätze ergänzt. Für Commit 7354362 steht der erneute CI-Lauf noch aus.
 - Kein Training, keine Modellgewichte, keine Provider-/OpenAI-Kernabhängigkeit geändert.
 
 ### Nächste verbindliche Schritte
