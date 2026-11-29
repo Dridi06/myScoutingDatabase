@@ -4385,3 +4385,39 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 2. Nach ausdrücklicher Workspace-Bestätigung den angegebenen Render-Workspace ausschließlich read-only prüfen: exakter Staging-Service, Service-Klasse, AutoDeploy, Live-Commit, Deploy-Historie und Health.
 3. Das Modell-/Daten-Gate unverändert respektieren: kein Tokenizer-Fit, kein Training und kein Checkpoint aus den 65 ungeprüften Drafts; erst echte menschliche Sprach-/Fachreviews und dokumentierte Rechtefreigaben erlauben den Korpus.
 4. Erst mit vollständig grüner CI und echten, integritätsgeprüften eigenen Modellartefakten einen kontrollierten Staging-Deploy sowie Health- und authentifizierten Chat-Smoke durchführen. Production bleibt unangetastet.
+
+
+## 185. First-party Projektwissen in den lokalen Chat-Turn integriert — 2026-11-29
+
+### Verifizierter Bestand des Runtime-Kernwissens
+- Quelle: `backend/messinho-core-knowledge.js`, Manifest-Version `1.8.0`, Stand `2026-11-29`.
+- Die vorhandenen Runtime-Tests prüfen **185 kuratierte Einträge in 20 Domänen**: 67 Core-Einträge, 68 General-World-Einträge und 50 Medical-/Sports-Einträge.
+- Die geprüfte Level-Verteilung lautet: 71 foundational, 68 intermediate, 46 advanced, 0 specialist.
+- Das sind statische, first-party kuratierte Runtime-Einträge. Es ist ausdrücklich **keine** Aussage über 185 Live-Datenbankzeilen, 185 trainierte Beispiele oder 185 fachlich unabhängig geprüfte Spezialistenkompetenzen.
+
+### Implementierte Einbindung
+- Neuer read-only Helper: `backend/messinho-project-knowledge-context.js`.
+- Er liefert für die konkrete Frage höchstens vier passende Core-Einträge aus dem eigenen Wissenspaket.
+- Optional kann er zusätzlich Knowledge-Graph- und Domain-Knowledge-Ergebnisse aufnehmen. Dabei werden nur aktive Datensätze mit `rights.status=verified_permitted` und `rights.ai_tdm=true` übernommen; Inhalte, Quellen und Anzahl sind begrenzt.
+- `backend/messinho-conversational-intelligence.js` und `backend/messinho-natural-conversation.js` übergeben jetzt `project_knowledge_context` an den lokalen MESSINHO-Scratch-Router und den Natural Composer.
+- Die Systemregeln legen für diesen Pilot fest: Fakten und Fachbehauptungen dürfen nur aus dem bereitgestellten Projektwissen stammen. Sprachkompetenz darf zum Verstehen und Formulieren genutzt werden, aber nicht zum Auffüllen fehlender Fachinhalte aus ungeprüftem Modellgedächtnis. Fehlt ein Eintrag, muss MESSINHO die Wissenslücke benennen statt zu erfinden oder still extern zu recherchieren.
+- Es wurde kein OpenAI-, Claude-, Cloudflare- oder sonstiger Hosted-Runtime-Aufruf aktiviert. Die lokale Scratch-Runtime bleibt der einzige vorgesehene Modellpfad.
+
+### Bewusst noch nicht verbundener Teil
+- Die optionale Übergabe `projectKnowledgeSources` kann aktive Datensätze aus `messinho_knowledge_concepts` und `messinho_domain_knowledge` aufnehmen.
+- Der aktuelle Chat-Route in `backend/server.js` lädt diese Datenbankkontexte bislang erst in späteren Intent-Zweigen und übergibt sie nicht an den normalen Cognitive Router/Natural Composer.
+- `backend/server.js` ist durch die bestehende Engineering-Sandbox-Governance geschützt. Diese Datei wurde in diesem Schritt nicht geändert. Für die vollständige dynamische Wissensbank-Anbindung ist eine ausdrücklich freigegebene, eng begrenzte Änderung nötig: beide bestehenden read-only Retrieval-Ergebnisse vor dem Cognitive Turn laden und als `projectKnowledgeSources` an Router und Composer übergeben. Keine DB-Schreiboperation, Migration oder RLS-Änderung ist dafür vorgesehen.
+
+### Neue Tests und aktueller Verifikationsstatus
+- Neuer Helper-Test: `tests/messinho-project-knowledge-context.test.js` prüft First-party-Retrieval, Rights-Gates, aktive/inaktive Datensätze, Quellenvalidierung, Größenbegrenzungen und den expliziten Miss-Fall.
+- `tests/messinho-natural-conversation.test.js` prüft, dass relevante Core-Einträge den Natural Composer erreichen und die Wissenslücken-Regel im Systemprompt steht.
+- `tests/messinho-conversational-intelligence.test.js` prüft, dass Core-Wissen den Cognitive Router erreicht und nur aktive, rights-geprüfte optionale Datensätze weitergereicht werden.
+- Letzter funktionaler Test-HEAD vor diesem Dokumentationscommit: `0f5f86a3663c3c1746feebedbf4e50ea9028dbe5`.
+- Für diesen neuen HEAD sind noch keine auslesbaren PR-Workflow-Läufe vorhanden. Die neuen Tests werden daher **nicht** als bestanden behauptet. Die zuletzt verifizierten grünen Läufe auf dem vorherigen Test-HEAD `c4a481a` decken diese neuen Änderungen noch nicht ab.
+
+### Nächste Schritte und Grenzen
+1. Die vollständige CI für den neuen Knowledge-Context-HEAD auslesen und alle neuen Helper-/Composer-/Router-Tests bestehen lassen.
+2. Eng begrenzte Freigabe zur Änderung von `backend/server.js` einholen, damit die bereits vorhandenen aktiven Datenbank-Wissensbestände in den normalen Chat-Turn gelangen. Bis dahin nutzt der normale lokale Chat die 185 statischen first-party Runtime-Einträge.
+3. Die 65 ungeprüften Drafts bleiben ungeprüft. Kein Tokenizer-Fit, kein Training, keine Modellgewichte und kein Checkpoint aus ungeprüften oder nicht freigegebenen Inhalten.
+4. Kein Render-Deploy: Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) ist weiterhin nicht ausdrücklich bestätigt; der Service `myscoutingdatabase-messinho-staging` wurde nicht gelesen.
+5. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und keine Production-Aktion. Erst nach vollständiger grüner CI, echten eigenen Modellartefakten und verifiziertem Staging-Zugang darf ein Staging-Deploy erfolgen.
