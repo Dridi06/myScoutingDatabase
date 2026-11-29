@@ -368,5 +368,36 @@ class CorpusReadinessTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate JSON key: review_status"):
                 audit(dataset, manifest, min_tokens=1)
 
+
+    def test_non_string_approval_evidence_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["approved_by"] = ["reviewer"]
+            data["approval_reference"] = {"reference": "REVIEW-001"}
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertIn("missing_approver", result["blocking_reasons"])
+            self.assertIn("missing_approval_reference", result["blocking_reasons"])
+
+    def test_non_integer_record_count_is_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["record_count"] = float(data["record_count"])
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertIn("invalid_record_count", result["blocking_reasons"])
+
+    def test_duplicate_and_unsupported_language_tags_are_blocked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["language_tags"] = list(LANGUAGE_PROFILES) + ["de", "xx"]
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            result = audit(dataset, manifest, min_tokens=1)
+            self.assertIn("duplicate_language_profiles", result["blocking_reasons"])
+            self.assertIn("unsupported_language_profiles:xx", result["blocking_reasons"])
+
 if __name__ == "__main__":
     unittest.main()

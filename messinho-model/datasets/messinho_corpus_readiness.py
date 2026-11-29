@@ -64,7 +64,10 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
     actual_hash = sha256_file(dataset_path)
     if manifest.get("content_sha256") != actual_hash:
         failures.append("content_sha256_mismatch")
-    if manifest.get("record_count") != len(records):
+    declared_record_count = manifest.get("record_count")
+    if type(declared_record_count) is not int or declared_record_count < 0:
+        failures.append("invalid_record_count")
+    elif declared_record_count != len(records):
         failures.append("record_count_mismatch")
 
     required_metadata = (
@@ -85,12 +88,28 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
         failures.append(f"rights_status:{rights_status}")
     if manifest.get("contains_personal_data") is not False:
         failures.append("personal_data_not_cleared")
-    if not str(manifest.get("approved_by", "")).strip():
+    approved_by = manifest.get("approved_by")
+    if not isinstance(approved_by, str) or not approved_by.strip():
         failures.append("missing_approver")
-    if not str(manifest.get("approval_reference", "")).strip():
+    approval_reference = manifest.get("approval_reference")
+    if not isinstance(approval_reference, str) or not approval_reference.strip():
         failures.append("missing_approval_reference")
 
-    declared_languages = set(manifest.get("language_tags", []))
+    raw_language_tags = manifest.get("language_tags")
+    if (
+        not isinstance(raw_language_tags, list)
+        or any(not isinstance(language, str) or not language.strip()
+               for language in raw_language_tags)
+    ):
+        failures.append("invalid_language_tags")
+        declared_languages: set[str] = set()
+    else:
+        declared_languages = set(raw_language_tags)
+        if len(declared_languages) != len(raw_language_tags):
+            failures.append("duplicate_language_profiles")
+    unsupported_languages = sorted(declared_languages - set(REQUIRED_LANGUAGES))
+    if unsupported_languages:
+        failures.append("unsupported_language_profiles:" + ",".join(unsupported_languages))
     missing_declared_languages = sorted(set(REQUIRED_LANGUAGES) - declared_languages)
     if missing_declared_languages:
         failures.append("missing_language_profiles:" + ",".join(missing_declared_languages))

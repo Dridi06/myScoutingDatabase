@@ -103,5 +103,24 @@ class DatasetManifestTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate JSON key: dataset_id"):
                 load_manifest(path)
 
+
+    def test_record_count_requires_a_non_boolean_integer(self):
+        for value in (True, 3.0, "3"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "record_count"):
+                    sample(record_count=value).validate_metadata()
+
+    def test_language_tags_must_be_supported_and_unique(self):
+        for value in (("de", "de"), ("de", "unknown"), "de"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "language_tags"):
+                    sample(language_tags=value).validate_metadata()
+
+    def test_required_metadata_and_approval_evidence_are_type_checked(self):
+        with self.assertRaisesRegex(ValueError, "source_uri"):
+            sample(source_uri=["not-a-string"]).validate_metadata()
+        with self.assertRaisesRegex(ValueError, "approval evidence"):
+            sample(RightsStatus.APPROVED, approved_by=["reviewer"]).validate_metadata()
+
 if __name__ == "__main__":
     unittest.main()

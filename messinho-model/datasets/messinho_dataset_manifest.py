@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from typing import Iterable
 
-from messinho_dataset_schema import loads_json_strict
+from messinho_dataset_schema import LANGUAGE_PROFILES, loads_json_strict
 
 
 class RightsStatus(str, Enum):
@@ -53,21 +53,38 @@ class DatasetManifest:
             "license_evidence_uri": self.license_evidence_uri,
             "content_sha256": self.content_sha256,
         }
-        missing = [key for key, value in required.items() if not value.strip()]
-        if missing:
-            raise ValueError("missing required metadata: " + ", ".join(missing))
-        if len(self.content_sha256) != 64:
-            raise ValueError("content_sha256 must be a 64-character SHA-256 hex digest")
-        try:
-            int(self.content_sha256, 16)
-        except ValueError as exc:
-            raise ValueError("content_sha256 must be hexadecimal") from exc
-        if self.record_count < 0:
-            raise ValueError("record_count cannot be negative")
+        invalid = [
+            key for key, value in required.items()
+            if not isinstance(value, str) or not value.strip()
+        ]
+        if invalid:
+            raise ValueError("missing or invalid required metadata: " + ", ".join(invalid))
+        if not isinstance(self.rights_status, RightsStatus):
+            raise ValueError("rights_status must be a known RightsStatus value")
+        if (
+            len(self.content_sha256) != 64
+            or any(character not in "0123456789abcdef" for character in self.content_sha256)
+        ):
+            raise ValueError("content_sha256 must be a canonical lowercase SHA-256 hex digest")
+        if type(self.record_count) is not int or self.record_count < 0:
+            raise ValueError("record_count must be a non-negative integer")
+        if not isinstance(self.contains_personal_data, bool):
+            raise ValueError("contains_personal_data must be a boolean")
         if not isinstance(self.record_level_rights_required, bool):
             raise ValueError("record_level_rights_required must be a boolean")
-        if not self.language_tags:
-            raise ValueError("at least one language tag is required")
+        if (
+            not isinstance(self.language_tags, tuple)
+            or not self.language_tags
+            or any(
+                not isinstance(language, str) or language not in LANGUAGE_PROFILES
+                for language in self.language_tags
+            )
+        ):
+            raise ValueError("language_tags must be a non-empty tuple of supported language profiles")
+        if len(set(self.language_tags)) != len(self.language_tags):
+            raise ValueError("language_tags cannot contain duplicates")
+        if not isinstance(self.approved_by, str) or not isinstance(self.approval_reference, str):
+            raise ValueError("approval evidence fields must be strings")
         if self.rights_status == RightsStatus.APPROVED:
             if not self.approved_by.strip() or not self.approval_reference.strip():
                 raise ValueError("approved datasets require approver and approval reference")
