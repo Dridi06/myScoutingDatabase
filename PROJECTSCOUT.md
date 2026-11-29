@@ -993,7 +993,7 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 
 ### Tests und Grenzen
 - Testdatei `tests/messinho-learning-progress.test.js` (Commit `f55b0807f08643f97a7b995240c0f21f7b3caf8a`) deckt positive und negative Fälle, Rechte, Quellen-Domains, Konflikte, Zeitfenster, Assessment-Verifikation, Aktualität und Grenzwerte ab.
-- GitHub Actions für den Testcommit wurden gestartet; beim Dokumentationsstand sind die Checks noch nicht abgeschlossen. Kein grüner CI-Status für diesen neuen Funktionsumfang behauptet.
+- Der erste CI-Lauf des neuen Testpakets ergab 939/940 Tests: Ein Test-Fixture erwartete bei einem absichtlich auf mindestens 50 begrenzten Mastery-Schwellenwert fälschlich `in_progress`, obwohl der Score 70 korrekt als `mastered` klassifiziert wurde. Die Testdaten wurden auf Score 49 korrigiert (Commit `d337ffc5c5bf8d926b8d8b398bc1898add9e9e57`); die erneute CI-Prüfung läuft. Kein grüner CI-Status für diesen neuen Funktionsumfang behauptet.
 - Das Modul ist bewusst read-only und speichert keine Lernhistorie. Eine dauerhafte, nutzergebundene Lernfortschritts-Tabelle benötigt zuvor ein gesondertes Schema-/RLS-Konzept, Datenminimierung, Retention-Regeln und ausdrückliche Freigabe.
 - Kein Training, keine Modellgewichte, keine Provider-/OpenAI-Kernabhängigkeit geändert.
 - Keine Supabase-Änderung, keine Migration, keine Testnutzer-/Credential-Erstellung, kein Render-Deployment. Production bleibt unangetastet.
