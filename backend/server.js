@@ -2414,15 +2414,6 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
     if(profile.role==='scout'&&isMessinhoAdminOnlyCommand(interpretedMessage)){
       return respond({reply:'Diese Anweisung ist aus Sicherheitsgründen Administratoren vorbehalten. Du kannst MESSINHO weiterhin uneingeschränkt für normale Scouting-Fragen, Spieleranalysen und Recherchen nutzen.',intent:'admin_command_denied',items:[],permission:{allowed:false,required_role:'admin'}});
     }
-    // Basic social conversation must remain available even when the language-model
-    // provider is unavailable. This deterministic path cannot dispatch tools/actions.
-    const socialReply=getMessinhoSocialReply(interpretedMessage,history,new Date());
-    if(socialReply)return respond({reply:socialReply,intent:'social_conversation',items:[],cognitive_routing:{status:'deterministic_social',actions_dispatched:false}});
-    const deterministicFollowUp=resolveMessinhoDeterministicFollowUp(interpretedMessage,history);
-    if(deterministicFollowUp)return respond({
-      reply:deterministicFollowUp.reply,intent:deterministicFollowUp.intent,items:[],
-      cognitive_routing:{status:'deterministic_context_follow_up',actions_dispatched:false,provider_required:false}
-    });
     const actor={user:authData.user,profile};
     const agentMemory=await loadMessinhoAgentMemory(ownerId);
     const entityResolution=resolveMessinhoEntityReferences({
@@ -2549,6 +2540,16 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
           model_runtime:'messinho-scratch',cognitive_routing:{status:'local_conversation',actions_dispatched:false,provider_required:false}
         });
       }
+      // Deterministic conversation handlers are a last-resort fallback only.
+      // Natural messages must reach MESSINHO's own cognitive router and local
+      // model first; these bounded replies cannot dispatch tools or actions.
+      const socialReply=getMessinhoSocialReply(interpretedMessage,history,new Date());
+      if(socialReply)return respond({reply:socialReply,intent:'social_conversation',items:[],cognitive_routing:{status:'deterministic_social',actions_dispatched:false,provider_required:false}});
+      const deterministicFollowUp=resolveMessinhoDeterministicFollowUp(interpretedMessage,history);
+      if(deterministicFollowUp)return respond({
+        reply:deterministicFollowUp.reply,intent:deterministicFollowUp.intent,items:[],
+        cognitive_routing:{status:'deterministic_context_follow_up',actions_dispatched:false,provider_required:false}
+      });
       // A missing scratch checkpoint must not suppress already curated first-party
       // foundations. Answer only when the exact question retrieves bounded knowledge;
       // never present this deterministic fallback as free-form model intelligence.
