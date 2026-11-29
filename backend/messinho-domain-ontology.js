@@ -16,11 +16,16 @@ export const MESSINHO_ONTOLOGY_DOMAINS = Object.freeze([
 ]);
 
 export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
+  mathematics: Object.freeze(['arithmetic_and_proportions','algebra','geometry','calculus','linear_algebra','optimization','numerical_methods']),
+  statistics: Object.freeze(['probability','descriptive_statistics','inferential_statistics','regression','causal_inference','time_series_and_forecasting']),
+  physics: Object.freeze(['classical_mechanics','energy_and_work','thermodynamics','waves_and_optics','electricity_and_magnetism','fluid_mechanics']),
+  chemistry: Object.freeze(['general_chemistry','atomic_structure','chemical_bonding','stoichiometry','acid_base_chemistry','thermochemistry','chemical_kinetics']),
+  biology: Object.freeze(['cell_biology','genetics','molecular_biology','physiology','homeostasis','evolution','ecology']),
   geography: Object.freeze(['physical_geography','human_geography','climatology','geospatial_analysis','demographics']),
   psychology: Object.freeze(['cognitive_psychology','developmental_psychology','social_psychology','personality_psychology','educational_psychology','applied_psychology']),
   neuroscience: Object.freeze(['neuroanatomy','neurophysiology','cognition','memory','neuroplasticity','brain_systems']),
-  linguistics: Object.freeze(['grammar','morphology','syntax','semantics','pragmatics','phonetics','lexicography','lexical_semantics']),
   medicine: Object.freeze(['anatomy','physiology','neurology','orthopaedics','internal_medicine','surgery','pathology','pharmacology','sports_medicine','evidence_based_medicine']),
+  sports_science: Object.freeze(['exercise_physiology','training_science','biomechanics','motor_control','performance_testing','recovery_and_adaptation']),
   football: Object.freeze([
     'player_identity_and_data_quality','position_and_role_models','technical_analysis','tactical_analysis',
     'physical_profile','cognitive_and_decision_analysis','defensive_analysis','attacking_analysis',
@@ -29,11 +34,40 @@ export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
     'player_projection_and_uncertainty','injury_availability_and_return_to_play',
     'squad_building_and_team_needs','recruitment_and_transfer_strategy','contract_and_market_analysis',
     'scout_calibration_and_quality'
-  ])
+  ]),
+  computer_science: Object.freeze(['computing_foundations','algorithms_and_complexity','programming_languages','data_structures','databases','software_engineering','cybersecurity','machine_learning','retrieval_and_knowledge_systems','agent_orchestration']),
+  linguistics: Object.freeze(['grammar','morphology','syntax','semantics','pragmatics','phonetics','lexicography','lexical_semantics']),
+  banking: Object.freeze(['banking_fundamentals','credit_and_lending','liquidity_management','capital_and_funding','prudential_regulation']),
+  financial_markets: Object.freeze(['market_fundamentals','equities_and_bonds','funds_and_etfs','derivatives','market_microstructure','portfolio_theory']),
+  risk_management: Object.freeze(['risk_identification','qualitative_assessment','quantitative_risk','stress_testing','model_risk']),
+  ethics: Object.freeze(['normative_ethics','applied_ethics','research_ethics','medical_ethics','ai_ethics']),
+  general: Object.freeze(['critical_thinking','source_literacy','systems_thinking','cross_domain_synthesis'])
 });
 
 // Specific subdomains are evaluated before broad domains to avoid losing detail.
 const SUBDOMAIN_RULES = [
+  ['mathematics','arithmetic_and_proportions',/\b(prozentrechnung|dreisatz|verhältnisrechnung|arithmetic|percentage|ratio|proportion)\b/u],
+  ['mathematics','algebra',/\b(algebra|gleichung|equation|variable|polynom)\b/u],
+  ['mathematics','geometry',/\b(geometrie|geometry|winkel|dreieck|circle geometry)\b/u],
+  ['mathematics','calculus',/\b(differentialrechnung|integralrechnung|calculus|derivative|integral)\b/u],
+  ['statistics','probability',/\b(wahrscheinlichkeit|probability|bayes|zufallsvariable)\b/u],
+  ['statistics','descriptive_statistics',/\b(mittelwert|median|varianz|standardabweichung|descriptive statistics)\b/u],
+  ['statistics','regression',/\b(regression|lineare regression|logistische regression)\b/u],
+  ['statistics','causal_inference',/\b(kausalität|kausale inferenz|causal inference|confounder)\b/u],
+  ['physics','classical_mechanics',/\b(klassische mechanik|classical mechanics|kraft|newton|beschleunigung|bewegung)\b/u],
+  ['physics','energy_and_work',/\b(arbeit und energie|mechanische arbeit|kinetische energie|potential energy)\b/u],
+  ['chemistry','stoichiometry',/\b(stöchiometrie|stoichiometry|molare masse|molar mass)\b/u],
+  ['chemistry','acid_base_chemistry',/\b(ph[- ]?wert|säure.base|acid.base|pka|pufferlösung)\b/u],
+  ['biology','cell_biology',/\b(zellbiologie|cell biology|zelle|cell membrane)\b/u],
+  ['biology','genetics',/\b(genetik|genetics|dna|rna|vererbung)\b/u],
+  ['biology','homeostasis',/\b(homöostase|homeostasis|regelkreis|thermoregulation)\b/u],
+  ['sports_science','exercise_physiology',/\b(trainingsphysiologie|exercise physiology|vo\s*2\s*max|maximale sauerstoffaufnahme)\b/u],
+  ['sports_science','training_science',/\b(trainingslehre|training science|trainingsbelastung|periodisierung|regeneration)\b/u],
+  ['computer_science','algorithms_and_complexity',/\b(algorithmus|algorithmen|algorithm|komplexität|complexity|big o)\b/u],
+  ['computer_science','programming_languages',/\b(python|javascript|typescript|programmiersprache|programming language)\b/u],
+  ['computer_science','databases',/\b(datenbank|database|sql|postgresql|relational model)\b/u],
+  ['computer_science','software_engineering',/\b(software engineering|softwarearchitektur|software testing|softwaretests|teststrategie|debugging)\b/u],
+  ['computer_science','machine_learning',/\b(machine learning|maschinelles lernen|neuronale netze|neural network)\b/u],
   ['medicine','neurology',/\b(neurologie|neurologisch\w*|neurology|neurological|epilepsie|parkinson|schlaganfall|stroke)\b/u],
   ['medicine','orthopaedics',/\b(orthopädie|orthopädisch\w*|orthopaedics?|orthopedic|ligament|sehne|meniskus|kreuzband|acl|mcl)\b/u],
   ['medicine','internal_medicine',/\b(innere medizin|internal medicine|kardiologie|cardiology|pneumologie|endokrinologie|nephrologie|gastroenterologie)\b/u],
