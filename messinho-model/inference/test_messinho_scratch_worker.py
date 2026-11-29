@@ -148,7 +148,7 @@ class ScratchWorkerIntegrationTests(unittest.TestCase):
                 "max_new_tokens": 8
             }
             result, process = self.run_worker(checkpoint, tokenizer, payload)
-            self.assertEqual(process.returncode, 0)
+            self.assertEqual(process.returncode, 0, msg=process.stderr[-2000:])
             self.assertEqual(result.get("status"), "completed")
             self.assertIsInstance(result.get("content"), str)
 
@@ -162,7 +162,7 @@ class ScratchWorkerIntegrationTests(unittest.TestCase):
                 "max_new_tokens": 2
             }
             result, process = self.run_worker(checkpoint, tokenizer, payload)
-            self.assertEqual(process.returncode, 0)
+            self.assertEqual(process.returncode, 0, msg=process.stderr[-2000:])
             self.assertEqual(result, {
                 "status": "unavailable", "error_code": "scratch_tokenizer_hash_mismatch"
             })
