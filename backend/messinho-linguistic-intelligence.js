@@ -95,7 +95,11 @@ const SEMANTIC_CUE_PATTERNS = Object.freeze({
   not_enough: /(?:\bnot\s+enough\b|\bnicht\s+ausreichend\b|\bpas\s+suffisant\b|\bno\s+es\s+suficiente\b|لا\s+يكفي|موش\s+كافي)/u,
   not_only: /(?:\bnot\s+only\b|\bnicht\s+nur\b|\bpas\s+seulement\b|\bno\s+solo\b|ليس\s+فقط)/u,
   uncertainty: /(?:\bmaybe\b|\bperhaps\b|\bpossibly\b|\bvielleicht\b|\beventuell\b|\bpeut[- ]etre\b|\bquizas\b|\bquiza\b|\btalvez\b|ربما|يمكن|ممكن|\b(?:yemken|momken|mumkin)\b)/u,
-  contrast: /(?:\bbut\b|\bhowever\b|\balthough\b|\baber\b|\bjedoch\b|\bsondern\b|\bmais\b|\bpourtant\b|\ben\s+revanche\b|\bpero\b|\baunque\b|\bsin\s+embargo\b|\bwalakin\b|\bama\b|لكن|أما|اما|مع ذلك)/u
+  contrast: /(?:\bbut\b|\bhowever\b|\balthough\b|\baber\b|\bjedoch\b|\bsondern\b|\bmais\b|\bpourtant\b|\ben\s+revanche\b|\bpero\b|\baunque\b|\bsin\s+embargo\b|\bwalakin\b|\bama\b|لكن|أما|اما|مع ذلك)/u,
+  causal: /(?:\bbecause\b|\bsince\b|\btherefore\b|\bthus\b|\bso\b|\bweil\b|\bdenn\b|\bdeshalb\b|\bdaher\b|\bfolglich\b|\bparce\s+que\b|\bpuisque\b|\bdonc\b|\bpor\s+eso\b|\bporque\b|\bpor\s+lo\s+tanto\b|لأن|لان|لذلك|بسبب|خاطر|على خاطر|\\b5ater\\b|\\b3la\\s+khater\\b)/u,
+  conditional: /(?:\bif\b|\bunless\b|\bprovided\s+that\b|\bfalls\b|\bwenn\b|\bsofern\b|\bsi\b|\bsauf\s+si\b|\bsiempre\s+que\b|إذا|إن|كان|\\bken\\b|\\bila\\b)/u,
+  comparative: /(?:\bmore\s+than\b|\bless\s+than\b|\bbetter\s+than\b|\bworse\s+than\b|\bcompared\s+to\b|\bim\s+vergleich\s+zu\b|\bbesser\s+als\b|\bschlechter\s+als\b|\bplus\s+que\b|\bmoins\s+que\b|\bmeilleur\s+que\b|\bmenos\s+que\b|\bmejor\s+que\b|\bmás\s+que\b|\bmas\s+que\b|أكثر من|اقل من|أقل من|خير من|أحسن من|\\bakther\\s+men\\b|\\ba9al\\s+men\\b)/u,
+  temporal: /(?:\bbefore\b|\bafter\b|\bwhile\b|\bduring\b|\bthen\b|\bpreviously\b|\blater\b|\bvorher\b|\bnachher\b|\bdanach\b|\bwährend\b|\bwaehrend\b|\bavant\b|\baprès\b|\bapres\b|\bpendant\b|\bantes\b|\bdespués\b|\bdespues\b|\bmientras\b|قبل|بعد|أثناء|ثم|\\b9bal\\b|\\bba3d\\b)/u
 });
 function collectMessinhoSemanticCues(input) {
   const normalized=normalizeMessinhoArabicForAnalysis(String(input??'').normalize('NFKC').toLocaleLowerCase())
@@ -109,7 +113,11 @@ function collectMessinhoSemanticCues(input) {
     negation_scope_cues:negationScopeCues,
     qualified_evaluation_cues:qualifiedEvaluationCues,
     uncertainty_cues:matched.includes('uncertainty')?['uncertainty']:[],
-    contrast_cues:matched.includes('contrast')?['contrast']:[]
+    contrast_cues:matched.includes('contrast')?['contrast']:[],
+    causal_cues:matched.includes('causal')?['causal']:[],
+    conditional_cues:matched.includes('conditional')?['conditional']:[],
+    comparative_cues:matched.includes('comparative')?['comparative']:[],
+    temporal_cues:matched.includes('temporal')?['temporal']:[]
   };
 }
 
