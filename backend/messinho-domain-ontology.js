@@ -133,7 +133,18 @@ const SUBDOMAIN_RULES = [
   ['sports_science','force_velocity_and_power',/\b(kraft.geschwindigkeits.beziehung|force.velocity|mechanische leistung|explosivkraft)\b/u],
   ['sports_science','endurance_physiology',/\b(ausdaueranpassung|mitochondrien|kapillarisierung|oxidative kapazität)\b/u],
   ['sports_science','intensity_zones',/\b(trainingsintensitätszonen|intensitätszonen|herzfrequenzzonen|ventilatorische schwelle)\b/u],
-  ['sports_science','workload_monitoring',/\b(belastungsmonitoring|workload monitoring|session.rpe|interne belastung|externe belastung)\b/u]
+  ['sports_science','workload_monitoring',/\b(belastungsmonitoring|workload monitoring|session.rpe|interne belastung|externe belastung)\b/u],
+  ['banking','credit_and_lending',/\b(kreditrisiko|kreditvergabe|credit risk|lending|ausfallwahrscheinlichkeit|loss given default)\b/u],
+  ['banking','capital_and_funding',/\b(eigenkapitalquote|kapitaladäquanz|capital adequacy|capital requirement|regulatorisches eigenkapital)\b/u],
+  ['banking','liquidity_management',/\b(liquiditätsmanagement|liquidity management|liquiditätsquote|liquidity coverage ratio|lcr)\b/u],
+  ['financial_markets','equities_and_bonds',/\b(anleihe|anleihen|bond yield|duration|kupon|aktienmarkt|equity market)\b/u],
+  ['financial_markets','portfolio_theory',/\b(portfoliodiversifikation|diversifikation|portfolio theory|korrelation von anlagen|asset allocation)\b/u],
+  ['financial_markets','derivatives',/\b(option|optionsschein|futures|forward|swap|derivat|derivatives)\b/u],
+  ['risk_management','quantitative_risk',/\b(value at risk|var|expected shortfall|risikokennzahl|verlustverteilung)\b/u],
+  ['risk_management','stress_testing',/\b(stresstest|stress testing|szenarioanalyse|scenario analysis|extremszenario)\b/u],
+  ['risk_management','model_risk',/\b(modellrisiko|model risk|modellvalidierung|model validation|backtesting)\b/u],
+  ['ethics','normative_ethics',/\b(deontologie|pflichtethik|utilitarismus|konsequentialismus|tugendethik|normative ethik)\b/u],
+  ['ethics','ai_ethics',/\b(ki.ethik|ai ethics|algorithmische fairness|algorithmic fairness|verantwortliche ki|responsible ai)\b/u]
 ];
 
 const DOMAIN_RULES = [
