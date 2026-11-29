@@ -616,3 +616,41 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Ontologie-IDs gegen den bestehenden Knowledge-Graph-Schema-/API-Vertrag abgleichen.
 - Danach additive Migrationsvorlage und reinen Ontologie-Classifier mit Backward-Compatibility-Tests erstellen.
 - Anschließend die 23 Core-Konzepte, 25 technischen Kandidaten und 100 Scouting-Capability-IDs auf Domains, Subdomains und Voraussetzungen abbilden.
+
+
+## 58. Ontology v2 – erster technischer Integrationsschritt — 2026-11-29
+
+### Implementiert auf dem Staging-Branch
+- Neues reines Ontologie-Modul: `backend/messinho-domain-ontology.js`.
+- Neue Tests: `tests/messinho-domain-ontology.test.js`.
+- Neue Migration als Vorschlag, nicht angewendet: `supabase/migrations/20261129010000_messinho_ontology_v2_fields.sql`.
+- Migrationstest: `tests/messinho-ontology-migration.test.js`.
+- Vollständige Zuordnung: `docs/MESSINHO_ONTOLOGY_V2_COVERAGE_MAP.md`.
+- Ontologie umfasst 18 Root-Domains: 14 bestehende IDs bleiben erhalten, vier neue Bereiche (Geographie, Psychologie, Neurowissenschaften, Linguistik) sind vorgeschlagen.
+- Kontrollierte Subdomains sind für Mathematik, Statistik, Physik, Chemie, Biologie, Geographie, Psychologie, Neurowissenschaften, Medizin, Sportwissenschaft, Fußball, Informatik, Linguistik, Banking, Finanzmärkte, Risikomanagement, Ethik und allgemeines Wissen definiert.
+- Medizinische Fachrichtungen sind unter `medicine.*` abgebildet; Scouting-Funktionen erhalten fachliche Fußball-Subdomains.
+
+### Coverage-Mapping
+- 23 aktive Core-Konzepte wurden klassifikatorisch zugeordnet; sie bleiben alle auf Grundlagenstufe.
+- 25 technische Curriculum-Kandidaten wurden zugeordnet; Status bleibt candidate, keine Aktivierung.
+- 100 Scouting-Capability-IDs wurden einer fachlichen Subdomain zugeordnet.
+- Mapping ist reine Metadaten-/Taxonomiezuordnung, kein Beleg für Ausführung, Kompetenz oder korrekte Ergebnisse.
+
+### Datenbank- und Sicherheitsgrenzen
+- Die Migration ergänzt nullable `subdomain`-Felder und ein separates `assessment_target`-Feld; bestehende Datensätze bleiben mit NULL kompatibel.
+- Vier neue Root-Domains sind in der Migrationsvorlage enthalten.
+- Migration wurde NICHT ausgeführt. Vor Ausführung sind aktueller Staging-Migrationsstand und Schema zu verifizieren.
+- Das neue Ontologie-Modul schreibt keine Daten und ändert den bestehenden Legacy-Klassifikator nicht.
+- Keine Inhalte importiert/aktiviert, keine Modellgewichte geändert, keine Player-Scores verändert, kein Deployment und keine Production-Änderung.
+
+### CI-Status
+- CI-Läufe wurden für mehrere Zwischen-Commits ausgelöst; einige wurden durch schnell folgende Commits abgebrochen oder liefen noch.
+- Für den finalen Stand dieses Checkpoints muss ein vollständiger CI-Lauf auf exakt dem aktuellen HEAD abgewartet und verifiziert werden.
+- Ein früherer Node-Testlauf auf Commit `5a6725ed67b0b2bca96928bd53d18cdd37df2fbc` war erfolgreich, enthält aber noch nicht alle späteren Migration-/Mapping-Tests und ist daher kein Nachweis für den finalen Stand.
+
+### Nächste Schritte
+1. Finalen CI-Lauf auf aktuellem HEAD abschließen und Fehler beheben.
+2. Live-Staging-Schema und Migration-Historie read-only verifizieren.
+3. Migration nur nach separater Freigabe auf Staging anwenden.
+4. Danach Ontologie-Subdomain-Felder in Knowledge-Graph-Builder und Retrieval anbinden.
+5. Active/Candidate-Status, Rechteprüfung, Versionierung, RLS und Admin-Review unverändert bewahren.
