@@ -178,6 +178,7 @@ const SUBDOMAIN_RULES = [
   ['risk_management','model_risk',/\b(modellrisiko|model risk|modellvalidierung|model validation|backtesting)\b/u],
   ['ethics','normative_ethics',/\b(deontologie|pflichtethik|utilitarismus|konsequentialismus|tugendethik|normative ethik)\b/u],
   ['ethics','ai_ethics',/\b(ki.ethik|ai ethics|algorithmische fairness|algorithmic fairness|verantwortliche ki|responsible ai)\b/u]
+  ['football','player_evaluation_and_projection',/\b(spielerbewertung|spielerprofil|scoutingprofil|leistungsdaten|videoanalyse|rollenprofil|positionsprofil|scouting evidence|per 90)\b/u],
 ];
 
 const DOMAIN_RULES = [
@@ -192,7 +193,6 @@ const DOMAIN_RULES = [
   ['banking',/\b(bank|banken|banking|kredit|einlage|liquidität|eigenkapital|central bank)\b/u],
   ['financial_markets',/\b(finanzmarkt|financial market|börse|aktie|aktien|anleihe|etf|derivat|orderbuch)\b/u],
   ['sports_science',/\b(sportwissenschaft|sport science|biomechanik|trainingslehre|training load|regeneration|vo\s*2\s*max)\b/u],
-  ['football','player_evaluation_and_projection',/\b(spielerbewertung|spielerprofil|scoutingprofil|leistungsdaten|videoanalyse|rollenprofil|positionsprofil|scouting evidence|per 90)\b/u],
   ['football',/\b(fußball|fussball|football|spieler|player scouting|scouting|transfer|mannschaft|club squad)\b/u],
   ['computer_science',/\b(informatik|computer science|programmier\w*|programming|software|algorithm|datenbank|database|machine learning|neural network|ki-architektur)\b/u],
   ['linguistics',/\b(sprachwissenschaft|linguistik|linguistics|language science|lexikographie|lexicography|grammatik|grammar|morphologie|morphology)\b/u],
