@@ -135,12 +135,12 @@ const SEMANTIC_CONCEPT_LEXICON = Object.freeze({
     'ar-tn': ['mrigel', 'mrigel lel match', 'ynajem يلعب', 'ينجم يلعب', 'جاهز', 'جاهزا', 'جاهزة', 'موش جاهز', 'جاهز للعب']
   }),
   performance_quality: Object.freeze({
-    de: ['gut', 'stark', 'schwach', 'schlecht', 'solide', 'überzeugend', 'unterdurchschnittlich'],
-    en: ['good', 'bad', 'strong', 'weak', 'poor', 'solid', 'impressive', 'below average'], 
-    fr: ['bon', 'mauvais', 'fort', 'faible', 'solide', 'convaincant', 'sous la moyenne'], 
-    es: ['bueno', 'malo', 'fuerte', 'debil', 'solido', 'convincente', 'por debajo de la media'], 
-    ar: ['جيد', 'قوي', 'ضعيف', 'سيئ', 'ممتاز', 'مقنع', 'دون المتوسط'],
-    'ar-tn': ['behi', 'khayeb', '9wi', 'dh3if', 'barcha behi', 'باهي', 'خايب', 'قوي', 'ضعيف']
+    de: ['gut', 'besser', 'schlechter', 'stark', 'schwach', 'schlecht', 'solide', 'überzeugend', 'unterdurchschnittlich'],
+    en: ['good', 'better', 'worse', 'bad', 'strong', 'weak', 'poor', 'solid', 'impressive', 'below average'], 
+    fr: ['bon', 'meilleur', 'meilleure', 'moins bon', 'mauvais', 'fort', 'faible', 'solide', 'convaincant', 'sous la moyenne'], 
+    es: ['bueno', 'mejor', 'peor', 'malo', 'fuerte', 'debil', 'solido', 'convincente', 'por debajo de la media'], 
+    ar: ['جيد', 'أفضل', 'أحسن', 'أسوأ', 'قوي', 'ضعيف', 'سيئ', 'ممتاز', 'مقنع', 'دون المتوسط'],
+    'ar-tn': ['behi', 'khayeb', '9wi', 'dh3if', 'khir', 'a7sen', 'barcha behi', 'باهي', 'خايب', 'خير', 'أحسن', 'قوي', 'ضعيف']
   }),
   development: Object.freeze({
     de: ['verbessern', 'entwickeln', 'macht fortschritte', 'entwickelt sich weiter', 'steigerungspotenzial'],
