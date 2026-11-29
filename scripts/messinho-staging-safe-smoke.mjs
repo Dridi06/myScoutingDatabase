@@ -18,10 +18,30 @@ if (base.protocol !== "https:" || base.hostname !== EXPECTED_HOST || base.pathna
 }
 
 async function request(path, options = {}) {
-  return fetch(new URL(path, base), {
-    ...options,
-    signal: AbortSignal.timeout(15_000),
-  });
+  const isHealthProbe = path === "/api/health";
+  const timeoutMs = isHealthProbe ? 60_000 : 20_000;
+  const attempts = isHealthProbe ? 2 : 1;
+  let lastError;
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const response = await fetch(new URL(path, base), {
+        ...options,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (isHealthProbe && [502, 503, 504].includes(response.status) && attempt < attempts) {
+        await new Promise(resolve => setTimeout(resolve, 5_000));
+        continue;
+      }
+      return response;
+    } catch (error) {
+      lastError = error;
+      if (attempt === attempts) throw error;
+      await new Promise(resolve => setTimeout(resolve, 5_000));
+    }
+  }
+
+  throw lastError || new Error("Staging health probe did not return a response.");
 }
 
 const healthResponse = await request("/api/health");
