@@ -3801,3 +3801,29 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Die sieben Prüfpunkte sind einzeln dokumentiert und die jeweils sicheren technischen Teilprüfungen ausgeführt.
 - Fachlich bleibt der Gesamtpilot **nicht abgenommen**: fehlende menschliche Sprachreviews, Rechte-/Privacy-Freigaben, ausreichende Datenmenge, finaler Korpus-Hash, realer Tokenizer-Fit, eigenes Training/Checkpoint, authentifizierte Modellantworten, 100-Fälle-Live-Evaluation und visuelle iPhone-Abnahme.
 - Keine Modell- oder Pilotfähigkeit wird aus bestandenen Unit-/CI-Tests abgeleitet. Production und produktive Daten bleiben unverändert.
+
+
+## 163. Konkretes Human-Review- und Pilot-Freigabepaket vorbereitet — 2026-11-29
+
+### Umgesetzt
+- Neues Dokument: `docs/MESSINHO_RELEASE_GATE_PACKET_2026-11-29.md`.
+- Es enthält einen konkreten Review- und Freigabeablauf für alle sechs Sprachprofile und den bestehenden 65-Record-Bestand.
+- Reviewer-Kompetenzanforderungen wurden pro Profil festgelegt; für tunesisches Derja ist ausdrücklich ein kompetenter Derja-Reviewer erforderlich.
+- Einzelreview-Kriterien, Record-Evidenz, Rechte-/Datenschutz-Nachweise und getrennte Freigaberegister wurden vorbereitet.
+- Quellenbezogene Gate-Tabelle für Amazon MASSIVE, FineWeb2 Tunisian Arabic und die übrigen dokumentierten Kandidaten wurde aufgenommen. Vorprüfung bleibt von Rechtsfreigabe getrennt.
+- Mindestanforderungen für Korpus-Freeze, Hashes, Tokenizer-Fit, eigenes Training, Checkpoint-Verifikation, authentifizierten Staging-Chat, 100-Fälle-Live-Evaluation und iPhone-Abnahme sind als konkrete Schritte dokumentiert.
+- Die iPhone-Checkliste verlangt die tatsächliche Geräteprüfung und einen reproduzierbaren Screenshot-/Video-Nachweis.
+- Alle externen Freigabefelder bleiben bewusst leer bzw. BLOCKED. Keine Person, Unterschrift, Rechtsentscheidung oder Sitzung wurde erfunden.
+
+### Verbindliche Grenzen / Ergebnis
+- Keine menschliche Sprachprüfung kann ohne reale qualifizierte Reviewer durchgeführt oder zertifiziert werden.
+- Keine source-specific Rechts-/Datenschutzfreigabe kann durch den Projektcode oder durch eine KI-Vorprüfung ersetzt werden.
+- Der 65-Record-Bestand bleibt bei ca. 2.576 geschätzten Whitespace-Tokens; 0 menschlich freigegebene Trainingsrecords. Das 5-Millionen-Pilotziel ist nicht erreicht.
+- Kein Tokenizer-Fit, kein Training, kein Projekt-Checkpoint und kein Live-Modellchat wurden ausgeführt, weil das Korpus-Gate geschlossen bleibt.
+- Keine autorisierte bestehende Live-Sitzung wurde für diesen Lauf bereitgestellt; keine neue Sitzung/kein Testtoken erstellt.
+- Kein tatsächlicher iPhone-Bildschirmzugriff oder Gerätebeleg liegt vor. Visuelle Abnahme bleibt offen.
+- Kein Production-Deploy, keine Supabase-Änderung, keine Secrets-/Umgebungsvariablenänderung und keine Mutation echter Nutzer-/Spielerdaten.
+
+### Nächster konkreter Freigabeschritt
+- Qualifizierte Reviewer und zuständige Rechte-/Datenschutzverantwortliche müssen im Paket benannt werden und die echten Review-Referenzen liefern. Erst nach Rücklauf kann die bestehende CSV-Review-Queue verarbeitet und der Korpus-Gate erneut ausgeführt werden.
+- Nach bestandener Korpusfreigabe folgen Tokenizer-Fit, eigenes Training, Artefaktbereitstellung, authentifizierter Chat, 100-Fälle-Evaluation und tatsächliche iPhone-Abnahme in dieser Reihenfolge.
