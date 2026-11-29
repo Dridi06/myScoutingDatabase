@@ -87,5 +87,21 @@ class DatasetManifestTests(unittest.TestCase):
             self.assertEqual(restored.record_level_rights_required, True)
             self.assertEqual(restored, manifest)
 
+
+    def test_load_manifest_rejects_duplicate_json_keys(self):
+        manifest = sample()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            save_manifest(manifest, path)
+            raw = path.read_text(encoding="utf-8")
+            raw = raw.replace(
+                '"dataset_id": "synthetic-demo"',
+                '"dataset_id": "forged", "dataset_id": "synthetic-demo"',
+                1,
+            )
+            path.write_text(raw, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate JSON key: dataset_id"):
+                load_manifest(path)
+
 if __name__ == "__main__":
     unittest.main()

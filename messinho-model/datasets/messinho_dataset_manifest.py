@@ -13,6 +13,8 @@ import json
 from pathlib import Path
 from typing import Iterable
 
+from messinho_dataset_schema import loads_json_strict
+
 
 class RightsStatus(str, Enum):
     PENDING = "pending"
@@ -100,7 +102,9 @@ def save_manifest(manifest: DatasetManifest, path: str | Path) -> None:
 
 
 def load_manifest(path: str | Path) -> DatasetManifest:
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    data = loads_json_strict(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("dataset manifest must be a JSON object")
     data["rights_status"] = RightsStatus(data["rights_status"])
     data["language_tags"] = tuple(data["language_tags"])
     manifest = DatasetManifest(**data)

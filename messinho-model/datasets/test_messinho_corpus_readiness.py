@@ -338,5 +338,35 @@ class CorpusReadinessTests(unittest.TestCase):
             self.assertIn("record_validation:source_license_not_allowed_for_training:1",
                           result["blocking_reasons"])
 
+
+    def test_duplicate_json_keys_in_manifest_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            raw = manifest.read_text(encoding="utf-8")
+            raw = raw.replace(
+                '"rights_status": "approved"',
+                '"rights_status": "pending", "rights_status": "approved"',
+                1,
+            )
+            manifest.write_text(raw, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate JSON key: rights_status"):
+                audit(dataset, manifest, min_tokens=1)
+
+    def test_duplicate_json_keys_in_jsonl_records_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            lines = dataset.read_text(encoding="utf-8").splitlines()
+            lines[0] = lines[0].replace(
+                '"review_status": "approved"',
+                '"review_status": "pending_review", "review_status": "approved"',
+                1,
+            )
+            dataset.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            data["content_sha256"] = hashlib.sha256(dataset.read_bytes()).hexdigest()
+            manifest.write_text(json.dumps(data), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate JSON key: review_status"):
+                audit(dataset, manifest, min_tokens=1)
+
 if __name__ == "__main__":
     unittest.main()

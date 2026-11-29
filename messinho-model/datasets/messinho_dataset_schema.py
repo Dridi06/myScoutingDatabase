@@ -1,7 +1,21 @@
 """Shared per-record governance schema for MESSINHO training examples."""
 from __future__ import annotations
 
+import json
 import re
+
+
+def loads_json_strict(payload: str):
+    """Parse JSON while rejecting duplicate object keys at every nesting level."""
+    def reject_duplicate_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"duplicate JSON key: {key}")
+            result[key] = value
+        return result
+
+    return json.loads(payload, object_pairs_hook=reject_duplicate_keys)
 
 LANGUAGE_PROFILES = ("de", "en", "fr", "es", "ar", "ar-tn")
 TASK_CATEGORIES = (

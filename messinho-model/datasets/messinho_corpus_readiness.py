@@ -20,6 +20,7 @@ from messinho_dataset_schema import (
     LANGUAGE_PROFILES,
     TASK_CATEGORIES,
     record_metadata_errors,
+    loads_json_strict,
 )
 
 REQUIRED_LANGUAGES = LANGUAGE_PROFILES
@@ -44,8 +45,8 @@ def load_records(path: Path) -> list[dict[str, Any]]:
         if not line.strip():
             continue
         try:
-            item = json.loads(line)
-        except json.JSONDecodeError as exc:
+            item = loads_json_strict(line)
+        except (json.JSONDecodeError, ValueError) as exc:
             raise ValueError(f"invalid JSONL at line {line_number}: {exc}") from exc
         if not isinstance(item, dict) or not isinstance(item.get("text"), str) or not item["text"].strip():
             raise ValueError(f"line {line_number} must be an object with non-empty text")
@@ -54,7 +55,9 @@ def load_records(path: Path) -> list[dict[str, Any]]:
 
 
 def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN_TOKENS) -> dict[str, Any]:
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest = loads_json_strict(manifest_path.read_text(encoding="utf-8"))
+    if not isinstance(manifest, dict):
+        raise ValueError("dataset manifest must be a JSON object")
     records = load_records(dataset_path)
     failures: list[str] = []
 
