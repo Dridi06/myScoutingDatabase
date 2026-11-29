@@ -11,7 +11,7 @@ test('runtime manifest reports exact pack, level and domain counts',()=>{
  assert.equal(manifest.general_world_entry_count,68);
  assert.equal(manifest.medical_sports_entry_count,50);
  assert.deepEqual(manifest.level_counts,{foundational:71,intermediate:68,advanced:46,specialist:0});
- assert.equal(Object.values(manifest.domain_counts).reduce((sum,count)=>sum+count,0),166);
+ assert.equal(Object.values(manifest.domain_counts).reduce((sum,count)=>sum+count,0),185);
  assert.equal(Object.keys(manifest.domain_counts).length,20);
  assert.equal(manifest.domain_counts.linguistics,19);
  assert.equal(manifest.domain_counts.neuroscience,7);
@@ -163,7 +163,7 @@ test('retrieves all 19 existing linguistic knowledge concepts and classifies the
  }
  const manifest=getMessinhoCoreKnowledgeManifest();
  assert.ok(manifest.domains.includes('linguistics'));
- assert.equal(manifest.entry_count,166);
+ assert.equal(manifest.entry_count,185);
 });
 
 test('retrieves foundational neuroscience and classifies it separately from general medicine',()=>{
