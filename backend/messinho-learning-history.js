@@ -135,3 +135,66 @@ export function buildMessinhoLearningProgressFromHistory(path, history = [], {
   }
   return { ok: true, assessments, owner_scoped: true, read_only: true };
 }
+
+
+/**
+ * Apply a verification decision using trusted server-loaded identity/evaluation
+ * objects. This helper is not an authentication mechanism and must never be
+ * exposed directly to a client route.
+ */
+export function verifyMessinhoLearningAssessment({
+  assessment,
+  method,
+  reviewerProfile = null,
+  rubricEvaluation = null,
+  now = new Date()
+} = {}) {
+  if (!assessment || typeof assessment !== 'object' || assessment.verification_status !== 'pending') {
+    return { ok: false, record: null, error: 'pending_assessment_required' };
+  }
+  const timestamp = new Date(now).getTime();
+  if (!Number.isFinite(timestamp)) return { ok: false, record: null, error: 'invalid_server_time' };
+
+  let verifiedBy = null;
+  if (method === 'approved_admin') {
+    const isApprovedAdmin = reviewerProfile &&
+      typeof reviewerProfile.id === 'string' && reviewerProfile.id.trim() &&
+      reviewerProfile.role === 'admin' &&
+      reviewerProfile.approved === true &&
+      reviewerProfile.approval_status === 'approved';
+    if (!isApprovedAdmin) return { ok: false, record: null, error: 'approved_admin_required' };
+    verifiedBy = reviewerProfile.id;
+  } else if (method === 'deterministic_rubric') {
+    const validServerEvaluation = rubricEvaluation &&
+      rubricEvaluation.execution_context === 'server' &&
+      rubricEvaluation.status === 'completed' &&
+      rubricEvaluation.passed === true &&
+      rubricEvaluation.rubric_version === assessment.rubric_version;
+    if (!validServerEvaluation) return { ok: false, record: null, error: 'trusted_rubric_evaluation_required' };
+  } else {
+    return { ok: false, record: null, error: 'unsupported_verification_method' };
+  }
+
+  return {
+    ok: true,
+    record: {
+      ...assessment,
+      verification_status: 'verified',
+      verification_method: method,
+      verified_by: verifiedBy,
+      verified_at: new Date(timestamp).toISOString()
+    }
+  };
+}
+
+/**
+ * Return the unique owner/idempotency tuple required by the database's
+ * UNIQUE(owner_id, idempotency_key) constraint. Actual deduplication belongs
+ * to the transactional persistence layer, not this pure helper.
+ */
+export function buildMessinhoLearningIdempotencyScope(ownerId, idempotencyKey) {
+  const owner = clean(ownerId);
+  const key = clean(idempotencyKey);
+  if (!owner || !/^[a-z0-9_-]{8,128}$/i.test(key)) return null;
+  return { owner_id: owner, idempotency_key: key };
+}
