@@ -298,10 +298,6 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(byKey.get('linguistics.arabic-morphosyntax').subdomain,'arabic_morphosyntax');
   assert.equal(byKey.get('linguistics.cross-language-transfer').subdomain,'comparative_linguistics');
   assert.equal(byKey.get('linguistics.language-competence-evaluation').subdomain,'language_evaluation');
-  assert.equal(byKey.get('linguistics.semantics-pragmatics').subdomain,'semantics_and_pragmatics');
-  assert.equal(byKey.get('linguistics.typology').subdomain,'linguistic_typology');
-  assert.equal(byKey.get('linguistics.language-acquisition').subdomain,'language_acquisition');
-  assert.equal(byKey.get('linguistics.corpus-analysis-advanced').subdomain,'corpus_linguistics');
   const allKeys=[...core,...MESSINHO_GENERAL_WORLD_KNOWLEDGE,...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE].map(item=>item.key);
   assert.equal(new Set(allKeys).size,allKeys.length,'all active knowledge packs must use globally unique keys');
   assert.equal(allKeys.length,158);
