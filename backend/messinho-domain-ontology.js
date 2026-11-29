@@ -123,7 +123,7 @@ const SUBDOMAIN_RULES = [
   ['research_methods','research_design',/\b(studiendesign|research design|randomisierung|randomization|kontrollgruppe|control group)\b/u],
   ['research_methods','causal_inference',/\b(kausale inferenz|kausalität|causal inference|confounding|störvariable)\b/u],
   ['risk_management','stress_testing',/\b(stresstest\w*|stress testing|szenarioanalyse|scenario analysis|extremszenario)\b/u],
-  ['research_methods','forecasting_and_calibration',/\b(prognose|prognostiz|forecast|kalibrierung|calibration|)\b/u],
+  ['research_methods','forecasting_and_calibration',/\b(prognose|prognostiz|forecast|kalibrierung|calibration)\b/u],
   ['research_methods','evidence_appraisal',/\b(evidenzbewertung|evidence appraisal|evidenzbasierte|peer review|systematic review|metaanalyse|meta analysis)\b/u],
   ['economics','price_elasticity',/\b(preiselastizität|price elasticity|elasticity of demand|nachfrageelastizität)\b/u],
   ['economics','market_structures',/\b(marktformen|marktstruktur|monopol|oligopol|marktmacht|market structure)\b/u],
