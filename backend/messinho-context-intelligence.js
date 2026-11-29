@@ -3,7 +3,9 @@
  * Candidate context only: no facts are verified, no memory is persisted, and no
  * permission or action is granted by this module.
  */
-export const MESSINHO_CONTEXT_INTELLIGENCE_VERSION = '1.0.0';
+import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
+
+export const MESSINHO_CONTEXT_INTELLIGENCE_VERSION = '1.1.0';
 
 const MAX_TEXT = 260;
 const MAX_TURNS = 12;
@@ -14,7 +16,7 @@ const safeRole = role => role === 'assistant' ? 'assistant' : role === 'user' ? 
 const safeTurn = item => {
   const role = safeRole(item?.role);
   const text = clean(item?.text, MAX_TEXT);
-  return role && text ? { role, text } : null;
+  return role && text && !isSensitiveMessinhoMemoryText(text) ? { role, text } : null;
 };
 
 export function buildMessinhoContextIntelligence({
