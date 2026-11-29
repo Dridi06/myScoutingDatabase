@@ -3175,10 +3175,12 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Der vorherige v5-Deploy c14e445 wurde regulär deaktiviert; der aktuelle Live-Deploy verwendet den neuen Lexikon-/Benchmark-Code 6790332.
 
 ### Post-Deploy-Smoke
-- Dieser PROJECTSCOUT-Push löst den read-only Workflow messinho-staging-safe-smoke.yml erneut gegen den gerade deployten Commit aus.
-- Zu verifizieren sind Health HTTP 200, Datenbank/Auth bereit, MESSINHO-Core provider-independent, Chat ohne Anmeldung HTTP 401 und database_mutation_attempted=false.
-- Eine authentifizierte Modellgenerierung ist nicht möglich, solange local_model_status=not_configured ist; es wird kein Testkonto angelegt und keine Sitzung erfunden.
-- Der Smoke-Run wird nach Abschluss dieses Commits separat dokumentiert; bis dahin nicht als bestanden markieren.
+- Read-only Smoke-Workflow Run 46274431856: **success** auf dem Live-Service nach Deploy von Commit 6790332.
+- Health: HTTP 200; Datenbank ok; Authentifizierung ready; MESSINHO-Core provider_independent; externe Recherche ready.
+- Modellstatus: local_model_status=not_configured.
+- Chatroute ohne Anmeldung: HTTP 401; unauthenticated_request_rejected=true; database_mutation_attempted=false.
+- authenticated_model_generation=not_tested. Es wurde kein Testkonto angelegt und keine Sitzung erfunden.
+- Der Smoke bestätigt den aktuellen Staging-Health- und Auth-Guard, nicht die Qualität einer trainierten Modellantwort.
 
 ### Unveränderter Trainings- und Freigabestatus
 - Kein trainierter MESSINHO-Checkpoint; local_model_status=not_configured.
