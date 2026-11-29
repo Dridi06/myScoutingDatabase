@@ -1,6 +1,8 @@
 """Shared per-record governance schema for MESSINHO training examples."""
 from __future__ import annotations
 
+import re
+
 LANGUAGE_PROFILES = ("de", "en", "fr", "es", "ar", "ar-tn")
 TASK_CATEGORIES = (
     "smalltalk",
@@ -82,5 +84,16 @@ def record_metadata_errors(record: dict, *, require_source_metadata: bool = Fals
             errors.append("invalid_source_field:source_license_identifiers")
         if record.get("source_rights_status") != "approved":
             errors.append("source_rights_not_approved")
+        else:
+            license_parts = [
+                part
+                for item in (identifiers if isinstance(identifiers, list) else [])
+                for part in re.split(r"[^a-z0-9]+", item.casefold())
+                if part
+            ]
+            unclear = {"various", "noassertion", "none", "unknown", "unspecified", "nolicense"}
+            if any(part in unclear or part in {"nc", "nd", "noncommercial", "noderivatives"}
+                   for part in license_parts):
+                errors.append("source_license_not_allowed_for_training")
 
     return errors
