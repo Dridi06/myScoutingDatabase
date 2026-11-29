@@ -187,6 +187,7 @@ const SUBDOMAIN_RULES = [
   ['banking','liquidity_management',/\b(liquiditätsmanagement|liquidity management|liquiditätsquote|liquidity coverage ratio|lcr)\b/u],
   ['financial_markets','equities_and_bonds',/\b(anleihe|anleihen|bond yield|duration|kupon|aktienmarkt|equity market)\b/u],
   ['financial_markets','portfolio_theory',/\b(portfoliodiversifikation|diversifikation|portfolio theory|korrelation von anlagen|asset allocation)\b/u],
+  ['financial_markets','derivatives',/\b(optionsbewertung|option pricing|black.scholes|optionsgriechen|option greeks|delta hedging)\b/u],
   ['financial_markets','derivatives',/\b(option|optionsschein|futures|forward|swap|derivat|derivatives)\b/u],
   ['risk_management','operational_risk',/\b(operationelles risiko|operational risk|loss event|geschäftsunterbrechung|betrugsrisiko|prozessausfall)\b/u],
   ['risk_management','quantitative_risk',/\b(value at risk|var|expected shortfall|risikokennzahl|verlustverteilung)\b/u],
