@@ -125,7 +125,7 @@ Jeder neue Eintrag benötigt:
 
 ## Trainingskorpus — sechs Profile und 36 Sprach-/Aufgabenkombinationen (Prüfung 29.11.2026)
 
-Die drei projektinternen Draft-Dateien `authored_dialogue_draft_v0_1.jsonl`, `multilingual_dialogue_draft_v0_1.jsonl` und `synthetic_dialogue_v0_1.jsonl` wurden direkt auf Record-Ebene ausgewertet. Zusammen enthalten sie 65 Records. Die getrennte Legacy-Review-Queue wurde nicht als zusätzlicher Sprach-/Aufgabenbestand gezählt, da ihre 17 Records keine aktuellen `language_profile`-/`task_category`-Metadaten tragen.
+Die drei strukturierten Review-Dateien `authored_dialogue_draft_v0_1.jsonl`, `multilingual_dialogue_draft_v0_1.jsonl` und `legacy_dialogue_review_queue_v0_1.jsonl` wurden direkt auf Record-Ebene ausgewertet. Zusammen enthalten sie 65 Records mit `language_profile`- und `task_category`-Metadaten. Die separate `synthetic_dialogue_v0_1.jsonl` enthält 17 ältere Beispiele ohne diese beiden Metadatenfelder und wurde deshalb nicht in die 36-Zellen-Abdeckung eingerechnet.
 
 | Profil | smalltalk | dialogue_context | reasoning_math | translation_explanation | uncertainty_safety | football_scouting | Records |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -137,6 +137,6 @@ Die drei projektinternen Draft-Dateien `authored_dialogue_draft_v0_1.jsonl`, `mu
 | ar-tn | 2 | 1 | 1 | 1 | 1 | 1 | 7 |
 | **Gesamt** | **14** | **12** | **10** | **10** | **9** | **10** | **65** |
 
-**Ergebnis Punkt 1:** Alle sechs Profile sind in den aktuellen Drafts vertreten und alle 36 Profil-/Aufgaben-Kombinationen besitzen mindestens einen Record. Die strukturelle Abdeckung ist damit vorhanden, aber nicht ausreichend tief: vier Profile haben in fast jeder Kombination nur einen einzelnen Draft-Record. Die 65 Records sind weiterhin Draft/Review-Material; es fand keine menschliche Sprachprüfung oder Rechtefreigabe durch diese technische Auswertung statt. Insbesondere ar-tn benötigt eine kompetente tunesisch-derja-sprachkundige Prüfung. Diese Abdeckung darf nicht als Trainingsfreigabe oder als nachgewiesene Sprachkompetenz interpretiert werden.
+**Ergebnis Punkt 1:** Alle sechs Profile sind in den aktuellen Drafts vertreten und alle 36 Profil-/Aufgaben-Kombinationen besitzen mindestens einen Record. Die strukturelle Abdeckung ist damit vorhanden, aber nicht ausreichend tief: vier Profile haben in fast jeder Kombination nur einen einzelnen Draft-Record. Die 65 strukturierten Records sind weiterhin Draft/Review-Material; die zusätzlichen 17 unstrukturierten synthetischen Beispiele bleiben ebenfalls gesperrt; es fand keine menschliche Sprachprüfung oder Rechtefreigabe durch diese technische Auswertung statt. Insbesondere ar-tn benötigt eine kompetente tunesisch-derja-sprachkundige Prüfung. Diese Abdeckung darf nicht als Trainingsfreigabe oder als nachgewiesene Sprachkompetenz interpretiert werden.
 
 **Folgearbeit:** Bestehende Drafts vollständig reviewen und danach die dünn besetzten Sprach-/Aufgaben-Zellen mit unabhängig verfassten, qualitätsgeprüften Records erweitern. Keine Benchmark-Antworten in den Trainingsbestand übernehmen.
