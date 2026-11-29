@@ -41,6 +41,7 @@ REQUIRED_PRETRAINING_FIELDS = frozenset({
     "privacy_review_reference",
     "source_dataset_id",
     "source_record_id",
+    "source_language_tag",
     "source_uri",
     "source_license_identifiers",
     "source_license_evidence_uri",
@@ -155,7 +156,7 @@ def _read_pretraining_records(
                 "reviewed_by", "review_reference",
                 "language_reviewed_by", "language_review_reference",
                 "privacy_reviewed_by", "privacy_review_reference",
-                "source_dataset_id", "source_record_id", "source_uri",
+                "source_dataset_id", "source_record_id", "source_language_tag", "source_uri",
                 "source_license_evidence_uri", "source_attribution",
                 "source_approved_by", "source_approval_reference",
             ):
@@ -370,6 +371,18 @@ def prepare_pretraining_dataset(
     validation_language_counts = dict(sorted(Counter(
         language for _text, language in validation_items
     ).items()))
+    language_token_counts = dict(sorted(Counter({
+        language: sum(len(text.split()) for text, profile in documents if profile == language)
+        for language in required_languages
+    }).items()))
+    train_language_token_counts = dict(sorted(Counter({
+        language: sum(len(text.split()) for text, profile in train_items if profile == language)
+        for language in required_languages
+    }).items()))
+    validation_language_token_counts = dict(sorted(Counter({
+        language: sum(len(text.split()) for text, profile in validation_items if profile == language)
+        for language in required_languages
+    }).items()))
     tokenizer = MessinhoTokenizer.train(
         train_documents,
         vocab_size=vocab_size,
@@ -415,8 +428,11 @@ def prepare_pretraining_dataset(
         "approximate_whitespace_tokens": approximate_whitespace_tokens,
         "minimum_approximate_tokens": min_tokens,
         "language_counts": language_counts,
+        "language_token_counts": language_token_counts,
         "train_language_counts": train_language_counts,
         "validation_language_counts": validation_language_counts,
+        "train_language_token_counts": train_language_token_counts,
+        "validation_language_token_counts": validation_language_token_counts,
         "source_dataset_counts": source_counts,
         "train_document_count": len(train_documents),
         "validation_document_count": len(validation_documents),
