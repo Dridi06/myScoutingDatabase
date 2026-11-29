@@ -11,7 +11,7 @@ import { correctMessinhoInput, inferMessinhoCorrectionLanguage } from './messinh
 import { rankMessinhoPlayers, sanitizeMessinhoHistory, resolveMessinhoPlayerFollowUp, extractMessinhoPlayerSearchTerm, MESSINHO_DEFAULT_WEIGHTS, scoreMessinhoPlayer } from './messinho-engine.js';
 import { buildMessinhoLearningProposal, extractMessinhoDimensionScores } from './messinho-learning.js';
 import { normalizeMessinhoFeedback, normalizeMessinhoFeedbackReview } from './messinho-feedback.js';
-import { buildMessinhoQualityIntelligence } from './messinho-quality-intelligence.js';
+import { buildMessinhoQualityIntelligence, buildMessinhoQualityHypothesisIntake } from './messinho-quality-intelligence.js';
 import { normalizeMessinhoHypothesisCreate, normalizeMessinhoHypothesisTransition } from './messinho-improvement-governance.js';
 import { normalizeMyKiTicketProposal, createMyKiTicketRecord, buildMyKiCopyPacket } from './messinho-myki-tickets.js';
 import { persistMessinhoMyKiProposal } from './messinho-myki-bridge.js';
@@ -1580,6 +1580,44 @@ app.get('/api/messinho/quality-intelligence',messinhoQualityIntelligenceLimiter,
     const report=buildMessinhoQualityIntelligence(data||{});
     return res.json({ok:true,report});
   }catch(error){console.error('MESSINHO quality intelligence failed:',error.message);return res.status(500).json({error:'Qualitätsauswertung konnte nicht erstellt werden.'});}
+});
+app.post('/api/messinho/quality-intelligence/proposals',messinhoQualityIntelligenceLimiter,async(req,res)=>{
+  try{
+    if(!db)return res.status(503).json({error:'Datenbankverbindung ist nicht verfügbar.'});
+    const actor=await requireApprovedMessinhoAdmin(req,res);if(!actor)return;
+    const {data,error}=await db.from('messinho_feedback')
+      .select('feedback_type,rating,comment,intent,engine_version,model_version,capability_ids,status,created_at')
+      .in('status',['pending','reviewed','verified','rejected','applied'])
+      .order('created_at',{ascending:false}).limit(1000);
+    if(error){console.error('MESSINHO hypothesis intake query failed:',error.code||error.message);return res.status(500).json({error:'Geprüftes Feedback konnte nicht ausgewertet werden.'});}
+    const intake=buildMessinhoQualityHypothesisIntake(data||{});
+    const results={created:[],duplicates:[],failed:[]};
+    for(const candidate of intake.candidates){
+      const normalized=normalizeMessinhoHypothesisCreate(candidate);
+      if(!normalized.ok){results.failed.push({key:candidate.hypothesis.id,reason:'invalid_candidate'});continue;}
+      const {data:created,error:createError}=await db.rpc('asi_transition_messinho_hypothesis',{
+        p_action:'create',p_reason:normalized.value.reason,p_actor_id:actor.user.id,
+        p_hypothesis:normalized.value.hypothesis,p_evaluation:{}
+      });
+      if(createError?.code==='23505'){results.duplicates.push(candidate.hypothesis.id);continue;}
+      if(createError){console.error('MESSINHO hypothesis intake create failed:',createError.code||createError.message);results.failed.push({key:candidate.hypothesis.id,reason:'persistence_failed'});continue;}
+      results.created.push(created);
+    }
+    return res.status(results.failed.length?207:201).json({
+      ok:results.failed.length===0,
+      generated_at:intake.generated_at,
+      source_record_count:intake.source_record_count,
+      eligible_signal_counts:intake.eligible_signal_counts,
+      created_count:results.created.length,
+      duplicate_count:results.duplicates.length,
+      failed_count:results.failed.length,
+      created:results.created,
+      duplicates:results.duplicates,
+      failed:results.failed,
+      governance:intake.governance,
+      message:'Feedback wurde nur in prüfbare Verbesserungshypothesen überführt. Keine Änderung an Laufzeit, Prompts oder Modellgewichten.'
+    });
+  }catch(error){console.error('MESSINHO hypothesis intake failed:',error.message);return res.status(500).json({error:'Verbesserungshypothesen konnten nicht erzeugt werden.'});}
 });
 const messinhoKnowledgeQueueLimiter=rateLimit({windowMs:60*60*1000,limit:30,standardHeaders:true,legacyHeaders:false,message:{error:'Zu viele Wissensabfragen. Bitte später erneut versuchen.'}});
 app.get('/api/messinho/knowledge-concepts',messinhoKnowledgeQueueLimiter,async(req,res)=>{
