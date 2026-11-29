@@ -2270,3 +2270,37 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Der Runtime-Curriculum-Adapter ist read-only und erzeugt keine Supabase-Datensätze. Er ist eine strukturierte Lernprogression über kuratierte Inhalte, **kein Training der Modellgewichte**. Die Einbindung als eigener Chat-/UI-Lernmodus ist weiterhin ein separater Integrationsschritt.
 - Keine Render-Deployment-Aktion, keine Supabase-Migration oder -Schreiboperation, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
 - Modellstatus bleibt offen: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+
+## 119. Advanced-Wissensvertiefung über 19 Domänen und vollständige Regression — 2026-11-29
+
+### Inhaltliche Erweiterung
+- Der bestehende Runtime-Wissensbestand wurde um **19 neue Advanced-Einträge** erweitert, ohne parallele Wissenspacks aufzubauen:
+  - Core Knowledge: +12 (diskrete Mathematik, hierarchische Bayes-Modelle, Maxwell-Gleichungen, chemische Thermodynamik, Epigenetik, verteilte Konsensverfahren, IRRBB, Optionsbewertung, operationelles Risiko, ethische Wertkonflikte, Spielerprojektion, Multiple Testing).
+  - General World Knowledge: +4 (Wechselkurs-Transmission, Entscheidungen unter Unsicherheit, Klimaszenarien, domänenübergreifende Evidenzsynthese).
+  - Medical & Sports Science: +3 (neurologische Lokalisation, adaptive Trainingsperiodisierung, neuronale Schaltkreisplastizität).
+- Die Ontologie wurde um neue Subdomains ergänzt (u. a. diskrete Mathematik, Bayesian Statistics, Distributed Systems, Interest-Rate Risk und Operational Risk). Bestehende Fachgebiete wurden gezielt erweitert, ohne eine Supabase-Domain-Migration durchzuführen.
+- Die Klassifikations- und Retrieval-Regressionen prüfen die neuen Konzepte, Fachzuordnungen und natürliche Suchfragen. Erkannte Überschneidungen wurden anhand der Tests präzisiert, statt Regeln blind zu verbreitern.
+
+### Verifizierter Bestand
+- Core Knowledge: 67.
+- General World Knowledge: 68.
+- Medical & Sports Science: 50.
+- Gesamt: **185 eindeutige Einträge**.
+- Levelverteilung: **71 foundational, 68 intermediate, 46 advanced, 0 specialist**.
+- Alle 20 Domains sind vertreten; alle 185 Konzepte besitzen einen prerequisite-first Runtime-Lernpfad.
+
+### Test- und Build-Nachweis
+- Finaler Code-Commit: `fb45364d87c39ac0f4147613a2ba93839e552a6a`.
+- MESSINHO Node Tests: **965/965 bestanden, 0 fehlgeschlagen** (Run `46263671521`).
+- Backend-Syntax: erfolgreich (Run `46263671513`).
+- Vollständige Regression, Backend-Syntax und Vite-Production-Build: erfolgreich (Run `46263671520`).
+- Der Build-Nachweis ist kein Render-Deployment-Nachweis. Die Änderungen liegen auf dem Feature-Branch und wurden nicht auf Render ausgerollt.
+
+### Grenzen und nächster Schritt
+- Specialist-Level bleibt bewusst bei 0. Specialist-Inhalte werden erst nach fachlicher Review und dokumentierter Prüfung aufgenommen.
+- 185 Runtime-Wissenseinträge und 185 Lernpfade sind keine trainierten Modellgewichte und kein Nachweis eigener Sprachkompetenz.
+- Weiter offen: Runtime-Lernpfade als nutzbarer Chat-/UI-Lernmodus integrieren; Trainingskorpus rechtlich und fachlich freigeben; Tokenizer auf dem freigegebenen Split fitten; eigenes Modell trainieren und Benchmark/Checkpoint abnehmen.
+- Keine Supabase-Migration oder -Schreiboperation, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+- Trainingsstatus bleibt: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
