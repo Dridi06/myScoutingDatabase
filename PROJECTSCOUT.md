@@ -654,3 +654,24 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 3. Migration nur nach separater Freigabe auf Staging anwenden.
 4. Danach Ontologie-Subdomain-Felder in Knowledge-Graph-Builder und Retrieval anbinden.
 5. Active/Candidate-Status, Rechteprüfung, Versionierung, RLS und Admin-Review unverändert bewahren.
+
+
+## 59. Ontology v2 – Regressionkorrekturen und CI-Nachweis — 2026-11-29
+
+### CI-verifizierter Code-Stand
+- Code-/Test-Commit: `7763541a0fd80622181b77d64d57a879295e2fbf`.
+- Node-Tests: erfolgreich (Workflow Run `46207492609`).
+- Backend-Syntax: erfolgreich (Workflow Run `46207492604`).
+- Staging-Branch-CI inklusive Regression, Backend-Syntax und Vite-Production-Build: erfolgreich (Workflow Run `46207492617`).
+- Der Build ist ein CI-Artefakt/Prüfschritt; es wurde kein Render-Deployment ausgelöst.
+- Isolierter Engineering-Sandbox-Lauf war bei der letzten Prüfung noch pending und gilt nicht als bestanden.
+
+### In der CI gefunden und korrigiert
+1. Die Formulierung „Physiologie und Homöostase“ war taxonomisch mehrdeutig und wurde im medizinischen Test präzisiert zu „Medizinische Physiologie des Herz-Kreislauf-Systems“.
+2. Machine Learning ist eine definierte Informatik-Subdomain. Der Candidate-Mapping-Test erwartet nun korrekt `machine_learning` und markiert das zusätzliche Schemafeld als erforderlich.
+3. Capability-Mapping-Tests prüfen nun, dass jede der 100 Funktionen eine tatsächlich deklarierte Fußball-Subdomain erhält.
+
+### Ergebnis
+- Die Ontologie-Tests und die gesamte Node-Test-Suite sind auf dem Code-Commit `7763541...` erfolgreich.
+- Der vorherige Testlauf hatte zwei fehlgeschlagene Ontologie-Assertions; beide Ursachen wurden anhand der CI-Logs nachvollzogen und korrigiert.
+- Die Ontologie bleibt weiterhin read-only; die additive Datenbankmigration wurde nicht angewendet.
