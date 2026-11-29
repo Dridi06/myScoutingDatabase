@@ -1496,7 +1496,11 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Tests verwenden ausschließlich temporäre synthetische Fixtures. Kein Projektkorpus wurde freigegeben oder trainiert.
 - Code-Review hat einen zunächst nicht kollidierenden Testaufruf im Collision-Test erkannt; der Test prüft jetzt explizit denselben Checkpoint-Pfad und dessen Sidecar als Tokenizer-Ziel. Der Produktionscode wurde dadurch nicht verändert.
 
-### Prüfstatus
-- Code-/Test-Commit wird nach dem Push durch die Staging-Branch-CI und den From-scratch-Modelltest geprüft.
-- Bis zu abgeschlossenen Check-Runs wird kein Testergebnis behauptet.
-- Kein Render-Deploy, keine Supabase-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Production bleibt unangetastet.
+### CI, Testkorrektur und Live-Abgrenzung
+- Der erste Code-/Test-Commit `54a847860a79f54b5c83fcca016982f98f1922e1` hatte im From-scratch-Workflow einen Fehler ausschließlich im neuen Collision-Test: ein erster Testaufruf verwendete tatsächlich unterschiedliche Pfade und löste daher richtigerweise keinen Fehler aus. Der Log zeigte `test_artifact_path_collisions_are_rejected_before_training` als einzige fehlgeschlagene Testmethode; die übrigen Python-Tests, Node-Tests, Syntaxprüfung und der Build waren erfolgreich.
+- Die Test-Fixture wurde ohne Änderung am Runtime-Code korrigiert und in `a18b03d0617b45eeee353197af97671a6249ecfe` festgehalten. Sie prüft nun sowohl denselben Checkpoint-Pfad als Tokenizer-Ziel als auch das Checkpoint-Sidecar als Tokenizer-Ziel.
+- Auf Commit `a18b03d0617b45eeee353197af97671a6249ecfe` sind alle **9 zugeordneten GitHub Check-Runs completed/success**: Node-Suite **944/944**, Backend-Syntax, Staging-Branch-CI mit Vite-Build, Dataset-Governance, Tokenizer und Architektur-/Training-/Checkpoint-/Inference-Suite. Der Training-Runner-Testlauf umfasst **32/32 Tests**; alle drei neuen Regressionstests sind einzeln als `ok` protokolliert.
+- Der separate Workflow `MESSINHO isolated engineering sandbox` blieb als Run `46229750224` `pending`, während der vorherige Run `46229702966` den Concurrency-Slot weiterhin `in_progress` belegte. Dieser separate Lauf wird ausdrücklich nicht als bestanden gewertet.
+- Der Staging-Service bleibt unverändert auf dem zuvor verifizierten Live-Code-Commit `c44dd42e36540c07b2260a9f43f6ac62783d0f2f`. AutoDeploy ist deaktiviert. Die neue Änderung betrifft ausschließlich den Offline-Trainingsrunner und seine Tests; daher wurde kein neuer Render-Deploy ausgelöst.
+- Die neuesten Render-Startup-Logs vom `2026-11-29T04:54:56Z` melden weiterhin `MESSINHO local scratch configured=false`; das eigene Modell ist nicht im Staging konfiguriert. Der zuvor bestandene datenmutationsfreie Health-/401-Smoke bleibt der letzte bestätigte Live-Routen-Nachweis. Ein authentifizierter Chat-Smoke würde Datenbankeinträge erzeugen und bleibt ohne gesonderte Zustimmung gesperrt.
+- Kein Render-Deploy in diesem Meilenstein, keine Supabase-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Production bleibt unangetastet.
