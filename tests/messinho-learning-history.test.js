@@ -45,7 +45,7 @@ test('rejects unknown fields, invalid score, type, concept and idempotency key',
 test('rejects unapproved rubric keys, free-text values and oversized rubric payloads', () => {
   assert.ok(normalizeMessinhoLearningAssessmentInput({ ...validInput, rubric_results: { private_note: 'personal data' } }, { now, allowedRubricKeys }).errors.includes('unknown_rubric_key'));
   assert.ok(normalizeMessinhoLearningAssessmentInput({ ...validInput, rubric_results: { accuracy: 'excellent' } }, { now, allowedRubricKeys }).errors.includes('invalid_rubric_value'));
-  assert.ok(normalizeMessinhoLearningAssessmentInput({ ...validInput, rubric_results: { accuracy: 90 } }, { now, allowedRubricKeys, maxRubricBytes: 128 }).errors.includes('rubric_too_large'));
+  assert.ok(normalizeMessinhoLearningAssessmentInput({ ...validInput, rubric_results: { accuracy: 90 } }, { now, allowedRubricKeys, maxRubricBytes: 8 }).errors.includes('rubric_too_large'));
 });
 
 test('history adapter enforces owner, verification, timestamps and expiry', () => {
