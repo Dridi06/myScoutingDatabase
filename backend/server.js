@@ -2507,7 +2507,9 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       // A missing scratch checkpoint must not suppress already curated first-party
       // foundations. Answer only when the exact question retrieves bounded knowledge;
       // never present this deterministic fallback as free-form model intelligence.
-      const isExplicitKnowledgeQuestion=/^(?:was ist|was sind|was bedeutet|was passiert bei|wie funktioniert|wie entsteht|wie berechne|wie erkläre|erkläre(?: mir)?|erklären sie|warum|welche|welcher|welches|what is|what are|what does|what happens|how does|how do|how to|explain|define)\\b/i.test(interpretedMessage.trim());
+      const knowledgeQuestionText=interpretedMessage.toLocaleLowerCase('de-DE').trim();
+      const knowledgeQuestionPrefixes=['was ist','was sind','was bedeutet','was passiert bei','wie funktioniert','wie entsteht','wie berechne','wie erkläre','erkläre','erklär mir','erklären sie','warum','welche','welcher','welches','what is','what are','what does','what happens','how does','how do','how to','explain','define'];
+      const isExplicitKnowledgeQuestion=knowledgeQuestionPrefixes.some(prefix=>knowledgeQuestionText===prefix||knowledgeQuestionText.startsWith(prefix+' '));
       const coreFallback=isExplicitKnowledgeQuestion?formatMessinhoCoreKnowledgeFallback(interpretedMessage):{status:'miss'};
       if(coreFallback.status==='available'){
         return respond({
