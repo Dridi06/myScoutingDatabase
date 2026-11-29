@@ -2495,3 +2495,45 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Damit existiert jetzt ein potenziell allowlist-kompatibler Derja-Pretraining-Kandidat; die zuvor festgestellte Lücke ist aber **nicht geschlossen**, bis Common-Crawl-/Quellrechte und Datenqualität menschlich bestätigt sind.
 - Keine Anwendungscodeänderung, keine Supabase-Operation, keine Render-Konfigurationsänderung und kein Production-Eingriff.
 - Nächster Schritt ist die konkrete Quellen-/Datenschutzprüfung und Native-Speaker-Stichprobe. Erst nach dokumentierter Freigabe darf eine Kopie außerhalb Git materialisiert und mit dem Projekt-Tokenizer exakt vermessen werden.
+
+
+## 127. Eigenständige Raw-Pretraining-Strecke mit Quellen- und Sprachgates — 2026-11-29
+
+### Implementierung
+- Neue, von der Dialog-SFT getrennte Strecke:
+  - `messinho-model/training/messinho_pretraining_pipeline.py`
+  - `messinho-model/training/messinho_pretraining_run.py`
+- Die Strecke trainiert ausschließlich das eigene, zufällig initialisierte MESSINHO-Transformer-Modell. Kein OpenAI-Modell und kein externer LLM-Runtime-Ersatz.
+- Vor Tokenizer-Fit/Training sind Dataset-Manifest und **jeder Datensatz** zu prüfen: explizite Dataset-Rechtefreigabe, per-record allowlisted source license, Quell-URL, Lizenzbeleg, Attribution, Source-Approval-Referenz, Content-Review, native Sprachprüfung und Privacy-Clearance.
+- Erforderlich sind alle sechs MESSINHO-Sprachprofile, mindestens zwei Dokumente je Profil, eindeutige Source-Record-IDs, keine identischen Texte, gültige Hash-/Record-Counts und mindestens 5 Mio. geschätzte Whitespace-Tokens.
+- Originale Quellsprach-Tags bleiben erhalten (z. B. `aeb` als Herkunftstag für nach menschlicher Prüfung zugeordnetes `ar-tn`). Der Laufbericht enthält Sprach- und Tokenverteilung pro Profil sowie Quellverteilung.
+- Train/Validation wird vor dem Tokenizer-Fit sprachstratifiziert getrennt; der Tokenizer wird ausschließlich auf dem Train-Split trainiert.
+- Der Vorbereitungsprozess lädt keine Daten herunter, genehmigt keine Quellen, speichert keine Rohtexte und startet kein Training automatisch.
+- Der explizite Runner schreibt ein Provenienz-/Metrik-Run-Report und einen Checkpoint im gemeinsamen, integritätsgeprüften Format. Er überschreibt keine vorhandenen Artefakte.
+- Neue Tests: 9 zusätzliche Fälle in `test_messinho_dataset_pipeline.py` und 2 Runner-Fälle in `test_messinho_train_run.py`; darunter Pending-/ShareAlike-/Privacy-/Sprachreview-Gates, Sprachstratifizierung, Tokenizer-Split, Artefaktschutz und lokaler Inference-Worker-Load eines synthetischen Test-Checkpoints.
+
+### CI-Nachweis und Einschränkung
+- Code-HEAD zum Prüfzeitpunkt: `be11aae92364c63e9be6ef83a25c9bc26f860707`.
+- MESSINHO Backend Syntax Run `46267394579`: completed/success.
+- MESSINHO Staging Branch CI Run `46267394604`: completed/success.
+- MESSINHO Node Tests Run `46267394646`: completed/success.
+- Diese drei Läufe bestätigen Node-Regression, Backend-Syntax und Vite-Build. Sie führen die Python-Pretraining-Tests nicht aus.
+- Dafür wurde `.github/workflows/messinho-governed-pretraining.yml` ergänzt; sie startet auf Pushes in den Staging-Branch und führt die beiden bestehenden Python-Testmodule aus. Der Push-Workflow-Lauf ist über die aktuell verfügbare GitHub-Run-Abfrage nicht sichtbar. Daher wird **kein erfolgreicher Python-Pretraining-CI-Lauf behauptet**.
+- Die vorherige from-scratch Modell-Testreihe `46264624964` war auf einem früheren Stand erfolgreich; sie ist kein Nachweis für die neu hinzugefügte Pretraining-Strecke.
+- Die neue Python-Strecke wurde nicht auf Render deployed, da sie keine Runtime-Änderung an der Web-App darstellt und ihr aktueller Python-CI-Abschluss nicht verifiziert werden konnte.
+
+### Unveränderte Pilot-Gates
+- Kein externer Datensatz wurde heruntergeladen, importiert oder freigegeben.
+- FineWeb2 Tunisian Arabic bleibt Candidate J mit ODC-By v1.0 plus Common-Crawl-Nutzungsbedingungen; die einzelnen Quellseiten benötigen Rechte-/Datenschutzprüfung und Native-Speaker-Audit.
+- 65 vorhandene Draft-/Review-Dialoge, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords.
+- Kein tokenizer artifact aus einem genehmigten Korpus, kein trainierter MESSINHO-Checkpoint, `local_model_status=not_configured`.
+- Der Staging-Service bleibt auf dem zuvor verifizierten Deploy-Commit `5c659c4a5b355f5aa56c3876176837b2d1f55428`; Startup und Data-API-Probe waren erfolgreich, aber direkter HTTP-Health-Aufruf und authentifizierter Live-Chat-Smoke sind weiterhin nicht nachgewiesen.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Umgebungsvariablenänderung und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Den neuen Python-Pretraining-Workflow über einen nachweisbaren grünen Lauf abschließen; Fehler beheben, falls vorhanden.
+2. Tatsächliche menschliche Sprach-, Fach- und Datenschutzreviews sowie Quellenrechte-Freigaben dokumentieren. Besonders die Common-Crawl-Ursprungsseiten dürfen nicht pauschal über die Dataset-Sammlungslizenz als freigegeben gelten.
+3. Erst danach einen rights-approved, sechs-sprachigen Korpus außerhalb Git bereitstellen, exakt vermessen und den eigenen Pretraining-Runner ausführen.
+4. Checkpoint/Tokenizer-Hash prüfen, 100-Fälle-Live-Benchmark ausführen und Qualität je Sprache durch Menschen bewerten.
+5. Erst nach grüner vollständiger CI den Runtime-Checkpoint auf genau dem Staging-Service aktivieren; danach direkten Health-HTTP- und authentifizierten Chat-Smoke durchführen.
+6. Pilot erst nach tatsächlicher Modellantwort und verifizierter Staging-Sitzung abnehmen.
