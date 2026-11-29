@@ -4057,3 +4057,37 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Render-Staging-Runtime bleibt auf `572f42645453b3b12c85d4d15a5963f447d537f5`.
 - Branch-HEAD liegt 25 Commits voraus, 0 dahinter. Der Diff enthält Evaluationsskripte/-tests, Migrationsquellen, eine nicht angewandte Ontologie-Proposal-Datei, Review-CSV, Tests und Dokumentation. Keine Änderung an `backend/server.js`, Frontend-Runtime oder Produktionsdaten festgestellt.
 - Kein Render-Deploy; AutoDeploy deaktiviert. Production unberührt.
+
+## 176. Verifizierter Checkpoint nach Evaluation-, Daten- und Ontologiearbeiten — 2026-11-29
+
+### Branch und Staging
+- Aktueller Branch-HEAD vor diesem Checkpoint: `d560d2bfc604892100cc621697b0960b469a2ac7`.
+- Render-Staging-Runtime: `572f42645453b3b12c85d4d15a5963f447d537f5`.
+- Vergleich: 25 Commits ahead, 0 behind. Enthalten sind Evaluationstool-Code/-Tests, fünf wiederhergestellte historische SQL-Quelldateien, der nicht angewandte Ontologie-v2-Entwurf, Domain-Paritätstest, Review-CSV und Dokumentation. Keine Änderung an `backend/server.js` oder Frontend-Runtime im Diff; kein Render-Deploy.
+- AutoDeploy bleibt deaktiviert; Production unberührt.
+
+### CI auf HEAD d560d2b
+- Safe Smoke `46288326454`: erfolgreich (Health-/unauthenticated-chat guard gegen laufendes Staging).
+- Node Tests `46288326493`: erfolgreich.
+- Backend-Syntax `46288326455`: erfolgreich.
+- Staging Branch CI / Build `46288326465`: erfolgreich.
+- From-scratch model tests `46288326444`: alle drei Jobs erfolgreich — Tokenizer, Architektur/Größenabschätzung, synthetische Trainingspipeline, Checkpoint-Integrität, Evaluationsmetriken, unabhängiger Dialogbenchmark, 100-Fälle-Benchmark v2, Live-Checkpoint-Benchmark-Harness, Improvement Planner, Inferenz und Scratch-Worker-Integration.
+- Zusätzliche Runs für den nachfolgenden Checkpoint: Linguistik-Contract `46288331684`, Backend-Syntax `46288331689`, Node Tests `46288331692` und Staging Branch CI `46288331723` erfolgreich.
+- Isolated Engineering Sandbox `46288326495` war bei letzter Prüfung noch pending. Frühere Baseline-Ausführung auf `396dcd...` war erfolgreich; diese ist kein Kandidaten-Patch-Nachweis.
+
+### Aktueller Daten-/Modellzustand in Supabase-Staging (read-only geprüft)
+- `messinho_agent_control`: `paused`, `stop_requested=true`.
+- `asi_training_runs`: 0.
+- Aktive Version `messinho_position_weights 1.1.0`: `trained=false`.
+- `messinho_domain_knowledge`: 0 Zeilen; `messinho_knowledge_concepts`: 1; `messinho_language_knowledge`: 84.
+- Keine Modellgewichte trainiert, kein finaler Checkpoint, kein authentifizierter Chat-Generierungstest.
+
+### Verbindliche nächste Reihenfolge
+1. Isolated Sandbox `46288326495` bis zum terminalen Ergebnis beobachten; Baseline nicht als Kandidaten-Patch-Erfolg ausgeben.
+2. Verbleibende Migration-Provenienz: `messinho_model_approval_metadata` und die Alias-/Duplikatgruppen abschließend objektgenau untersuchen. Keine Migration ausführen.
+3. Ontologie-v2-Entwurf nur nach separater Freigabe auf Staging anwenden; anschließend persistente Domain-Allowlist/Klassifikation und Tests auf alle 20 Runtime-Domänen synchronisieren.
+4. 65 Review-Drafts von qualifizierten Menschen prüfen lassen; Rechte, Datenschutz und alle Freigaben dokumentieren. Keine Trainingsfreigabe durch technische Checks ersetzen.
+5. Erst nach gültigem Datenkorpus Tokenizer fitten, eigenes Modell trainieren, Checkpoint verifizieren und echten 100-Fälle-/Live-Benchmark mit blinder menschlicher Bewertung ausführen.
+6. Agent bleibt pausiert, bis eine separate ausdrückliche Freigabe erfolgt.
+
+Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein Deploy und keine Production-Aktion in diesem Arbeitsblock.
