@@ -28,6 +28,7 @@ def sample_context():
         },
         "grammar_finding_codes": ["de_subject_verb_pattern", "ar_tn_word_order_candidate"],
         "sentence_structure_codes": ["clause_main_or_initial", "order_subject_before_verb_candidate"],
+        "semantic_concept_types": ["player_readiness", "performance_quality"],
         "semantic_relation_types": ["qualification_candidate", "causal_candidate", "conditional_candidate", "comparative_candidate", "temporal_candidate"],
         "action": {"mode": "answer", "explicit": False, "target_language": None, "requires_clarification": False},
         "dialogue": {
@@ -48,6 +49,7 @@ class LinguisticContextContractTests(unittest.TestCase):
         self.assertIsNot(result, source)
         self.assertEqual(result["language"]["confidence"], 0.91)
         self.assertEqual(result["dialogue"]["question_form"], "indirect")
+        self.assertEqual(result["semantic_concept_types"], ["player_readiness", "performance_quality"])
 
     def test_format_is_deterministic_and_marks_hints_as_heuristic(self):
         context = sample_context()
@@ -103,6 +105,14 @@ class LinguisticContextContractTests(unittest.TestCase):
             validate_linguistic_context(context)
         context = sample_context()
         context["sentence_structure_codes"] = ["invented_parse"]
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+        context = sample_context()
+        context["semantic_concept_types"] = ["invented_concept"]
+        with self.assertRaises(ValueError):
+            validate_linguistic_context(context)
+        context = sample_context()
+        context["semantic_concept_types"] = ["player_readiness"] * 11
         with self.assertRaises(ValueError):
             validate_linguistic_context(context)
         context = sample_context()
