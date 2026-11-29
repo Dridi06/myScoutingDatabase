@@ -122,7 +122,7 @@ const SUBDOMAIN_RULES = [
   ['geography','demographics',/\b(demografie|demographics|bevölkerungsstruktur|population distribution)\b/u],
   ['geography','human_geography',/\b(sozialgeographie|humangeographie|human geography|wirtschaftsgeographie|urban geography|stadtgeographie)\b/u],
   ['geography','physical_geography',/\b(physische geographie|physical geography|geomorphologie|hydrologie|ozeanographie|geographie|geografie|geography)\b/u],
-  ['linguistics','sociolinguistics',/\b(soziolinguistik|sprachvariation|register|soziolekt|dialekt|sprachgemeinschaft|sociolinguistics|style shifting)\b/u],
+  ['linguistics','sociolinguistics',/\b(soziolinguistik|sprachvariation|sprachregister|registervariation|register variation|soziolekt|dialekt|sprachgemeinschaft|sociolinguistics|style shifting)\b/u],
   ['linguistics','discourse_analysis',/\b(diskursanalyse|kohäsion|kohärenz|anapher|konnektor|diskursmarker|discourse analysis|discourse coherence)\b/u],
   ['linguistics','computational_linguistics',/\b(computerlinguistik|computational linguistics|natural language processing|nlp|sprachverarbeitung|morphologische analyse|syntaktisches parsing)\b/u],
   ['linguistics','prosody',/\b(prosodie|prosodisch\w*|intonation|intonationskontur|satzakzent|sprechmelodie|prosody|intonation contour)\b/u],
