@@ -8,11 +8,13 @@ test('maps existing linguistic and dialogue engines into bounded scratch metadat
     [{ role: 'assistant', text: 'Welche Liga meinst du?' }],
     'scout'
   );
-  assert.equal(context.version, 'messinho-linguistic-context-v4');
+  assert.equal(context.version, 'messinho-linguistic-context-v5');
   assert.ok(['de', null].includes(context.language.primary_language));
   assert.equal(context.dialogue.follow_up_signal, 'pending_question_reply');
   assert.equal(context.dialogue.assistant_awaiting_answer, true);
   assert.ok(context.semantic_cues.uncertainty_cues.length <= 5);
+  assert.ok(context.semantic_concept_types.includes('player_readiness'));
+  assert.ok(context.semantic_concept_types.includes('development'));
   assert.ok(context.semantic_cues.contrast_cues.length <= 5);
   assert.ok(context.segments.length <= 4);
   assert.equal(Object.hasOwn(context, 'source_text'), false);
@@ -29,7 +31,7 @@ test('preserves safe empty/ambiguous language states without inventing a languag
 test('filters all adapter fields to the strict contract allow-list', () => {
   const context = buildMessinhoScratchLinguisticContext('Hallo, ich bin vielleicht bereit.');
   assert.deepEqual(Object.keys(context).sort(), [
-    'action', 'dialogue', 'grammar_finding_codes', 'language', 'segments', 'semantic_cues', 'semantic_relation_types', 'sentence_structure_codes', 'version'
+    'action', 'dialogue', 'grammar_finding_codes', 'language', 'segments', 'semantic_concept_types', 'semantic_cues', 'semantic_relation_types', 'sentence_structure_codes', 'version'
   ]);
   assert.deepEqual(Object.keys(context.action).sort(), ['explicit', 'mode', 'requires_clarification', 'target_language']);
   assert.ok(context.sentence_structure_codes.length <= 24);
@@ -44,7 +46,7 @@ test('reuses sentence structure, semantic relations and explicit language action
   const context = buildMessinhoScratchLinguisticContext(
     'Bitte übersetze den Spielerbericht ins Englische. Der Spieler ist vielleicht bereit, aber er kann sich entwickeln.'
   );
-  assert.equal(context.version, 'messinho-linguistic-context-v4');
+  assert.equal(context.version, 'messinho-linguistic-context-v5');
   assert.equal(context.action.mode, 'translate');
   assert.equal(context.action.explicit, true);
   assert.equal(context.action.target_language, 'en');
@@ -59,7 +61,7 @@ test('passes indirect question form through the bounded scratch metadata contrac
   const context = buildMessinhoScratchLinguisticContext(
     'I was wondering whether the player is ready for U19.'
   );
-  assert.equal(context.version, 'messinho-linguistic-context-v4');
+  assert.equal(context.version, 'messinho-linguistic-context-v5');
   assert.equal(context.dialogue.question_form, 'indirect');
   assert.equal(Object.hasOwn(context, 'source_text'), false);
 });
