@@ -230,7 +230,7 @@ test('scratch cognitive mode validates local intent output without calling a mod
   assert.equal(result.decision.intent, 'conversation');
   assert.equal(result.model_runtime, 'messinho-scratch');
   assert.equal(result.provider_independent, true);
-  assert.equal(workerPayload.linguisticContext.version, 'messinho-linguistic-context-v4');
+  assert.equal(workerPayload.linguisticContext.version, 'messinho-linguistic-context-v5');
   assert.equal(workerPayload.messages[0].role, 'system');
   assert.match(workerPayload.messages[0].content, /Required JSON schema/);
   assert.match(workerPayload.messages[0].content, /memory_items/);
