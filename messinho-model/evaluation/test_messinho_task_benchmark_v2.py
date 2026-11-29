@@ -79,7 +79,7 @@ class TaskBenchmarkV2Tests(unittest.TestCase):
         for payload in (duplicate_top_level, duplicate_nested):
             with self.subTest(payload=payload), tempfile.TemporaryDirectory() as folder:
                 path = Path(folder) / "duplicate.jsonl"
-                path.write_text(payload + "\\n", encoding="utf-8")
+                path.write_text(payload + "\n", encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
                     load_benchmark(path)
 
@@ -90,9 +90,9 @@ class TaskBenchmarkV2Tests(unittest.TestCase):
         )
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "duplicate.jsonl"
-            path.write_text(valid + "\\n" + valid.replace(
+            path.write_text(valid + "\n" + valid.replace(
                 '"id":"case_v2_x"', '"id":"case_v2_y","id":"case_v2_z"'
-            ) + "\\n", encoding="utf-8")
+            ) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "line 2: duplicate JSON key"):
                 load_benchmark(path)
 
