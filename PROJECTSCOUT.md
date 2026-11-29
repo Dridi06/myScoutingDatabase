@@ -1354,3 +1354,37 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Ein trainierter eigener MESSINHO-Checkpoint und ein freigegebener Trainingskorpus fehlen weiterhin.
 - Der vollständige 100-Fälle-Modellbenchmark bleibt an einen echten, freigegebenen Checkpoint gebunden.
 - Production bleibt unangetastet.
+
+## 84. Record-level Lizenz- und Rechteprüfung für heterogene Trainingsquellen — 2026-11-29
+
+### Audit-Fund
+- Die bisherige Dataset-Governance prüfte Rechte, Herkunft und Freigabe auf Dataset-Ebene sowie Sprache, Aufgabe und menschliche Inhaltsprüfung auf Record-Ebene.
+- Für Quellen wie German Commons reicht eine einzige Dataset-Lizenz nicht aus: die einzelnen Dokumente besitzen eigene Lizenzmetadaten. Die bestehende JSONL-Schema-Allowlist hätte das rohe Feld `license` abgewiesen, aber es gab noch keinen expliziten normalisierten Record-Level-Rechtevertrag.
+
+### Umsetzung
+- `messinho-model/datasets/messinho_dataset_manifest.py`: neues boolesches Manifestfeld `record_level_rights_required`, standardmäßig `false` für homogene/project-authored Datensätze.
+- `messinho-model/datasets/messinho_dataset_schema.py`: optionale, aber zusammenhängend validierte Source-Felder für Dataset-ID, Record-ID, URI, exakte Lizenz-Identifier, Lizenzbeleg, Attribution, Rechte-Status, Reviewer und Freigabereferenz.
+- `messinho-model/datasets/messinho_corpus_readiness.py`: wenn das Manifest `record_level_rights_required=true` setzt, muss jeder Record vollständige Source-Rechte-Metadaten enthalten.
+- `messinho-model/training/messinho_dataset_pipeline.py`: dieselbe Prüfung läuft vor Tokenizer-Fit und vor jeder Tokenisierung. Ein fehlender oder nicht freigegebener Source-Record kann keinen Tokenizer erzeugen.
+- Unbekannte Record-Felder werden abgewiesen. Das rohe German-Commons-Feld `license` muss deshalb kontrolliert in `source_license_identifiers` normalisiert werden; die exakten Lizenz-Identifier bleiben erhalten.
+- `Various`, `NOASSERTION`, unbekannte, nicht-kommerzielle (`NC`) und No-Derivatives (`ND`) Kennzeichnungen werden unabhängig von einem versehentlich gesetzten Record-Status `approved` blockiert.
+- Dataset-Level-Freigabe, Record-Level-Freigabe und menschliche Inhaltsprüfung bleiben getrennte Gates.
+
+### Tests und CI
+- Readiness-Tests decken vollständige und fehlende Record-Level-Metadaten, pending Source-Rechte, unklare/NC/ND-Lizenzen, malformed License-Listen und unbekannte Felder ab.
+- Dataset-Pipeline-Tests prüfen, dass fehlende oder nicht genehmigte Source-Rechte vor dem Tokenizer-Fit abbrechen und dass vollständig freigegebene synthetische Fixtures nur den Vorbereitungsweg erreichen.
+- Manifest-Tests prüfen Typvalidierung und Roundtrip des neuen Flags.
+- Code-HEAD `6f4d226540ad13f3c8d7e7818150d6d0b7bb6e68`: Node-Tests **940/940 bestanden**, Backend-Syntax erfolgreich, Staging-Branch-CI und Vite-Production-Build erfolgreich, From-scratch-Architecture-/Tokenizer-/Dataset-Governance-Tests erfolgreich.
+- Der separate isolierte Engineering-Sandbox-Workflow stand bei diesem HEAD noch auf `pending` ohne gestarteten Job und wird nicht als bestanden behauptet.
+
+### Korpusstatus und Grenzen
+- Der Korpus bleibt nicht trainierbar. Drei Projekt-Drafts umfassen zusammen 65 Beispiele und rund 2.576 geschätzte Whitespace-Tokens: kanonischer 17er-Draft 639 Tokens, deutscher/englischer 24er-Draft 996 Tokens, mehrsprachiger 24er-Draft 941 Tokens.
+- Der automatisierte kanonische Readiness-Lauf auditiert den 17er-Draft separat; die beiden 24er-Drafts bleiben eigenständige Review-Queue-Dateien mit Platzhalter-Hash und `pending`-Rechtestatus.
+- Diese Werte sind keine MESSINHO-Tokenizer-Zählung. Es wurde kein externer Datensatz heruntergeladen oder importiert, kein Manifest freigegeben und kein echter Trainingslauf gestartet.
+- Die Quellprüfung liegt in `docs/checkpoints/MESSINHO_TRAINING_SOURCE_REVIEW_20261129.md`. German Commons und OASST1 sind nur Kandidaten zur formalen Prüfung; kein Dataset ist freigegeben.
+
+### Pilot-Gates
+- Kein trainierter eigener MESSINHO-Checkpoint/Tokenizer ist nachgewiesen.
+- Render-Workspace-Auswahl ist nicht bestätigt. Kein Render-Zugriff und kein Deployment.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung.
+- Production bleibt unangetastet. Der 100-Fälle-Modellbenchmark bleibt an einen echten, freigegebenen Checkpoint gebunden.
