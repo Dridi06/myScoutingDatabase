@@ -2200,3 +2200,17 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Diese Änderung ist zunächst Code-/Dokumentationsarbeit. CI für den neuen Commit muss noch erfolgreich abgeschlossen werden; bis dahin keine neuen Pass-Zahlen behaupten.
 - Keine Supabase-Migration, keine Datenbankmutation, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und kein Production-Eingriff.
 - Trainingsstatus bleibt unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+## 114. Retrieval- und Ontologie-Regressions bereinigt — 2026-11-29
+
+- Der CI-Lauf `46261413554` bestätigte die neuen Neuroscience- und Advanced-Domain-Retrieval-Fälle, zeigte aber einen fehlerhaften Football-Tupel-Eintrag in `DOMAIN_RULES`: Dort war eine dreiteilige Subdomain-Regel an einer Stelle abgelegt, die nur Domain-/RegExp-Paare verarbeitet.
+- Die Football-Regel wurde in `SUBDOMAIN_RULES` verschoben. Eine fehlende Array-Kommatrennung wurde ergänzt; für die neue Ethik-Folgenabschätzung wurde die vorhandene `applied_ethics`-Subdomain angebunden.
+- Die Retrieval-Coverage-Tests verwenden nun `getMessinhoCoreKnowledgeEntries()` statt Quelltext-RegEx-Parsing. Damit zählt der Test die tatsächlichen Runtime-Core-Einträge und ist nicht von Formatierungs- oder Zwischencommit-Unterschieden abhängig.
+- Die Ontologie-Tests wurden auf 166 Einträge und 19 Linguistik-Konzepte aktualisiert.
+- Die Core-Routing-Regeln erkennen nun Soziolinguistik, Diskursanalyse, Computerlinguistik und Prosodie als Linguistik; neue Einträge bleiben Metadatenklassifikation und werden nicht in die Datenbank aktiviert.
+- Fix-Commit für die Ontologie-Regeln: `4a3c0f3a5358115b9fafddb9d3b551c7e0271ae5`.
+- Ein neuer CI-Lauf auf exakt diesem Fix-Stand ist noch nicht bestätigt; frühere Fehlläufe werden nicht als bestanden ausgegeben.
+- Wissensbestand unverändert: 166 eindeutige Einträge (55 Core, 64 General World, 47 Medical/Sports); 71 foundational, 68 intermediate, 27 advanced, 0 specialist.
+- Keine Render-Deployment-Aktion, keine Supabase-Schreiboperation, keine Migration, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+- Trainingsstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
