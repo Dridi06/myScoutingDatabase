@@ -51,13 +51,24 @@ test('real Supabase PostgREST client sends the user JWT on every recursive read'
     });
 
     if (url.pathname.endsWith('/messinho_knowledge_links')) {
-      return new Response(JSON.stringify(links), {
+      const requested = url.searchParams.get('from_concept_id') || '';
+      const ids = requested.startsWith('in.(')
+        ? requested.slice(4, -1).split(',').map(value => value.replace(/^"|"$/g, ''))
+        : [];
+      const visibleLinks = links.filter(link => ids.includes(link.from_concept_id));
+      return new Response(JSON.stringify(visibleLinks), {
         status: 200,
         headers: { 'Content-Type': 'application/json' }
       });
     }
     if (url.pathname.endsWith('/messinho_knowledge_concepts')) {
-      return new Response(JSON.stringify(concepts), {
+      const requested = url.searchParams.get('concept_key') || url.searchParams.get('id') || '';
+      const values = requested.startsWith('in.(')
+        ? requested.slice(4, -1).split(',').map(value => value.replace(/^"|"$/g, ''))
+        : [];
+      const column = url.searchParams.has('concept_key') ? 'concept_key' : 'id';
+      const visibleConcepts = concepts.filter(concept => values.includes(String(concept[column])));
+      return new Response(JSON.stringify(visibleConcepts), {
         status: 200,
         headers: { 'Content-Type': 'application/json' }
       });
