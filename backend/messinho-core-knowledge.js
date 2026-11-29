@@ -8,6 +8,7 @@
  */
 import { classifyMessinhoKnowledgeDomain } from './messinho-domain-knowledge.js';
 import { MESSINHO_MEDICAL_SPORTS_KNOWLEDGE } from './messinho-medical-sports-knowledge.js';
+import { MESSINHO_GENERAL_WORLD_KNOWLEDGE } from './messinho-general-world-knowledge.js';
 
 export const MESSINHO_CORE_KNOWLEDGE_VERSION = '1.1.0';
 export const MESSINHO_CORE_KNOWLEDGE_UPDATED_AT = '2026-11-29';
@@ -36,11 +37,23 @@ const PACK = Object.freeze([
   {key:'computer.testing',domain:'computer_science',level:'foundational',title:'Softwaretests und Verifikation',keywords:['software','programmierung','test','tests','qualität','verifikation','validierung'],definition:'Tests liefern Evidenz dafür, dass ausgewählte Eingaben und Abläufe erwartetes Verhalten zeigen. Unit-, Integrations- und End-to-End-Tests prüfen unterschiedliche Ebenen. Ein grüner Testlauf beweist nicht die Fehlerfreiheit des gesamten Systems.',limitations:['Testabdeckung, Testqualität, reale Betriebsbedingungen, Sicherheit und Monitoring müssen ergänzend betrachtet werden.']},
   {key:'football.scouting-context',domain:'football',level:'foundational',title:'Kontextabhängige Spielerbewertung',keywords:['fußball','fussball','fußballspieler','fussballspieler','spieler','spielerbewertung','bewerte','bewertung','scouting','position','leistung','taktik','transfer'],definition:'Spielerleistung muss im Kontext von Position, Rolle, Spielstil, Liga, Teamaufgabe, Gegnerniveau, Einsatzzeit, Alter und Datenqualität bewertet werden. Kennzahlen sind Hinweise und keine kontextfreien Wahrheiten.',limitations:['Vergleiche über Ligen, Rollen und Datenanbieter hinweg benötigen Normalisierung und transparente Unsicherheit.']},
   {key:'general.systems-thinking',domain:'general',level:'foundational',title:'Systemdenken und Wechselwirkungen',keywords:['system','wechselwirkung','komplexität','fachübergreifend','modell','ursache'],definition:'In komplexen Systemen beeinflussen sich mehrere Faktoren gegenseitig. Eine Änderung kann direkte, indirekte und verzögerte Folgen haben. Gute Analysen benennen Systemgrenzen, Annahmen, Rückkopplungen und mögliche Nebenwirkungen.',limitations:['Ein vereinfachtes Modell bildet nie alle Aspekte der Wirklichkeit ab; Schlussfolgerungen müssen innerhalb seiner Grenzen bleiben.']}
-  ,...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE
+  ,...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE,
+  ...MESSINHO_GENERAL_WORLD_KNOWLEDGE
 ]);
 
 const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const STOP = new Set(['aber','auch','auf','aus','bei','das','dass','dem','den','der','des','die','ein','eine','einem','einen','einer','eines','für','im','in','ist','mit','oder','und','von','was','wie','wird','werden','kann','können','nach','über','the','and','for','with','what','how','is','are','was','were','to','of','a','an','in','on']);
+
+function classifyCoreKnowledgeDomain(question) {
+  const q = normalize(question);
+  const extended = [
+    ['psychology', /\\b(psychologie|psychologisch|motivation|gedächtnis|kognition|aufmerksamkeit|wahrnehmung|stress|resilienz|selbstwirksamkeit)\\b/],
+    ['geography', /\\b(geographie|geografie|demographie|bevölkerung|klima|kontinent|gebirge|ozean|breitengrad|längengrad|kartenprojektion|urbanisierung)\\b/],
+    ['economics', /\\b(wirtschaft|ökonomie|inflation|teuerung|bruttoinlandsprodukt|bip|angebot|nachfrage|opportunitätskosten|geldpolitik|zentralbank|leitzins)\\b/],
+    ['research_methods', /\\b(wissenschaft|forschung|evidenz|quellenkritik|studiendesign|randomisierung|kausalität|kalibrierung|szenario|prognose)\\b/]
+  ];
+  return extended.find(([, pattern]) => pattern.test(q))?.[0] || classifyMessinhoKnowledgeDomain(question);
+}
 
 export function getMessinhoCoreKnowledgeManifest() {
   const domains = [...new Set(PACK.map(item => item.domain))].sort();
@@ -62,7 +75,7 @@ export function formatMessinhoCoreKnowledgeFallback(question,{limit=3}={}) {
 export function getMessinhoCoreKnowledgeContext(question,{limit=6}={}) {
   const q = new Set(normalize(question).split(' ').filter(token => token.length>2 && !STOP.has(token)));
   if (!q.size) return {status:'miss',version:MESSINHO_CORE_KNOWLEDGE_VERSION,items:[]};
-  const detectedDomain = classifyMessinhoKnowledgeDomain(question);
+  const detectedDomain = classifyCoreKnowledgeDomain(question);
   const ranked = PACK.map(item => {
     const words = new Set(normalize([item.title,item.domain,item.definition,item.formula||'',...item.keywords].join(' ')).split(' '));
     const overlap = [...q].filter(token => words.has(token)).length;
