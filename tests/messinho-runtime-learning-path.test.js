@@ -8,10 +8,10 @@ import {
 test('runtime curricula cover every curated knowledge entry exactly once',()=>{
  const summary=getMessinhoRuntimeCurriculumSummary();
  assert.equal(summary.curriculum_count,20);
- assert.equal(summary.runtime_entry_count,166);
- assert.equal(summary.curriculum_concept_count,166);
- assert.equal(summary.unique_curriculum_concept_count,166);
- assert.equal(summary.mapped_concept_count,166);
+ assert.equal(summary.runtime_entry_count,185);
+ assert.equal(summary.curriculum_concept_count,185);
+ assert.equal(summary.unique_curriculum_concept_count,185);
+ assert.equal(summary.mapped_concept_count,185);
  assert.deepEqual(summary.unmapped_concepts,[]);
  assert.deepEqual(summary.runtime_entries_without_curriculum,[]);
 });
