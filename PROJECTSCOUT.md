@@ -1037,3 +1037,69 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 1. CI des Lernhistorie-Moduls vollständig abwarten und alle Test-/Syntax-/Buildfehler beheben.
 2. Danach die reine Backend-Policy für serverseitige Verifikation und Idempotenz als isolierte, testbare Funktionen ergänzen.
 3. Erst nach fachlicher Freigabe von Aufbewahrung, Sichtbarkeit, Rubriktypen und Adminmodell eine Staging-Migration vorbereiten. Ausführung, Testdaten und Deployment bleiben separat freigabepflichtig.
+
+
+## 71. Lernhistorie-Verifikation, CI und Chatbot-Reifegrad-Audit — 2026-11-29
+
+### A. Sichere Verifikationslogik ergänzt
+- `backend/messinho-learning-history.js` enthält zusätzlich `verifyMessinhoLearningAssessment`.
+- Admin-Verifikation akzeptiert nur ein serverseitig geladenes Profil mit `role='admin'`, `approved=true` und `approval_status='approved'`. Ein Scout- oder nicht freigegebener Account wird abgewiesen.
+- Deterministische Verifikation verlangt ein serverseitig ausgeführtes, erfolgreiches Ergebnis und exakt dieselbe Rubrikversion wie das Assessment.
+- `buildMessinhoLearningIdempotencyScope` erzeugt den Owner-/Idempotency-Key-Verbund für den späteren Datenbank-Unique-Constraint. Die eigentliche Duplikatvermeidung ist noch nicht implementiert, weil dafür eine transaktionale Persistenzschicht erforderlich ist.
+- Die Verifikationsfunktion ist ein reiner Policy-Helper, kein Authentifizierungsmechanismus. Der Aufrufer muss das Profil und die Rubrikbewertung aus vertrauenswürdigen serverseitigen Quellen laden; die Funktion ist nicht direkt als Client-Endpoint freizugeben.
+- Testumfang des neuen Lernhistorie-Moduls: 10 gezielte Tests, darunter Admin-/Scout-Trennung, Server-Rubrik, Idempotenz-Scope, Manipulationsschutz, Owner-Isolation und Ablauf.
+
+### B. CI-Ergebnis für den aktuellen Branch-Checkpoint
+- Aktueller Branch: `feature/messinho-conversation-engine`.
+- Aktueller HEAD bei der Prüfung: `accede49a490a17f1de075be7a56ace9cb8a839c`.
+- GitHub Actions auf diesem HEAD:
+  - Node-Testlauf (PR) erfolgreich: **950/950 Tests bestanden**, 0 fehlgeschlagen.
+  - Backend-Syntaxprüfung erfolgreich.
+  - Staging-Branch-CI einschließlich Regression, Syntax und Vite-Build erfolgreich.
+  - Der zusätzliche Push-Node-Testlauf befand sich noch im Cleanup; der gleichwertige PR-Testlauf auf exakt demselben HEAD war bereits erfolgreich.
+  - Der isolierte Engineering-Sandbox-Workflow war noch pending; daraus wird kein erfolgreicher Kandidatenlauf abgeleitet.
+- Die 950 Tests sind ein Repository-Gesamttest. Die 10 neuen Lernhistorie-Tests sind darin enthalten; sie sind keine 950 eigenständigen MESSINHO-Fachkompetenztests.
+
+### C. Reale Staging-/Deployment-Abgrenzung
+- Render-STAGING-Service: `myscoutingdatabase-messinho-staging`, Branch `feature/messinho-conversation-engine`, AutoDeploy ausdrücklich deaktiviert.
+- Der zuletzt als `live` gemeldete Staging-Deploy stammt vom Commit `63804884f7922a2d8fe8390801999b2ca819e114` (28.11.2026), nicht vom aktuellen HEAD `accede49...`.
+- Damit ist der aktuelle Lernhistorie-Code CI-geprüft, aber noch nicht auf dem laufenden Staging-Service ausgerollt oder dort Ende-zu-Ende getestet.
+- Es wurde kein Render-Deploy ausgelöst. Production-Service und Production-Branch blieben unangetastet.
+
+### D. Chatbot-Reifegrad — ehrliche Bestandsaufnahme
+Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende-Freigabe:
+
+| Bereich | Nachgewiesener Stand | Noch offen |
+|---|---|---|
+| Chat-Oberfläche | Chat-UI, feste Chatfläche, unabhängiges Nachrichten-Scrolling, mobile Eingabe und Formatierung sind durch Regressionstests abgedeckt. | Vollständiger iOS-/Android-/Desktop-Abnahmelauf mit echten Nutzerrollen. |
+| Natürliche Gespräche | Gesprächsklassifikation, Dialogzustand, Kontext-/Themenkontinuität, Rückfragen, linguistische und pragmatische Kontextmodule sowie Antwortkomposition sind im Code vorhanden. | Laufende Gesprächsqualität in echten, langen Mehrturn-Sitzungen systematisch bewerten. |
+| Modell-Runtime | Providerneutraler Runtime-Adapter vorhanden; OpenAI-Umgebungsvariablen werden nicht als Credential-/Fallback-Konfiguration verwendet. | Die tatsächlich konfigurierte Runtime auf Staging prüfen; keine unbekannten Secrets oder Providerkonfigurationen als nachgewiesen behaupten. |
+| Eigenes Sprachmodell | Eigene Transformer-Architektur, Tokenizer, Trainingspipeline, Inferenz, Checkpoint-Verwaltung und lokaler Python-Bridge-Code vorhanden. | Kein trainierter, freigegebener MESSINHO-Checkpoint im Repository nachgewiesen; lokale Inferenz verlangt explizite Checkpoint- und Tokenizer-Artefakte. Das Modell ist daher noch kein eigenständig trainierter, produktionsfähiger Gesprächs-LLM. |
+| Trainingsdaten | Kleine projektgeschriebene Dialogentwürfe und mehrsprachige Datenentwürfe sind vorhanden. | Die geprüften Manifeste stehen auf `rights_status='pending'`, Approver/Approval-Referenz fehlen; sie sind ausdrücklich nicht trainierbar. Der geplante 5-Millionen-Token-Pilot ist noch kein vorhandener, freigegebener Korpus. |
+| Gesprächs-/Agentengedächtnis | Conversation-, Agent-Memory- und Trace-Strukturen sind im Projekt vorhanden. | Die neue dauerhafte Lernhistorie ist noch nicht mit DB, API oder UI verbunden; echte persistente Assessments existieren noch nicht. |
+| Wissenssystem | Versionierter Knowledge Graph, Rechte-/Gültigkeitsfilter, rekursive prerequisite-Auflösung und Qualitätsmetriken vorhanden. | Der reale Staging-Wissensbestand enthält keine mehrstufige Linkkette; echte HTTP-JWT- und umfangreiche Datenketten-Smoke-Tests bleiben offen. |
+| 100 Scouting-Funktionen | 100 Capability-IDs in vier Kataloggruppen (Analyse, Bewertung, Lernen, Recherche). Der Registry-Status klassifiziert 27 als bestehende Kernimplementierung und 73 als teilweise bzw. weiter zu validierende Implementierung. | 100 vollständig integrierte und durch echte Daten bestätigte Funktionen sind ausdrücklich nicht nachgewiesen. |
+| Recherche/Scouting | Spieler-/Marktrecherche, Evidenzprüfung, Datenkontext, Scoring und Orchestrierung sind implementiert. | Vollständige Quellenabdeckung, Rechteprüfung und Ende-zu-Ende-Auswertung realer historischer Spieler-/Teamdaten. |
+| Prognosen | Trend-/Kohorten- und Marktwertprognosebausteine sowie automatisierte Tests vorhanden. | Reale verifizierte historische Daten, Kalibrierung gegen tatsächliche Ergebnisse und belastbare Prognosegüte. |
+| Autonomie | Agent-Planung, Capability-Ausführung, Admin-Steuerung und Sandbox-Dispatch-Code vorhanden; Teile unit-getestet. | Dauerhafte Laufhistorie, isolierter Kandidatenlauf mit Ergebnisrückgabe, reale Staging-Freigabe und sichere autonome Zyklen noch nicht vollständig Ende-zu-Ende nachgewiesen. |
+| Sicherheit/Rollen | Auth-/Rollenbausteine, owner-scoped Speicher und RLS-Prüfungen vorhanden. | Vollständige adversariale Mandanten-, Prompt-Injection-, Sandbox- und Rollenprüfung gegen laufendes Staging. |
+
+### E. Prozentangabe und Fertigstellungsurteil
+- Der vorhandene `backend/messinho-maturity.js`-Bericht bewertet einen älteren, explizit datierten Snapshot vom 27.11.2026 mit **47 von 95 Punkten = 49 % Reifegrad**. Seine Basis ist Commit `5c2676a85d5e5f126445bebfc1d7bc775d128cae`; diese Zahl ist kein neu berechneter Fertigstellungsgrad für den aktuellen HEAD.
+- Die 950/950 bestandenen Repository-Tests zeigen eine starke automatisierte Codebasis, beweisen aber weder trainierte Modellgewichte noch Datenrechte, echte Chatqualität oder autonome Staging-Betriebsfähigkeit.
+- Gesamturteil: MESSINHO ist ein weit entwickelter Chatbot-/Agenten-Prototyp mit vielen integrierten Bausteinen, aber **noch kein fertig abgenommener Allround-Chatbot** und noch keine eigenständig trainierte, providerunabhängige Sprachintelligenz im produktionsreifen Sinn.
+- Ein präziser neuer Prozentwert wird erst nach einem aktualisierten, evidenzbasierten Reifegrad-Audit vergeben. Bis dahin bleibt 49 % der letzte dokumentierte Reifegrad-Referenzwert, nicht eine behauptete aktuelle Fertigstellungsquote.
+
+### F. Verbindliche nächste Schritte
+1. CI-/Syntax-/Regressionsergebnis auf dem aktuellen HEAD festhalten und den noch offenen Sandbox-Workflow separat bewerten.
+2. Lernhistorie-Verifikation und Idempotenz in eine eng begrenzte serverseitige Persistenzschicht integrieren; vorher Retention, private Sichtbarkeit und Adminmodell entscheiden.
+3. Vollständige Staging-Endpunkte für Gespräch, Memory, Rollen, Wissenszugriff und Assessment mit einem freigegebenen Testkonto Ende-zu-Ende prüfen.
+4. Eigenes Modell: Trainingsdaten rechtlich/reviewer-seitig freigeben, Korpus-Readiness erfüllen, Pilot trainieren, Checkpoint/Tokenizer verifizieren, Benchmark v2 ausführen und schwache Bereiche iterativ verbessern.
+5. Die 100 Capabilities anhand realer Daten und reproduzierbarer Tests einzeln von partial auf nachgewiesen umstellen.
+6. Erst nach Staging-Abnahme einen separaten Produktionsplan vorlegen. Kein Deployment und keine Datenbankmigration ohne gesonderte Freigabe.
+
+### Sicherheits- und Änderungsgrenzen
+- Keine Datenbankmigration, keine RLS-/Grant-Änderung, keine Datenmutation und kein Testkonto angelegt.
+- Kein Render-Deployment; AutoDeploy für MESSINHO-STAGING bleibt aus.
+- Production wurde nicht verändert.
+- Keine OpenAI-Abhängigkeit als Modellkern eingeführt.
