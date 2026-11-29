@@ -118,13 +118,13 @@ def _document_shingle_hashes(text: str) -> tuple[set[int], bool]:
         for character in normalized
         if unicodedata.category(character) not in {"Mn", "Me"}
     )
-    tokens = re.findall(r"[^\\W_]+", normalized, flags=re.UNICODE)
+    tokens = re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
     short_document = len(tokens) < 3
     if short_document:
         shingles = {" ".join(tokens) or normalized.strip()}
     else:
         shingles = {
-            "\\x1f".join(tokens[index:index + 3])
+            "\x1f".join(tokens[index:index + 3])
             for index in range(len(tokens) - 2)
         }
     if len(shingles) > MAX_UNIQUE_SHINGLES_PER_DOCUMENT:
