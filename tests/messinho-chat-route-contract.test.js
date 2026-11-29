@@ -89,3 +89,12 @@ test('read-only runtime learning path is routed before ordinary conversation', a
   assert.match(branch, /model_weights_changed:false/);
   assert.doesNotMatch(branch, /requestMessinhoModelCompletion|fetch\(/);
 });
+
+
+test('high-confidence corrected German text is re-analyzed and the same interpreted text feeds lexical retrieval', async () => {
+  const route = chatRoute(await sourcePromise);
+  assert.match(route, /correctionApplied\?buildMessinhoLinguisticContext\(interpretedMessage,safeContextHistory\):baseLinguisticContext/);
+  assert.match(route, /findMessinhoLanguageKnowledge\(db,interpretedMessage,safeContextHistory\)/);
+  assert.ok(route.indexOf('const interpretedMessage=') < route.indexOf('const linguisticContext='));
+  assert.ok(route.indexOf('const linguisticContext=') < route.indexOf('findMessinhoLanguageKnowledge'));
+});
