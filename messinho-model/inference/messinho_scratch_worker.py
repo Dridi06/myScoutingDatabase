@@ -45,36 +45,82 @@ def _read_integer(path: Path) -> int | None:
     return int(raw) if raw.isdigit() else None
 
 
+def _cgroup_memory_directories(
+    cgroup_root: Path, proc_cgroup_path: Path
+) -> tuple[list[Path], list[Path]]:
+    """Resolve the current cgroup and all ancestors for v2 and v1 layouts."""
+    v2_paths = [cgroup_root]
+    v1_root = cgroup_root / "memory"
+    v1_paths = [v1_root]
+    try:
+        lines = proc_cgroup_path.read_text(encoding="ascii").splitlines()
+    except (OSError, UnicodeError):
+        lines = []
+    for line in lines:
+        parts = line.split(":", 2)
+        if len(parts) != 3:
+            continue
+        hierarchy, controllers, group_path = parts
+        relative = Path(group_path.lstrip("/"))
+        if any(part == ".." for part in relative.parts):
+            continue
+        if hierarchy == "0" and controllers == "":
+            v2_paths.append(cgroup_root / relative)
+        elif "memory" in controllers.split(","):
+            v1_paths.append(v1_root / relative)
+
+    def with_ancestors(paths: list[Path], mount_root: Path) -> list[Path]:
+        expanded: list[Path] = []
+        for candidate in paths:
+            current = candidate
+            while current == mount_root or mount_root in current.parents:
+                if current not in expanded:
+                    expanded.append(current)
+                if current == mount_root:
+                    break
+                current = current.parent
+        return expanded
+
+    return (
+        with_ancestors(v2_paths, cgroup_root),
+        with_ancestors(v1_paths, v1_root),
+    )
+
+
 def available_memory_bytes(
     cgroup_root: Path = Path("/sys/fs/cgroup"),
     meminfo_path: Path = Path("/proc/meminfo"),
+    proc_cgroup_path: Path = Path("/proc/self/cgroup"),
 ) -> int | None:
     """Return the tightest available-memory estimate from cgroup and host data."""
     candidates: list[int] = []
+    v2_paths, v1_paths = _cgroup_memory_directories(cgroup_root, proc_cgroup_path)
 
-    # cgroup v2: the service container's remaining memory is more relevant
-    # than host RAM when the process runs under a container memory limit.
-    limit_text = None
-    try:
-        limit_text = (cgroup_root / "memory.max").read_text(encoding="ascii").strip()
-    except (OSError, UnicodeError):
-        pass
-    if limit_text and limit_text != "max" and limit_text.isdigit():
+    # Check the current cgroup and every ancestor: an ancestor can impose a
+    # tighter hierarchical limit than the leaf container.
+    for directory in v2_paths:
+        limit_path = directory / "memory.max"
+        try:
+            limit_text = limit_path.read_text(encoding="ascii").strip()
+        except (OSError, UnicodeError):
+            continue
+        if limit_text == "max":
+            continue
+        if not limit_text.isdigit():
+            candidates.append(0)
+            continue
         limit = int(limit_text)
-        current = _read_integer(cgroup_root / "memory.current")
+        current = _read_integer(directory / "memory.current")
         if 0 < limit < (1 << 60):
-            # A known container limit without its current usage cannot safely
-            # be compared with host-wide free RAM; fail closed in that case.
             candidates.append(max(0, limit - current) if current is not None else 0)
 
     # cgroup v1 compatibility; ignore its very large "unlimited" sentinel.
-    v1_root = cgroup_root / "memory"
-    v1_limit = _read_integer(v1_root / "memory.limit_in_bytes")
-    v1_current = _read_integer(v1_root / "memory.usage_in_bytes")
-    if v1_limit is not None and 0 < v1_limit < (1 << 60):
-        candidates.append(
-            max(0, v1_limit - v1_current) if v1_current is not None else 0
-        )
+    for directory in v1_paths:
+        limit = _read_integer(directory / "memory.limit_in_bytes")
+        if limit is None or not 0 < limit < (1 << 60):
+            continue
+        current = _read_integer(directory / "memory.usage_in_bytes")
+        candidates.append(max(0, limit - current) if current is not None else 0)
 
     try:
         for line in meminfo_path.read_text(encoding="ascii").splitlines():
