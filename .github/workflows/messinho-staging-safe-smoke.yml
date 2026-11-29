@@ -7,6 +7,9 @@ on:
     paths:
       - scripts/messinho-staging-safe-smoke.mjs
       - .github/workflows/messinho-staging-safe-smoke.yml
+      - backend/server.js
+      - backend/messinho-full-stack-audit.js
+      - src/asi/SystemDiagnostics.jsx
       - PROJECTSCOUT.md
   workflow_dispatch:
 
