@@ -476,7 +476,7 @@ async function executeSystemDiagnostics(triggeredBy='automatic',actorProfileId=n
   return record;
 }
 
-async function executeMessinhoDiagnostics(actorProfileId,{probeProvider=false}={}){
+async function executeMessinhoDiagnostics(actorProfileId,{probeLocalModel=false}={}){
   const started=Date.now(),startedAt=new Date().toISOString(),checks=[];
   const add=(name,category,ok,detail,severity='critical',recommendation='')=>checks.push({
     name,category,ok:Boolean(ok),detail:String(detail||''),severity,
@@ -574,7 +574,7 @@ async function executeMessinhoDiagnostics(actorProfileId,{probeProvider=false}={
     return {ok,detail:`Lokaler deterministischer Kern arbeitet ohne externe KI-Aufrufe; Engine ${result.engine_version}; Lernmodul ${typeof buildMessinhoLearningProposal}.`};
   });
   const {data:priorAuditRuns}=await db.from('messinho_diagnostic_runs').select('status,summary,checks,created_at').order('created_at',{ascending:false}).limit(5);
-  const fullStackAudit=await runMessinhoFullStackIntelligenceAudit({root:process.cwd(),env:process.env,history:priorAuditRuns||[],probeProvider,db,ownerId:actorProfileId});
+  const fullStackAudit=await runMessinhoFullStackIntelligenceAudit({root:process.cwd(),env:process.env,history:priorAuditRuns||[],probeLocalModel,db,ownerId:actorProfileId});
   for(const item of fullStackAudit.modules){
     checks.push({name:'Full-Stack · '+item.name,category:item.category,ok:item.ok,detail:item.detail,severity:item.severity,
       severity_label:item.severity==='critical'?'Kritisch':item.severity==='warning'?'Mittel':'Niedrig',
