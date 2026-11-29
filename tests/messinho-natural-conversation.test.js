@@ -46,6 +46,16 @@ test('natural composer carries approved language knowledge without mixing langua
   assert.deepEqual(payload.approved_language_knowledge.map(item => item.language), ['de', 'ar-tn']);
 });
 
+test('natural composer receives bounded first-party project knowledge and does not fill knowledge gaps',()=>{
+ const messages=buildMessinhoNaturalConversationMessages({message:'Wie berechne ich Prozent?'});
+ const payload=JSON.parse(messages[1].content);
+ assert.equal(payload.project_knowledge_context.source_policy,'project_first_party_and_rights_cleared_only');
+ assert.ok(payload.project_knowledge_context.core_knowledge.some(item=>item.key==='math.percentage'));
+ assert.match(messages[0].content,/only factual\\/domain source for this initial pilot/i);
+ assert.match(messages[0].content,/do not invent/i);
+ assert.ok(JSON.stringify(payload.project_knowledge_context).length<5000);
+});
+
 test('natural reply always uses the local model even when a hosted endpoint is configured',async()=>{
  let providerCalls=0,workerPayload;
  const result=await generateMessinhoNaturalConversationReply({message:'Ich sehe das anders.',env:{MESSINHO_CONVERSATION_ENGINE:'hosted',MESSINHO_MODEL_BASE_URL:'https://provider.example/v1',MESSINHO_MODEL_NAME:'external-model',MESSINHO_ANTHROPIC_ENABLED:'true',ANTHROPIC_API_KEY:'test-secret',ANTHROPIC_MODEL:'external-model'},fetchImpl:async()=>{providerCalls++;throw new Error('hosted model must never be called');},scratchReplyImpl:async payload=>{workerPayload=payload;return {status:'completed',content:'Das ist ein fairer Einwand. Lass uns den Punkt noch einmal prüfen.'};}});
@@ -64,7 +74,7 @@ test('natural reply rejects JSON-shaped local model output',async()=>{
 });
 
 test('natural conversation module exposes an explicit version', () => {
-  assert.equal(MESSINHO_NATURAL_CONVERSATION_VERSION, '1.4.0');
+  assert.equal(MESSINHO_NATURAL_CONVERSATION_VERSION, '1.5.0');
 });
 
 test('natural replies preserve paragraph breaks from the local model',async()=>{
