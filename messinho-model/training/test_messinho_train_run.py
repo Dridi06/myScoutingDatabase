@@ -322,6 +322,10 @@ class GovernedPretrainingRunTests(unittest.TestCase):
         self.assertEqual(report["external_provider_calls"], 0)
         self.assertEqual(report["dataset"]["rights_status"], "approved")
         self.assertTrue(report["dataset"]["record_level_rights_required"])
+        screening = report["dataset"]["near_duplicate_screening"]
+        self.assertEqual(screening["status"], "completed")
+        self.assertEqual(screening["records_scanned"], len(self.rows))
+        self.assertFalse(screening["is_exhaustive"])
         self.assertEqual(set(report["dataset"]["train_language_counts"]), set(self.languages))
         self.assertEqual(set(report["dataset"]["validation_language_counts"]), set(self.languages))
         self.assertEqual(

@@ -108,3 +108,5 @@ The tests use only temporary original synthetic records. They exercise the six-p
 
 
 The near-duplicate pass is local and deterministic. It uses no external service and runs before document splitting and tokenizer fitting. The preparation report records the algorithm version, threshold, number of records scanned, candidate-pair count and short-document limitation. Candidate explosion or an oversized document fails closed rather than silently skipping the screen.
+
+The MinHash/LSH candidate search is deliberately reported as **non-exhaustive**: a completed scan with no flagged candidate is not a mathematical proof that the corpus contains no near-duplicates. Candidate-pair overflow and oversized documents fail closed; source review and independent corpus QA remain mandatory.

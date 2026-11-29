@@ -198,8 +198,12 @@ class MessinhoPretrainingPipelineTests(unittest.TestCase):
     def test_near_duplicate_screening_metadata_is_recorded(self):
         prepared = self._prepare()
         screening = prepared.metadata["near_duplicate_screening"]
-        self.assertEqual(screening["status"], "passed")
+        self.assertEqual(screening["status"], "completed")
         self.assertEqual(screening["algorithm"], "word-trigram-minhash-lsh-v1")
+        self.assertEqual(screening["screening_mode"], "approximate_lsh_candidate_screen")
+        self.assertFalse(screening["is_exhaustive"])
+        self.assertEqual(screening["decision_scope"], "candidate_pairs_only")
+        self.assertGreater(screening["candidate_probability_at_threshold"], 0.99)
         self.assertEqual(screening["records_scanned"], len(self.rows))
         self.assertEqual(screening["near_duplicate_pairs"], 0)
         self.assertEqual(screening["similarity_metric"], "jaccard")

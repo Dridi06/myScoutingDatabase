@@ -216,11 +216,19 @@ def _scan_near_duplicates(
             buckets.setdefault(band_key, []).append(document_index)
 
     return {
-        "status": "passed",
+        "status": "completed",
         "algorithm": "word-trigram-minhash-lsh-v1",
+        "screening_mode": "approximate_lsh_candidate_screen",
+        "is_exhaustive": False,
+        "decision_scope": "candidate_pairs_only",
         "records_scanned": len(documents),
         "similarity_metric": "jaccard",
         "similarity_threshold": NEAR_DUPLICATE_JACCARD_THRESHOLD,
+        "candidate_probability_at_threshold": round(
+            1 - (1 - NEAR_DUPLICATE_JACCARD_THRESHOLD ** MINHASH_ROWS_PER_BAND)
+            ** MINHASH_BANDS,
+            6,
+        ),
         "minhash_permutations": MINHASH_PERMUTATIONS,
         "lsh_bands": MINHASH_BANDS,
         "lsh_rows_per_band": MINHASH_ROWS_PER_BAND,
