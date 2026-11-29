@@ -3324,3 +3324,43 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Die aktuelle Review-Queue bleibt read-only. Das Protokoll ändert weder Draft-Dateien noch Manifeste, Reviewstatus oder Rechte.
 - Datenstand unverändert: 65 eindeutige Draft-Beispiele, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords. Kein Tokenizer-Fit, kein Training, kein Checkpoint.
 - Nächster Schritt ist die tatsächliche Durchführung der Reviews durch qualifizierte Menschen und die separate Rechte-/Datenschutzentscheidung. Diese Handlungen werden nicht durch das Entwicklungssystem simuliert.
+
+
+## 148. Mehrstufige Referenzketten und Ellipsen integriert — 2026-11-29
+
+### Umsetzung
+- `backend/messinho-discourse-reference.js` auf Version 0.2.0 erweitert.
+- Explizite Spieler-Erwähnungen bleiben der Ursprung jeder Kandidatenkette. Nachfolgende Pronomen und klar begrenzte elliptische Rückfragen können den Anker über mehrere Nutzert turns weiterführen.
+- Ketten sind begrenzt: maximal 12 Gesprächssegmente, maximal 3 Segmente Rückblick je Anker und maximal 20 Referenzkandidaten.
+- Kandidatenmetadaten enthalten `chain_depth`, `via_reference` und `latest_anchor_segment_index`. Mehrdeutige Antezedenzmengen werden vollständig weitergegeben; die Logik wählt nicht eigenmächtig eine Person aus.
+- Ellipsen werden nur über eng definierte Rückfragepräfixe in Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesischem Derja erkannt. Das ist kein vollständiger syntaktischer Ellipsenparser.
+- `backend/messinho-context-intelligence.js` auf Version 1.2.0 erweitert. Die Sanitization erhält Referenztyp und begrenzte Kettenmetadaten; `identity_resolved` bleibt ausnahmslos `false`.
+- Strukturierte, owner-scoped Entity-Auflösung bleibt separat und autoritativ. Linguistische Kandidaten erzeugen weder Spieleridentität noch Teamzugehörigkeit, Berechtigung oder Fakt.
+
+### Tests und CI
+- Neue Tests prüfen eindeutige mehrstufige Ketten, fortbestehende Mehrdeutigkeit, sechs Sprachprofile für Ellipsen, ungelöste Ellipsen, negative Fälle und den rollierenden Drei-Segment-Anker.
+- Integrationstests prüfen die Weitergabe über vorherige Nutzernachrichten und die Sanitization in der zentralen Kontextintelligenz.
+- Node-Tests Push Run 46275743615 und PR Run 46275750419: **1.025/1.025 bestanden, 0 fehlgeschlagen**.
+- Backend-Syntax Push Run 46275743675 und PR Run 46275750363: **success**.
+- Staging Branch CI Push Run 46275743582 und PR Run 46275750362: **success**, einschließlich Vite-Production-Build.
+- Linguistic Context Python Contract PR Run 46275750367: **success**.
+- Isolated Engineering Sandbox Push Run 46275743570 war beim Checkpoint noch in Arbeit; wird nicht als bestanden gezählt.
+
+### Staging-Deployment
+- Service: `myscoutingdatabase-messinho-staging` (`srv-dc3chlqjnfac73acd6ig`), Workspace My Workspace.
+- Deployment `dep-dc63rh61egvs73dstq6g` mit Build `bld-dc63rh61egvs73dstq7g` für Commit `978a4d58a800315299140f37cbf31f10eee03e4a`: **live**, Build erfolgreich.
+- Deploy wurde erst nach grüner Node-, Backend-, Staging- und Python-Vertrags-CI ausgelöst.
+- Post-Deploy-Health-/Chat-Smoke für genau diesen neuen Live-Commit steht noch aus; der vorherige Smoke betraf den vorherigen Live-Commit. Dieser Dokumentationscheckpoint löst den read-only Staging-Smoke aus.
+- Kein authentifizierter Chat und keine Modellgenerierung behauptet. `local_model_status=not_configured` bleibt unverändert.
+
+### Unveränderte Modell- und Sicherheitsgates
+- 65 Draft-/Review-Dialoge, ca. 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords.
+- Kein freigegebener sechs-sprachiger Trainingskorpus, kein Tokenizer-Fit auf echten Projektdaten, kein trainierter Checkpoint.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Umgebungsvariablenänderung.
+- Keine OpenAI- oder sonstige Fremdmodell-Runtime. Production bleibt unangetastet.
+
+### Nächste Schritte
+1. Den durch diesen Checkpoint ausgelösten read-only Health-/Unauthenticated-Chat-Smoke auswerten.
+2. Referenztypen Person/Team/Club/Sachverhalt und Code-Switching weiter testen, ohne linguistische Kandidaten als strukturierte Identitäten aufzuwerten.
+3. Menschliche Inhalts-/Sprachreviews aller sechs Profile sowie die getrennte Rechte-/Datenschutzfreigabe tatsächlich durchführen lassen.
+4. Erst danach den finalen Korpus einfrieren, Tokenizer auf dem Trainingssplit fitten, das eigene Modell trainieren und mit echten Modellantworten benchmarken.
