@@ -98,7 +98,7 @@ const SEMANTIC_CUE_PATTERNS = Object.freeze({
   contrast: /(?:\bbut\b|\bhowever\b|\balthough\b|\baber\b|\bjedoch\b|\bsondern\b|\bmais\b|\bpourtant\b|\ben\s+revanche\b|\bpero\b|\baunque\b|\bsin\s+embargo\b|\bwalakin\b|\bama\b|لكن|أما|اما|مع ذلك)/u,
   causal: /(?:\bbecause\b|\bsince\b|\btherefore\b|\bthus\b|\bso\b|\bweil\b|\bdenn\b|\bdeshalb\b|\bdaher\b|\bfolglich\b|\bparce\s+que\b|\bpuisque\b|\bdonc\b|\bpor\s+eso\b|\bporque\b|\bpor\s+lo\s+tanto\b|لأن|لان|لذلك|بسبب|خاطر|على خاطر|5ater|3la khater)/u,
   conditional: /(?:\bif\b|\bunless\b|\bprovided\s+that\b|\bfalls\b|\bwenn\b|\bsofern\b|\bsi\b|\bsauf\s+si\b|\bsiempre\s+que\b|إذا|اذا|إن|ان|كان|ken|ila)/u,
-  comparative: /(?:\bmore\s+than\b|\bless\s+than\b|\bbetter\s+than\b|\bworse\s+than\b|\bcompared\s+to\b|\bim\s+vergleich\s+zu\b|\bbesser\s+als\b|\bschlechter\s+als\b|\bplus\s+que\b|\bmoins\s+que\b|\bmeilleur\s+que\b|\bmenos\s+que\b|\bmejor\s+que\b|\bmás\s+que\b|\bmas\s+que\b|أكثر من|افضل من|أفضل من|اقل من|أقل من|خير من|أحسن من|akther men|a9al men)/u,
+  comparative: /(?:\bmore\s+than\b|\bless\s+than\b|\bbetter\s+than\b|\bworse\s+than\b|\bcompared\s+to\b|\bim\s+vergleich\s+zu\b|\bbesser\s+als\b|\bschlechter\s+als\b|\bplus\s+que\b|\bmoins\s+que\b|\bmeilleur\s+que\b|\bmenos\s+que\b|\bmejor\s+que\b|\bmás\s+que\b|\bmas\s+que\b|أكثر من|افضل من|أفضل من|اقل من|أقل من|خير من|أحسن من|akther(?:\\s+\\p{L}+){0,3}\\s+men|a9al(?:\\s+\\p{L}+){0,3}\\s+men)/u,
   temporal: /(?:\bbefore\b|\bafter\b|\bwhile\b|\bduring\b|\bthen\b|\bpreviously\b|\blater\b|\bvorher\b|\bnach\b|\bnachher\b|\bdanach\b|\bwährend\b|\bwaehrend\b|\bavant\b|\baprès\b|\bapres\b|\bpendant\b|\bantes\b|\bdespués\b|\bdespues\b|\bmientras\b|قبل|بعد|أثناء|ثم|9bal|ba3d)/u
 });
 function collectMessinhoSemanticCues(input) {
