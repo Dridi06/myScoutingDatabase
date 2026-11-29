@@ -8,8 +8,9 @@ test('canonical knowledge retrieval uses the authenticated JWT client rather tha
   const end = source.indexOf("app.use(express.static", start);
   const route = source.slice(start, end);
   const clientAt = route.indexOf('const knowledgeReadDb=publishableKey?createClient');
-  const lookupAt = route.indexOf('findMessinhoKnowledgeConcepts(knowledgeReadDb');
-  assert.ok(clientAt >= 0 && lookupAt > clientAt);
+  const lookupAt = route.indexOf('findMessinhoKnowledgeConcepts(db');
+  const resolverAt = route.indexOf('resolveMessinhoKnowledgeLearningPath(knowledgeReadDb');
+  assert.ok(clientAt >= 0 && lookupAt >= 0 && resolverAt > clientAt);
   assert.match(route, /'Authorization':'Bearer '\+token/);
   assert.doesNotMatch(route.slice(clientAt, lookupAt), /serviceKey|SUPABASE_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY/);
   assert.match(route, /resolveMessinhoKnowledgeLearningPath\(knowledgeReadDb/);
