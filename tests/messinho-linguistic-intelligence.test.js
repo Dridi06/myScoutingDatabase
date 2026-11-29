@@ -693,3 +693,23 @@ test('keeps unresolved pronouns explicit when no supported player mention exists
   assert.equal(context.discourse_references.links[0].status,'unresolved_no_supported_antecedent');
   assert.equal(context.discourse_references.links[0].identity_resolved,false);
 });
+
+
+test('carries a supported player mention from a prior user turn without resolving identity as fact',()=>{
+  const context=buildMessinhoLinguisticContext('He was decisive in the second half.',[
+    {role:'user',text:'The striker scored twice yesterday.'}
+  ]);
+  assert.equal(context.discourse_references.status,'reference_candidates_found');
+  const currentReference=context.discourse_references.links.find(item=>item.reference.segment_index===1);
+  assert.ok(currentReference);
+  assert.equal(currentReference.status,'single_antecedent_candidate');
+  assert.equal(currentReference.antecedent_candidates[0].phrase,'striker');
+  assert.equal(currentReference.identity_resolved,false);
+});
+
+test('does not use assistant-authored text as a player antecedent for user pronouns',()=>{
+  const context=buildMessinhoLinguisticContext('He was decisive.',[
+    {role:'assistant',text:'The striker scored twice yesterday.'}
+  ]);
+  assert.equal(context.discourse_references.links[0].status,'unresolved_no_supported_antecedent');
+});
