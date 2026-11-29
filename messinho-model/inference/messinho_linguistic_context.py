@@ -16,10 +16,14 @@ CUE_KEYS = {
     "qualified_evaluation_cues": {"not_necessarily", "not_bad", "not_enough"},
     "uncertainty_cues": {"uncertainty"},
     "contrast_cues": {"contrast"},
+    "causal_cues": {"causal"},
+    "conditional_cues": {"conditional"},
+    "comparative_cues": {"comparative"},
+    "temporal_cues": {"temporal"},
 }
 ACTION_MODES = {"answer", "translate", "correct", "explain", "rephrase"}
 TARGET_LANGUAGES = LANGUAGES | {None}
-SEMANTIC_RELATIONS = {"qualification_candidate", "contrast_candidate", "concept_recurrence_candidate"}
+SEMANTIC_RELATIONS = {"qualification_candidate", "contrast_candidate", "concept_recurrence_candidate", "causal_candidate", "conditional_candidate", "comparative_candidate", "temporal_candidate"}
 SENTENCE_STRUCTURE_CODES = {
     "clause_main_or_initial", "clause_subordinate", "clause_coordinate", "clause_unclassified",
     "order_verb_not_detected", "order_verb_detected_subject_uncertain",
