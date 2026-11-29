@@ -151,3 +151,14 @@ A target label is a curriculum/assessment requirement only. It is not a claim th
 - Existing records without subdomains still load.
 - Every active concept has provenance, rights status, evidence/limitations and a review policy.
 - No candidate is auto-activated; no model weights, player scores or Production systems are changed by ontology updates.
+
+
+## Implementation checkpoint — 29 November 2026
+
+- A pure, read-only classifier/mapping module now exists at `backend/messinho-domain-ontology.js`.
+- It preserves all legacy domain identifiers and separately flags proposed new domains and subdomain storage requirements.
+- All 100 scouting capability IDs map to declared football subdomains. Mapping status remains `ontology_mapped_not_execution_verified`.
+- The 23 active core concepts and 25 technical candidate concepts are mapped in `docs/MESSINHO_ONTOLOGY_V2_COVERAGE_MAP.md`.
+- Additive migration proposal: `supabase/migrations/20261129010000_messinho_ontology_v2_fields.sql`. It is not applied.
+- Automated tests cover taxonomy compatibility, medical specialties, new domains, all 100 capability mappings, all 23 core concepts, all 25 technical candidates and migration safety.
+- The ontology module does not write to the database, modify the legacy classifier, activate candidate knowledge or alter player ratings.
