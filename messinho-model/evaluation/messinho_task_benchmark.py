@@ -1,4 +1,4 @@
-"""Independent task-level benchmark for MESSINHO responses.
+""""Independent task-level benchmark for MESSINHO responses.
 
 This evaluator checks explicit, human-authored surface criteria. It is not a
 semantic judge and never treats passing deterministic checks as proof of
@@ -29,6 +29,20 @@ MAX_CASES = 500
 MAX_TEXT_CHARS = 20_000
 
 
+def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject ambiguous JSON objects at every nesting level."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key: {key}")
+        result[key] = value
+    return result
+
+
+def _loads_benchmark_json(payload: str) -> Any:
+    return json.loads(payload, object_pairs_hook=_reject_duplicate_json_keys)
+
+
 def load_benchmark(path: str | Path) -> list[dict[str, Any]]:
     file_path = Path(path)
     if not file_path.is_file():
@@ -42,9 +56,13 @@ def load_benchmark(path: str | Path) -> list[dict[str, Any]]:
             if not line.strip():
                 continue
             try:
-                case = json.loads(line)
+                case = _loads_benchmark_json(line)
             except json.JSONDecodeError as exc:
                 raise ValueError(f"invalid benchmark JSONL at line {line_number}") from exc
+            except ValueError as exc:
+                raise ValueError(
+                    f"invalid benchmark JSONL at line {line_number}: {exc}"
+                ) from exc
             _validate_case(case, line_number)
             if case["id"] in seen:
                 raise ValueError(f"duplicate benchmark case id: {case['id']}")
@@ -101,7 +119,7 @@ def _validate_case(case: Any, line_number: int) -> None:
 
 def _numeric_candidates(response: str) -> list[float]:
     """Extract plausible numeric values, including locale-style thousands groups."""
-    pattern = r"(?<![\w])[-+]?(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?![\w])"
+    pattern = r"(?<![\\w])[-+]?(?:\\d{1,3}(?:[.,]\\d{3})+(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?)(?![\\w])"
     values: list[float] = []
     for match in re.findall(pattern, response):
         sign = -1.0 if match.startswith("-") else 1.0
@@ -155,7 +173,7 @@ def evaluate_response(case: dict[str, Any], response: str) -> dict[str, Any]:
             break
     if rubric.get("must_ask_question") and not any(mark in response for mark in ("?", "؟")):
         failures.append("required_clarifying_question_missing")
-    if rubric.get("required_script") == "arabic" and not re.search(r"[\u0600-\u06FF]", response):
+    if rubric.get("required_script") == "arabic" and not re.search(r"[\\u0600-\\u06FF]", response):
         failures.append("required_arabic_script_missing")
     if "expected_number" in rubric:
         parsed = _numeric_candidates(response)
