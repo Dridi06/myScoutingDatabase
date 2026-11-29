@@ -43,6 +43,7 @@ export function buildMessinhoLearningPath({ targetConceptKey, concepts = [], lin
   }
 
   const state = new Map();
+  const processedKeys = new Set();
   const ordered = [];
   const missing = new Set();
   const cycles = [];
@@ -225,6 +226,13 @@ export async function resolveMessinhoLearningPath({
       if (!cycles.some(existing => existing.join('|') === cycle.join('|'))) cycles.push(cycle);
       return;
     }
+    if (processedKeys.has(normalized)) return;
+    if (processedKeys.size >= nodeLimit) {
+      nodeLimitHit = true;
+      markUnresolved(normalized, 'node_limit_exceeded');
+      return;
+    }
+    processedKeys.add(normalized);
 
     try {
       if (!allByKey.has(normalized)) {
@@ -316,6 +324,6 @@ export async function resolveMessinhoLearningPath({
     cycles,
     query_error: queryFailure,
     visibility_note: missing.some(key => unresolved.get(key) === 'not_found_or_not_visible') ? 'No row was visible to the authenticated read. The prerequisite may be absent or hidden by RLS; it was not skipped.' : null,
-    limits: { max_nodes: nodeLimit, max_depth: depthLimit, nodes_loaded: nodesLoaded, node_limit_reached: nodeLimitHit, depth_limit_reached: depthLimitHit }
+    limits: { max_nodes: nodeLimit, max_depth: depthLimit, nodes_loaded: nodesLoaded, nodes_considered: processedKeys.size, node_limit_reached: nodeLimitHit, depth_limit_reached: depthLimitHit }
   };
 }
