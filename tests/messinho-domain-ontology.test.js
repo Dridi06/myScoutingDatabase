@@ -10,11 +10,13 @@ import {
   getMessinhoOntologyCoverage
 } from '../backend/messinho-domain-ontology.js';
 import { MESSINHO_KNOWLEDGE_DOMAINS, classifyMessinhoKnowledgeDomain } from '../backend/messinho-domain-knowledge.js';
+import { MESSINHO_GENERAL_WORLD_KNOWLEDGE } from '../backend/messinho-general-world-knowledge.js';
+import { MESSINHO_MEDICAL_SPORTS_KNOWLEDGE } from '../backend/messinho-medical-sports-knowledge.js';
 
-test('ontology v2 preserves all legacy domain identifiers and adds four proposed domains',()=>{
+test('ontology v2 preserves all legacy domain identifiers and includes every existing knowledge domain',()=>{
   for(const domain of MESSINHO_KNOWLEDGE_DOMAINS) assert.ok(MESSINHO_ONTOLOGY_DOMAINS.includes(domain));
-  for(const domain of ['geography','psychology','neuroscience','linguistics']) assert.ok(MESSINHO_ONTOLOGY_DOMAINS.includes(domain));
-  assert.equal(MESSINHO_ONTOLOGY_DOMAINS.length,18);
+  for(const domain of ['geography','psychology','neuroscience','linguistics','economics','research_methods']) assert.ok(MESSINHO_ONTOLOGY_DOMAINS.includes(domain));
+  assert.equal(MESSINHO_ONTOLOGY_DOMAINS.length,20);
 });
 
 test('medical specialties classify to medicine subdomains without changing legacy storage domain',()=>{
@@ -55,6 +57,42 @@ test('geography, psychology, neuroscience and linguistics remain explicit migrat
     assert.equal(result.requires_domain_migration,true);
     assert.equal(result.persistable_without_schema_change,false);
   }
+});
+
+test('economics and research-methods knowledge are explicit and migration-gated',()=>{
+  const cases=[
+    ['Angebot und Nachfrage bestimmen den Marktpreis','economics','supply_and_demand'],
+    ['Inflation und Kaufkraft','economics','inflation_and_price_indices'],
+    ['Bruttoinlandsprodukt und Wertschöpfung','economics','gross_domestic_product'],
+    ['Geldpolitik der Zentralbank','economics','monetary_policy'],
+    ['Opportunitätskosten und Knappheit','economics','scarcity_and_choice'],
+    ['Wissenschaftliche Quellenkritik','research_methods','source_criticism'],
+    ['Randomisierung und Studiendesign','research_methods','research_design'],
+    ['Kausale Inferenz und Confounding','research_methods','causal_inference'],
+    ['Prognose und Kalibrierung','research_methods','forecasting_and_calibration']
+  ];
+  for(const [text,domain,subdomain] of cases){
+    const result=classifyMessinhoKnowledgeOntology(text);
+    assert.equal(result.domain,domain,text);
+    assert.equal(result.subdomain,subdomain,text);
+    assert.equal(result.legacy_domain,'general');
+    assert.equal(result.requires_domain_migration,true);
+  }
+  const economics=mapMessinhoKnowledgeRecordToOntology({
+    concept_key:'economics.inflation',domain:'economics',topic:'Volkswirtschaft',
+    title:'Inflation und Kaufkraft',status:'active'
+  });
+  assert.equal(economics.domain,'economics');
+  assert.equal(economics.subdomain,'inflation_and_price_indices');
+  assert.equal(economics.legacy_domain,'general');
+  assert.equal(economics.requires_domain_migration,true);
+  const research=mapMessinhoKnowledgeRecordToOntology({
+    concept_key:'research.evidence',domain:'research_methods',topic:'Wissenschaft',
+    title:'Wissenschaftliche Evidenz und Quellenkritik',status:'active'
+  });
+  assert.equal(research.domain,'research_methods');
+  assert.equal(research.subdomain,'source_criticism');
+  assert.equal(research.requires_domain_migration,true);
 });
 
 test('legacy classifier remains backward compatible for existing domain examples',()=>{
@@ -119,7 +157,7 @@ test('general medicine and linguistics topics do not silently fall into unrelate
   assert.equal(classifyMessinhoKnowledgeOntology('Einführung in die Linguistik').domain,'linguistics');
 });
 
-test('maps all 23 active core concepts and all 25 technical candidates without activation',async()=>{
+test('maps core, general-world, medical and technical candidate knowledge without activation',async()=>{
   const coreSource=await readFile(new URL('../backend/messinho-core-knowledge.js',import.meta.url),'utf8');
   const core=[...coreSource.matchAll(/\{key:'([^']+)',domain:'([^']+)',level:'([^']+)',title:'([^']+)'/g)]
     .map(match=>({key:match[1],domain:match[2],level:match[3],title:match[4],status:'active'}));
@@ -128,6 +166,16 @@ test('maps all 23 active core concepts and all 25 technical candidates without a
   assert.ok(mappedCore.every(item=>item.domain&&item.mapping_status==='metadata_mapping_only_not_activated'));
   assert.ok(mappedCore.some(item=>item.subdomain==='orthopaedics'));
   assert.ok(mappedCore.some(item=>item.subdomain==='evidence_based_medicine'));
+
+  const mappedWorld=MESSINHO_GENERAL_WORLD_KNOWLEDGE.map(item=>mapMessinhoKnowledgeRecordToOntology({...item,status:'active'}));
+  const mappedMedical=MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.map(item=>mapMessinhoKnowledgeRecordToOntology({...item,status:'active'}));
+  assert.equal(mappedWorld.length,MESSINHO_GENERAL_WORLD_KNOWLEDGE.length);
+  assert.equal(mappedMedical.length,MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
+  assert.ok(mappedWorld.every(item=>item.domain&&item.mapping_status==='metadata_mapping_only_not_activated'));
+  assert.ok(mappedMedical.every(item=>item.domain&&item.mapping_status==='metadata_mapping_only_not_activated'));
+  assert.ok(mappedWorld.some(item=>item.domain==='economics'&&item.subdomain==='supply_and_demand'));
+  assert.ok(mappedWorld.some(item=>item.domain==='research_methods'&&item.subdomain==='source_criticism'));
+  assert.ok(mappedMedical.some(item=>item.domain==='medicine'&&item.subdomain==='neurology'));
 
   const candidatePackage=JSON.parse(await readFile(new URL('../knowledge-candidates/messinho-technical-intelligence-foundations.v2.json',import.meta.url),'utf8'));
   assert.equal(candidatePackage.concepts.length,25);
