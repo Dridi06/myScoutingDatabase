@@ -2713,3 +2713,34 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Vor diesem Checkpoint lief Render auf Commit `5c659c4a5b355f5aa56c3876176837b2d1f55428`; der neue Sprachverständnis-Code ist dort noch nicht live.
 - Kein Supabase-Schema- oder Datenbankeingriff, keine RLS-/Grant-Änderung, keine Secrets-/Environment-Änderung, kein Training und kein Render-Deploy im Rahmen der Implementierung.
 - Nächster Freigabepunkt: vollständige Node-, Staging-Build- und Python-Modell-CI grün bestätigen. Danach gezielt nur den dedizierten Staging-Service deployen und Live-SHA, Health sowie Auth-Sicherheitsverhalten prüfen. Production bleibt unangetastet.
+
+
+## 131. Chat-Sprachverständnis: integrierte Discourse-Erweiterung und CI-Nachweis — 2026-11-29
+
+### Umsetzung im maßgeblichen Branch
+- `backend/server.js`: Nach hochkonfidenter deutscher Eingabekorrektur wird der tatsächlich interpretierte Text erneut linguistisch analysiert. Derselbe interpretierte Text und die bereinigte Verlaufshistorie werden für den Sprachwissensabruf verwendet. Damit laufen Korrektur, Linguistikanalyse und Lexikon-Retrieval nicht mehr mit voneinander abweichenden Textständen.
+- `backend/messinho-linguistic-intelligence.js`: Die begrenzte mehrsprachige Discourse-Erkennung deckt zusätzlich kausale, konditionale, vergleichende und temporale Marker ab. Die Marker sind ausdrücklich nur Evidenzhinweise und keine verifizierte Satzsemantik.
+- `backend/messinho-semantic-relations.js`: Diese Hinweise werden als begrenzte Kandidatenrelationen ausgegeben. Kausalität, Vergleichsreichweite, Zeitbezug und Bedingungsumfang werden nicht als bewiesene Tatsachen ausgegeben.
+- `backend/messinho-scratch-context-adapter.js` und `messinho-model/inference/messinho_linguistic_context.py` verwenden den gemeinsamen v3-Vertrag mit Allowlist-Prüfung für die neuen Cue- und Relationsfelder.
+- Neue/erweiterte Prüfungen decken den Übergang von korrigierter Eingabe in Retrieval, die vier neuen Relationsarten sowie sechs Sprachprofile einschließlich tunesischer Derja/Arabizi ab.
+
+### Verifizierter CI-Stand
+- Branch-HEAD zum Prüfzeitpunkt: `863f528193092be557ebaf968ceddaa5995786e9`.
+- GitHub Actions „MESSINHO Node tests“: erfolgreich.
+- „MESSINHO backend syntax“: erfolgreich.
+- „MESSINHO staging branch CI“ einschließlich Tests, Syntax und Production-Build-Prüfschritt: erfolgreich.
+- Der isolierte Engineering-Sandbox-Lauf `46269969684` war beim letzten Abruf noch in Bearbeitung; deshalb ist die vollständige Sandbox-Abnahme noch offen.
+- CI-Erfolg belegt Code-/Vertragsregressionen, nicht die Qualität freier Modellantworten.
+
+### Abgleich der fünf Arbeitsbausteine
+1. **Bestandsinventar:** vorhandene Sprachprofile, Lexikon-/Grammatik-/Pragmatikmodule, Dialogzustand, Kontextadapter und Chat-Handler sind identifiziert und verbunden. Die ausführliche Bestandsaufnahme bleibt maßgeblich in den vorigen Abschnitten dokumentiert.
+2. **Semantik-Benchmark:** der bestehende 100-Fälle-Benchmark bleibt erhalten; ein zusätzlicher 24-Fälle-Discourse-Benchmark prüft vier Relationstypen über sechs Sprachprofile. Er misst deterministische Marker, nicht freies Sprachverständnis. Ein ausgewogener mehrstufiger End-to-End-Benchmark für Paraphrasen, Pronomen, Ellipsen und Umgangssprache ist noch nicht abgeschlossen.
+3. **Chat-End-to-End-Diagnose:** Route-Contract-Tests prüfen Authentifizierung, Kontextübergabe, lokalen Modellpfad und Korrektur-/Retrieval-Vertrag. Eine authentifizierte Live-HTTP-Abnahme mit real verfügbarem Modell-Checkpoint ist noch nicht möglich/nachgewiesen.
+4. **Linguistische Lücken:** die ersten kausalen, konditionalen, vergleichenden und temporalen Marker wurden ergänzt. Pronomenauflösung, robuste Mehrdeutigkeit, Satzrollen und umfassende Synonym-/Flexionsabdeckung bleiben offene Aufgaben; weitere Regex-Erweiterung allein ist nicht das Ziel.
+5. **Eigenes Modell:** weiterhin blockiert durch fehlenden rights-approved Trainingskorpus und fehlenden trainierten Checkpoint/Tokenizer. Keine Trainingsrechte wurden fingiert, kein Modelltraining behauptet.
+
+### Betriebs- und Freigabegrenzen
+- Alle Codeänderungen liegen im Branch `feature/messinho-conversation-engine`.
+- Kein Render-Deploy; der Staging-Service läuft daher nicht automatisch mit diesem Branch-HEAD.
+- Keine Supabase-Migration, keine Datenmutation, keine Produktionsänderung.
+- Nächste Schritte: isolierten Sandbox-Lauf abschließen; den End-to-End-Dialogbenchmark vervollständigen; freigegebenen Trainingskorpus bereitstellen; erst nach Modellartefakten und Staging-Freigabe authentifizierte Live-Smokes ausführen.
