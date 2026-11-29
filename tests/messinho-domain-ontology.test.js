@@ -60,12 +60,11 @@ test('medical specialties classify to medicine subdomains without changing legac
   }
 });
 
-test('geography, psychology, neuroscience and linguistics remain explicit migration-gated domains',()=>{
+test('geography, psychology and neuroscience remain explicit migration-gated domains',()=>{
   const cases=[
     ['Klimatologie und Klimawandel','geography','climatology'],
     ['Kognitive Psychologie und Aufmerksamkeit','psychology','cognitive_psychology'],
-    ['Neurophysiologie und Synapsen','neuroscience','neurophysiology'],
-    ['Lexikographie und Kollokationen','linguistics','lexicography']
+    ['Neurophysiologie und Synapsen','neuroscience','neurophysiology']
   ];
   for(const [text,domain,subdomain] of cases){
     const result=classifyMessinhoKnowledgeOntology(text);
@@ -75,6 +74,25 @@ test('geography, psychology, neuroscience and linguistics remain explicit migrat
     assert.equal(result.requires_domain_migration,true);
     assert.equal(result.persistable_without_schema_change,false);
   }
+});
+
+test('linguistics is classified by the ontology but remains gated from legacy database persistence',()=>{
+  assert.equal(MESSINHO_KNOWLEDGE_DOMAINS.includes('linguistics'),false);
+  const detected=classifyMessinhoKnowledgeOntology('Lexikographie und Kollokationen');
+  assert.equal(detected.domain,'linguistics');
+  assert.equal(detected.subdomain,'lexicography');
+  assert.equal(detected.legacy_domain,'general');
+  assert.equal(detected.requires_domain_migration,true);
+  assert.equal(detected.persistable_without_schema_change,false);
+  const mapped=mapMessinhoKnowledgeRecordToOntology({
+    concept_key:'linguistics.lexicography',domain:'linguistics',
+    title:'Lexikographie und Kollokationen',level:'intermediate',status:'active'
+  });
+  assert.equal(mapped.domain,'linguistics');
+  assert.equal(mapped.legacy_domain,'general');
+  assert.equal(mapped.requires_domain_migration,true);
+  assert.equal(mapped.requires_subdomain_column,true);
+  assert.equal(mapped.persistable_without_schema_change,false);
 });
 
 test('economics and research-methods knowledge are explicit and migration-gated',()=>{
