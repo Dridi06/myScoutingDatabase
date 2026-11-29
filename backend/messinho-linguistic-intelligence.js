@@ -6,6 +6,7 @@
  * incorrectly collapsed into Modern Standard Arabic.
  */
 import { analyzeMessinhoGrammar } from './messinho-grammar-engine.js';
+import { buildMessinhoDiscourseReferenceAnalysis } from './messinho-discourse-reference.js';
 import { buildMessinhoSemanticRelationAnalysis } from './messinho-semantic-relations.js';
 
 export const MESSINHO_LINGUISTIC_INTELLIGENCE_VERSION = '1.5.0';
@@ -501,6 +502,7 @@ export function buildMessinhoLinguisticResponseMetadata(context) {
     semantic_frames:Array.isArray(context.semantic_frames)?context.semantic_frames:[],
     semantic_summary:context.semantic_summary||null,
     semantic_relations:context.semantic_relations||null,
+    discourse_references:context.discourse_references||null,
     action:context.action||null,
     segments:Array.isArray(context.segments)?context.segments:[]
   };
@@ -538,11 +540,13 @@ export function buildMessinhoLinguisticContext(message, history = []) {
   const semantic_frames=buildMessinhoSemanticFrames(segments);
   const semantic_summary=buildMessinhoSemanticSummary(semantic_frames);
   const semantic_relations=buildMessinhoSemanticRelationAnalysis(semantic_frames);
+  const discourse_references=buildMessinhoDiscourseReferenceAnalysis(segments);
   return {
     ...current,
     semantic_frames,
     semantic_summary,
     semantic_relations,
+    discourse_references,
     conversation_language_hint:responseLanguage,
     response_language:responseLanguage,
     latest_segment_language:latestSegmentLanguage,
