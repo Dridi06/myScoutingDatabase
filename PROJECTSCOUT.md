@@ -1531,3 +1531,31 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Es wurde kein Modell trainiert, kein Checkpoint erzeugt oder im Staging konfiguriert.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung.
 - Production bleibt unangetastet.
+
+
+## 90. Tokenizer-Artefaktformat und Merge-Speichergrenzen fail-closed validiert — 2026-11-29
+
+### Audit-Fund
+- Die bisherige Tokenizer-Ladefunktion prüfte nur Format, Basis-Vokabular und die resultierende Vokabulargröße.
+- Versionsnummer, Special-Token-Mapping und Byte-Offset wurden nicht verbindlich geprüft.
+- Der Konstruktor konvertierte Merge-IDs mit int(); dadurch konnten boolesche oder numerische Fremdtypen stillschweigend akzeptiert werden.
+- Ein manipuliertes Merge-Table konnte doppelte Paare, Vorwärtsreferenzen oder sehr große expandierte Token-Bytes erzeugen, bevor die spätere Modell-Vokabularprüfung griff.
+
+### Umsetzung
+- Die Tokenizer-Ladefunktion validiert nun das vollständige, versionsgebundene JSON-Schema und lehnt zusätzliche Felder sowie doppelte JSON-Schlüssel ab.
+- Merge-IDs müssen echte Integer (keine Booleans) sein, auf bereits vorhandene Tokens zeigen und eindeutige Paare bilden.
+- Harte Grenzen: maximal 65.536 Vokabulareinträge, 4.096 Bytes pro expandiertem Token, 16 MiB kumulierte Merge-Bytes und 8 MiB serialisierte Tokenizer-Datei.
+- Trainingseingaben und vocab_size/min_frequency werden typstreng validiert; ungültige Dokumenttypen werden nicht stillschweigend verworfen.
+- Der Byte-Fallback und die deterministische BPE-Reihenfolge bleiben unverändert.
+
+### Regressionstests
+- Neue Tests für Versions-/Metadatenmanipulation, Zusatzfelder, doppelte JSON-Schlüssel, boolesche IDs, Vorwärtsreferenzen, doppelte Merge-Paare und exponentiell wachsende Token-Bytes.
+- Bestehende Unicode-Roundtrip-, deterministische Trainings- und Save/Load-Tests bleiben enthalten.
+- Alle Tests verwenden ausschließlich temporäre synthetische Daten; kein Projektkorpus wurde freigegeben, tokenisiert oder trainiert.
+
+### CI und Staging-Grenzen
+- Ausgangs-HEAD d72ed3e33edc8cbb0527d2ff7e8828c60a881c56: 10/10 Check-Runs completed/success, einschließlich Node, Backend-Syntax, Staging-Build, Dataset-Governance, Tokenizer, Architektur und isolierter Engineering-Sandbox.
+- Der Staging-Service war nach Deploy dep-dc5sdh6i0phs73evbl9g tatsächlich auf Commit d72ed3e33edc8cbb0527d2ff7e8828c60a881c56 live; Render meldete Build und Deploy erfolgreich.
+- Diese Änderung betrifft den Tokenizer-Ladepfad des lokalen Scratch-Workers. Ein neuer Staging-Deploy ist erst nach grüner CI auf dem resultierenden Commit vorgesehen.
+- Kein Modell-Checkpoint oder freigegebenes Tokenizer-Artefakt vorhanden; der letzte bestätigte Live-Health-Payload meldet local_model_status: not_configured.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung. Production bleibt unangetastet.

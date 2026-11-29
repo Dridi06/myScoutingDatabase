@@ -16,23 +16,70 @@ BOS_ID = 1
 EOS_ID = 2
 BYTE_OFFSET = 3
 BASE_VOCAB_SIZE = 259
+MAX_VOCAB_SIZE = 65_536
+MAX_MERGES = MAX_VOCAB_SIZE - BASE_VOCAB_SIZE
+MAX_TOKEN_BYTES = 4_096
+MAX_TOTAL_MERGED_BYTES = 16 * 1024 * 1024
+MAX_TOKENIZER_FILE_BYTES = 8 * 1024 * 1024
 SPECIAL_TOKENS = {"<pad>": PAD_ID, "<bos>": BOS_ID, "<eos>": EOS_ID}
+
+
+def _is_int(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate tokenizer JSON key")
+        result[key] = value
+    return result
 
 
 class MessinhoTokenizer:
     VERSION = "0.1.0"
 
     def __init__(self, merges: list[tuple[int, int]] | None = None):
-        self.merges = [(int(a), int(b)) for a, b in (merges or [])]
-        self._merge_rank = {pair: rank for rank, pair in enumerate(self.merges)}
+        if merges is None:
+            merges = []
+        if not isinstance(merges, (list, tuple)):
+            raise ValueError("Tokenizer merges must be a list")
+        if len(merges) > MAX_MERGES:
+            raise ValueError("Tokenizer merge count exceeds the vocabulary limit")
+
+        self.merges: list[tuple[int, int]] = []
+        self._merge_rank: dict[tuple[int, int], int] = {}
         self._token_bytes: dict[int, bytes] = {
             BYTE_OFFSET + value: bytes([value]) for value in range(256)
         }
-        for rank, (left, right) in enumerate(self.merges):
-            token_id = BASE_VOCAB_SIZE + rank
-            if left not in self._token_bytes or right not in self._token_bytes:
-                raise ValueError("Merge references an unknown token")
-            self._token_bytes[token_id] = self._token_bytes[left] + self._token_bytes[right]
+        seen_pairs: set[tuple[int, int]] = set()
+        total_merged_bytes = 0
+
+        for rank, raw_pair in enumerate(merges):
+            if not isinstance(raw_pair, (list, tuple)) or len(raw_pair) != 2:
+                raise ValueError("Each tokenizer merge must contain exactly two token IDs")
+            left, right = raw_pair
+            upper_bound = BASE_VOCAB_SIZE + rank
+            if (not _is_int(left) or not _is_int(right)
+                    or not BYTE_OFFSET <= left < upper_bound
+                    or not BYTE_OFFSET <= right < upper_bound):
+                raise ValueError("Tokenizer merge references an invalid or future token")
+            pair = (left, right)
+            if pair in seen_pairs:
+                raise ValueError("Tokenizer merge pairs must be unique")
+
+            merged_bytes = self._token_bytes[left] + self._token_bytes[right]
+            if len(merged_bytes) > MAX_TOKEN_BYTES:
+                raise ValueError("Tokenizer expanded token exceeds the byte limit")
+            total_merged_bytes += len(merged_bytes)
+            if total_merged_bytes > MAX_TOTAL_MERGED_BYTES:
+                raise ValueError("Tokenizer expanded vocabulary exceeds the memory limit")
+
+            seen_pairs.add(pair)
+            self._merge_rank[pair] = rank
+            self.merges.append(pair)
+            self._token_bytes[BASE_VOCAB_SIZE + rank] = merged_bytes
 
     @property
     def vocab_size(self) -> int:
@@ -45,13 +92,20 @@ class MessinhoTokenizer:
     @classmethod
     def train(cls, texts: Iterable[str], vocab_size: int = 4096,
               min_frequency: int = 2) -> "MessinhoTokenizer":
-        if vocab_size < BASE_VOCAB_SIZE:
-            raise ValueError(f"vocab_size must be >= {BASE_VOCAB_SIZE}")
-        if min_frequency < 1:
-            raise ValueError("min_frequency must be >= 1")
-        sequences = [cls._initial_ids(text) for text in texts if isinstance(text, str) and text]
+        if not _is_int(vocab_size) or not BASE_VOCAB_SIZE <= vocab_size <= MAX_VOCAB_SIZE:
+            raise ValueError(f"vocab_size must be between {BASE_VOCAB_SIZE} and {MAX_VOCAB_SIZE}")
+        if not _is_int(min_frequency) or min_frequency < 1:
+            raise ValueError("min_frequency must be a positive integer")
+
+        sequences = []
+        for text in texts:
+            if not isinstance(text, str):
+                raise TypeError("Tokenizer training documents must be strings")
+            if text:
+                sequences.append(cls._initial_ids(text))
         if not sequences:
             raise ValueError("Tokenizer training requires at least one non-empty text")
+
         merges: list[tuple[int, int]] = []
         next_id = BASE_VOCAB_SIZE
         while next_id < vocab_size:
@@ -143,18 +197,51 @@ class MessinhoTokenizer:
 
     def save(self, path: str | Path) -> None:
         target = Path(path)
+        payload = json.dumps(self.to_dict(), ensure_ascii=False, indent=2) + "\n"
+        if len(payload.encode("utf-8")) > MAX_TOKENIZER_FILE_BYTES:
+            raise ValueError("Tokenizer serialization exceeds the file size limit")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(json.dumps(self.to_dict(), ensure_ascii=False, indent=2) + "\n",
-                          encoding="utf-8")
+        target.write_text(payload, encoding="utf-8")
 
     @classmethod
     def load(cls, path: str | Path) -> "MessinhoTokenizer":
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        target = Path(path)
+        if not target.is_file():
+            raise FileNotFoundError("Tokenizer file does not exist")
+        if target.stat().st_size > MAX_TOKENIZER_FILE_BYTES:
+            raise ValueError("Tokenizer file exceeds the size limit")
+        data = json.loads(
+            target.read_text(encoding="utf-8"),
+            object_pairs_hook=_unique_json_object,
+        )
+        expected_fields = {
+            "format", "version", "vocab_size", "special_tokens",
+            "byte_offset", "base_vocab_size", "merges",
+        }
+        if not isinstance(data, dict) or set(data) != expected_fields:
+            raise ValueError("Invalid tokenizer metadata shape")
         if data.get("format") != "messinho-byte-bpe":
             raise ValueError("Unsupported tokenizer format")
-        if data.get("base_vocab_size") != BASE_VOCAB_SIZE:
+        if data.get("version") != cls.VERSION:
+            raise ValueError("Unsupported tokenizer version")
+
+        special_tokens = data.get("special_tokens")
+        if (not isinstance(special_tokens, dict)
+                or set(special_tokens) != set(SPECIAL_TOKENS)
+                or any(not _is_int(value) for value in special_tokens.values())
+                or special_tokens != SPECIAL_TOKENS):
+            raise ValueError("Incompatible special token mapping")
+        if not _is_int(data.get("byte_offset")) or data["byte_offset"] != BYTE_OFFSET:
+            raise ValueError("Incompatible byte offset")
+        if (not _is_int(data.get("base_vocab_size"))
+                or data["base_vocab_size"] != BASE_VOCAB_SIZE):
             raise ValueError("Incompatible byte vocabulary")
-        tokenizer = cls([tuple(pair) for pair in data.get("merges", [])])
-        if tokenizer.vocab_size != data.get("vocab_size"):
+        if not _is_int(data.get("vocab_size")):
+            raise ValueError("Invalid tokenizer vocabulary size")
+        if not isinstance(data.get("merges"), list):
+            raise ValueError("Invalid tokenizer merge table")
+
+        tokenizer = cls(data["merges"])
+        if tokenizer.vocab_size != data["vocab_size"]:
             raise ValueError("Tokenizer vocabulary size mismatch")
         return tokenizer
