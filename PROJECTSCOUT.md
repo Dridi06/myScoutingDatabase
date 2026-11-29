@@ -1731,3 +1731,32 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Diese Tests validieren nur die Integrität des Benchmark-Formats und die deterministischen Rubrikprüfungen. Sie sind kein Modellleistungsnachweis und ersetzen keine menschliche Blindbewertung.
 - Kein Training gestartet; kein Checkpoint oder Tokenizer-Artefakt erzeugt oder freigegeben.
 - Keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen, Testkonto-Erstellungen oder Secret-/Umgebungsvariablenänderungen. Production bleibt unangetastet.
+
+
+## 96. Korpus-Readiness: Tokenbudget nach Sprache und Aufgabe aufgeschlüsselt — 2026-11-29
+
+### Ausgangslage
+- Der Readiness-Audit lieferte bisher nur eine Gesamtzahl geschätzter Whitespace-Tokens. Für den geplanten stufenweisen Korpusaufbau war damit nicht sichtbar, welche Sprachprofile oder Aufgabenbereiche den Umfang tragen bzw. unterrepräsentiert sind.
+- Ein exakter Modell-Tokenwert darf nicht durch vorzeitiges Fitten des Tokenizers auf pending-Daten oder Evaluationstexte erzeugt werden. Der Tokenizer wird erst auf einem freigegebenen Trainingssplit gefittet.
+
+### Umsetzung
+- Der Readiness-Report weist jetzt Whitespace-Token-Schätzungen getrennt nach Sprachprofil, Aufgabenbereich und jeder Sprach-/Aufgaben-Kombination aus.
+- Die drei Verteilungen summieren sich jeweils auf die Gesamt-Whitespace-Schätzung; die Regressionstests prüfen diese Invariante und die vollständige 36-Felder-Matrix in einem synthetischen Testfixture.
+- Der Report kennzeichnet diese Werte weiterhin ausdrücklich als Näherungen und behauptet keine exakte Tokenizer-Zählung.
+- Die Dataset-README dokumentiert die Auswertung und untersagt das Fitten des Tokenizers auf nicht freigegebene Drafts oder Holdout-Evaluationsdaten.
+
+### Sicherheits- und Datenstatus
+- Ausschließlich Audit-Code, Tests und Dokumentation geändert. Alle Testdaten sind temporäre synthetische Fixtures.
+- Kein Draft, Manifest, Benchmark, Trainingskorpus oder Modellgewicht verändert oder freigegeben.
+- Kein Tokenizer gefittet, kein Training gestartet, kein Checkpoint erzeugt.
+- Keine Datenbank-, Supabase-, Secret- oder Umgebungsvariablenänderungen. Kein Render-Deploy; Production bleibt unangetastet.
+
+### CI-Nachweis vor diesem Meilenstein
+- Commit 7385e33668fb33912853ddb04c438fcb92e254b7: Backend-Syntax, Node-Tests, Staging-Branch-CI, from-scratch model tests und isolierte Engineering-Sandbox jeweils completed/success.
+- Die neuen Tokenverteilungsänderungen benötigen einen eigenen CI-Lauf; dieser ist zum Zeitpunkt dieses Eintrags noch nicht bestätigt.
+
+### Nächster Schritt
+1. CI für diesen Audit-/Test-Meilenstein abwarten und alle Dataset-Governance-Tests auswerten.
+2. Einen Korpus-Aufbauplan mit messbaren 100k-/500k-/1M-/5M-Stufen an den gemessenen Sprach-/Aufgabenlücken ausrichten.
+3. Nur projektgeschriebene oder nachweislich rechtlich freigegebene Daten in Review-Queues ergänzen; niemals Review- oder Rechtefreigaben automatisiert fingieren.
+4. Tokenizer-Fit und Modelltraining erst nach echter Datenfreigabe und Train/Validation/Test-Split.
