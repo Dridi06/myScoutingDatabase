@@ -4333,3 +4333,55 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Rechtefreigaben und menschliche Reviews für Trainingsdaten getrennt einholen; ungeprüfte Entwürfe nicht trainieren.
 4. Erst mit echten, integritätsgeprüften Modellartefakten und ausdrücklich freigegebenem bestehendem Staging-Testzugang den authentifizierten Chat-Smoke sowie den vollständigen 100-Fälle-Live-Benchmark ausführen.
 5. Staging nur nach vollständig grüner CI deployen. Danach tatsächlichen Live-Commit, Health und Chat-Smoke erneut prüfen. Production bleibt unangetastet.
+
+
+## 183. Lokaler Chat-Runtime-Contract: CI-Regression behoben — 2026-11-29
+
+### Fehlerbild und Ursache
+- Ausgangscommit: `bc3dd5bf76ac1db7900cf460878c12d5ecc49673`.
+- Die PR-CI zeigte genau einen fehlgeschlagenen Node-Test: `natural conversation and cognitive routing use bounded local scratch generation`. Node-Run `46313236799`: 1.035/1.036 Tests bestanden.
+- Backend-Syntax-Run `46313236731` und Staging-Branch-CI-Run `46313236707` waren ebenfalls rot, weil beide `npm test` ausführen und an derselben Assertion stoppten. Die JavaScript-Syntaxprüfungen vor `npm test` waren erfolgreich.
+- Ursache war ein statischer Quelltextvertrag, der die lokale Scratch-Übergabe in der kompakten Form `maxNewTokens:256,timeoutMs,env` erwartete. Die mehrzeilige Objektformatierung hatte dieselbe Laufzeitsemantik, erfüllte aber den bestehenden Contract nicht.
+
+### Korrektur und zusätzliche Regression
+- Code-Commit `23396640c185c0a9249a35a915db2dc0ad67bac4`: Der Natural-Conversation-Composer übergibt weiterhin ausschließlich an `generateMessinhoScratchReply`; die Argumente wurden auf die vom Contract erwartete kompakte Schreibweise gebracht. Keine Runtime-Auswahl und keine Fachlogik geändert.
+- Test-Commit `585370df4b58792d75e07d1ed070ccb7902e3233`: Der echte Composer-Test prüft zusätzlich `maxNewTokens=256`, `timeoutMs=18000`, die explizite Weitergabe der Umgebung und weiterhin null Aufrufe eines Hosted Providers, selbst wenn entsprechende Legacy-Flags im Test gesetzt sind.
+
+### Verifizierte CI auf dem korrigierten Stand
+- Node-Tests Run `46316912012`: completed/success, **1.036/1.036 bestanden**.
+- Backend-Syntax Run `46316912009`: completed/success.
+- Staging-Branch-CI Run `46316911919`: completed/success; Vite-Production-Build **1.643 Module transformed**, Build erfolgreich.
+- Linguistik-Contract Run `46316911936`: completed/success.
+- Die gleichen vier PR-Workflows wurden nach dem zusätzlichen Python-Testcommit `c4a481a08080a6d356921841797240c5b2712d4c` erneut erfolgreich abgeschlossen; Details siehe Abschnitt 184.
+
+### Grenzen
+- Diese CI belegt Codevertrag, Regression Suite, Syntax, Linguistik-Contract und Frontend-Build. Sie belegt keine trainierte Modellqualität und keinen Live-Chat mit einem Modellcheckpoint.
+- Kein Render-Deploy, keine Supabase-/Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+
+## 184. cgroup-v1-Parent-Limit als zusätzliche CPU-Runtime-Regression abgesichert — 2026-11-29
+
+### Testergänzung
+- Test-Commit `c4a481a08080a6d356921841797240c5b2712d4c` ergänzt `test_memory_probe_uses_tighter_cgroup_v1_ancestor_limit` in `messinho-model/inference/test_messinho_scratch_worker.py`.
+- Die synthetische cgroup-v1-Fixture setzt für den Parent 512 MiB Limit bei 256 MiB Belegung und für den Leaf 1 GiB Limit bei 124 MiB Belegung. Erwartet werden exakt 256 MiB verfügbares Budget: Das engere Parent-Limit muss gewinnen.
+- Es wurden ausschließlich temporäre synthetische Testdateien verwendet. Produktionscode, reale Modellartefakte und Datenbanken blieben unverändert.
+
+### Erneut verifizierte PR-CI
+- Node-Tests Run `46317018504`: completed/success, **1.036/1.036 bestanden**.
+- Backend-Syntax Run `46317018545`: completed/success.
+- Staging-Branch-CI Run `46317018452`: completed/success; Vite-Build **1.643 Module transformed**, Build erfolgreich.
+- Linguistik-Contract Run `46317018419`: completed/success.
+- Der dedizierte Workflow `.github/workflows/messinho-model-tests.yml` ist für Pushes mit Änderungen unter `messinho-model/**` auf diesem Branch konfiguriert. Die verfügbare Commit-Workflow-Abfrage liefert jedoch nur PR-getriggerte Läufe; der separate Push-Lauf mit Dataset-, Tokenizer- und Architektur-/Worker-Jobs ist deshalb in dieser Prüfung nicht mit Run-ID und Job-Logs nachweisbar. Der neue Python-cgroup-Test wird **nicht** als bestanden behauptet, bis dieser konkrete Lauf tatsächlich ausgelesen wurde.
+
+### Aktueller Stand vor diesem Dokumentationscommit
+- Letzter funktionaler Test-HEAD: `c4a481a08080a6d356921841797240c5b2712d4c` auf `feature/messinho-conversation-engine`.
+- Die PR-CI für Node, Backend-Syntax, Staging-Build und Linguistik-Contract ist grün. Der dedizierte From-scratch-Python-Workflow bleibt separat zu bestätigen.
+- Kein trainierter MESSINHO-Checkpoint, kein freigegebener Tokenizer und weiterhin keine freigegebenen Trainingsdatensätze. Kein authentifizierter Staging-Chat und kein 100-Fälle-Live-Modellbenchmark.
+- Kein Render-Deploy: Die Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) wurde weiterhin nicht ausdrücklich bestätigt. Deshalb wurde der Render-Service nicht gelesen und kein Deploy ausgelöst.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und keine Production-Aktion.
+
+### Nächste Schritte
+1. Den tatsächlichen Push-Lauf des From-scratch-Modelltests auf dem Test-HEAD `c4a481a` einschließlich des neuen cgroup-v1-Parent-Tests und aller drei Jobs mit Run-/Job-Logs nachweisen.
+2. Nach ausdrücklicher Workspace-Bestätigung den angegebenen Render-Workspace ausschließlich read-only prüfen: exakter Staging-Service, Service-Klasse, AutoDeploy, Live-Commit, Deploy-Historie und Health.
+3. Das Modell-/Daten-Gate unverändert respektieren: kein Tokenizer-Fit, kein Training und kein Checkpoint aus den 65 ungeprüften Drafts; erst echte menschliche Sprach-/Fachreviews und dokumentierte Rechtefreigaben erlauben den Korpus.
+4. Erst mit vollständig grüner CI und echten, integritätsgeprüften eigenen Modellartefakten einen kontrollierten Staging-Deploy sowie Health- und authentifizierten Chat-Smoke durchführen. Production bleibt unangetastet.
