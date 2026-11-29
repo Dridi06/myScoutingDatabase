@@ -95,7 +95,8 @@ class ChatProtocolTests(unittest.TestCase):
             "segments": [],
             "semantic_cues": {
                 "negation_scope_cues": [], "qualified_evaluation_cues": [],
-                "uncertainty_cues": [], "contrast_cues": []},
+                "uncertainty_cues": [], "contrast_cues": [], "causal_cues": [],
+                "conditional_cues": [], "comparative_cues": [], "temporal_cues": []},
             "grammar_finding_codes": [],
             "sentence_structure_codes": [],
             "semantic_relation_types": [],
