@@ -2482,3 +2482,16 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 4. Den Checkpoint mit passendem Tokenizer-Hash verifizieren und den 100-Fälle-Live-Benchmark ausführen; Ergebnisse blind menschlich bewerten.
 5. Nach erfolgreicher CI den neuen Checkpoint- und Laufzeitcode auf genau diesem Staging-Service deployen. Danach direkten Health-HTTP-Aufruf und authentifizierten Chat-Smoke mit einer bereits autorisierten Sitzung durchführen. Ohne vorhandene autorisierte Sitzung wird kein Testkonto angelegt.
 6. Erst nach erfolgreicher Modell- und Live-Chat-Verifikation den Pilotabschluss dokumentieren und die Entwicklungsautomation deaktivieren.
+
+
+## 126. Neuer ODC-BY-Kandidat für arabischschriftliche Derja-Vortrainingsdaten — 2026-11-29
+
+- Die bestehende Quellenrecherche wurde um `linagora/fineweb2_Tunisian_Arabic` ergänzt; Details stehen in `messinho-model/datasets/SOURCE_CANDIDATES_2026-11-29.md`, Candidate J.
+- Die offizielle Dataset-Karte nennt ODC-By v1.0, also eine Lizenzfamilie, die im bestehenden technischen Allowlist-Inventar vorgesehen ist. Zusätzlich gelten laut Dataset-Karte die Common-Crawl-Nutzungsbedingungen. Die Lizenzübereinstimmung allein ist ausdrücklich keine Quellenfreigabe.
+- Der Viewer weist 265.217 Zeilen und ca. 330 MB aus. Diese Werte sind weder Tokenzahlen noch ein Beleg für die 5-Millionen-Token-Schwelle.
+- Die Felder enthalten Quell-URL, Common-Crawl-Dump, Datum, Language-Score und Sprach-/Script-Metadaten. Die sichtbare Stichprobe enthält neben mutmaßlicher Derja auch MSA/andere arabische Varietäten und teilweise niedrige aeb-Scores. Deshalb sind Native-Speaker-Audit, PII-/Sensitive-Content-Prüfung, deduplizierte Quellenprüfung und eine empirisch kalibrierte Sprachschwelle zwingend.
+- Die Quelle ist allenfalls ein Kandidat für arabischschriftliches Derja-Language-Model-Pretraining. Sie ist kein Dialog-/Instruction-Tuning-Korpus und enthält keine Arabizi-/Lateinschrift-Abdeckung.
+- Status bleibt `candidate_pending_review`: kein Download, Import, Rights-Approval, Tokenizer-Fit oder Training.
+- Damit existiert jetzt ein potenziell allowlist-kompatibler Derja-Pretraining-Kandidat; die zuvor festgestellte Lücke ist aber **nicht geschlossen**, bis Common-Crawl-/Quellrechte und Datenqualität menschlich bestätigt sind.
+- Keine Anwendungscodeänderung, keine Supabase-Operation, keine Render-Konfigurationsänderung und kein Production-Eingriff.
+- Nächster Schritt ist die konkrete Quellen-/Datenschutzprüfung und Native-Speaker-Stichprobe. Erst nach dokumentierter Freigabe darf eine Kopie außerhalb Git materialisiert und mit dem Projekt-Tokenizer exakt vermessen werden.
