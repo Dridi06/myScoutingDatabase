@@ -78,7 +78,7 @@ test('all 100 catalogue capabilities map to football with declared cross-domain 
     const mapped=mapMessinhoCapabilityToOntology(id);
     assert.equal(mapped.primary_domain,'football');
     assert.ok(mapped.subdomain);
-    assert.ok(mapped.cross_domains.length>0);
+    assert.ok(mapped.cross_domains.length>0);\n    assert.ok(MESSINHO_ONTOLOGY_SUBDOMAINS.football.includes(mapped.subdomain),id+' maps to an undeclared subdomain');
     assert.equal(mapped.mapping_status,'ontology_mapped_not_execution_verified');
   }
 });
