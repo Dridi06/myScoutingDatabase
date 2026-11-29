@@ -444,3 +444,60 @@ class CorpusReadinessTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_project_authored_review_drafts_cover_all_36_pairs_and_remain_blocked(self):
+        root = Path(__file__).resolve().parent
+        authored_path = root / "authored_dialogue_draft_v0_1.jsonl"
+        multilingual_path = root / "multilingual_dialogue_draft_v0_1.jsonl"
+        legacy_path = root / "legacy_dialogue_review_queue_v0_1.jsonl"
+        source_path = root / "synthetic_dialogue_v0_1.jsonl"
+
+        authored = load_records(authored_path)
+        multilingual = load_records(multilingual_path)
+        legacy = load_records(legacy_path)
+        source = load_records(source_path)
+
+        self.assertEqual(len(authored), 24)
+        self.assertEqual(len(multilingual), 24)
+        self.assertEqual(len(legacy), 17)
+        self.assertEqual(len(source), 17)
+
+        expected_pairs = {
+            (language, category)
+            for language in LANGUAGE_PROFILES
+            for category in TASK_CATEGORIES
+        }
+        observed_pairs = {
+            (row["language_profile"], row["task_category"])
+            for row in authored + multilingual
+        }
+        self.assertEqual(observed_pairs, expected_pairs)
+
+        for row in authored + multilingual + legacy:
+            self.assertEqual(row["review_status"], "pending_review")
+            self.assertEqual(row["reviewed_by"], "")
+            self.assertEqual(row["review_reference"], "")
+
+        for filename in (
+            "authored_dialogue_draft_v0_1.manifest.json",
+            "multilingual_dialogue_draft_v0_1.manifest.json",
+            "legacy_dialogue_review_queue_v0_1.manifest.json",
+        ):
+            manifest = json.loads((root / filename).read_text(encoding="utf-8"))
+            self.assertEqual(manifest["rights_status"], "pending")
+            self.assertEqual(manifest["approved_by"], "")
+            self.assertEqual(manifest["approval_reference"], "")
+
+        for dataset_name, manifest_name in (
+            ("authored_dialogue_draft_v0_1.jsonl", "authored_dialogue_draft_v0_1.manifest.json"),
+            ("multilingual_dialogue_draft_v0_1.jsonl", "multilingual_dialogue_draft_v0_1.manifest.json"),
+            ("legacy_dialogue_review_queue_v0_1.jsonl", "legacy_dialogue_review_queue_v0_1.manifest.json"),
+            ("synthetic_dialogue_v0_1.jsonl", "synthetic_dialogue_v0_1.manifest.json"),
+        ):
+            result = audit(root / dataset_name, root / manifest_name, min_tokens=1)
+            self.assertFalse(result["trainable"], dataset_name)
+            self.assertTrue(
+                any(reason.startswith("rights_status:") for reason in result["blocking_reasons"]),
+                dataset_name,
+            )
