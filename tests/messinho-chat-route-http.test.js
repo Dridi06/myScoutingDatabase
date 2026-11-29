@@ -229,13 +229,13 @@ test('MESSINHO diagnostics refuses its temporary memory round-trip and report wr
 test('diagnostic UI discloses all write effects, requires explicit confirmation and labels the model probe local-only', async () => {
   const ui = await readFile(new URL('../src/asi/SystemDiagnostics.jsx', import.meta.url), 'utf8');
   const server = await readFile(new URL('../backend/server.js', import.meta.url), 'utf8');
-  assert.ok((ui.match(/window\\.confirm\\(/g) || []).length >= 2);
+  assert.ok((ui.match(/window\.confirm\(/g) || []).length >= 2);
   assert.match(ui, /kurzlebige Supabase-Auth-Testkonten/);
   assert.match(ui, /temporären Memory-Testeintrag/);
   assert.match(ui, /confirm_temporary_auth_accounts:true/);
   assert.match(ui, /confirm_database_writes:true/);
   assert.match(ui, /lokale Modellprobe.*kein externer Provider/);
   assert.doesNotMatch(ui, /externer API-Aufruf/);
-  assert.match(server, /probeLocalModel:req\\.body\\?\\.probe_local_model===true/);
+  assert.match(server, /probeLocalModel:req\.body\?\.probe_local_model===true/);
   assert.match(server, /probeLocalModel,db,ownerId:actorProfileId/);
 });
