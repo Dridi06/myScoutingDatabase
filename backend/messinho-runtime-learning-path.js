@@ -4,7 +4,7 @@
  * The static curricula are intentionally separate from the rights-reviewed
  * Supabase knowledge graph. They do not write, approve, or activate DB records.
  */
-import { getMessinhoCoreKnowledgeEntries } from './messinho-core-knowledge.js';
+import { getMessinhoCoreKnowledgeEntries, getMessinhoCoreKnowledgeContext } from './messinho-core-knowledge.js';
 import { MESSINHO_GENERAL_WORLD_KNOWLEDGE } from './messinho-general-world-knowledge.js';
 import { MESSINHO_MEDICAL_SPORTS_KNOWLEDGE } from './messinho-medical-sports-knowledge.js';
 import { buildMessinhoLearningPath } from './messinho-learning-path.js';
@@ -249,6 +249,75 @@ const PREREQUISITES_BY_KEY = new Map(
   Object.values(CURRICULA).flatMap(map => Object.entries(map))
 );
 
+function normalizeLearningText(value) {
+  return String(value ?? '').normalize('NFKC').toLocaleLowerCase()
+    .normalize('NFD').replace(/\p{M}/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/gu, ' ');
+}
+
+function cleanLearningTarget(value) {
+  return String(value ?? '').replace(/[.!؟?]+$/u, '').trim()
+    .replace(/^(?:(?:für|zu|über|for|on|about|pour|sur|para|sobre|la|le|les|l'|el|los|las|the|a|an|eine|einen|einem|der|die|das|auf|im|in|على|في|حول)\s+)/iu, '')
+    .replace(/\s+(?:bitte|please|por favor|s'il vous plaît)$/iu, '')
+    .trim().slice(0, 120);
+}
+
+const LEARNING_PATH_REQUEST_PATTERNS = Object.freeze([
+  /^(?:bitte\s+)?(?:erstelle|zeige|plane|baue)\s+(?:mir\s+)?(?:einen?\s+)?(?:lern(?:pfad|plan))\s+(?:für|zu|über)\s+(.+?)[.!؟?]*$/iu,
+  /^(?:please\s+)?(?:create|show|build|plan)\s+(?:me\s+)?(?:a\s+)?(?:learning path|learning plan)\s+(?:for|on|about)\s+(.+?)[.!؟?]*$/iu,
+  /^(?:crée|montre|prépare)\s+(?:moi\s+)?(?:un\s+)?(?:parcours d['’]apprentissage|plan d['’]apprentissage)\s+(?:pour|sur)\s+(.+?)[.!؟?]*$/iu,
+  /^(?:crea|muestra|prepara)\s+(?:una\s+)?(?:ruta de aprendizaje|plan de aprendizaje)\s+(?:para|sobre)\s+(.+?)[.!؟?]*$/iu,
+  /^(?:أريد|اريد)\s+(?:أن\s+أتعلم|تعلم|مسار تعلم|خطة تعلم)\s*(?:ل|عن)?\s*(.+?)[.!؟?]*$/iu,
+  /^(?:علمني|علّمْني|علّمني)\s+(.+?)[.!؟?]*$/iu,
+  /^(?:ich möchte|ich will)\s+(.+?)\s+lernen[.!؟?]*$/iu,
+  /^(?:i want to learn|i would like to learn)\s+(.+?)[.!؟?]*$/iu,
+  /^(?:je veux apprendre|j'aimerais apprendre)\s+(.+?)[.!؟?]*$/iu,
+  /^(?:quiero aprender|me gustaría aprender)\s+(.+?)[.!؟?]*$/iu,
+  /^(?:lern(?:pfad|plan)|learning path|learning plan)\s*[:：-]\s*(.+?)[.!؟?]*$/iu
+]);
+
+export function parseMessinhoRuntimeLearningPathRequest(message) {
+  const text = String(message ?? '').trim().slice(0, 1200);
+  if (!text) return null;
+  for (const pattern of LEARNING_PATH_REQUEST_PATTERNS) {
+    const match = text.match(pattern);
+    const query = cleanLearningTarget(match?.[1]);
+    if (query.length >= 3) return {query};
+  }
+  return null;
+}
+
+function toLearningTarget(entry) {
+  return {key:entry.key,title:entry.title,domain:entry.domain,level:entry.level};
+}
+
+export function resolveMessinhoRuntimeLearningTarget(query) {
+  const targetQuery = cleanLearningTarget(query);
+  if (targetQuery.length < 3) return {status:'invalid_query',query:targetQuery,candidates:[]};
+  const normalized = normalizeLearningText(targetQuery);
+  const exactMatches = RUNTIME_ENTRIES.filter(entry => {
+    const title = normalizeLearningText(entry.title);
+    if (normalized === title || normalized.includes(title)) return true;
+    return (entry.keywords || []).some(keyword => {
+      const value = normalizeLearningText(keyword);
+      return value.length >= 4 && (normalized === value || normalized.includes(value));
+    });
+  });
+  const candidates = exactMatches.length
+    ? exactMatches.slice(0, 6)
+    : (getMessinhoCoreKnowledgeContext(targetQuery, {limit:6}).items || [])
+      .filter(item => BY_KEY.has(item.key));
+  if (!candidates.length) return {status:'not_found',query:targetQuery,candidates:[]};
+  if (candidates.length > 1) {
+    const first = exactMatches.length ? 1 : Number(candidates[0].relevance || 0);
+    const second = exactMatches.length ? 1 : Number(candidates[1].relevance || 0);
+    if (exactMatches.length || first - second < 0.08) {
+      return {status:'needs_clarification',query:targetQuery,candidates:candidates.slice(0,5).map(toLearningTarget)};
+    }
+  }
+  return {status:'ready',query:targetQuery,target:toLearningTarget(candidates[0]),candidates:[]};
+}
+
 export function getMessinhoRuntimeCurriculumSummary() {
   const keys = Object.values(CURRICULA).flatMap(map => Object.keys(map));
   const uniqueKeys = new Set(keys);
@@ -286,11 +355,22 @@ export function buildMessinhoRuntimeLearningPath(targetConceptKey) {
     prerequisites:PREREQUISITES_BY_KEY.get(entry.key)||[]
   }));
   const result = buildMessinhoLearningPath({targetConceptKey:target,concepts});
+  const steps = (result.steps || []).map(step => {
+    const entry = BY_KEY.get(step.concept_key);
+    return {
+      ...step,
+      definition:entry?.definition || null,
+      formula:entry?.formula || null,
+      limitations:Array.isArray(entry?.limitations) ? entry.limitations : []
+    };
+  });
   return {
     ...result,
+    steps,
     curriculum_id:curriculumId,
     curriculum_version:MESSINHO_RUNTIME_CURRICULUM_VERSION,
     source_type:'first_party_curated_runtime',
-    persistence:'read_only_no_database_writes'
+    persistence:'read_only_no_database_writes',
+    model_weights_changed:false
   };
 }

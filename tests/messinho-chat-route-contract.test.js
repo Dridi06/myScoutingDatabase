@@ -75,3 +75,15 @@ test('all local scratch prompts use the shared sensitive-history filter', async 
   assert.equal(uses.length, 2);
   assert.doesNotMatch(route, /history\.slice\(-10\)\.map\(item=>\(\{role:item\.role,content:item\.text\}\)\)/);
 });
+
+test('read-only runtime learning path is routed before ordinary conversation', async () => {
+  const route = chatRoute(await sourcePromise);
+  const learningAt = route.indexOf('parseMessinhoRuntimeLearningPathRequest');
+  const conversationAt = route.indexOf("if(cognitive.intent==='conversation')");
+  assert.ok(learningAt >= 0 && conversationAt > learningAt);
+  const branch = route.slice(learningAt, conversationAt);
+  assert.match(branch, /buildMessinhoRuntimeLearningPath/);
+  assert.match(branch, /read_only_runtime_curriculum/);
+  assert.match(branch, /model_weights_changed:false/);
+  assert.doesNotMatch(branch, /requestMessinhoModelCompletion|fetch\(/);
+});

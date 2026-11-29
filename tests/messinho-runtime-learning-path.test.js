@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildMessinhoRuntimeLearningPath,
-  getMessinhoRuntimeCurriculumSummary
+  getMessinhoRuntimeCurriculumSummary,
+  parseMessinhoRuntimeLearningPathRequest,
+  resolveMessinhoRuntimeLearningTarget
 } from '../backend/messinho-runtime-learning-path.js';
 
 test('runtime curricula cover every curated knowledge entry exactly once',()=>{
@@ -60,4 +62,38 @@ test('runtime curriculum does not invent a learning path for unknown targets',()
 test('invalid targets fail closed',()=>{
  assert.equal(buildMessinhoRuntimeLearningPath('').status,'invalid_target');
  assert.equal(buildMessinhoRuntimeLearningPath(null).status,'invalid_target');
+});
+
+test('explicit learning-path requests are recognized in all six language profiles',()=>{
+ const cases=[
+  ['Erstelle einen Lernpfad für arabische Morphosyntax.','arabische Morphosyntax'],
+  ['Create a learning path for Bayesian statistics.','Bayesian statistics'],
+  ['Crée un parcours d’apprentissage pour la phonologie.','phonologie'],
+  ['Crea una ruta de aprendizaje para la genética.','genética'],
+  ['أريد مسار تعلم لعلم الأعصاب','علم الأعصاب'],
+  ['علمني على النيروپلاستيسيتي','النيروپلاستيسيتي']
+ ];
+ for(const [message,query] of cases){
+  assert.deepEqual(parseMessinhoRuntimeLearningPathRequest(message),{query},message);
+ }
+ assert.equal(parseMessinhoRuntimeLearningPathRequest('Was ist Neuroplastizität?'),null);
+});
+
+test('specific learning target resolves to a read-only path with authored step content',()=>{
+ const resolution=resolveMessinhoRuntimeLearningTarget('arabische Morphosyntax');
+ assert.equal(resolution.status,'ready');
+ assert.equal(resolution.target.key,'linguistics.arabic-morphosyntax');
+ const path=buildMessinhoRuntimeLearningPath(resolution.target.key);
+ assert.equal(path.status,'ready');
+ assert.equal(path.persistence,'read_only_no_database_writes');
+ assert.equal(path.model_weights_changed,false);
+ assert.ok(path.steps.every(step=>typeof step.definition==='string'&&step.definition.length>=120));
+ assert.ok(path.steps.some(step=>step.concept_key==='linguistics.morphology'));
+});
+
+test('broad learning requests ask for a target instead of choosing arbitrarily',()=>{
+ const resolution=resolveMessinhoRuntimeLearningTarget('Mathematik');
+ assert.equal(resolution.status,'needs_clarification');
+ assert.ok(resolution.candidates.length>1);
+ assert.ok(resolution.candidates.every(item=>item.key&&item.title));
 });

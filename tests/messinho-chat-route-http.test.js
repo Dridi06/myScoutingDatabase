@@ -143,6 +143,22 @@ test('real Express chat route authenticates, stores both turns, fails closed loc
     assert.equal(knowledgePayload.cognitive_routing.status, 'curated_knowledge_fallback');
     assert.equal(fakeDb.insertedMessages.length, 4);
     assert.equal(externalProviderCalls, 0);
+
+    const learningPathResponse = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', authorization: 'Bearer test-session' },
+      body: JSON.stringify({ message: 'Erstelle einen Lernpfad für arabische Morphosyntax.', conversation_id: CONVERSATION_ID })
+    });
+    assert.equal(learningPathResponse.status, 200);
+    const learningPathPayload = await learningPathResponse.json();
+    assert.equal(learningPathPayload.intent, 'runtime_learning_path');
+    assert.equal(learningPathPayload.learning_path.target_concept_key, 'linguistics.arabic-morphosyntax');
+    assert.equal(learningPathPayload.learning_path.persistence, 'read_only_no_database_writes');
+    assert.equal(learningPathPayload.learning_path.model_weights_changed, false);
+    assert.ok(learningPathPayload.learning_path.steps.some(step => step.concept_key === 'linguistics.morphology'));
+    assert.equal(learningPathPayload.cognitive_routing.provider_required, false);
+    assert.equal(fakeDb.insertedMessages.length, 6);
+    assert.equal(externalProviderCalls, 0);
   } finally {
     globalThis.fetch = nativeFetch;
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
