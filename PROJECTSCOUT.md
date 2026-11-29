@@ -1816,3 +1816,26 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 1. Dataset-Governance- und Schema-Tests für diese Queue in CI ausführen.
 2. Sprach-/Fachreview als konkrete Prüfliste pro Record vorbereiten.
 3. Erst nach tatsächlicher Prüfung Reviewer-Nachweise und Statusänderungen eintragen; Rechtefreigabe separat behandeln.
+
+
+## 100. Vorprüfung der 17 Legacy-Dialoge dokumentiert — 2026-11-29
+
+### Umsetzung
+- Neue Datei: `messinho-model/datasets/LEGACY_DIALOGUE_PRE_REVIEW_v0_1.md`.
+- Alle 17 Records wurden auf Verständlichkeit, Natürlichkeit, Aufgabenpassung, semantische Genauigkeit und unbelegte Aussagen vorgeprüft.
+- Zwei redaktionelle Punkte wurden markiert: Record 2 (transparente KI-Selbstbeschreibung statt behauptetem Befinden) und Record 16 (keine Live-Recherche versprechen, sofern die Runtime keine verlässliche Recherchefunktion besitzt).
+- Record 11 benötigt fachkundige Arabischprüfung; Record 12 zwingend eine muttersprachliche tunesische Derja-Prüfung inklusive Arabizi-/Registerkonvention.
+- Für die übrigen Records wurden keine offensichtlichen Rechen- oder Übersetzungsfehler in dieser Erstprüfung festgestellt. Das ist keine menschliche Freigabe.
+- Original-JSONL, Review-Queue, Manifest und Statusfelder wurden nicht verändert.
+
+### Freigabegrenzen
+- Die Vorprüfung ist ausdrücklich keine menschliche Sprachprüfung, keine Rechtefreigabe und keine Trainingsfreigabe.
+- Alle 17 Records bleiben `pending_review`; Reviewer-Felder bleiben leer; Manifestrechte bleiben `pending`.
+- Keine Tokenizer-Anpassung, kein Training, kein Checkpoint, kein Render-Deploy, keine Datenbank-/Secretänderung. Production unangetastet.
+
+### Nächste Schritte
+1. Menschliche Prüfung aller 17 Records anhand `LANGUAGE_REVIEW_GUIDE.md`.
+2. Arabisch- und tunesische Derja-Prüfung mit entsprechend qualifizierten Reviewern.
+3. Redaktionelle Entscheidungen zu Record 2 und 16 treffen und nur nach echter Prüfung nachvollziehbar versionieren.
+4. Rechteprüfung getrennt durchführen; anschließend Hash, Schema, Governance und Readiness erneut validieren.
+5. Tokenizer-Fit und Training bleiben bis zur Erfüllung sämtlicher Freigabe- und Korpus-Gates gesperrt.
