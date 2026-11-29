@@ -5,6 +5,7 @@
  * change permissions, or authorize application actions.
  */
 import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
+import { generateMessinhoAnthropicReply } from './messinho-anthropic-runtime.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 
@@ -128,7 +129,7 @@ export async function generateMessinhoNaturalConversationReply({
   conversationMemoryContext=null,reasoningContext=null,pragmaticContext=null,
   responseCompositionContext=null,responseIntelligenceContext=null,reasoningIntelligenceContext=null,
   dialogueAdaptationContext=null,verificationFeedback=null,conversationContinuityContext=null,
-  userRole='scout',timeoutMs=18000,scratchReplyImpl=generateMessinhoScratchReply,env=process.env
+  userRole='scout',timeoutMs=18000,scratchReplyImpl=generateMessinhoScratchReply,anthropicReplyImpl=generateMessinhoAnthropicReply,env=process.env
 }={}){
   const messages=buildMessinhoNaturalConversationMessages({
     message,history,linguisticContext,linguisticKnowledgeContext,
@@ -136,10 +137,35 @@ export async function generateMessinhoNaturalConversationReply({
     responseCompositionContext,responseIntelligenceContext,reasoningIntelligenceContext,
     dialogueAdaptationContext,verificationFeedback,conversationContinuityContext,userRole
   });
-  // Natural-language composition is local-only; no hosted model is a fallback.
-  const local=await scratchReplyImpl({messages,linguisticContext:buildMessinhoScratchLinguisticContext(message,history,userRole),maxNewTokens:256,timeoutMs,env});
-  if(local?.status!=='completed')return {status:local?.status||'unavailable',reply:null,error_code:local?.error_code||'scratch_conversation_unavailable',provider_independent:true,model:'messinho-scratch',runtime:'local-python'};
-  const reply=safeReply(local.content,5000);
-  if(!reply||reply.trimStart().startsWith('{')||/^\x60\x60\x60(?:json)?/iu.test(reply.trimStart()))return {status:'invalid_output',reply:null,error_code:'invalid_conversation_reply',provider_independent:true,model:'messinho-scratch',runtime:'local-python'};
-  return {status:'completed',reply,model:'messinho-scratch',runtime:'local-python',provider_independent:true};
+  // Anthropic is opt-in and disabled by default. MESSINHO still owns context,
+  // routing, memory, verification and action permissions. There is no silent
+  // fallback to another hosted provider if the explicitly selected API fails.
+  const useAnthropic = env?.MESSINHO_ANTHROPIC_ENABLED === 'true';
+  const runtime = useAnthropic ? anthropicReplyImpl : scratchReplyImpl;
+  const completion = await runtime({
+    messages,
+    linguisticContext: buildMessinhoScratchLinguisticContext(message, history, userRole),
+    maxNewTokens: 256,
+    timeoutMs,
+    env
+  });
+  const provider = useAnthropic ? 'anthropic' : 'messinho-scratch';
+  const model = useAnthropic ? (completion?.model || env?.ANTHROPIC_MODEL || null) : 'messinho-scratch';
+  const runtimeName = useAnthropic ? 'anthropic-api' : 'local-python';
+  if (completion?.status !== 'completed') {
+    return {
+      status: completion?.status || 'unavailable',
+      reply: null,
+      error_code: completion?.error_code || 'conversation_runtime_unavailable',
+      provider,
+      model,
+      runtime: runtimeName,
+      provider_independent: !useAnthropic
+    };
+  }
+  const reply = safeReply(completion.content, 5000);
+  if (!reply || reply.trimStart().startsWith('{') || /^\x60\x60\x60(?:json)?/iu.test(reply.trimStart())) {
+    return { status: 'invalid_output', reply: null, error_code: 'invalid_conversation_reply', provider, model, runtime: runtimeName, provider_independent: !useAnthropic };
+  }
+  return { status: 'completed', reply, provider, model, runtime: runtimeName, provider_independent: !useAnthropic };
 }
