@@ -22,10 +22,10 @@ export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
   chemistry: Object.freeze(['general_chemistry','atomic_structure','chemical_bonding','stoichiometry','acid_base_chemistry','thermochemistry','chemical_kinetics']),
   biology: Object.freeze(['cell_biology','genetics','molecular_biology','physiology','homeostasis','evolution','ecology']),
   geography: Object.freeze(['physical_geography','human_geography','climatology','geospatial_analysis','demographics']),
-  psychology: Object.freeze(['cognitive_psychology','developmental_psychology','social_psychology','personality_psychology','educational_psychology','applied_psychology']),
+  psychology: Object.freeze(['cognitive_psychology','working_memory','learning_theory','cognitive_biases','emotion_regulation','developmental_psychology','social_psychology','personality_psychology','educational_psychology','applied_psychology']),
   neuroscience: Object.freeze(['neuroanatomy','neurophysiology','cognition','memory','neuroplasticity','brain_systems']),
   medicine: Object.freeze(['anatomy','physiology','neurology','orthopaedics','internal_medicine','surgery','pathology','pharmacology','sports_medicine','evidence_based_medicine']),
-  sports_science: Object.freeze(['exercise_physiology','training_science','biomechanics','motor_control','performance_testing','recovery_and_adaptation']),
+  sports_science: Object.freeze(['exercise_physiology','training_science','biomechanics','motor_control','performance_testing','recovery_and_adaptation','force_velocity_and_power','endurance_physiology','intensity_zones','workload_monitoring']),
   football: Object.freeze([
     'player_identity_and_data_quality','position_and_role_models','technical_analysis','tactical_analysis',
     'physical_profile','cognitive_and_decision_analysis','defensive_analysis','attacking_analysis',
@@ -39,8 +39,8 @@ export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
   ]),
   computer_science: Object.freeze(['computing_foundations','algorithms_and_complexity','programming_languages','data_structures','databases','software_engineering','cybersecurity','machine_learning','retrieval_and_knowledge_systems','agent_orchestration']),
   linguistics: Object.freeze(['grammar','morphology','syntax','semantics','pragmatics','phonetics','lexicography','lexical_semantics']),
-  economics: Object.freeze(['scarcity_and_choice','supply_and_demand','market_equilibrium','macroeconomics','inflation_and_price_indices','gross_domestic_product','monetary_policy','public_finance','international_economics']),
-  research_methods: Object.freeze(['research_design','source_criticism','evidence_appraisal','causal_inference','measurement_and_validity','forecasting_and_calibration','reproducibility']),
+  economics: Object.freeze(['scarcity_and_choice','supply_and_demand','market_equilibrium','macroeconomics','inflation_and_price_indices','gross_domestic_product','monetary_policy','public_finance','international_economics','price_elasticity','market_structures','real_and_nominal_values','fiscal_policy']),
+  research_methods: Object.freeze(['research_design','source_criticism','evidence_appraisal','causal_inference','measurement_and_validity','forecasting_and_calibration','reproducibility','statistical_inference','forecast_evaluation']),
   banking: Object.freeze(['banking_fundamentals','credit_and_lending','liquidity_management','capital_and_funding','prudential_regulation']),
   financial_markets: Object.freeze(['market_fundamentals','equities_and_bonds','funds_and_etfs','derivatives','market_microstructure','portfolio_theory']),
   risk_management: Object.freeze(['risk_identification','qualitative_assessment','quantitative_risk','stress_testing','model_risk']),
@@ -85,6 +85,10 @@ const SUBDOMAIN_RULES = [
   ['neuroscience','neuroanatomy',/\b(neuroanatomie|neuroanatomy)\b/u],
   ['neuroscience','neurophysiology',/\b(neurophysiologie|neurophysiology|aktionspotential|action potential|synapse|neurotransmitter)\b/u],
   ['neuroscience','neuroplasticity',/\b(neuroplastizität|neuroplasticity|synaptische plastizität)\b/u],
+  ['psychology','working_memory',/\b(arbeitsgedächtnis|working memory|kognitive belastung|cognitive load)\b/u],
+  ['psychology','learning_theory',/\b(operante konditionierung|operant conditioning|verstärkung|reinforcement|bestrafung)\b/u],
+  ['psychology','cognitive_biases',/\b(kognitive verzerrung|cognitive bias|bestätigungsfehler|confirmation bias|ankerheuristik|availability heuristic)\b/u],
+  ['psychology','emotion_regulation',/\b(emotionsregulation|emotion regulation|kognitive neubewertung|cognitive reappraisal)\b/u],
   ['neuroscience','memory',/\b(gedächtnis|memory consolidation|working memory|arbeitsgedächtnis)\b/u],
   ['neuroscience','cognition',/\b(neurowissenschaft\w*|neuroscience|kognition|cognition|gehirn|brain|neuronal)\b/u],
   ['psychology','cognitive_psychology',/\b(kognitive psychologie|kognitionspsychologie|cognitive psychology|aufmerksamkeit|attention|wahrnehmung|perception)\b/u],
@@ -115,7 +119,17 @@ const SUBDOMAIN_RULES = [
   ['research_methods','research_design',/\b(studiendesign|research design|randomisierung|randomization|kontrollgruppe|control group)\b/u],
   ['research_methods','causal_inference',/\b(kausale inferenz|kausalität|causal inference|confounding|störvariable)\b/u],
   ['research_methods','forecasting_and_calibration',/\b(prognose|prognostiz|forecast|kalibrierung|calibration|szenarioanalyse)\b/u],
-  ['research_methods','evidence_appraisal',/\b(evidenzbewertung|evidence appraisal|evidenzbasierte|peer review|systematic review|metaanalyse|meta analysis)\b/u]
+  ['research_methods','evidence_appraisal',/\b(evidenzbewertung|evidence appraisal|evidenzbasierte|peer review|systematic review|metaanalyse|meta analysis)\b/u],
+  ['economics','price_elasticity',/\b(preiselastizität|price elasticity|elasticity of demand|nachfrageelastizität)\b/u],
+  ['economics','market_structures',/\b(marktformen|marktstruktur|monopol|oligopol|marktmacht|market structure)\b/u],
+  ['economics','real_and_nominal_values',/\b(nominale größen|reale größen|reallohn|realeinkommen|real versus nominal|price adjusted)\b/u],
+  ['economics','fiscal_policy',/\b(fiskalpolitik|fiscal policy|automatische stabilisatoren|staatsausgaben|steuerpolitik)\b/u],
+  ['research_methods','statistical_inference',/\b(p.wert|p-value|p value|konfidenzintervall|confidence interval|signifikanztest|hypothesentest)\b/u],
+  ['research_methods','forecast_evaluation',/\b(brier score|prognosegüte|forecast evaluation|wahrscheinlichkeitsprognose|kalibrierung)\b/u],
+  ['sports_science','force_velocity_and_power',/\b(kraft.geschwindigkeits.beziehung|force.velocity|mechanische leistung|explosivkraft)\b/u],
+  ['sports_science','endurance_physiology',/\b(ausdaueranpassung|mitochondrien|kapillarisierung|oxidative kapazität)\b/u],
+  ['sports_science','intensity_zones',/\b(trainingsintensitätszonen|intensitätszonen|herzfrequenzzonen|ventilatorische schwelle)\b/u],
+  ['sports_science','workload_monitoring',/\b(belastungsmonitoring|workload monitoring|session.rpe|interne belastung|externe belastung)\b/u]
 ];
 
 const DOMAIN_RULES = [
