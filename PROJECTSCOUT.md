@@ -3992,3 +3992,16 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Die Quelltextsuche für die verbleibende Datei umfasste neun benannte Branches und die GitHub-Code-Suche; keine Treffer. Dies ist kein Beweis, dass sie nie extern existiert hat.
 - Reconciliation-Bericht aktualisiert: `docs/MIGRATION_HISTORY_RECONCILIATION_2026-11-29.md`.
 - Nächste Schritte: Aliasgruppen objektgenau abgleichen, doppelte Hypothesis-Historie untersuchen, MYKI-Draft-/Remote-Konflikt klären. Keine Migration, kein `migration repair`, kein Reset und keine Datenbankmutation.
+
+## 172. Objektvergleich der Migration-Aliasgruppen — 2026-11-29
+
+- Staging-Katalogabgleich für Diagnose-, MYKI-, Engineering- und Conversation-Tabellen abgeschlossen (read-only).
+- Systemdiagnose: RLS aktiv, Admin-Policies vorhanden, Retention-Funktion vorhanden; `triggered_by`-Constraint enthält auch den späteren `admin_login`-Wert.
+- MESSINHO-Diagnose: RLS aktiv, keine Client-Policies, Service-Role-Zugriff; Retention-Funktion und Indizes vorhanden.
+- MYKI: Ticket-/Event-Tabellen, RLS, Service-Role-Grants, Unique-/Status-Constraints und Event-FK vorhanden. Der Quelltextkommentar „Draft only“ bleibt ein offener Provenienzkonflikt.
+- Engineering-Scheduler: Tabelle vorhanden; aktueller Unique-Index ist `(review_date, review_slot)`, passend zum späteren Work-Window-Upgrade.
+- Engineering Sandbox Memory: Job-/Memory-Tabellen, RLS, serverseitige Zugriffstrennung sowie erwartete Status-/Hash-/FK-/Review-Constraints vorhanden.
+- Conversation Memory: beide Tabellen, RLS, Owner-SELECT-Policies und History-Indizes vorhanden; zusätzlicher Conversation-FK-Index vorhanden.
+- Hypothesis Governance: doppelte Remote-Migrationsversionen bleiben ungeklärt, obwohl Tabelle und Funktion vorhanden sind.
+- Details und Grenzen des Objektvergleichs: `docs/MIGRATION_HISTORY_RECONCILIATION_2026-11-29.md`.
+- Nächste technische Prüfschritte: vollständige Funktionsdefinitionen/Grants mit SQL-Quellen vergleichen; MYKI-Draft-Provenienz klären; verbleibende `messinho_model_approval_metadata`-Quelle weiter suchen. Keine SQL-Mutation.
