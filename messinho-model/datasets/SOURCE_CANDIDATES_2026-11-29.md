@@ -253,3 +253,31 @@ The current 65 authored/legacy draft examples remain pending review and rights a
 - 265,217 rows cannot be converted into a 5-million-token claim. Exact tokens are unknown until a rights-approved copy is audited with the project's tokenizer.
 
 **Decision:** strongest newly identified allowlist-compatible candidate for Arabic-script Derja pretraining, but **pending source-specific legal/privacy review and native-speaker quality audit**. No download, import, approval, tokenizer fit or training has occurred.
+
+
+## 16. Source-rights execution checkpoint — 29.11.2026
+
+This checkpoint separates license compatibility from actual legal clearance. No source below is approved merely because its license appears in the technical allowlist.
+
+| Candidate | License / use position | Decision for this pilot |
+|---|---|---|
+| Amazon MASSIVE | CC-BY-4.0 is on the technical allowlist; worker identifiers/judgments and locale/task limitations need filtering and privacy review. | **Conditional candidate** for NLU only; no import until exact revision, notices, PII filtering and source-specific approval are retained. |
+| Mozilla Common Voice 27.0 | CC0-1.0 is allowlisted; platform access/distribution conditions and contributor/audio provenance remain separate. | **Conditional candidate** for ASR/transcription only; not conversational training. |
+| CTAB Tunisian Arabizi | CC-BY-4.0 is allowlisted, but public social-media origin creates privacy, platform-term and quotation risks. | **Blocked pending** record-level privacy/source review and native Derja/Arabizi review. |
+| OpenAssistant OASST1 | Apache-2.0 is outside the current dataset allowlist. | **Blocked** until a separately reviewed allowlist/legal decision; PII and language imbalance remain. |
+| Tunisian Derja Unified Raw Corpus | CC-BY-SA-4.0 is excluded by current policy. | **Excluded** under current policy; no retrieval or training. |
+| TEDxTN | CC-BY-NC-ND-4.0 is excluded. | **Excluded** under current policy; no derivatives/training. |
+| FLORES-200 | CC-BY-SA-4.0 is excluded. | **Excluded** as training and held-out evaluation until separate license review. |
+| Tatoeba | General text CC-BY 2.0 FR is outside allowlist; a distinct CC0 subset may be separable. | **Conditional evaluation/translation candidate** only after record-level CC0 separation and attribution/provenance validation. |
+| Tunisiya.org corpus | Research/education availability is not commercial model-training permission. | **Blocked** pending written permission covering model training and derived weights. |
+| FineWeb2 Tunisian Arabic | ODC-By 1.0 is on the technical allowlist; Common Crawl terms, source-site reservations, database rights, PII, language purity and attribution need separate review. | **Highest-priority Derja pretraining candidate, not cleared.** No bulk download or tokenizer fit until legal/privacy and native-speaker sample audit are approved. |
+| Universal Dependencies treebanks | Each treebank has its own license and upstream provenance. | **Per-treebank review required**; no blanket corpus approval. |
+
+### Legal gate applied
+
+- German/EU TDM analysis must be performed against the exact source and access route. Public availability and a dataset-card license are not enough: lawful access, rights reservations under DSM Directive (EU) 2019/790 Article 4, database rights, terms, attribution and third-party material must be recorded.
+- A license compatible with the project's allowlist is only a technical prerequisite. It does not prove that the source owner had rights to every record or that the intended model-training use is cleared.
+- CC-BY-SA, NC, ND, Apache-2.0, CC-BY 2.0 FR and unclear terms remain blocked under the current allowlist unless a documented legal review changes policy.
+- No source has been downloaded, imported, added to the active rights registry or used for training in this execution step.
+
+**Ergebnis Punkt 2:** Die vorhandenen Quellen wurden in konkrete Freigabe-/Ausschlussklassen überführt. Eine rechtliche Freigabe kann nicht durch technische Entwicklung ersetzt werden. FineWeb2 Tunisian Arabic und Amazon MASSIVE sind nur priorisierte Kandidaten; beide bleiben gesperrt, bis die source-specific checks und echten Freigaben vorliegen.
