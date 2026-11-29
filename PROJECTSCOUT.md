@@ -3577,10 +3577,55 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Der Render-Build führte die Node-Suite einschließlich des echten lokalen Express-HTTP-Route-Tests aus. Der Test verwendet jedoch einen kontrollierten Supabase-Test-Doppelgänger und beweist keinen authentifizierten Request gegen den gehosteten Dienst.
 - Für den Zeitraum nach dem neuen Deployment liegen in Render keine Request-Logs für `/api/health` oder `/api/agent/chat` vor. Ein direkter GET-Aufruf auf die Health-URL war über den verfügbaren Browserzugriff nicht abrufbar. Daher wird **kein externer Health-HTTP-200- oder Live-Chat-Erfolg behauptet**.
 - Der Startlog des neuen Live-Commits meldet ausdrücklich `MESSINHO local scratch configured=false` sowie `scratch_model_artifacts_not_configured`. Das eigene Modellartefakt-/Tokenizer-Paar ist nicht bereitgestellt. Es gibt keinen OpenAI- oder anderen Hosted-Model-Fallback.
-- Authentifizierter Live-Chat mit echter Modellgenerierung bleibt deshalb offen. Dafür sind ein ausdrücklich freigegebenes Staging-Testkonto/Testtoken und ein isolierter Testdatensatz erforderlich; Zugangsdaten dürfen nicht in Git oder Dokumentation abgelegt werden.
+- Authentifizierter Live-Chat mit echter Modellgenerierung bleibt deshalb offen. Dafür darf ausschließlich eine bereits vorhandene, ausdrücklich autorisierte Sitzung verwendet werden. Es werden keine neuen Testkonten, Testtokens oder Sitzungen angelegt oder simuliert. Zugangsdaten dürfen niemals in Git oder Dokumentation abgelegt werden. Unabhängig davon bleibt echte Modellgenerierung blockiert, solange `local_model_status=not_configured` ist.
 
 ### Unveränderte Grenzen und nächste Schritte
 1. Einen authentifizierten, owner-scoped Live-HTTP-Smoke mit freigegebenem Staging-Testkonto durchführen; zuerst Auth/Conversation-Persistenz, danach Modellverfügbarkeit und Antwortpfad getrennt prüfen.
 2. Eigenen Tokenizer und eigenen trainierten MESSINHO-Checkpoint bereitstellen und deren Hashes/Manifest im Staging verifizieren. Bis dahin bleibt der lokale Modellstatus `not_configured`.
 3. Danach den Live-Chat erneut mit einer Testkonversation prüfen, einschließlich Antwortverknüpfung, Zeitstempeln, Kontextfortsetzung und Datenisolation.
 4. Production, echte Nutzer-/Spielerdaten, Supabase-Schema/RLS und Secrets bleiben außerhalb dieses Checkpoints unverändert.
+
+
+## 155. MESSINHO-Chat-Viewport korrigiert und neues Staging-Deployment live — 2026-11-29
+
+### UI-Korrektur
+- Nutzerbeobachtung: Die Seitengröße änderte sich beim Öffnen des MESSINHO-Chats auf Mobilgeräten.
+- Ursache/technischer Ansatz: Überlagerte Höhenregeln mit dynamischen Viewport-Einheiten und festen mobilen Pixelhöhen konnten beim Ein-/Ausblenden der Browser-Chrome zu wechselnder Chatgeometrie führen.
+- In `src/asi/messinho.css` wurde die Chatkarte auf eine begrenzte `svh`-basierte Höhe umgestellt; Nachrichtenbereich und Composer verwenden ein flexibles Layout mit `min-height:0`. Mobile Fallback-Höhen bleiben begrenzt.
+- Fix-Commit: `005d35847fbd290fe2ddca54feb6b2621192e732`, Nachricht: `Fix MESSINHO chat viewport sizing on mobile`.
+- Die CSS-Korrektur ist technisch ausgerollt, aber die visuelle Bestätigung auf dem tatsächlichen Nutzergerät steht noch aus. Erst nach Nutzerprüfung darf das UI-Problem als vollständig behoben gelten.
+
+### CI und Deployment
+- Für Commit `005d35847fbd290fe2ddca54feb6b2621192e732`:
+  - Staging branch CI PR Run `46282016926`: **success**.
+  - Linguistic Context Python Contract PR Run `46282017142`: **success**.
+  - Node tests PR Run `46282016904`: **success**.
+  - Backend syntax PR Run `46282016907`: **success**.
+  - Push-Runs Staging `46282009096`, Node `46282009120` und Backend `46282009105`: **success**.
+  - Isolated Engineering Sandbox Push Run `46282009107`: beim Checkpoint noch **in_progress**; nicht als bestanden werten.
+- Render-Build `bld-dc64r5qjnfac73dm0isg`: **succeeded**.
+- Render-Deployment `dep-dc64r5qjnfac73dm0is0`: **succeeded/live** seit `2026-11-29T16:07:42Z`.
+- Tatsächlich ausgerollter Commit: `005d35847fbd290fe2ddca54feb6b2621192e732`.
+- Render-Startlogs bestätigen API-Listener auf Port 10000, Supabase Data API HTTP 200 und Render-Meldung `Your service is live`.
+- Der Startlog meldet zugleich `MESSINHO local scratch configured=false`; das eigene Modellartefakt-/Tokenizer-Paar ist weiterhin nicht konfiguriert.
+
+### Health-, Chat- und Modellstatus
+- Der interne Supabase-Verbindungstest im Startlog ist erfolgreich; er ersetzt keinen HTTP-Aufruf des externen `/api/health`-Endpunkts.
+- Ein aktueller externer Health-Smoke und ein aktueller unauthentifizierter Chat-Guard-Smoke für diesen Deploy sind noch offen. Der Workflow `.github/workflows/messinho-staging-safe-smoke.yml` startet bei einer Änderung an `PROJECTSCOUT.md`; dieser Checkpoint löst ihn daher erneut aus.
+- Authentifizierter Live-Chat darf ausschließlich mit einer bereits vorhandenen, autorisierten Sitzung geprüft werden. Keine Testkonto-Erstellung, kein neues Testtoken und keine simulierte Sitzung.
+- Selbst mit vorhandener Sitzung ist echte Modellgenerierung blockiert, bis ein eigener Tokenizer und ein eigener trainierter Checkpoint vorhanden und verifiziert sind. Kein OpenAI- oder Fremdmodell-Fallback.
+- Trainingsdatenstand bleibt unverändert: 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 menschlich freigegebene Trainingsrecords; kein realer Tokenizer-Fit und kein trainierter Checkpoint.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+
+### Nächste Schritte
+1. Den durch diesen Dokumentations-Push ausgelösten read-only Staging-Smoke abwarten und Ergebnis für Health HTTP, DB, Auth sowie unauthentifizierten Chat-Guard prüfen.
+2. Den laufenden Isolated-Engineering-Sandbox-Run separat bis zu einem terminalen Status beobachten.
+3. Authentifizierten Chat nur mit einer bereits autorisierten Sitzung testen; andernfalls ausdrücklich als mangels vorhandener Sitzung blockiert dokumentieren.
+4. Vor Tokenizer-Fit weiterhin die echten Content-/Language-/Privacy-/Source-Rights-Reviews aller sechs Sprachprofile und einen ausreichend großen, hashgebunden freigegebenen Korpus sicherstellen.
+5. Erst danach den eigenen Tokenizer fitten, das eigene Modell trainieren, Checkpoint/Tokenizer verifizieren und den 100-Fälle-Benchmark mit echten Modellantworten ausführen.
+6. Den MESSINHO-Chat-Viewport auf dem tatsächlichen Mobilgerät visuell gegenprüfen; erst dann UI-Fix abnehmen.
+
+### Sicherheits- und Betriebsgrenzen
+- Änderungen und Deployment betreffen ausschließlich `feature/messinho-conversation-engine` und den Render-Staging-Service `myscoutingdatabase-messinho-staging`.
+- Render Auto-Deploy bleibt deaktiviert; Deployments erfolgen manuell nach grüner CI.
+- Production, echte Nutzer-/Spielerdaten, Supabase-Schema/RLS, Secrets und externe Modellanbieter bleiben unangetastet.
