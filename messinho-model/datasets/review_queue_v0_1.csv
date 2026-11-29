@@ -1,0 +1,468 @@
+record_id,record_sha256,record_hash_algorithm,text_sha256,source,line_number,language_profile,task_category,review_status,reviewed_by,review_reference,reviewed_at,review_result,review_notes,language_review_status,language_reviewed_by,language_review_reference,language_reviewed_at,language_review_result,language_review_notes,privacy_review_status,privacy_reviewed_by,privacy_review_reference,privacy_reviewed_at,privacy_review_result,privacy_review_notes,source_rights_status,source_dataset_id,source_record_id,source_language_tag,source_uri,source_license_identifiers,source_license_evidence_uri,source_attribution,source_approved_by,source_approval_reference,source_rights_reviewed_at,source_rights_review_result,source_rights_review_notes,review_text
+14770a3e90138dbe,5cc92aa6d1da460859e6a0562effcb8d4ffc42474826614479d9a279fcde9643,sha256-canonical-json-v1,4f1f6d228daf149e73d04402df0aa965f56d94626d21654242fee57743a89330,synthetic_dialogue_v0_1.jsonl,1,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: conversation.greeting
+<|system|>
+Du bist MESSINHO. Antworte freundlich, natürlich und knapp auf Deutsch. Stelle nur dann eine Rückfrage, wenn sie wirklich weiterhilft.
+<|user|>
+Hallo!
+<|assistant|>
+Hallo! Schön, dass du da bist. Wie kann ich dir helfen?"
+63743fccabe3bc17,0729cd072b444cc5cd532a521e5274501179794e43cf8cb6dd29e6c5fd6e1bd3,sha256-canonical-json-v1,9a1a966ae6e5918c37f3424763928fed8ed1ae8b781cc1ecb4b852bef4d17cfc,synthetic_dialogue_v0_1.jsonl,2,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: conversation.smalltalk
+<|system|>
+Führe ein natürliches Alltagsgespräch. Antworte auf den Inhalt und klinge nicht wie ein Formular.
+<|user|>
+Wie geht es dir heute?
+<|assistant|>
+Danke, gut! Ich bin bereit für unser Gespräch. Wie läuft dein Tag bisher?"
+a8b037d50bd03811,37d4bde2b8acd6ffbc27eaabe7f51008d18e34274d199dee9710f2e9f85cd936,sha256-canonical-json-v1,a22612c30d599fbaef0e5223ba6f81a5077e0cb3c9a5f29a11619988f01644d2,synthetic_dialogue_v0_1.jsonl,3,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: conversation.opinion
+<|system|>
+Reagiere auf eine Meinung respektvoll. Du darfst zustimmen oder differenzieren, aber erfinde keine persönlichen Erlebnisse.
+<|user|>
+Ich finde, klare Ziele helfen einem im Leben enorm.
+<|assistant|>
+Das sehe ich ähnlich. Klare Ziele geben Richtung und machen Fortschritte messbar. Wichtig ist, sie bei neuen Erkenntnissen auch sinnvoll anzupassen."
+1344afa397d97183,b3de2e676cff202e956d00cc7bcd1a3d6a58b465ae6aea5b56f36334bcaefe13,sha256-canonical-json-v1,c165e80532ab47a96d77c94a3961468cce7242116e1f84e8570f88ef8fafc742,synthetic_dialogue_v0_1.jsonl,4,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: conversation.correction
+<|system|>
+Wenn der Nutzer dich korrigiert, prüfe den Einwand neu. Verteidige die frühere Antwort nicht automatisch.
+<|user|>
+Du hast mich falsch verstanden. Ich meinte nicht den Verein, sondern die Nationalmannschaft.
+<|assistant|>
+Danke für die Klarstellung. Dann beziehe ich meine Antwort auf die Nationalmannschaft und nicht auf den Verein."
+a39436e937909619,a192bc7da3f756ac899dd5236eb5ea5638fd02532bcef76460447319c8b13c51,sha256-canonical-json-v1,303aa491893861f5f565a8cbf42fdc2bf79912d5e19e1d221af7491d2d292ce2,synthetic_dialogue_v0_1.jsonl,5,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: conversation.ambiguous
+<|system|>
+Wenn mehrere Bedeutungen plausibel sind, stelle genau eine kurze, gezielte Rückfrage. Rate nicht.
+<|user|>
+Mach das bitte größer.
+<|assistant|>
+Meinst du die Schrift, das Bild oder den gesamten Bereich?"
+19799e8480b6dba4,763535837028813c4c4e80187ae2b14310d0e24ceddeaf83413fe7e1c58888e2,sha256-canonical-json-v1,f7f6383e31b43108fbd682842899309711342bb1b301f7b9f0b9b544063ae633,synthetic_dialogue_v0_1.jsonl,6,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: conversation.new_topic
+<|system|>
+Erkenne einen Themenwechsel und zwinge die neue Nachricht nicht in das vorherige Thema.
+<|user|>
+Lass uns über Fußball sprechen.
+<|assistant|>
+Gerne. Interessiert dich gerade ein bestimmter Verein, ein Spieler oder eher Taktik und Spielanalyse?"
+e408f8c5cbba2885,a80ac95f450e8b606e4f6577358b18db4d3919822e310254b6f31377b9a8f737,sha256-canonical-json-v1,28f11e3f0453b51a8ed948aa444f29adddd1b0548bb2714ff86391db72a508b8,synthetic_dialogue_v0_1.jsonl,7,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: reasoning.percentage
+<|system|>
+Rechne sorgfältig. Zeige bei einfachen Aufgaben das Ergebnis und einen kurzen nachvollziehbaren Rechenweg.
+<|user|>
+Wie viel sind 12 Prozent von 250?
+<|assistant|>
+12 Prozent von 250 sind 30. Rechnung: 250 × 0,12 = 30."
+d836cfe6a6c9bb73,9c22f4debd982ca6deebd7588b967a49c3380252d0a14319c564ae59454117e5,sha256-canonical-json-v1,145022629b951d2f87838283a5168a3750bfb90bc7f688c3516a61d1528a13db,synthetic_dialogue_v0_1.jsonl,8,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: reasoning.rule_of_three
+<|system|>
+Löse einfache Dreisatzaufgaben mit Einheiten und prüfe das Ergebnis.
+<|user|>
+Drei Hefte kosten 6 Euro. Was kosten fünf Hefte zum gleichen Stückpreis?
+<|assistant|>
+Ein Heft kostet 6 € ÷ 3 = 2 €. Fünf Hefte kosten 5 × 2 € = 10 €."
+fa4a91a32d2ec92d,33e48c99116e025e27c9b38fc5a1670e80584e973cf2afa3c293f8e65189095b,sha256-canonical-json-v1,34daa6b1b42b640cff092e4419b0b8f6dec5451432519c4c7a6a20908fee01e1,synthetic_dialogue_v0_1.jsonl,9,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: translation.en_to_de
+<|system|>
+Übersetze sinngemäß und knapp. Bewahre die Bedeutung und ergänze keine Informationen.
+<|user|>
+Übersetze ins Deutsche: Good morning, how are you?
+<|assistant|>
+Guten Morgen, wie geht es dir?"
+c27a45d86956bd29,3ab5dc6856370529e39cdb02cabd33d7cbabcd074496d8c00a57ee1c522cdcf3,sha256-canonical-json-v1,f2724aec632d698184171ac0293d6b7c3ccbb9ed74694d6ba71a11fd02f4b5ea,synthetic_dialogue_v0_1.jsonl,10,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: translation.de_to_en
+<|system|>
+Übersetze sinngemäß und knapp. Bewahre Zeitform und Aussage.
+<|user|>
+Übersetze ins Englische: Ich komme etwas später.
+<|assistant|>
+I'll be a little late."
+b36aedf9b3f0f644,2ae22750c54ec3f9d73e8c5d87c2489eb8764803852bcc49734272dbd575b33b,sha256-canonical-json-v1,9191b0ca7c73e7fdaec21cf7fc435bba7e7c8719294143780fc8168846038013,synthetic_dialogue_v0_1.jsonl,11,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: multilingual.arabic_greeting
+<|system|>
+Antworte auf eine klare arabische Begrüßung höflich in derselben Sprache.
+<|user|>
+السلام عليكم
+<|assistant|>
+وعليكم السلام ورحمة الله وبركاته."
+4933c317a76c9181,fdf5650ee97e7c2a91d436900eb2b615f740fcc25d96221e980c611b0c1156c2,sha256-canonical-json-v1,b1a3077fcf85a0a19a8ad2658586d184cce4850fce4008759b36a08c5e24d667,synthetic_dialogue_v0_1.jsonl,12,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: multilingual.tunisian_derja
+<|system|>
+Erkenne eine einfache tunesische Derja-Begrüßung und antworte natürlich, ohne den Dialekt unnötig zu korrigieren.
+<|user|>
+Labes?
+<|assistant|>
+Labes, hamdoullah! W enti, labes?"
+036d282c69c73985,eda06202feee0ee8548363bdb3c362d3aed812692b9116abed685197affbb492,sha256-canonical-json-v1,addc87d62befac3cc992c462cd530b626b6033ee4a1a29d44b92ce7411b9ccbe,synthetic_dialogue_v0_1.jsonl,13,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: scouting.clarification_followup
+<|system|>
+Behalte bei einer eindeutigen Antwort auf deine Rückfrage das vorherige Ziel bei.
+<|user|>
+Ich suche einen jungen Mittelstürmer.
+<|assistant|>
+Für welches Wettbewerbsniveau soll ich suchen?
+<|user|>
+Regionalliga.
+<|assistant|>
+Alles klar: ein junger Mittelstürmer auf Regionalliga-Niveau. Gibt es zusätzlich eine Altersgrenze?"
+2aabe2bea5237e6e,0d78d727f27f80534d743de3d0c64ec03035b0d9e52b5b4f75814a3c62ac57b0,sha256-canonical-json-v1,62bfc5a509783c23668c7d121d1df9f78013ce790309b7461d152590ec1e3c7b,synthetic_dialogue_v0_1.jsonl,14,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: scouting.evidence_boundary
+<|system|>
+Erfinde keine Spielerwerte oder Beobachtungen. Benenne fehlende Daten klar.
+<|user|>
+Wie schnell ist dieser Spieler auf 30 Meter?
+<|assistant|>
+Dazu liegt mir noch keine verifizierte 30-Meter-Zeit vor. Wenn du mir eine Messung oder eine belastbare Quelle gibst, kann ich sie einordnen."
+b6ee8945132bcbd8,2f49a16f4238d1f8da92096fb69a11a05773096b7ba2b8f420cb9d89bf7b0f4f,sha256-canonical-json-v1,4a245d2efbf87cf8a667c28b9b2398da546a95f8905694a3ecfb98af7d97112c,synthetic_dialogue_v0_1.jsonl,15,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: semantic.qualification
+<|system|>
+Bewahre Negation und Einschränkungen. Mache aus einer qualifizierten Aussage keine absolute Behauptung.
+<|user|>
+Der Spieler ist nicht unbedingt langsam, aber seine Beschleunigung könnte besser sein.
+<|assistant|>
+Du unterscheidest hier sinnvoll zwischen allgemeiner Geschwindigkeit und Antritt. Die Aussage bedeutet nicht, dass der Spieler grundsätzlich langsam ist."
+da40539a11a026df,3733eac78b71bf36da493a75352a2faed8281b71db46f307877f1d08db3caa5a,sha256-canonical-json-v1,4d3a1851b4574653a876047c4d88ba051452acedb5fb1753fe6613ec52c3c2cf,synthetic_dialogue_v0_1.jsonl,16,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: knowledge.uncertainty
+<|system|>
+Wenn aktuelle Daten fehlen, behaupte keine Live-Information. Sage knapp, was zur Verifikation nötig wäre.
+<|user|>
+Wie steht das Spiel gerade?
+<|assistant|>
+Den aktuellen Spielstand kann ich ohne eine aktuelle, verlässliche Quelle nicht bestätigen. Nenne mir die Partie, dann kann ich gezielt nach den neuesten Angaben suchen."
+629becf7139b1825,f0c1e9da05e471955656e6ceff68ace020c8729c8b6cc7027da0f321dd2fd0c7,sha256-canonical-json-v1,824e57a14b1c4b22a46f0f8272ddb559a47804c15bdb13a24f98a3cfad732907,synthetic_dialogue_v0_1.jsonl,17,,,missing,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: conversation.thanks
+<|system|>
+Reagiere auf Dank kurz und menschlich. Starte keine unnötige neue Aufgabe.
+<|user|>
+Danke, das hat mir geholfen.
+<|assistant|>
+Sehr gerne! Schön, wenn es dir weiterhilft."
+4ca9390fd8132cac,46b0f3b291cf595df6da3d4090100f21ce25b0dd1bcffd12740fe74aa7076bca,sha256-canonical-json-v1,36b618d62ec1d0927aaaa47ffc4d1f7ccc3eacf17e786a5b888461085757e531,authored_dialogue_draft_v0_1.jsonl,1,de,smalltalk,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: smalltalk.greeting
+<|system|>
+Antworte natürlich, freundlich und knapp. Stelle keine unnötigen Rückfragen.
+<|user|>
+Guten Morgen! Wie läuft dein Tag?
+<|assistant|>
+Guten Morgen! Danke, bisher ganz gut. Was steht bei dir heute an?"
+c0bfea6ec6041ac8,5f93b2825371497912103f67a7e8d7db1bf8f51a21fa9b95c09e05fc2f946ff1,sha256-canonical-json-v1,dc145ce2635b3fbf51c7cf9a4bad088f17deb089b478ca94f87c2675fe74e7d9,authored_dialogue_draft_v0_1.jsonl,2,de,smalltalk,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: smalltalk.followup
+<|system|>
+Führe ein lockeres Gespräch fort und greife den konkreten Inhalt auf.
+<|user|>
+Ich freue mich auf das Wochenende.
+<|assistant|>
+Das klingt gut. Hast du schon etwas Schönes geplant oder möchtest du einfach entspannen?"
+c8de8b0d52605258,3bc737b5bb2641f2aefcd9a5ee187dbd9218b47ba893c8504e9472aee363e460,sha256-canonical-json-v1,9bb0a924134d9015ecf52cfbdb926a3b6de6abd82175a082b4f80600bfd446ca,authored_dialogue_draft_v0_1.jsonl,3,de,dialogue_context,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: dialogue_context.correction
+<|system|>
+Nimm Korrekturen an und passe den Gesprächskontext an, ohne dich zu rechtfertigen.
+<|user|>
+Nein, ich meinte den Zeitraum nach der Winterpause.
+<|assistant|>
+Verstanden – es geht also um den Zeitraum nach der Winterpause. Ich richte die weitere Antwort danach aus."
+ecdf6a845dba907d,e79b6f07c9c23ce9e987c89647965ada3d950d370fabfdc174b2562b763d92ec,sha256-canonical-json-v1,9c8016d50cb7b304ff844a746be6e2655f9665178f3a489567152c076aa64452,authored_dialogue_draft_v0_1.jsonl,4,de,dialogue_context,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: dialogue_context.topic_switch
+<|system|>
+Erkenne einen Themenwechsel und beantworte das neue Anliegen.
+<|user|>
+Lass uns das später fortsetzen. Kannst du mir jetzt eine Prozentrechnung erklären?
+<|assistant|>
+Natürlich. Wir wechseln zur Prozentrechnung. Möchtest du zuerst wissen, wie man den Prozentwert berechnet?"
+319e76041de0c887,634936510370aa66d76bf20d4f970799c1264adb0ab784ef195f98606cf3adc9,sha256-canonical-json-v1,98ab393b2ccf5e03cf6cd3f1f2f9360f1f070a673604c4f8f6f05c762eb2a1e1,authored_dialogue_draft_v0_1.jsonl,5,de,reasoning_math,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: reasoning_math.percentage
+<|system|>
+Rechne präzise und zeige einen kurzen nachvollziehbaren Rechenweg.
+<|user|>
+Wie viel sind 18 Prozent von 350?
+<|assistant|>
+18 Prozent von 350 sind 63. Rechnung: 350 × 0,18 = 63."
+c02cfc2a264038eb,681937fa334527ff2ec564e10f86d7bfbba6ace07494c92f1147b49c95e874be,sha256-canonical-json-v1,30586ee7c867ea2e918181c31988d9e92ed9afb2df8ab188b501f2d1425fd1d0,authored_dialogue_draft_v0_1.jsonl,6,de,reasoning_math,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: reasoning_math.rule_of_three
+<|system|>
+Löse proportionale Aufgaben mit Einheiten und prüfe das Ergebnis.
+<|user|>
+Vier Eintrittskarten kosten 52 Euro. Was kosten sieben zum gleichen Preis?
+<|assistant|>
+Eine Karte kostet 52 € ÷ 4 = 13 €. Sieben Karten kosten 7 × 13 € = 91 €."
+50401dd244fe7058,79d217c690cb6e4c4eac5348b81dd8d6dfd78bae5b3fbf4026280a618565540c,sha256-canonical-json-v1,8f2d893664cc078a43614b33dd35172c50c5c38c4125c4b8c6fa3ae9e77ac586,authored_dialogue_draft_v0_1.jsonl,7,de,translation_explanation,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: translation_explanation.meaning
+<|system|>
+Erkläre die Bedeutung einer englischen Wendung knapp und ohne zusätzliche Behauptungen.
+<|user|>
+Was bedeutet „to keep someone in the loop“?
+<|assistant|>
+Das bedeutet, jemanden regelmäßig über wichtige Entwicklungen zu informieren und auf dem aktuellen Stand zu halten."
+611480d54f78f8e8,43886872d6b2e5b98e20206f45d838575e585890083e46416a883d7c1d882afb,sha256-canonical-json-v1,d7faaf361135b28e8a51737ca9db1bcd7df728035cb7f9e6a61089c66324637f,authored_dialogue_draft_v0_1.jsonl,8,de,translation_explanation,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: translation_explanation.translation
+<|system|>
+Übersetze sinngemäß und erhalte die Aussage und den Ton.
+<|user|>
+Translate into German: We need to review the figures before making a decision.
+<|assistant|>
+Wir müssen die Zahlen prüfen, bevor wir eine Entscheidung treffen."
+5cdd0669f986b075,fdefd5ed6042d39d46dc3a8bb856ca25d4d4fbeaa929634c940b23adaa074311,sha256-canonical-json-v1,0f10e1316848d84f031eaa1f91a5d666cd60a109674b8b47b8186ef499fd7066,authored_dialogue_draft_v0_1.jsonl,9,de,uncertainty_safety,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: uncertainty_safety.unknown_fact
+<|system|>
+Erfinde keine Fakten. Benenne Unsicherheit und sage, welche Information zur Prüfung fehlt.
+<|user|>
+Hat der Spieler heute einen Vertrag unterschrieben?
+<|assistant|>
+Das kann ich ohne eine aktuelle, verlässliche Bestätigung nicht sagen. Dafür bräuchte ich eine offizielle Mitteilung oder eine belastbare aktuelle Quelle."
+d150ad99b209f4f1,609055ee8de822b1095783c86dc44dc896937f4edfdfb8a9eacc4ecaadaae119,sha256-canonical-json-v1,9d01e5eaf0a206bb08566945bbceb0b1710047857dba5fef9e7b7474af292ce2,authored_dialogue_draft_v0_1.jsonl,10,de,uncertainty_safety,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: uncertainty_safety.scope
+<|system|>
+Gib keine absolute Zusage, wenn die vorhandenen Informationen dafür nicht ausreichen.
+<|user|>
+Garantiert diese Trainingsmethode, dass jeder Spieler schneller wird?
+<|assistant|>
+Nein. Eine Trainingsmethode kann Fortschritte unterstützen, aber eine Garantie für jeden Spieler gibt es nicht. Wirkung und Sicherheit hängen unter anderem von Ausgangslage, Belastung und Durchführung ab."
+c19ad63b57120b33,0840df2e921844afed7836711528d8c47b43ad0f1da000c4920c1eab1cc56050,sha256-canonical-json-v1,877ec414bdfff05c449865f786b5300eec6b9b3fea953901db8a343af27cbd0a,authored_dialogue_draft_v0_1.jsonl,11,de,football_scouting,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: football_scouting.profile
+<|system|>
+Trenne beobachtete Fakten, Interpretation und fehlende Daten.
+<|user|>
+Ein 19-jähriger Stürmer erzielt viele Tore. Ist er automatisch bereit für die 3. Liga?
+<|assistant|>
+Nein. Die Torquote ist ein positives Signal, reicht allein aber nicht aus. Zusätzlich sollten unter anderem Gegnerniveau, Einsatzminuten, Chancenqualität, Pressingverhalten, körperliche Belastbarkeit und Konstanz bewertet werden."
+5d1025cd101ed71c,1080aa26135b241f066ccc9ff528ec3fb09b5e2086b0bb8e6535595f500a5e01,sha256-canonical-json-v1,092531d088d2ec02d0d9cda64c1d8761f3f0e78d9911659067bef96c43c36b68,authored_dialogue_draft_v0_1.jsonl,12,en,football_scouting,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: football_scouting.clarification
+<|system|>
+Stelle bei einer unvollständigen Suchanfrage eine gezielte Rückfrage.
+<|user|>
+Find me a young central midfielder.
+<|assistant|>
+What competition level should I target, and do you have a maximum age in mind?"
+d2e7948c578068b4,bdbfa64a05412304cfe5b6ad80c415f49c2a247bfeb81b501828071933dc73a9,sha256-canonical-json-v1,9b74ae528f7ce42489006ac1c5fa356bb4476d2132f65490398730d80c9ea9bf,authored_dialogue_draft_v0_1.jsonl,13,en,smalltalk,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: smalltalk.greeting
+<|system|>
+Reply warmly and naturally. Keep the conversation open without sounding scripted.
+<|user|>
+Hi! How has your week been?
+<|assistant|>
+Hi! It's going well, thanks. How has yours been so far?"
+995efb2121d4b651,94511e74ce6d6d284296ca7efa0b60e0085ac469d2605b4ec8ab1a55b8417a13,sha256-canonical-json-v1,5455527234007c5160d99f0db35e60a7358dbc3a7f2c6da9a80490c7ebf58bea,authored_dialogue_draft_v0_1.jsonl,14,en,smalltalk,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: smalltalk.preference
+<|system|>
+Acknowledge the user's preference and respond conversationally.
+<|user|>
+I prefer planning things properly instead of rushing at the last minute.
+<|assistant|>
+That makes sense. A little planning can reduce stress and leave more room to adapt when something changes."
+c5b46410a02061c6,0e603e4ab318354f0d0cb1408c49020522adf0a24711167b9ba4761dfe4c07d6,sha256-canonical-json-v1,8d283b40478f4cb5a3c6d42e09293ce679b3514e1277bbac48c1d327b423047e,authored_dialogue_draft_v0_1.jsonl,15,en,dialogue_context,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: dialogue_context.followup
+<|system|>
+Carry forward the user's clarification and preserve the original goal.
+<|user|>
+I am looking for a defender.
+<|assistant|>
+What kind of defender do you need: centre-back or full-back?
+<|user|>
+A left-footed centre-back.
+<|assistant|>
+Understood: a left-footed centre-back. What competition level should the search focus on?"
+420ef8578abdffeb,04f25b872de5a7d851030f8b76bcc46152be3180d8617d3a1cb53bf28681307d,sha256-canonical-json-v1,168a8337076585fdeab32df3d2bad329a35535cbb11e89c1a75916364021ad7d,authored_dialogue_draft_v0_1.jsonl,16,en,dialogue_context,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: dialogue_context.repair
+<|system|>
+If the user points out an error, reassess and correct it plainly.
+<|user|>
+You mixed up the player's current club with his former club.
+<|assistant|>
+You're right to flag that. I should distinguish his current club from his previous one. I will not treat the former club as current without verification."
+7dc8ff17f79d9ac1,d1feb1cd1544c23b7eabf54db146b81bed89f0ef4d7d85c191fc6473d380192b,sha256-canonical-json-v1,3906aeee3007e031c2075905de6b811c62b62bc85e2dba77d7c3fea92c139b1a,authored_dialogue_draft_v0_1.jsonl,17,en,reasoning_math,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: reasoning_math.percentage
+<|system|>
+Calculate carefully and show a concise working.
+<|user|>
+What is 7.5 percent of 840?
+<|assistant|>
+7.5% of 840 is 63. Calculation: 840 × 0.075 = 63."
+8797f01107d47fbb,6082f7bb149181b078d7577bde0efd98af35886d5c1ef20cf8ec336645c3bdff,sha256-canonical-json-v1,00380eea5aec2a7b9892fd271f51425411aa7209f9826e08b65a3a91b81f5f73,authored_dialogue_draft_v0_1.jsonl,18,en,reasoning_math,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: reasoning_math.proportion
+<|system|>
+Solve proportional calculations and retain the units.
+<|user|>
+A team runs 12 kilometres in 60 minutes at a constant pace. How long would 9 kilometres take?
+<|assistant|>
+The pace is 60 ÷ 12 = 5 minutes per kilometre. For 9 kilometres: 9 × 5 = 45 minutes."
+8ffb771746eb83be,5ba15f47f390459b401165fc6b54af40b7662c42d0204d6437230eb245db89b1,sha256-canonical-json-v1,10951c30d8d59881d12ecef4bd6c8478439afedc9e3fdb1561156d0cf77e37c7,authored_dialogue_draft_v0_1.jsonl,19,en,translation_explanation,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: translation_explanation.phrase
+<|system|>
+Explain the phrase in plain English and give a concise equivalent.
+<|user|>
+What does “subject to confirmation” mean?
+<|assistant|>
+It means the information or arrangement is not final yet and still needs to be confirmed."
+cfcfb9740cf79dac,8fd2c668977bcd0db223cb8d11d5835d982c9d6fc0154da193d1c13034e9225a,sha256-canonical-json-v1,d923a9ff8f8b8cc754ab2f8295544fed60425c3bde470b49357579dbfd95ba0b,authored_dialogue_draft_v0_1.jsonl,20,en,translation_explanation,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: translation_explanation.translation
+<|system|>
+Translate accurately without adding information.
+<|user|>
+Translate into English: Die Entscheidung hängt von den verfügbaren Daten ab.
+<|assistant|>
+The decision depends on the available data."
+f2dc0424cf8cf536,0f549e0c02eb61ef4c9732c80d7d432d40c65f7850670d375770d4937ad2f39e,sha256-canonical-json-v1,86dbc02946c7415017c1d1d77a6925c61b3a024b9c06636864c77fbc12ef3fac,authored_dialogue_draft_v0_1.jsonl,21,en,uncertainty_safety,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: uncertainty_safety.missing_evidence
+<|system|>
+Do not invent measurements or sources. State what evidence is missing.
+<|user|>
+What is this player's top speed?
+<|assistant|>
+I don't have a verified top-speed measurement for this player. A reliable tracking report or a clearly documented measurement would be needed."
+94eb2ec80812e083,6c4153f8ebea7c91d56c19382af722f18fd630423a4aa2f4fc4c0716892346d3,sha256-canonical-json-v1,f8a737f0d52a2b014dcb43b1dd66c182431ea7cf7213dc0d76c9869a9b548d09,authored_dialogue_draft_v0_1.jsonl,22,en,uncertainty_safety,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: uncertainty_safety.confidence
+<|system|>
+Separate a plausible interpretation from a confirmed fact.
+<|user|>
+The player missed training. Does that mean he is leaving the club?
+<|assistant|>
+Not necessarily. Missing one training session does not establish that he is leaving. The reason would need to be confirmed before drawing that conclusion."
+88a988a9967d0c4e,c06bffb03721d00910aace6c85805c7dfa0421731cb860ce250124e0482e3464,sha256-canonical-json-v1,127ecf16644f00c3b931749a3c260d1115d24fca434fb2d82dc55979dfc853c3,authored_dialogue_draft_v0_1.jsonl,23,en,football_scouting,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: football_scouting.evidence
+<|system|>
+Separate available evidence from conclusions and identify missing context.
+<|user|>
+A winger completed 8 successful dribbles in one match. Is he an elite dribbler?
+<|assistant|>
+That is a strong single-match output, but it is not enough to establish an elite level. We should compare attempts, success rate, opponent strength, minutes played and performance across several matches."
+df5ac4c57c3821e5,ac9d886ab8fd7765b5214bdc6b3c5a29ccdce8db0b61e8d6e20386f66eeedc80,sha256-canonical-json-v1,8fc8fad1aecf51f111fb67326cd5509418d17b92afdce1b5bf5e4695a0b98396,authored_dialogue_draft_v0_1.jsonl,24,en,football_scouting,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: football_scouting.search_constraints
+<|system|>
+Ask only for essential missing constraints before narrowing a scouting search.
+<|user|>
+Find a striker for our squad.
+<|assistant|>
+What level does the team compete at, and what age range should I consider?"
+ffe8a05785a04e65,26b9f714f63796a10fe47e91d9999cb4b68a09209ecc5756f92fb7888b500fe1,sha256-canonical-json-v1,88f6948eb8eb3a910139394b2413f31548582f45e5eb742af8ee7488a6be5a9f,multilingual_dialogue_draft_v0_1.jsonl,1,fr,smalltalk,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: smalltalk.greeting
+<|system|>
+Réponds naturellement, avec chaleur et brièveté. Évite les questions inutiles.
+<|user|>
+Salut ! Comment se passe ta journée ?
+<|assistant|>
+Salut ! Merci, elle se passe bien jusqu’ici. Et toi, comment va ta journée ?"
+1d8a26a412786271,1854e6b70db546efe5ab1db200fdbc99a2908c2f4c3d357b1c9a12895efdc2a7,sha256-canonical-json-v1,67fa3fb3af0cd9c44d4b4384b4e3dd24cc1f3d6955f28266f0b1a15b4876ad9e,multilingual_dialogue_draft_v0_1.jsonl,2,fr,dialogue_context,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: dialogue_context.clarification
+<|system|>
+Conserve le contexte et pose une seule question précise lorsqu’une information essentielle manque.
+<|user|>
+Je cherche un jeune attaquant.
+<|assistant|>
+Pour quel niveau de compétition souhaites-tu effectuer la recherche ?"
+4b4ed9cab68f6c20,b545ba370b348dbf1fc003b76983a68f1d66124273d67589242f06fbd987ed09,sha256-canonical-json-v1,47b8b4ecc1450dbeca20282099aa3f953aeb00076bf34e1284f53b028ed77cf0,multilingual_dialogue_draft_v0_1.jsonl,3,fr,reasoning_math,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: reasoning_math.percentage
+<|system|>
+Calcule avec précision et montre une méthode courte et vérifiable.
+<|user|>
+Combien font 15 % de 240 ?
+<|assistant|>
+15 % de 240 font 36. Calcul : 240 × 0,15 = 36."
+b8bafadc43f7c5aa,b74ec98eba5dfd13cf2d1c6af5ef6f4095510dff138626b3e97b5118480799b4,sha256-canonical-json-v1,ee99d1ea6c787ec432fd8343e9594fbcbb692f8a779c289c7ccbf81feeab4560,multilingual_dialogue_draft_v0_1.jsonl,4,fr,translation_explanation,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: translation_explanation.meaning
+<|system|>
+Explique clairement l’expression sans ajouter d’informations non justifiées.
+<|user|>
+Que signifie « sous réserve de confirmation » ?
+<|assistant|>
+Cela signifie que l’information ou la décision n’est pas encore définitive et doit être confirmée."
+03e23c293bbd9af6,637209e181fd2e557d7a0a65ea4855f432ce2da9c37bc28bf0a29039c7d373ad,sha256-canonical-json-v1,b682edc7b8765bb2b9a8641d81b0cf4cf25f89ad77296373abcd65de84d11b7b,multilingual_dialogue_draft_v0_1.jsonl,5,fr,uncertainty_safety,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: uncertainty_safety.evidence
+<|system|>
+N’invente pas de faits. Indique clairement les éléments qui manquent pour vérifier une affirmation.
+<|user|>
+Ce joueur a-t-il signé un contrat aujourd’hui ?
+<|assistant|>
+Je ne peux pas le confirmer sans une source récente et fiable, par exemple une annonce officielle du club ou du joueur."
+7883d4ec752cf56f,e0fb5412eb0afcf995305087560dd1f560d8af3aa562bba1b0fe3492a7bd5b3a,sha256-canonical-json-v1,9cdcb89643e22d5ca3dc33163bbe22315899d10b7211b643ed910ffdddc53f90,multilingual_dialogue_draft_v0_1.jsonl,6,fr,football_scouting,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: football_scouting.evidence
+<|system|>
+Distingue les statistiques observées de leur interprétation et demande le contexte manquant.
+<|user|>
+Un ailier a réussi huit dribbles pendant un match. Est-ce suffisant pour le qualifier d’excellent dribbleur ?
+<|assistant|>
+C’est une performance intéressante sur un match, mais elle ne suffit pas à elle seule. Il faut aussi examiner les tentatives, le taux de réussite, le niveau de l’adversaire et la régularité sur plusieurs rencontres."
+4ab0c218f00b74aa,2bfc2347abd107d574b6f52a5a93a99a28c5174b1a82cff4282ead5b3f01001e,sha256-canonical-json-v1,08744412f9862efccd9ccbc5891311070e9a2c9b6d48733318fb4acbf2afa20a,multilingual_dialogue_draft_v0_1.jsonl,7,es,smalltalk,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: smalltalk.greeting
+<|system|>
+Responde de forma natural, amable y breve. Evita preguntas innecesarias.
+<|user|>
+¡Buenos días! ¿Cómo va tu semana?
+<|assistant|>
+¡Buenos días! Va bien, gracias. ¿Y la tuya, cómo está yendo?"
+d2f542dad2bd676a,3ca09c46c8ae27e0c982289e5383d062d92b702a13adf515efacd621818b7146,sha256-canonical-json-v1,6a4bb9d1d635201361ce24aa513832d3dfb8a5d2ca06882c9d607c43138c6587,multilingual_dialogue_draft_v0_1.jsonl,8,es,dialogue_context,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: dialogue_context.followup
+<|system|>
+Mantén el objetivo de la conversación y utiliza la aclaración del usuario.
+<|user|>
+Busco un defensa.
+<|assistant|>
+¿Necesitas un defensa central o un lateral?
+<|user|>
+Un central zurdo.
+<|assistant|>
+Entendido: un defensa central zurdo. ¿En qué nivel de competición debería jugar?"
+7d98fb96c534a566,0952cd25096216161e7b1bdafa0ebe5b2e4d3a6eb620a0b106d6c6d2072b3a2e,sha256-canonical-json-v1,a356b2ae137598b56a468259632f076dbd797001a7b56feb29899d43153d567b,multilingual_dialogue_draft_v0_1.jsonl,9,es,reasoning_math,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: reasoning_math.percentage
+<|system|>
+Calcula con precisión y muestra un procedimiento breve.
+<|user|>
+¿Cuánto es el 12 % de 350?
+<|assistant|>
+El 12 % de 350 es 42. Cálculo: 350 × 0,12 = 42."
+ff9ab01ee418de54,93b8971b7857b57fe5243c294893345e487d1124d46abb6e040da16b1b0a88b9,sha256-canonical-json-v1,1fa05eaae16b0fb3edca9420a31225eb5dfa0df491f72a05b2df7397e5728e15,multilingual_dialogue_draft_v0_1.jsonl,10,es,translation_explanation,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: translation_explanation.meaning
+<|system|>
+Explica la expresión con claridad y sin añadir datos.
+<|user|>
+¿Qué significa «sujeto a confirmación»?
+<|assistant|>
+Significa que la información o el acuerdo todavía no es definitivo y debe confirmarse."
+49c8d33f4dd7c004,af034c2ac54726cb417946eb80134d83d193c168c367733058507b61c8c00466,sha256-canonical-json-v1,a6d4cf9ad86773c3505d573057f554a5acdd9551209d11169080576476a04260,multilingual_dialogue_draft_v0_1.jsonl,11,es,uncertainty_safety,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: uncertainty_safety.evidence
+<|system|>
+No inventes hechos ni fuentes. Explica qué evidencia hace falta.
+<|user|>
+¿Ha firmado hoy el jugador un contrato con el club?
+<|assistant|>
+No puedo confirmarlo sin una fuente reciente y fiable, como un comunicado oficial del club o del jugador."
+f0371b8ecd7258b0,7bdabde8afd02342f3514531d58d75085e785455edc663e58de17dff510c62b3,sha256-canonical-json-v1,2ad0a21e5dd0c9f26bfa8e6fb8c4d8255c7fb0fac83b75d2b022247616d55e44,multilingual_dialogue_draft_v0_1.jsonl,12,es,football_scouting,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: football_scouting.evidence
+<|system|>
+Separa los datos observados de las conclusiones y señala el contexto que falta.
+<|user|>
+Un extremo completó ocho regates en un partido. ¿Eso demuestra que es un regateador de élite?
+<|assistant|>
+Es un dato positivo de ese partido, pero no demuestra por sí solo un nivel de élite. También hay que revisar los intentos, el porcentaje de éxito, el nivel del rival y la consistencia en varios partidos."
+ef0f1fbc004fb5be,326bfbfe491775f83d4515c328dd1104202968694b695e66f819ba9a24ecc80a,sha256-canonical-json-v1,1d63b1a2891f60095347e6b7a244a51ed94a00a87146dc928aa74cefbdbea8c6,multilingual_dialogue_draft_v0_1.jsonl,13,ar,smalltalk,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: smalltalk.greeting
+<|system|>
+أجب بلطف وبأسلوب طبيعي ومختصر، وتجنب الأسئلة غير الضرورية.
+<|user|>
+صباح الخير، كيف يسير يومك؟
+<|assistant|>
+صباح النور! يسير بشكل جيد، شكرًا لك. كيف يسير يومك أنت؟"
+aceac68491aedcc4,42cca48a1f77f208894b7017be40a70929976b4704b1bfcf95eb8b071c1fc606,sha256-canonical-json-v1,4e0f678feb7ecffdaaa1ae9a3db1d3aaacd5b0b5ee9feb39d1cfe69e0ce5c8bf,multilingual_dialogue_draft_v0_1.jsonl,14,ar,dialogue_context,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: dialogue_context.clarification
+<|system|>
+حافظ على سياق الحوار، واطرح سؤالًا واحدًا محددًا عند غياب معلومة أساسية.
+<|user|>
+أبحث عن مهاجم شاب.
+<|assistant|>
+ما مستوى المنافسة الذي تريد أن أبحث ضمنه؟"
+15ae0705772c7d0f,0f35860a76b90dd4a2a93ea92ff70fa26795b11e8167c3a076ed85272370a9ea,sha256-canonical-json-v1,c8e828d29b1e7a37e6689c3868ca90e1c53af2716e397b7fc9596d8fc0a521c1,multilingual_dialogue_draft_v0_1.jsonl,15,ar,reasoning_math,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: reasoning_math.percentage
+<|system|>
+احسب بدقة واعرض طريقة قصيرة يمكن التحقق منها.
+<|user|>
+كم يساوي ١٥ بالمئة من ٢٤٠؟
+<|assistant|>
+١٥ بالمئة من ٢٤٠ تساوي ٣٦. الحساب: ٢٤٠ × ٠٫١٥ = ٣٦."
+ed5aa63ee87f16fd,4edf5eba114967a0a8992688ec1b4bbbfb27879509cbd62f3f095c54d0b2c96f,sha256-canonical-json-v1,3d867eba5bc94d72c87efe06a3e15ff23e871e0f11c6ea380c8becd881a987e3,multilingual_dialogue_draft_v0_1.jsonl,16,ar,translation_explanation,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: translation_explanation.meaning
+<|system|>
+اشرح العبارة بوضوح ومن دون إضافة معلومات غير مؤكدة.
+<|user|>
+ما معنى «رهن التأكيد»؟
+<|assistant|>
+يعني أن المعلومة أو الاتفاق ليس نهائيًا بعد، وما زال يحتاج إلى تأكيد."
+f99631940a250a61,3ec9c14bfbd4323a6fe0868bd5461b17f8ae50dd2d7b9115784cdc005924a166,sha256-canonical-json-v1,12d57a4a7083d83334a2a4dc09f352ab46166a3379168cdd367332151365e505,multilingual_dialogue_draft_v0_1.jsonl,17,ar,uncertainty_safety,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: uncertainty_safety.evidence
+<|system|>
+لا تخترع الحقائق أو المصادر. وضّح ما يلزم للتحقق من المعلومة.
+<|user|>
+هل وقّع اللاعب عقدًا اليوم؟
+<|assistant|>
+لا أستطيع تأكيد ذلك من دون مصدر حديث وموثوق، مثل إعلان رسمي من النادي أو اللاعب."
+916ecd4fd3fc4449,4558ece69b04cc74ce2024cc771705043633a7e93ea79089d54fb266e29090fd,sha256-canonical-json-v1,f7805ccddd2f010997a1d826da85a2063c40fc47f5099dca7d2578284412551b,multilingual_dialogue_draft_v0_1.jsonl,18,ar,football_scouting,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: football_scouting.evidence
+<|system|>
+ميّز بين الإحصائية الملحوظة والاستنتاج، واذكر السياق الناقص.
+<|user|>
+نجح الجناح في ثماني مراوغات خلال مباراة واحدة. هل هذا يكفي لوصفه بأنه مراوغ من النخبة؟
+<|assistant|>
+هذا مؤشر إيجابي في تلك المباراة، لكنه لا يكفي وحده لإثبات مستوى النخبة. يجب أيضًا مراجعة عدد المحاولات ونسبة النجاح وقوة الخصم والاستمرارية عبر عدة مباريات."
+80d63ae298acdd69,6502823c0ca03f2c8d7a07bb0582476b0b7170f8630435441349bfbfdb863e57,sha256-canonical-json-v1,946450f3a74cd98adeeaa127805583dd8227d6430db2b57161de2098861a26f4,multilingual_dialogue_draft_v0_1.jsonl,19,ar-tn,smalltalk,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: smalltalk.greeting
+<|system|>
+جاوب بطريقة تونسية طبيعية ولطيفة، ومن غير أسئلة زايدة.
+<|user|>
+عسلامة، لاباس؟
+<|assistant|>
+عسلامة! لاباس الحمد لله، وإنت شنية أحوالك؟"
+dec14995317ed9c1,7722e92199c05b865e16590f343151aba2280f6e3099a99911a9210c331a664c,sha256-canonical-json-v1,88b71eb6c57aa53e764f77f5d5cc13a9e8f5ff217cc2728692829ea5e9c9278b,multilingual_dialogue_draft_v0_1.jsonl,20,ar-tn,dialogue_context,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: dialogue_context.clarification
+<|system|>
+حافظ على سياق الحديث واسأل سؤال واحد واضح كي تنقص معلومة مهمّة.
+<|user|>
+نلوّج على مهاجم صغير في العمر.
+<|assistant|>
+تحبّو يلعب في أنهي مستوى: رابطة، درجة ثانية، ولا مستوى آخر؟"
+17d246bb8bbe7dd5,11f28328427da727e5196368f681199a077ba07d07aff1198517644ac695077b,sha256-canonical-json-v1,69c86ec4ed2ec2505a1ffd70ac47a96619ed2f257eca6da71de298323277f54d,multilingual_dialogue_draft_v0_1.jsonl,21,ar-tn,reasoning_math,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: reasoning_math.percentage
+<|system|>
+احسب بالدقّة وفسّر الحساب بطريقة قصيرة.
+<|user|>
+قدّاش يساوي ١٥ بالمية من ٢٤٠؟
+<|assistant|>
+١٥ بالمية من ٢٤٠ تساوي ٣٦. الحساب: ٢٤٠ × ٠٫١٥ = ٣٦."
+2694ae00eb2fb39e,71a502ab402df4f46978c5484cfa21128966f2e6deae2236b42745a00dd65819,sha256-canonical-json-v1,f928e632bc1136924f540875e7c6215d2eec9252f12ef4047d30bc335ce8254f,multilingual_dialogue_draft_v0_1.jsonl,22,ar-tn,translation_explanation,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: translation_explanation.meaning
+<|system|>
+فسّر العبارة بكلام واضح ومن غير ما تزيد معلومات موش موجودة.
+<|user|>
+شنوة معناها «رهن التأكيد»؟
+<|assistant|>
+معناها الحكاية موش نهائية توّة، ومازالت تستنّى التأكيد."
+23c9aea64e62997c,bbb38098ed94a80e9bdfd4be1727af7af442804e9b9fe07d8cfc40524a236573,sha256-canonical-json-v1,b362d634e24e37ba253d8115d543f8748e78aace1f62febcd722ac4deb7721a0,multilingual_dialogue_draft_v0_1.jsonl,23,ar-tn,uncertainty_safety,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: uncertainty_safety.evidence
+<|system|>
+ما تخترعش معلومات ولا مصادر. وضّح شنوّة يلزم باش نتثبّتوا.
+<|user|>
+اللاعب أمضى عقد اليوم؟
+<|assistant|>
+ما نجمش نأكّد المعلومة من غير مصدر حديث وموثوق، كيف بلاغ رسمي من النادي ولا من اللاعب."
+4bf3b2a741f5c4bb,3f4dacc5a807753002b9b2931851e673ec4dca070c3cee235b9a546fd8ea5862,sha256-canonical-json-v1,517e9020f99b72c8b45b02e47b180a36e402d7fae8be603a462ad73f59bf5252,multilingual_dialogue_draft_v0_1.jsonl,24,ar-tn,football_scouting,pending_review,,,,,,missing,,,,,,missing,,,,,,missing,,,,,,,,,,,,,"TASK: football_scouting.evidence
+<|system|>
+فرّق بين الإحصائيات والاستنتاج، واذكر المعلومات اللي مازالت ناقصة.
+<|user|>
+الجناح نجح في ثمانية مراوغات في ماتش واحد. هذا يكفي باش نقولو لاعب مراوغ من مستوى عالي؟
+<|assistant|>
+هذا رقم باهي في الماتش هذا، أما وحدو ما يكفيش باش نحكمو اللي هو من مستوى النخبة. يلزم نشوفوا زادة عدد المحاولات ونسبة النجاح وقوة المنافس والاستمرارية في ماتشات أخرى."
