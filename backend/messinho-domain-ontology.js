@@ -216,10 +216,10 @@ export function classifyMessinhoKnowledgeOntology(text='') {
     return buildResult('sports_science','force_velocity_and_power','force_velocity_rule');
   }
   for (const [domain,subdomain,pattern] of SUBDOMAIN_RULES) {
-    if (pattern.test(value)) return buildResult(domain,subdomain,'subdomain_rule');
+    if (pattern && typeof pattern.test==='function' && pattern.test(value)) return buildResult(domain,subdomain,'subdomain_rule');
   }
   for (const [domain,pattern] of DOMAIN_RULES) {
-    if (pattern.test(value)) return buildResult(domain,null,'domain_rule');
+    if (pattern && typeof pattern.test==='function' && pattern.test(value)) return buildResult(domain,null,'domain_rule');
   }
   return buildResult('general',null,'fallback');
 }
@@ -300,7 +300,7 @@ function classifyMessinhoSubdomainForDomain(text='',domain='general') {
     if(hasPragmatics) return 'pragmatics';
   }
   for(const [candidateDomain,subdomain,pattern] of SUBDOMAIN_RULES){
-    if(candidateDomain===domain&&pattern.test(value)) return subdomain;
+    if(candidateDomain===domain&&pattern&&typeof pattern.test==='function'&&pattern.test(value)) return subdomain;
   }
   return null;
 }
