@@ -105,6 +105,71 @@ test('does not convert worker failure into a provider fallback', async () => {
   assert.equal(result.error_code, 'scratch_model_artifacts_missing');
 });
 
+test('handles asynchronous stdin EPIPE without an uncaught stream error', async () => {
+  let killed = 0;
+  const spawnImpl = () => {
+    const child = new EventEmitter();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.stdin = new PassThrough();
+    child.kill = () => { killed += 1; };
+    queueMicrotask(() => child.stdin.emit('error', new Error('EPIPE')));
+    return child;
+  };
+  const result = await generateMessinhoScratchReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    env: { MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt', MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json' },
+    spawnImpl
+  });
+  assert.deepEqual(result, { status: 'error', error_code: 'scratch_worker_input_failed' });
+  assert.equal(killed, 1);
+});
+
+test('terminates a worker that exceeds the bounded stdout response size', async () => {
+  let killed = 0;
+  const spawnImpl = () => {
+    const child = new EventEmitter();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.stdin = new PassThrough();
+    child.kill = () => { killed += 1; };
+    child.stdin.on('finish', () => {
+      queueMicrotask(() => {
+        child.stdout.end(Buffer.alloc(16 * 1024 + 1, 0x61));
+        child.emit('close', 0);
+      });
+    });
+    return child;
+  };
+  const result = await generateMessinhoScratchReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    env: { MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt', MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json' },
+    spawnImpl
+  });
+  assert.deepEqual(result, { status: 'error', error_code: 'scratch_worker_output_too_large' });
+  assert.equal(killed, 1);
+});
+
+test('enforces the worker timeout and terminates the child process', async () => {
+  let killed = 0;
+  const spawnImpl = () => {
+    const child = new EventEmitter();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.stdin = new PassThrough();
+    child.kill = signal => { assert.equal(signal, 'SIGKILL'); killed += 1; };
+    return child;
+  };
+  const result = await generateMessinhoScratchReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    timeoutMs: 1000,
+    env: { MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt', MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json' },
+    spawnImpl
+  });
+  assert.deepEqual(result, { status: 'error', error_code: 'scratch_worker_timeout' });
+  assert.equal(killed, 1);
+});
+
 test('reports only local artifact presence and does not claim model weights are loaded', async () => {
   const statImpl = async () => ({ isFile: () => true, size: 1024 });
   const result = await inspectMessinhoScratchArtifacts({

@@ -145,6 +145,17 @@ export async function generateMessinhoScratchReply({
     child.stderr?.on('data', chunk => {
       stderr = (stderr + chunk.toString('utf8')).slice(-2000);
     });
+    // Child-process streams can fail asynchronously (for example EPIPE when
+    // Python exits before consuming stdin). Handle every stream error so it
+    // cannot become an uncaught EventEmitter error in the Node server.
+    const failWorker = errorCode => {
+      if (settled) return;
+      try { child.kill('SIGKILL'); } catch {}
+      finish({ status: 'error', error_code: errorCode });
+    };
+    child.stdin?.on('error', () => failWorker('scratch_worker_input_failed'));
+    child.stdout?.on('error', () => failWorker('scratch_worker_output_failed'));
+    child.stderr?.on('error', () => {});
     child.on('error', () => finish({ status: 'unavailable', error_code: 'scratch_worker_start_failed' }));
     child.on('close', code => {
       if (settled) return;
