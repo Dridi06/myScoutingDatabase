@@ -187,6 +187,9 @@ export function classifyMessinhoKnowledgeOntology(text='') {
   if (/\\b(p[ -]?wert\\w*|p-value|p value|konfidenzintervall\\w*|confidence interval|statistische signifikanz|statistical significance|signifikanztest|hypothesentest)\\b/u.test(value)) {
     return buildResult('research_methods','statistical_inference','statistical_inference_rule');
   }
+  if (/\b(populationsgenetik|population genetics|hardy.weinberg)\b/u.test(value)) {
+    return buildResult('biology','genetics','population_genetics_rule');
+  }
   if (/\\b(kraft[- ]geschwindigkeits[- ]beziehung|force[- ]velocity|explosivkraft|mechanische leistung)\\b/u.test(value)) {
     return buildResult('sports_science','force_velocity_and_power','force_velocity_rule');
   }
