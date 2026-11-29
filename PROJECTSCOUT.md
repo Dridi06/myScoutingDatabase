@@ -3037,3 +3037,42 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - From-scratch-Modelltests einschließlich Python-Vertrag v4 und lokalem Scratch-Worker: Run `46271676890`, **success**.
 - Node-Suite: 990/990 bestanden; Backend-Syntax, Staging-Branch-Build und Vite-Production-Build: **success** auf dem Dokumentations-Checkpoint.
 - Authentifizierte freie Modellgenerierung bleibt bis zum echten, freigegebenen Checkpoint ungetestet. Der Worker-Smoke belegt nur den technischen lokalen Inferenzpfad mit temporären Testgewichten, nicht die Qualität eines trainierten Modells.
+
+
+## 142. Mehrsprachiges Semantiklexikon v0.1 und Scratch-Kontext v5 — 2026-11-29
+
+### Semantisches Sprachverständnis
+- **Implementierungsstand:** Head-Commit `a479e52e6b9ab678360ec1130a3a8247a1c1f5ef`.
+- Das bisherige einzelne Muster-Set wurde durch ein versioniertes, kuratiertes Phrase-Lexikon ersetzt: `MESSINHO_SEMANTIC_LEXICON_VERSION=0.1.0`.
+- Fünf getrennte Konzeptfamilien: `player_readiness`, `performance_quality`, `development`, `capability`, `availability`.
+- Varianten sind für Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesisches Derja / Arabizi hinterlegt.
+- Normalisierung berücksichtigt Unicode-Kompositionsformen, diakritische Zeichen und arabische Schriftvarianten; Token-Grenzen verhindern einfache Teilworttreffer.
+- Semantische Frames speichern Konzept, erkannte Phrase, Sprachprofil und Lexikonversion als nachvollziehbare Evidenz.
+- Originaltext bleibt unverändert. Phrase-Treffer bleiben Kandidaten und werden nicht als verifizierte Bedeutung, vollständige Satzanalyse oder sichere Tatsachen ausgegeben.
+
+### Verbindung zur lokalen Scratch-Runtime
+- Der JavaScript-Adapter und der Python-Validator wurden gemeinsam auf `messinho-linguistic-context-v5` erweitert.
+- Neues strikt erlaubtes Feld: `semantic_concept_types`.
+- Der Adapter übergibt nur fünf freigegebene Konzeptcodes, höchstens zehn Einträge; freie Quelltexte, Chatverlauf, Spielerakten, Berechtigungen und Anweisungen werden weiterhin nicht in dieses Feld serialisiert.
+- Konzeptcodes und semantische Relationskandidaten bleiben getrennte Felder.
+- Die v5-Änderung ist in den Node-Tests für Conversational Intelligence, Language Benchmark, Natural Conversation und Scratch Runtime Bridge berücksichtigt.
+- Der Python-Validator und dessen Unit-Testdatei wurden auf v5 umgestellt. Ein eigenständiger Python-Unit-Testlauf für diesen v5-Checkpoint ist noch gesondert nachzuweisen; nicht als bestanden markieren.
+
+### Verifizierte CI
+- Node-Tests Run `46273069683`: **success**, 994/994 bestanden.
+- Backend-Syntax einschließlich vollständigem `npm test` Run `46273069792`: **success**, 994/994 bestanden.
+- Staging-Branch-CI einschließlich Regressionstests und Vite-Production-Build Run `46273069666`: **success**.
+- Die vorherigen zwei Regressionen der ersten Lexikonfassung wurden anhand der CI-Ausgabe korrigiert; die finale Node-Suite ist vollständig grün.
+
+### Betriebsgrenzen
+- Die Änderungen liegen auf `feature/messinho-conversation-engine`, dem Branch des dokumentierten Render-Staging-Service.
+- Der aktuell live dokumentierte Staging-Commit bleibt `1f9781dbad3b2c1d7e0c91603ec1b1ee81075e9e` mit Linguistik-Vertrag v4. Die v5-Änderungen sind **noch nicht live**.
+- Kein Render-Deploy durch diese Änderung; Production und produktive Daten blieben unberührt.
+- `local_model_status=not_configured` bleibt bestehen. Das Lexikon und der v5-Kontext verbessern die deterministische semantische Vorverarbeitung und die lokale Runtime-Anbindung, ersetzen aber kein trainiertes Modell und beweisen keine freie Sprachgenerierung.
+- Das Dataset-Governance-Gate bleibt unverändert: kein echtes Training und kein Checkpoint-Release ohne genehmigten Korpus, Rechtefreigabe, Sprachreviews und erfüllte Mindestumfangsanforderung.
+
+### Nächste Schritte
+1. Python-Unit-Tests des v5-Vertrags und den lokalen Scratch-Worker mit dem echten v5-Payload ausführen.
+2. Nach bestandener Prüfung den v5-Stand kontrolliert auf Render Staging deployen und einen read-only Post-Deploy-Smoke ausführen; Production bleibt ausgeschlossen.
+3. Danach den gemeinsamen mehrsprachigen Semantik-Benchmark für Paraphrasen, indirekte Fragen, Bedeutungsvarianten und Mehrdeutigkeiten vervollständigen.
+4. Anschließend Pronomenauflösung, Ellipsen und mehrstufige Referenzketten über denselben v5-Vertrag integrieren.
