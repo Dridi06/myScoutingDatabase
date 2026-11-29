@@ -2504,6 +2504,20 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
           model_runtime:'messinho-scratch',cognitive_routing:{status:'local_conversation',actions_dispatched:false,provider_required:false}
         });
       }
+      // A missing scratch checkpoint must not suppress already curated first-party
+      // foundations. Answer only when the exact question retrieves bounded knowledge;
+      // never present this deterministic fallback as free-form model intelligence.
+      const coreFallback=formatMessinhoCoreKnowledgeFallback(interpretedMessage);
+      if(coreFallback.status==='available'){
+        return respond({
+          reply:coreFallback.reply,
+          intent:'core_knowledge_fallback',
+          items:coreFallback.items.map((item,index)=>({id:'core-knowledge-'+index,name:item.title,kind:item.domain+' · Grundlagenwissen'})),
+          knowledge_memory:{reused:true,kind:'first_party_runtime_core',version:coreFallback.version,matched_entries:coreFallback.items.length},
+          cognitive_routing:{status:'curated_knowledge_fallback',actions_dispatched:false,provider_required:false},
+          limitations:['Das eigene Sprachmodell ist noch nicht einsatzbereit; diese Antwort verwendet ausschließlich kuratiertes Grundlagenwissen.']
+        });
+      }
       console.warn('MESSINHO own local model unavailable:',localReply.error_code||localReply.status);
       return respond({
         reply:'Mein eigenes Sprachmodell ist noch nicht einsatzbereit. Ich verwende keinen externen Ersatzdienst. Deine Nachricht ist gespeichert; bitte versuche es erneut, sobald das lokale Modell bereitgestellt wurde.',
