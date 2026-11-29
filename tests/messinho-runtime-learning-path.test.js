@@ -29,6 +29,17 @@ test('all 166 runtime knowledge concepts have ready prerequisite-first paths',()
  }
 });
 
+test('cross-domain prerequisites resolve through the shared runtime inventory',()=>{
+ const forecast=buildMessinhoRuntimeLearningPath('research.forecast-scoring');
+ const forecastKeys=forecast.steps.map(step=>step.concept_key);
+ assert.equal(forecast.status,'ready');
+ assert.ok(forecastKeys.indexOf('statistics.probability')<forecastKeys.indexOf('research.forecast-scoring'));
+ const psychometrics=buildMessinhoRuntimeLearningPath('psychology.psychometric-validity');
+ const psychologyKeys=psychometrics.steps.map(step=>step.concept_key);
+ assert.equal(psychometrics.status,'ready');
+ assert.ok(psychologyKeys.indexOf('math.statistics')<psychologyKeys.indexOf('psychology.psychometric-validity'));
+});
+
 test('advanced linguistic paths include their intermediate and foundational prerequisites',()=>{
  const result=buildMessinhoRuntimeLearningPath('linguistics.arabic-morphosyntax');
  const keys=result.steps.map(step=>step.concept_key);
