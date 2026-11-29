@@ -2949,7 +2949,7 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 
 
 
-## 138. Indirekte Fragen in sechs Sprachprofilen und dritter Staging-Deploy — 2026-11-29
+## 139. Indirekte Fragen in sechs Sprachprofilen und dritter Staging-Deploy — 2026-11-29
 
 ### Sprachverständnis-Erweiterung
 - `backend/messinho-linguistic-intelligence.js`: erkennt jetzt zusätzliche indirekte Informationsfragen ohne Fragezeichen in Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesischer Derja/Arabizi.
@@ -2976,7 +2976,7 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Erwartet werden Health HTTP 200, Datenbank/Auth bereit, Chat ohne Anmeldung HTTP 401 und keine Datenbankmutation.
 - Authentifizierte Modellgenerierung bleibt wegen `local_model_status=not_configured` ungetestet.
 
-## 139. Linguistik-Vertrag v4: indirekte Fragen bis zur eigenen Runtime durchgereicht — 2026-11-29
+## 140. Linguistik-Vertrag v4: indirekte Fragen bis zur eigenen Runtime durchgereicht — 2026-11-29
 
 ### Integrationslücke geschlossen
 - Die Erkennung indirekter Fragen in der Node-Sprachintelligenz war zunächst nur dort sichtbar; der strenge Scratch-Adapter hatte das Signal noch nicht an Python weitergereicht.
@@ -3007,3 +3007,30 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 2. Ergebnisse pro Sprachprofil und Phänomen getrennt messen; False Positives und False Negatives erfassen.
 3. Bestehende Lexikon-/Kontext-/Semantikkomponenten anhand dieser Fälle verbessern, nicht sechs parallele Sprachsysteme oder endlose isolierte Regex-Sammlungen erzeugen.
 4. Danach Pronomen, Ellipsen und mehrstufige Referenzketten über denselben v4-Vertrag ergänzen.
+
+
+
+## 141. Linguistik-Vertrag v4 auf Staging live — 2026-11-29
+
+### Vierter Staging-Deploy
+- Service: `myscoutingdatabase-messinho-staging`, Service-ID `srv-dc3chlqjnfac73acd6ig`.
+- Branch: `feature/messinho-conversation-engine`.
+- Deployment-ID: `dep-dc63660u01pc73b32gc0`.
+- Build-ID: `bld-dc63660u01pc73b32gd0`.
+- Live-Commit: `1f9781dbad3b2c1d7e0c91603ec1b1ee81075e9e`.
+- Deploy-Status: `live`; Build-Status: `succeeded`.
+- Enthalten sind Linguistik-Vertrag v4, Weitergabe des indirekten Frage-Modus bis zur lokalen Runtime und die Admin-Diagnoseanzeige des erkannten Frage-Modus.
+- Node-Suite: 990/990 bestanden; Backend-Syntax und Staging-Branch-Build inklusive Vite-Production-Build erfolgreich.
+- Production blieb unverändert; Auto-Deploy ist weiterhin deaktiviert.
+
+### Runtime-Start
+- API startete erfolgreich auf dem Render-Port.
+- Supabase Data API lieferte HTTP 200.
+- MESSINHO Core blieb providerunabhängig.
+- `local_model_status=not_configured`; es ist weiterhin kein eigener Modell-Checkpoint geladen.
+- Autonomous Engineering Review blieb durch das vorhandene STAGING-Gate deaktiviert; keine Freigabesperre wurde umgangen.
+
+### Post-Deploy-Smoke
+- Ein neuer read-only Smoke-Test wird durch diesen Dokumentations-Push gegen die v4-Live-Version ausgelöst.
+- Abnahmekriterien: Health HTTP 200, Datenbank/Auth bereit, unauthentifizierte Chatroute HTTP 401, keine Datenbankmutation.
+- Authentifizierte freie Modellgenerierung bleibt bis zum echten, freigegebenen Checkpoint ungetestet.
