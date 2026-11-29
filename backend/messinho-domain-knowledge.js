@@ -10,7 +10,7 @@ const clean=(v,max=1200)=>String(v??'').replace(/[\u0000-\u001f\u007f]/g,' ').re
 const normalize=v=>clean(v,1800).normalize('NFKC').toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const tokens=v=>[...new Set(normalize(v).split(' ').filter(x=>x.length>2))];
 const STOP=new Set(['aber','auch','auf','aus','bei','das','dass','dem','den','der','des','die','ein','eine','einem','einen','einer','eines','für','im','in','ist','mit','oder','und','von','warum','weshalb','wieso','wie','was','welche','welcher','welches','the','and','for','with','from','that','this']);
-export const MESSINHO_KNOWLEDGE_DOMAINS=Object.freeze(['mathematics','physics','chemistry','biology','medicine','ethics','risk_management','banking','financial_markets','statistics','sports_science','football','computer_science','general']);
+export const MESSINHO_KNOWLEDGE_DOMAINS=Object.freeze(['mathematics','physics','chemistry','biology','medicine','ethics','risk_management','banking','financial_markets','statistics','sports_science','football','computer_science','linguistics','general']);
 export function classifyMessinhoKnowledgeDomain(text=''){
  const q=normalize(text);
  const rules=[
@@ -26,6 +26,7 @@ export function classifyMessinhoKnowledgeDomain(text=''){
   ['statistics',/\b(statistik|regression|korrelation|kovarianz|zeitreihe|monte carlo|prognose|prognostiz)\b/],
   ['sports_science',/\b(sportwissenschaft|biomechanik|trainingslehre|belastung|regeneration|leistungsdiagnostik|vo\s*2\s*max|maximale sauerstoffaufnahme|cardiorespiratory fitness|kardiorespiratorische fitness|aerobe leistungsfähigkeit)\b/],
   ['football',/\b(fußball\p{L}*|fussball\p{L}*|spieler\p{L}*|scouting|transfer\p{L}*|mannschaft\p{L}*|verein\p{L}*)\b/u],
+  ['linguistics',/\b(linguistik|linguistisch|phonetik|phonologie|morphologie|syntax|semantik|pragmatik|sprachtypologie|korpuslinguistik|spracherwerb|mehrsprachigkeit|code switching|codeswitching)\b/],
   ['computer_science',/\b(informatik|programmier(?:ung|en|er|sprache)?|programming|coding|code|algorithm(?:us|en)?|datenbank(?:en)?|database(?:s)?|software(?:entwicklung|architektur|engineering)?|python|javascript|typescript|java|c\+\+|rust|golang|sql|postgres(?:ql)?|supabase|react|node(?:\.js)?|html|css|api(?:s)?|git|github|debug(?:ging)?|test(?:ing|s)?|qualitätssicherung|ci\s*\/\s*cd|devops|it\s*sicherheit|cybersecurity|informatik|ki|künstliche intelligenz|machine learning|deep learning|neuronale netze|llm|rag|embedding|datenstruktur(?:en)?)\b/]
  ];
  return rules.find(([,re])=>re.test(q))?.[0]||'general';
