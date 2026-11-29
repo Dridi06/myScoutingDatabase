@@ -4421,3 +4421,33 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Die 65 ungeprüften Drafts bleiben ungeprüft. Kein Tokenizer-Fit, kein Training, keine Modellgewichte und kein Checkpoint aus ungeprüften oder nicht freigegebenen Inhalten.
 4. Kein Render-Deploy: Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) ist weiterhin nicht ausdrücklich bestätigt; der Service `myscoutingdatabase-messinho-staging` wurde nicht gelesen.
 5. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und keine Production-Aktion. Erst nach vollständiger grüner CI, echten eigenen Modellartefakten und verifiziertem Staging-Zugang darf ein Staging-Deploy erfolgen.
+
+
+## 186. Knowledge-Context-Regressionen behoben und PR-CI erneut grün — 2026-11-29
+
+### Fehler aus dem ersten Knowledge-Context-CI-Lauf
+- Der erste Lauf auf `0f5f86a3663c3c1746feebedbf4e50ea9028dbe5` war korrekt rot: Node-Tests `46317419007`, Backend-Syntax `46317419015` und Staging-Branch-CI `46317419084` scheiterten an zwei neuen Testfehlern. Der Linguistik-Contract `46317419006` war grün.
+- Fehler 1: Ein Regex-Test enthielt einen doppelt maskierten Slash und konnte nicht geparst werden. Der Test wurde auf einen eindeutigen `String.includes`-Vergleich umgestellt.
+- Fehler 2: Der vermeintliche No-Match-Test enthielt das häufige Wort `unknown`, das in vorhandenen Core-Einträgen vorkommt. Die Fixture wurde auf seltene, nicht überlappende Testtokens umgestellt.
+- Korrekturen: `2f9c6e3a242e59a5bcb129525cfff2f672834b88` und `263909b155e9058f8a2268056316c596d5ab1b3b`. Es war keine Änderung an der produktiven Wissenslogik nötig.
+
+### Verifizierter korrigierter CI-Stand
+- Letzter funktionaler Test-HEAD: `263909b155e9058f8a2268056316c596d5ab1b3b`.
+- Node-Tests Run `46317569603`: **1.044/1.044 bestanden**, 0 fehlgeschlagen.
+- Backend-Syntax Run `46317569555`: completed/success.
+- Staging-Branch-CI Run `46317569460`: completed/success; Regression Suite, Backend-Syntax und Vite-Build erfolgreich, **1.643 Module transformed**, Build in 1,62 Sekunden.
+- Linguistik-Contract Run `46317569496`: completed/success.
+- Damit sind der neue First-party-Context-Helper, die Natural-Conversation-Integration, die Cognitive-Router-Integration, Rights-Gates und die neuen Node-Regressionen in der PR-CI abgedeckt.
+
+### Weiterhin offene unabhängige Gates
+- Der separate Push-Workflow für die Python-From-scratch-Modelltests auf dem cgroup-Testcommit `c4a481a` ist weiterhin nicht mit Run-ID und Job-Logs nachweisbar. Der neue cgroup-v1-Parent-Limit-Test gilt deshalb nicht als verifiziert.
+- Die dynamischen Datenbank-Wissensbestände werden noch nicht an den normalen Chat-Turn übergeben; dafür ist die eng begrenzte, governance-freigegebene Änderung an `backend/server.js` erforderlich.
+- Es existiert weiterhin kein freigegebener eigener Modell-Checkpoint und kein freigegebener Trainingskorpus. Die 65 Drafts bleiben Drafts.
+- Kein Render-Service gelesen, kein Deploy, keine Supabase-/RLS-/Grant-/Datenänderung, keine Secrets-/Environment-Änderung und kein Production-Eingriff.
+- Die Render-Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) ist weiterhin nicht bestätigt. Ohne diese Bestätigung bleibt jede Render-Aktion gesperrt.
+
+### Nächste Schritte
+1. Den dedizierten Python-From-scratch-Workflow auf `c4a481a` mit allen Job-Logs verifizieren.
+2. Nach bestätigter Render-Workspace-Auswahl den Service `myscoutingdatabase-messinho-staging` ausschließlich read-only prüfen.
+3. Separat die Freigabe für die geschützte Chat-Route anfordern, um aktive, rights-geprüfte DB-Wissenskonzepte und Domain-Wissen an den lokalen Router/Composer zu übergeben.
+4. Erst nach allen CI-/Modell-/Workspace-Gates den eigenen Modellpilot auf Staging deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke verifizieren.
