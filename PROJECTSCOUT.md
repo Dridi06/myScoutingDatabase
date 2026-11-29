@@ -1210,3 +1210,27 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Manifeststatus bleibt `pending`; Approver und Freigabereferenz fehlen. Record-Metadaten für Sprache, Aufgabenart und menschliche Review fehlen in diesem Draft.
 - Das Dataset-Governance-System blockiert den Trainingslauf korrekt. Die weiteren 24+24-Beispiel-Drafts bleiben ebenfalls in der Review-Queue und sind nicht trainierbar.
 - Kein Checkpoint wurde erzeugt oder als vorhanden behauptet. Die Architektur- und Scratch-Worker-Tests belegen die technische Pipeline, nicht ein trainiertes Sprachmodell.
+
+
+## 76. Gesprächs-Runtime auf eigenes MESSINHO-Scratch-Modell begrenzt — 2026-11-29
+
+### Architekturänderung
+- `backend/messinho-conversational-intelligence.js` verwendet für die semantische Gesprächsentscheidung ausschließlich `generateMessinhoScratchReply`. Der frühere providerneutrale Completion-Aufruf wurde aus diesem Router entfernt.
+- `backend/messinho-natural-conversation.js` erzeugt die natürlichsprachliche Antwort ebenfalls ausschließlich über den lokalen Scratch-Worker.
+- Die normale Dialog-Fallback-Route in `backend/server.js` versucht unabhängig von `MESSINHO_CONVERSATION_ENGINE` oder einer gesetzten externen Modell-URL nur noch das eigene lokale Modell.
+- Fehlen Checkpoint oder Tokenizer, wird der Dialogpfad geschlossen als nicht verfügbar zurückgegeben. Es gibt keinen automatischen OpenAI-, OpenAI-kompatiblen oder sonstigen Hosted-LLM-Ersatz.
+- Der eng begrenzte Core-Knowledge-Fallback bleibt bestehen: explizite Grundlagenfragen dürfen aus dem versionierten first-party Wissensbestand beantwortet werden; normale Arbeitsaufträge werden nicht als Wissensfragen fehlklassifiziert.
+- Router-Version: `1.6.0`; Natural-Conversation-Composer: `1.3.0`.
+
+### Regressionstests und CI-Korrektur
+- Die Tests für Router, Composer, Sprachkontext, Dialogadaptation, Pragmatik, Reasoning-Guard und Antwortkomposition wurden auf den lokalen Scratch-Vertrag umgestellt.
+- Ein HTTP-Regressionstest setzt absichtlich eine externe Modell-URL und einen abweichenden Runtime-Modus, sperrt ausgehende Provider-Aufrufe und prüft, dass der Chat trotzdem keinen externen Completion-Aufruf ausführt.
+- Der erste Lauf auf Code-Commit `4c281d5cafa02f11c84d06a415a8f6ecd3a02294` fand 11 veraltete Provider-Annahmen in Tests. Diese wurden auf Commit `88f0477d9869870402bb4e7e48b1c7031228c231` aktualisiert.
+- Der nächste Lauf fand noch eine zu schwache englische Unsicherheitsformulierung im Testfixture. Das Fixture wurde auf eine explizite „perhaps“-Aussage korrigiert; aktueller HEAD ist `f26163b61b1267e337befd721f934a87d97db1b9`. Die CI-Prüfung dieses HEAD ist noch ausstehend und wird nicht vorweggenommen.
+
+### Bewusste Abgrenzung
+- Damit ist der gewöhnliche Chatpfad providerfrei abgesichert, aber noch nicht die gesamte Plattform. Die Spezialpfade für allgemeine Recherche, Spielerprofil-/Marktwert-Synthese und Qualitätskritik (`messinho-general-research.js`, `messinho-research.js`, `messinho-quality-control.js`) verwenden weiterhin den gemeinsamen providerneutralen Completion-Transport, sofern ein entsprechender MESSINHO-Endpunkt konfiguriert ist. Seine Eigentümerschaft ist hier nicht verifiziert.
+- Nächster sicherer Entwicklungsschritt: diese Spezialpfade vollständig auditieren und auf das eigene Scratch-Modell beziehungsweise einen ausdrücklich als nicht verfügbar gekennzeichneten, quellengebundenen Fallback umstellen. Keine externe Ersatz-Runtime darf unbemerkt aktiv werden.
+- Es wurde keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, kein Testkonto und keine Secret-/Umgebungsvariablenänderung vorgenommen.
+- Kein Render-Deploy. Staging-Workspace-Auswahl ist weiterhin nicht bestätigt; Production bleibt unangetastet.
+- Checkpoint/Tokenizer, rechtlich freigegebener Trainingskorpus und der vollständige 100-Fälle-Modellbenchmark bleiben eigenständige Pilot-Gates.
