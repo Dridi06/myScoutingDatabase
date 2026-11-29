@@ -117,6 +117,7 @@ const SUBDOMAIN_RULES = [
   ['geography','demographics',/\b(demografie|demographics|bevölkerungsstruktur|population distribution)\b/u],
   ['geography','human_geography',/\b(sozialgeographie|humangeographie|human geography|wirtschaftsgeographie|urban geography|stadtgeographie)\b/u],
   ['geography','physical_geography',/\b(physische geographie|physical geography|geomorphologie|hydrologie|ozeanographie|geographie|geografie|geography)\b/u],
+  ['linguistics','comparative_linguistics',/\b(sprachvergleich|sprachtransfer|interferenz|cross linguistic transfer|typologie|kontrastive linguistik)\b/u],
   ['linguistics','language_evaluation',/\b(sprachkompetenz evaluation|language competence evaluation|linguistic benchmark|grammatiktest|pragmatiktest|mehrsprachige evaluation|sprachmodell bewertung)\b/u],
   ['linguistics','arabic_morphosyntax',/\b(arabische morphosyntax|wurzelmuster|root and pattern|klitika|enklitika|arabic morphology)\b/u],
   ['linguistics','orthography_and_transliteration',/\b(arabizi|arabizi normalization|arabische chat.schrift|arabizi transliteration|mehrschriftigkeit|transliteration)\b/u],
