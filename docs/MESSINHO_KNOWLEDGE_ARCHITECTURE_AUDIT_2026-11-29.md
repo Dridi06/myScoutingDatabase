@@ -178,3 +178,18 @@ Do not import large external corpora, activate candidate knowledge, change model
 MESSINHO has the beginnings of a governed knowledge system, not yet the breadth or demonstrated depth requested. The strongest existing assets are the versioned knowledge graph design, rights gate, compact core pack, language analysis modules, capability registry and specialist scouting runtime.
 
 The next highest-value step is to formalize the expanded ontology and map every existing concept/capability into it. That creates the stable structure needed for deep, connected knowledge rather than an unstructured document pile.
+
+
+## Addendum: Runtime knowledge-pack update — 2026-11-29
+
+The counts in the original audit body are a historical snapshot of the earlier inspected revision, not the current runtime manifest. The current branch source `backend/messinho-core-knowledge.js` is version `1.8.0` (updated 2026-11-29). Its manifest and `tests/messinho-core-knowledge.test.js` now assert:
+
+- **185 first-party curated runtime entries** across **20 domains**.
+- 67 entries in the original core pack, 68 in the general-world pack and 50 in the medical/sports pack.
+- Knowledge-level distribution: 71 foundational, 68 intermediate, 46 advanced and 0 specialist.
+
+These counts describe static runtime entries only. They do not prove live database row counts, approved training examples, trained model weights, a released checkpoint, or expert-level competence.
+
+A new bounded helper, `backend/messinho-project-knowledge-context.js`, now supplies relevant first-party core entries to the local cognitive router and natural conversation composer. Optional database concept/domain records are admitted only when active and explicitly marked `verified_permitted` for AI/TDM. The normal chat route in `backend/server.js` does not yet pass its dynamic database retrieval results into that context; this remains a protected, approval-gated integration task.
+
+The new context helper, composer and router tests were added after the last fully verified PR-CI checkpoint. Their status is pending until a corresponding CI run is retrieved. No training data was approved, no model was trained, no database was mutated and no deployment was performed in this addendum.
