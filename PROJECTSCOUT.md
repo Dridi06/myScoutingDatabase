@@ -3364,3 +3364,42 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 2. Referenztypen Person/Team/Club/Sachverhalt und Code-Switching weiter testen, ohne linguistische Kandidaten als strukturierte Identitäten aufzuwerten.
 3. Menschliche Inhalts-/Sprachreviews aller sechs Profile sowie die getrennte Rechte-/Datenschutzfreigabe tatsächlich durchführen lassen.
 4. Erst danach den finalen Korpus einfrieren, Tokenizer auf dem Trainingssplit fitten, das eigene Modell trainieren und mit echten Modellantworten benchmarken.
+
+
+## 149. Post-Deploy-Smoke für den neuen Staging-Commit erfolgreich — 2026-11-29
+
+### Verifizierter Live-Stand
+- Staging-Service: `myscoutingdatabase-messinho-staging` (`srv-dc3chlqjnfac73acd6ig`).
+- Tatsächlicher Live-Anwendungscommit laut Render-Deploymentliste: `978a4d58a800315299140f37cbf31f10eee03e4a`.
+- Deployment `dep-dc63rh61egvs73dstq6g` ist **live**; Build `bld-dc63rh61egvs73dstq7g` ist **succeeded**.
+- Startlogs bestätigen `npm start`, API-Listener Port 10000, Supabase Data API HTTP 200 und `Your service is live`.
+
+### Read-only Post-Deploy-Smoke
+- Workflow Run `46276021734`, ausgelöst nach dem Deploy durch den Dokumentationscheckpoint, Ergebnis **success**.
+- Health: HTTP 200; Datenbank `ok`; Authentifizierung `ready`; MESSINHO-Core `provider_independent`; externe Recherche `ready`.
+- `local_model_status=not_configured`: kein eigener Modellcheckpoint/Tokenizer geladen.
+- Chat-Sicherheitsgrenze: unauthentifizierter `POST /api/agent/chat` wurde mit HTTP 401 abgewiesen; keine Datenbankmutation versucht.
+- Authentifizierte Modellgenerierung: **not_tested**, da kein eigener Checkpoint konfiguriert und keine bereits autorisierte Testsitzung bereitgestellt wurde.
+- Der Smoke belegt Betriebsbereitschaft und Auth-Grenze, aber nicht die Funktionsfähigkeit eines trainierten eigenen Sprachmodells.
+
+### CI-Nachprüfung des Dokumentationscheckpoints
+- Node-Tests Push Run 46276021757: **success**.
+- Backend-Syntax Push Run 46276021749: **success**.
+- Staging-Branch-CI Push Run 46276021827: **success**.
+- From-scratch model tests Run 46276021741: **success** (Architektur, Training, Checkpoints, Evaluation, Dialogbenchmarks, lokaler Scratch-Worker, Tokenizer, Dataset-Governance und Review-Queue).
+- Node-/Backend-/Staging-PR-Runs 46276025816, 46276025796 und 46276025857: **success**.
+- Linguistic Context Python Contract PR Run 46276025831: **success**.
+- Isolated Engineering Sandbox Run 46276021716 war beim letzten Abruf noch pending und wird nicht als bestanden gewertet.
+
+### Weiterhin offene Pilot-Abnahme
+- Es existiert weiterhin kein trainierter MESSINHO-Checkpoint; `local_model_status=not_configured`.
+- 65 Draft-/Review-Dialoge, ca. 2.576 geschätzte Whitespace-Tokens und 0 menschlich freigegebene Trainingsrecords.
+- Es fehlen die tatsächliche Inhalts-/Sprachprüfung durch qualifizierte Reviewer in allen sechs Profilen sowie die separate dokumentierte Rechte-/Datenschutzfreigabe des endgültigen Korpus.
+- Kein Tokenizer-Fit auf echten Projektdaten, kein Modelltraining, kein Benchmark mit echten trainierten MESSINHO-Antworten.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Umgebungsvariablenänderung. Production blieb unangetastet.
+
+### Nächste sichere Arbeiten
+1. Referenztypen Person/Team/Club/Sachverhalt und Code-Switching weiter differenzieren, ohne Kandidaten zu bestätigten Identitäten aufzuwerten.
+2. Die Rohtext-Pretraining-Gates einschließlich Rechte-, Sprach-, Datenschutz- und Duplikatprüfungen mit zusätzlichen synthetischen Negativtests absichern.
+3. Menschliche Review- und Rechtefreigaben tatsächlich einholen; bis dahin bleibt jeder reale Tokenizer-Fit und Trainingslauf gesperrt.
+4. Nach Freigabe den Korpus einfrieren, Tokenizer ausschließlich auf dem Trainingssplit fitten, das eigene Modell trainieren, Benchmark v2 mit echten Modellantworten ausführen und erst danach den Pilot abnehmen.
