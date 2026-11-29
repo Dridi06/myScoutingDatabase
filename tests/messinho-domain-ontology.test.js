@@ -109,7 +109,8 @@ test('existing knowledge records are mapped without activating candidates or los
   });
   assert.equal(candidate.domain,'computer_science');
   assert.equal(candidate.subdomain,'machine_learning');
-  assert.equal(candidate.knowledge_status,'candidate');\n  assert.equal(candidate.requires_subdomain_column,true);
+  assert.equal(candidate.knowledge_status,'candidate');
+  assert.equal(candidate.requires_subdomain_column,true);
   assert.equal(candidate.mapping_status,'metadata_mapping_only_not_activated');
 });
 
