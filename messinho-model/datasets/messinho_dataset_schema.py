@@ -88,6 +88,7 @@ def record_metadata_errors(record: dict, *, require_source_metadata: bool = Fals
             license_parts = [
                 part
                 for item in (identifiers if isinstance(identifiers, list) else [])
+                if isinstance(item, str)
                 for part in re.split(r"[^a-z0-9]+", item.casefold())
                 if part
             ]
