@@ -89,3 +89,15 @@ test('ignores non-prerequisite links and candidate knowledge', () => {
   assert.equal(result.status, 'ready');
   assert.deepEqual(result.steps.map(step => step.concept_key), ['target']);
 });
+
+test('orders independent prerequisites deterministically regardless of input order', () => {
+  const result = buildMessinhoLearningPath({
+    targetConceptKey: 'target',
+    concepts: [
+      concept('target', { prerequisites: ['z.prerequisite', 'a.prerequisite'] }),
+      concept('z.prerequisite'),
+      concept('a.prerequisite')
+    ]
+  });
+  assert.deepEqual(result.steps.map(step => step.concept_key), ['a.prerequisite', 'z.prerequisite', 'target']);
+});

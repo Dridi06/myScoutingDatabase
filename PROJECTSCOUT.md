@@ -796,3 +796,8 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Korrektur: Voraussetzungsschlüssel werden vor der Traversierung sortiert. Dadurch ist die Ausgabe bei identischem Graph reproduzierbar.
 - Die übrigen Node-Tests waren in diesem Lauf erfolgreich; insgesamt 910/911, ein gezielter Lernpfad-Reihenfolgetest schlug fehl.
 - Der korrigierte Code benötigt eine neue vollständige CI auf dem Folge-Commit. Bis dahin wird kein grüner Status für den Lernpfad-Schritt behauptet.
+
+
+### 63b. Determinismus-Nachtest
+- Zusätzlicher Regressionstest stellt sicher, dass unabhängige Voraussetzungen unabhängig von ihrer Eingabereihenfolge immer stabil sortiert ausgegeben werden.
+- Die Korrektur aus 63a ist im aktuellen Branch-HEAD enthalten; der erneute CI-Lauf wird durch diesen ergänzenden Test-/Checkpoint-Commit ausgelöst.
