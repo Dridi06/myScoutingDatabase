@@ -62,16 +62,19 @@ def available_memory_bytes(
     if limit_text and limit_text != "max" and limit_text.isdigit():
         limit = int(limit_text)
         current = _read_integer(cgroup_root / "memory.current")
-        if current is not None and 0 < limit < (1 << 60):
-            candidates.append(max(0, limit - current))
+        if 0 < limit < (1 << 60):
+            # A known container limit without its current usage cannot safely
+            # be compared with host-wide free RAM; fail closed in that case.
+            candidates.append(max(0, limit - current) if current is not None else 0)
 
     # cgroup v1 compatibility; ignore its very large "unlimited" sentinel.
     v1_root = cgroup_root / "memory"
     v1_limit = _read_integer(v1_root / "memory.limit_in_bytes")
     v1_current = _read_integer(v1_root / "memory.usage_in_bytes")
-    if (v1_limit is not None and v1_current is not None
-            and 0 < v1_limit < (1 << 60)):
-        candidates.append(max(0, v1_limit - v1_current))
+    if v1_limit is not None and 0 < v1_limit < (1 << 60):
+        candidates.append(
+            max(0, v1_limit - v1_current) if v1_current is not None else 0
+        )
 
     try:
         for line in meminfo_path.read_text(encoding="ascii").splitlines():
