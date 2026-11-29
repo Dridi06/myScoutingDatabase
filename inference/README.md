@@ -1,5 +1,9 @@
 # MESSINHO independent inference service (STAGING-first)
 
+## Verbindliche Eigentums- und Providergrenze
+
+MESSINHO darf ausschließlich mit projekt-eigenen Modellgewichten betrieben werden, die aus der eigenen MESSINHO-Architektur und einem freigegebenen MESSINHO-Korpus hervorgehen. OpenAI-Modelle, andere Drittanbieter-Gewichte als Ersatzgehirn und Hosted-LLM-APIs sind nicht zulässig. vLLM ist nur ein optionaler, selbst gehosteter Inferenzserver für diese eigenen Gewichte. Die OpenAI-kompatible HTTP-Schnittstelle ist ausschließlich ein Transportprotokoll; sie bedeutet weder OpenAI-Modell noch OpenAI-Dienst. Wenn der eigene Checkpoint nicht bereitsteht, muss MESSINHO geschlossen fehlschlagen statt auf einen externen Dienst auszuweichen.
+
 This directory defines a separate, self-hosted GPU inference host. It is not deployed to Render and is not coupled to the application container. The vLLM OpenAI-compatible HTTP interface is only a transport protocol; MESSINHO's own conversation, memory, knowledge, reasoning and agent layers remain in the application.
 
 ## Architecture
@@ -26,13 +30,13 @@ Approved model files mounted read-only at ./models/active
 
 ## Candidate models
 
-See [MODEL_SELECTION.md](./MODEL_SELECTION.md). The shortlist is not an activation decision. Model weights must pass licence/provenance review and the MESSINHO benchmark on the target hardware.
+[MODEL_SELECTION.md](./MODEL_SELECTION.md) ist nur ein archivierter historischer Vergleichsstand. Die dort aufgeführten Drittanbieter-Modelle sind keine Runtime-Kandidaten und dürfen nicht heruntergeladen oder aktiviert werden. Maßgeblich ist ausschließlich das eigene MESSINHO-Modell samt freigegebenem Korpus.
 
 ## Reproducible MESSINHO benchmark
 
 The synthetic acceptance suite contains at least 100 German dialogue cases and 100 domain cases. It includes ordinary smalltalk, multi-turn follow-up, pronoun resolution, corrections, topic changes, informal language, German/Derja switching, scouting, mathematics, physics, biology, chemistry, computing, statistics, finance and sports science.
 
-Run against an explicitly configured candidate endpoint (HTTPS required except localhost/loopback):
+Run only against an explicitly configured, owner-controlled self-hosted MESSINHO endpoint (HTTPS required except localhost/loopback). Never target an OpenAI or other third-party hosted LLM endpoint:
 
 ```bash
 export MESSINHO_BENCHMARK_BASE_URL="https://model.example/v1"
@@ -71,8 +75,8 @@ This benchmark deliberately does not pretend subjective conversation quality can
    - `docker compose ps`
 6. Verify `/health`, exact alias in `/v1/models`, and TLS. Do not expose port 8000 publicly.
 7. Configure only STAGING Render with `MESSINHO_MODEL_BASE_URL`, `MESSINHO_MODEL_API_KEY`, `MESSINHO_MODEL_NAME`, `MESSINHO_MODEL_CONTEXT_WINDOW` and `MESSINHO_MODEL_MAX_COMPLETION_TOKENS`.
-8. Run authenticated staging greeting, smalltalk, contextual follow-up, structured routing, timeout/recovery and MyKi proposal-only tests. Keep legacy provider available during comparison.
-9. Only after owner acceptance and documented parity may the temporary OpenAI compatibility path be disabled.
+8. Run authenticated staging greeting, smalltalk, contextual follow-up, structured routing, timeout/recovery and MyKi proposal-only tests against the own MESSINHO checkpoint.
+9. Keep the application runtime local/provider-independent. If the owner-controlled inference host or own checkpoint is unavailable, return a bounded unavailable state; never call a hosted provider as fallback.
 
 ## Security and operations
 
