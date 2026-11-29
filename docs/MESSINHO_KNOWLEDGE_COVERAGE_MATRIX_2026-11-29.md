@@ -19,7 +19,7 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 | Intermediate | 69 |
 | Advanced | 21 |
 | Specialist | 0 |
-| **Gesamt** | **139** |
+| **Gesamt** | **158** |
 
 - 20 der 20 Ontologie-Domains besitzen derzeit mindestens einen aktiven Runtime-Eintrag.
 - Linguistics besitzt 19 eindeutige kuratierte Einträge im fachlichen Runtime-Paket; die sprachspezifischen Curricula in der bestehenden Language-Knowledge-Datenbank bleiben davon getrennt.
