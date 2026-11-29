@@ -653,6 +653,8 @@ app.get('/api/admin/system-diagnostics',requireSupabaseAdmin,async(req,res)=>{
   return res.json(data||[]);
 });
 app.post('/api/admin/system-diagnostics/run',requireSupabaseAdmin,async(req,res)=>{
+  if(req.body?.confirm_database_writes!==true||req.body?.confirm_temporary_auth_accounts!==true)
+    return res.status(409).json({error:'Explizite Bestätigung erforderlich: Diese Diagnose speichert einen Bericht und erstellt temporäre Supabase-Auth-Testkonten.'});
   try{
     const run=await executeSystemDiagnostics('admin',req.user.sub);
     if(run.persistence_error)return res.status(503).json({error:run.persistence_error,run});
@@ -762,8 +764,10 @@ app.post('/api/admin/myki/control',myKiControlLimiter,async(req,res)=>{
   }catch(error){console.error('myKI control update failed:',error.message);return res.status(500).json({error:'Die MESSINHO-Steuerung ist vorübergehend nicht verfügbar.'});}
 });
 app.post('/api/admin/messinho-diagnostics/run',requireSupabaseAdmin,async(req,res)=>{
+  if(req.body?.confirm_database_writes!==true)
+    return res.status(409).json({error:'Explizite Bestätigung erforderlich: Die Diagnose speichert einen Bericht und führt einen temporären Memory-Schreib-/Lese-/Löschtest aus.'});
   try{
-    const run=await executeMessinhoDiagnostics(req.user.sub,{probeProvider:req.body?.probe_llm===true});
+    const run=await executeMessinhoDiagnostics(req.user.sub,{probeLocalModel:req.body?.probe_local_model===true});
     return res.status(201).json(run);
   }catch(error){
     console.error('MESSINHO diagnostics failed:',error.message);
