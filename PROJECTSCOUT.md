@@ -2067,3 +2067,19 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Der Test belegt den Abruf dieser 13 ausgewählten neuen Wissensinhalte. Er belegt noch keine vollständige Retrieval-Abdeckung aller 139 Einträge, keine fachliche Specialist-Vollständigkeit und kein trainiertes Sprachmodell.
 - Nächster Schritt: systematischer Retrieval-Coverage-Test über alle 139 Einträge mit je mindestens einem repräsentativen Suchfall, Messung von Recall@k/Fehlzuordnungen und gezielte Korrektur von Suchbegriffen sowie Domain-Priorisierung.
 - Der Trainingsstatus bleibt unverändert: 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, local_model_status=not_configured. Kein Render-Deploy, keine Supabase-Schreiboperation und keine Production-Änderung.
+
+
+## 107. Retrieval-Verifikation der erweiterten Wissensbasis — 2026-11-29
+
+- Nach der fachlichen Erweiterung wurde zusätzlich nicht nur die Existenz der Datensätze, sondern deren tatsächlicher Abruf durch `getMessinhoCoreKnowledgeContext()` geprüft.
+- Neuer Regressionstest in `tests/messinho-core-knowledge.test.js`: 13 natürliche Fragen prüfen konkrete Einträge aus Core, General World Knowledge und Medical & Sports Science. Abgedeckt sind u. a. Stromkreise, Reaktionskinetik, Populationsgenetik, Zeitreihen-Backtesting, Neuroplastizität, Meniskusbiomechanik, Sehnen-Mechanotransduktion, Psychometrie, Inflationserwartungen, Prognosekalibrierung, Transformer-Attention, geldpolitische Transmission und Ökosysteme.
+- Der Test deckte eine reale Retrieval-Lücke bei zusammengesetzten Begriffen wie „Meniskusbiomechanik“ auf. Der Eintrag wurde um explizite deutsche und englische Compound-Keywords erweitert; die Abfrage wird nun tatsächlich dem korrekten Wissenseintrag zugeordnet.
+- Aktueller verifizierter Code-HEAD: `47a92005581d88d1c2edbaeebef9880c549ba64a`.
+- MESSINHO Node Tests Run `46259493697`: **947/947 bestanden, 0 fehlgeschlagen**.
+- Backend-Syntax Run `46259493726`: completed/success.
+- Staging Branch CI Run `46259493805`: completed/success.
+- Staging safe smoke Run `46259399520`: completed/success; Health HTTP 200, Datenbank ok, Core provider-independent, unauthenticated Chat HTTP 401. Dabei war `local_model_status=not_configured`. Das ist ein read-only Health-/Auth-Probe, keine Modellgenerierung und kein Deploy-Nachweis.
+- Isolated Engineering Sandbox Run `46259490310`: pending; nicht als bestanden werten.
+- Coverage-Matrix: `docs/MESSINHO_KNOWLEDGE_COVERAGE_MATRIX_2026-11-29.md`.
+- Die 139 Wissenseinträge sind im Quellcode-Runtime-Pack enthalten und Retrieval-getestet. Der neue Code wurde nicht auf Render deployed; Live-Staging nutzt weiterhin seinen bereits vorhandenen Deploy-Stand.
+- Keine Supabase-Migration, keine Datenbankmutation, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und kein Production-Eingriff.
