@@ -2157,3 +2157,13 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Die Änderungen sind auf `feature/messinho-conversation-engine` gespeichert. Der CI-Lauf für den Fix des kombinierten Runtime-Packs und die neuen Neuroscience-Tests ist noch nicht erfolgreich nachgewiesen; keine Testpass-Zahlen vorwegnehmen.
 - Keine Render-Deployment-Aktion, keine Supabase-Schreiboperation, keine Migration, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
 - Lernstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+## 112. Neurowissenschaftliche Klassifikation gegen Sprachvarianten gehärtet — 2026-11-29
+
+- Der Runtime-Router erkennt jetzt auch natürliche Flexionsformen wie „sensorische“ und „motorische Bahnen“ sowie „Signalwege“ und „Reflexbogen“ als Neuroscience-Fragen.
+- Damit werden die drei neuen Grundlagenfragen nicht allein über den medizinischen Fallback, sondern als eigene Runtime-Domain `neuroscience` klassifiziert.
+- Fix-Commit: `8eb3a8c6ce3ff1c53f9e7b9143f6ebbe567c3cf3`.
+- Statische Inventur bleibt: 161 Einträge, 71 foundational, 68 intermediate, 22 advanced, 0 specialist; 20 Domains, keine doppelten Schlüssel.
+- Die 19 Linguistik-Fragen und drei Neuroscience-Grundlagenfälle sind als Regressionen im Testcode vorhanden. GitHub Actions hat für den jüngsten Fix-Commit noch keinen auswertbaren Laufstatus geliefert; erfolgreiche Tests werden daher nicht behauptet.
+- Staging-only-Branch; kein Deploy, keine Datenbankmutation, keine Migration, keine Secrets-/Umgebungsvariablenänderung und kein Production-Eingriff.
