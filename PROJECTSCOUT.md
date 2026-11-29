@@ -2099,3 +2099,16 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Isolated Engineering Sandbox Run 46259602409: queued; nicht als bestanden werten.
 - Nächste Wissensarbeit: fachliche Domain-/Level-Coverage-Matrix erstellen und Specialist-Lücken schließen. Erst danach wird der Trainings-/Lernabschlussblock freigegeben.
 - Lernstatus weiterhin: 0 freigegebene Trainingsrecords, kein trainierter Checkpoint, local_model_status=not_configured. Keine Live-Datenbankänderung, kein Deployment und keine Production-Änderung.
+
+
+## 108. Linguistik-Wissensbasis ergänzt und in Runtime-Ontologie integriert — 2026-11-29
+
+- Acht first-party Einträge wurden in das vorhandene General-World-Knowledge-Pack aufgenommen: Phonetik/Phonologie, Morphologie, Syntax, Semantik/Pragmatik, Sprachtypologie, Mehrsprachigkeit/Code-Switching einschließlich Arabizi, Erst-/Zweitspracherwerb und Korpuslinguistik.
+- Level: 3 foundational, 4 intermediate, 1 advanced. Specialist bleibt bewusst leer.
+- Die Domain linguistics wurde in die bestehende Domain-Klassifikation aufgenommen; die Core-Klassifikation erkennt linguistische Fragestellungen vor allgemeinen Fallback-Domains.
+- Acht natürlich formulierte Retrieval-Regressionen prüfen den konkreten Eintrag und die erkannte Domain; Manifest-Sollwert ist 147 Runtime-Einträge.
+- General World Knowledge Version 1.4.0, Core Knowledge Version 1.5.0.
+- Die sechs bestehenden Sprachprofile (Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesische Derja) sowie die vorhandene Language-Knowledge-Datenbank bleiben die sprachspezifische Lern- und Grammatikbasis. Die neuen Einträge ergänzen das allgemeine Fachwissen und duplizieren keine sprachspezifischen Curriculum-Datensätze.
+- Keine Migration, Datenbankänderung, Render-Deployment-, Secrets- oder Produktionsänderung.
+- Trainingsstatus unverändert: keine freigegebenen Trainingsrecords, kein trainierter eigener Checkpoint, local_model_status=not_configured.
+- Nächster Schritt: sprachspezifische Retrieval-Fälle für alle sechs Profile sowie Verknüpfung der Linguistik-Konzepte mit Knowledge-Graph-/Learning-Path-Abhängigkeiten; danach Neurowissenschaft und medizinisch-sportwissenschaftliche Vertiefung.
