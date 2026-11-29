@@ -960,3 +960,22 @@ Der Link-Policy-Vorschlag ist von der aktiven, rechtegeprüften Konzept-Policy a
 - Der Negativtest wurde vor einer erfolgreichen SELECT-Abfrage abgebrochen; es wird daher kein Ergebnis für die Linktabelle unter `anon` behauptet.
 - Unter `authenticated` bleibt die zuvor bestätigte Sichtbarkeit bei einem Konzept und null Links.
 - Ein echter HTTP-Aufruf über PostgREST mit einem gültigen Benutzer-JWT ist weiterhin offen. Es wurden weder ein Testnutzer angelegt noch Zugangsdaten erzeugt oder verwendet.
+
+## 67. Rekursiver PostgREST-Test mit echtem Supabase-JS-Client — 2026-11-29
+
+### Testergänzung
+- Testcommit: `2fbf2ea72adf948bc5ff13281501bc195967c5ef`.
+- Neue Datei: `tests/messinho-learning-path-postgrest.test.js`.
+- Der Test verwendet den echten `@supabase/supabase-js`-Client und dessen PostgREST-Query-Builder. Nur der HTTP-Transport wird durch einen kontrollierten Fetch-Doppelgänger ersetzt; es werden keine externen Requests oder echten Zugangsdaten verwendet.
+- Eine mehrstufige Fixture-Kette `target -> foundation -> root` wird über die rekursiven SELECT-Abfragen geladen und muss in der Lernreihenfolge `root, foundation, target` resultieren.
+- Für jede simulierte HTTP-Anfrage wird geprüft, dass der Benutzer-JWT als Bearer-Token mitgeführt und ausschließlich ein Publishable Key als API-Key verwendet wird. Außerdem müssen Linkabfragen auf `relation_type=prerequisite` begrenzt bleiben.
+- Der Test belegt das Verhalten des echten Supabase-JS-Clients und des Adapters gegenüber einem kontrollierten HTTP-Transport. Er ist ausdrücklich **kein** echter Aufruf gegen Supabase Staging und ersetzt weder ein freigegebenes Testkonto noch einen gehosteten HTTP-Smoke-Test.
+
+### CI-Status
+- Nach dem Testcommit wurden GitHub-Actions-Prüfungen ausgelöst. Bei der letzten Abfrage waren sechs zugehörige Check-Runs noch `in_progress`; es wird deshalb noch kein grüner CI-Nachweis behauptet.
+- Nach Abschluss sind Node-Tests, Backend-Syntax, Build/Regression und die isolierte Engineering-Sandbox separat anhand ihres jeweiligen Commits und terminalen Status zu bewerten.
+
+### Unveränderte Grenzen
+- Keine Änderung an Supabase-Schema, RLS, Grants oder Daten.
+- Kein Testnutzer und keine Zugangsdaten angelegt.
+- Kein Render-Deployment; Production bleibt unangetastet.
