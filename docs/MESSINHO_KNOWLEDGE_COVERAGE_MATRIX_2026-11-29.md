@@ -9,20 +9,20 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 | Pack | Einträge |
 |---|---:|
 | Core Knowledge | 54 |
-| General World Knowledge | 41 |
+| General World Knowledge | 49 |
 | Medical & Sports Science | 44 |
 | **Gesamt** | **139** |
 
 | Wissensstufe | Einträge |
 |---|---:|
-| Foundational | 62 |
-| Intermediate | 60 |
-| Advanced | 17 |
+| Foundational | 65 |
+| Intermediate | 64 |
+| Advanced | 18 |
 | Specialist | 0 |
 | **Gesamt** | **139** |
 
-- 19 der 20 Ontologie-Domains besitzen derzeit mindestens einen aktiven Runtime-Eintrag.
-- Linguistics ist in der Ontologie und in den Sprachmodulen angelegt, hat aber noch keinen eigenen kuratierten Eintrag im hier gezählten fachlichen Wissenspaket.
+- 20 der 20 Ontologie-Domains besitzen derzeit mindestens einen aktiven Runtime-Eintrag.
+- Linguistics besitzt nun acht kuratierte Einträge im fachlichen Runtime-Paket; die sprachspezifischen Curricula in der bestehenden Language-Knowledge-Datenbank bleiben davon getrennt.
 - Alle 139 Schlüssel sind global eindeutig.
 - Die 25 technischen Kandidatenkonzepte bleiben außerhalb des aktiven Wissensbestands und werden durch Klassifikation nicht aktiviert.
 
@@ -49,11 +49,12 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 | Psychology | 4 | 4 | 1 | 0 | 9 |
 | Geography | 4 | 3 | 1 | 0 | 8 |
 | Neuroscience | 0 | 2 | 1 | 0 | 3 |
-| **Gesamt** | **62** | **60** | **17** | **0** | **139** |
+| Linguistics | 3 | 4 | 1 | 0 | 8 |
+| **Gesamt** | **65** | **64** | **18** | **0** | **147** |
 
 ## Fachliche Lücken mit höchster Priorität
 
-1. **Linguistics:** eigenes Fachwissen zu Phonetik, Morphologie, Syntax, Semantik, Pragmatik, Lexikographie und Mehrsprachigkeit aufbauen und mit den vorhandenen sechs Sprachprofilen verbinden.
+1. **Linguistics:** acht Grundlagen-/Vertiefungseinträge zu Phonetik, Morphologie, Syntax, Semantik/Pragmatik, Typologie, Mehrsprachigkeit, Spracherwerb und Korpusmethoden ergänzt; nächster Schritt ist die sprachspezifische Verknüpfung mit den sechs Profilen und den bestehenden Curricula.
 2. **Neurowissenschaften:** Grundlagen fehlen als eigener Runtime-Eintrag; bestehende Intermediate-/Advanced-Einträge brauchen systematische Grundlagen und Vertiefung zu Neuroanatomie, Netzwerken, Sensorik, Motorik, Gedächtnis und autonomem Nervensystem.
 3. **Medizin/Neurologie/Orthopädie:** gute Breite, aber noch keine Specialist-Tiefe; anatomische Lokalisation, Differentialdiagnostik, Evidenzbewertung und klinische Grenzen müssen sorgfältig getrennt werden.
 4. **Sportwissenschaft:** Trainingsphysiologie, Biomechanik, Belastungssteuerung und Leistungsdiagnostik von Intermediate auf Advanced ausbauen.
