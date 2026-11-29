@@ -79,15 +79,132 @@ The 65 project-authored drafts remain separate and unapproved. External sources 
 
 **Decision:** conditional research seed only; blocked pending privacy and rights review.
 
-## 5. Exclusion rules
+
+## 5. Candidate D — OpenAssistant Conversations (OASST1)
+
+**Official source**
+- Dataset card: https://huggingface.co/datasets/OpenAssistant/oasst1
+- Project repository: https://github.com/LAION-AI/Open-Assistant
+- Paper: https://arxiv.org/abs/2304.07327
+
+**Verified profile**
+- Dataset card declares Apache-2.0. This license is not yet in the current project allowlist.
+- 161,443 messages in 66,497 conversation trees; the ready_for_export subset contains 10,364 trees / 88,838 messages.
+- 35 languages. Published message counts include English 71,956, Spanish 43,061, German 5,279, French 4,251 and Arabic 666. No Tunisian Derja profile is listed.
+- Human-generated and human-annotated assistant-style conversations; message metadata includes language, review status, deletion, synthetic flag and labels including PII.
+
+**Potential use**
+- Strongest current candidate for a separate conversational SFT task after license and privacy approval.
+- If approved, use only ready_for_export trees, preserve parent/child structure and original train/validation split, and retain message-level provenance.
+- Filter to positive review, non-deleted, language-consistent messages; inspect PII labels and exclude flagged content. If the project requires human-only text, exclude messages marked synthetic=true.
+
+**Limitations / gates**
+- Apache-2.0 is not currently on the project's allowlist; no download or import until the allowlist and legal review explicitly accept it.
+- Arabic has only 666 messages in the published distribution and is not Tunisian Derja.
+- The dataset is multilingual but highly imbalanced; it cannot by itself establish equal competence in the six project profiles.
+- PII labels are a filter, not a guarantee that every personal detail has been detected.
+
+**Decision:** high-value dialogue candidate, pending explicit license/allowlist and privacy review; not approved.
+
+## 6. Candidate E — Tunisian Derja Unified Raw Corpus
+
+**Official source**
+- Dataset card: https://huggingface.co/datasets/hamzabouajila/tunisian-derja-unified-raw-corpus
+- Resource inventory: https://github.com/jjlalli/Tunisian-Derja-NLP-Resources
+
+**Verified profile**
+- Dataset card declares CC-BY-SA-4.0, which is excluded by the current allowlist.
+- The card describes approximately 802,659 text examples; the current viewer reports 860,184 rows. These counts are not interchangeable with tokenizer tokens.
+- Aggregates social-media text, conversational transcripts, chatbot dialogue and other public Derja datasets; Arabic-script Derja and Latin-script/code-switched material are mixed.
+- The related linagora/Tunisian_Derja_Dataset also declares CC-BY-SA-4.0 and contains 14 subcorpora. It overlaps with the same Derja ecosystem and must not be added as an independent corpus without source-level deduplication.
+
+**Limitations / gates**
+- ShareAlike is outside the current allowlist.
+- Raw aggregation has no task-specific annotation or demonstrated train/validation/test split in the dataset card; source-level rights and provenance must be reconciled.
+- Social-media and conversational sources require PII, platform-terms and sensitive-content review.
+- A separate derivative aggregation tagged Apache-2.0 is not sufficient evidence that all upstream source rights have become Apache-2.0.
+
+**Decision:** useful evidence of Derja data availability, but excluded under the current license policy; no download or import.
+
+## 7. Candidate F — TEDxTN Tunisian Arabic / English code-switching
+
+**Official source**
+- Dataset card: https://huggingface.co/datasets/fbougares/TEDxTN
+- Paper: https://aclanthology.org/2025.arabicnlp-main.22/
+
+**Verified profile**
+- Dataset card declares CC-BY-NC-ND-4.0.
+- 108 TEDx talks, approximately 25 hours, with code-switching and speakers from more than 11 Tunisian regions.
+- Contains Tunisian Arabic transcription and English translation material.
+
+**Decision**
+- Explicitly excluded under the current allowlist because it is NonCommercial and NoDerivatives. Do not use for model training or create derived training examples from it unless the rights holder grants a separate written license.
+
+## 8. Candidate G — FLORES-200 (held-out multilingual evaluation only)
+
+**Official source**
+- Dataset implementation/card: https://huggingface.co/datasets/Muennighoff/flores200
+- Official project: https://github.com/facebookresearch/flores
+- Paper: https://arxiv.org/abs/2207.04672
+
+**Verified profile**
+- License: CC-BY-SA-4.0, outside the current allowlist.
+- 3,001 sentences from 842 web articles across 200 language varieties; includes aeb_Arab (Tunisian Arabic), alongside German, English, French and Spanish.
+- Provides development and test-style evaluation splits; it is not a conversational corpus.
+
+**Decision**
+- Potential held-out translation/robustness evaluation only after license review. Never mix its evaluation sentences into the training split. No import is approved.
+
+## 9. Candidate H — Tatoeba sentence and translation data
+
+**Official sources**
+- Downloads and license notice: https://tatoeba.org/en/downloads
+- Terms of use: https://tatoeba.org/en/terms_of_use
+
+**Verified profile**
+- Bulk sentence files are released under CC BY 2.0 FR; a subset is also CC0 1.0.
+- Audio licensing is selected by the individual contributor and is separate from the text-file license.
+- The resource is sentence/translation material, not open-ended assistant dialogue.
+
+**Limitations / gates**
+- CC BY 2.0 FR is not in the current project allowlist; the CC0 subset must be separable at record level.
+- Preserve sentence IDs, contributor attribution and the exact license for each record.
+- Tatoeba states that its content is community-managed and not exhaustively reviewed; language and translation quality require sampling and human validation.
+
+**Decision:** possible sentence/translation evaluation supplement after record-level license review; not a dialogue foundation and not approved.
+
+## 10. Candidate I — Tunisian Arabic Corpus (Tunisiya.org)
+
+**Official source**
+- https://www.tunisiya.org/
+
+**Verified profile**
+- The site describes approximately 1,189,766 words across 12 categories.
+- It is made freely available for research and educational purposes.
+
+**Limitations / gates**
+- The stated research/education availability is not a general commercial model-training license.
+- No training use until the rights holder provides written permission covering model training, derived weights and intended distribution.
+
+**Decision:** research reference only pending written permission.
+
+## 11. Grammar-resource note — Universal Dependencies
+
+- Universal Dependencies is a collection of treebanks with treebank-specific metadata and licensing, not one blanket-licensed dataset.
+- Review the exact treebank README/LICENSE and upstream provenance individually; exclude any NonCommercial, NoDerivatives, ShareAlike or unclear source under the current allowlist.
+- Potential use is grammar/syntax evaluation or annotation, not open-ended dialogue training.
+
+
+## 12. Exclusion rules
 
 - Do not import sources with CC-BY-SA, NC, ND or unknown terms under the current allowlist.
+- Apache-2.0 and CC-BY-2.0 FR are also not in the current allowlist; they require explicit legal review and a documented allowlist decision before any use.
 - Do not treat a dataset card, search snippet or third-party resource list as sufficient rights evidence; verify the exact version's primary license notice.
 - Do not train on validation/test partitions.
 - Do not commit raw external corpora, personal data or large data dumps to the application repository.
 - Do not use source data for a different task merely because the language matches.
 
-## 6. Required source-registration fields
+## 13. Required source-registration fields
 
 Every source must have:
 1. Canonical title, publisher and exact version/revision.
@@ -101,8 +218,8 @@ Every source must have:
 9. Transformation code/version and a record-level provenance link.
 10. Explicit approval status before the dataset can enter the tokenizer-fit or training split.
 
-## 7. Current decision
+## 14. Current decision
 
-No external candidate has been downloaded, imported, approved or used for training. The next safe action is a human/legal source review, followed by a read-only sample audit. Only after approval may a source be staged outside Git and its exact token count measured with the project's tokenizer.
+No external candidate has been downloaded, imported, approved or used for training. In particular, no large Derja dialogue corpus has yet been verified as compatible with the current allowlist; the strongest Derja candidates found are CC-BY-SA or CC-BY-NC-ND and remain excluded. The next safe action is a human/legal source review, followed by a read-only sample audit. Only after approval may a source be staged outside Git and its exact token count measured with the project's tokenizer.
 
 The current 65 authored/legacy draft examples remain pending review and rights approval. No tokenizer fit, model training or checkpoint creation is authorized by this shortlist.

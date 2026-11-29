@@ -2391,7 +2391,7 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 4. Render-Staging erst nach grüner CI und bestätigter Workspace-Auswahl deployen; anschließend Live-Commit, Health und authentifizierten Chat-Smoke prüfen.
 
 
-## 122. Externe Trainingsquellen rechtlich vorsortiert — 2026-11-29
+## 123. Externe Trainingsquellen rechtlich vorsortiert und Lizenzgrenzen erweitert — 2026-11-29
 
 - Neue Kandidatenübersicht: messinho-model/datasets/SOURCE_CANDIDATES_2026-11-29.md.
 - MASSIVE (CC-BY-4.0) ist ein Kandidat für einen getrennten NLU-/Intent-/Slot-Task und deckt ar-SA, de-DE, en-US, es-ES und fr-FR ab. Es ist kein allgemeiner Dialogkorpus; ar-SA ist kein Tunisian Derja. Die offiziellen Train/Validation/Test-Splits müssen unverändert bleiben.
@@ -2399,3 +2399,41 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - CTAB auf Zenodo (CC-BY-4.0) ist nur ein kleiner Arabizi-Sample-Kandidat. Die Herkunft aus öffentlichen Facebook-Seiten erfordert vor jeder Nutzung eine gesonderte Datenschutz-, Plattform- und Rechteprüfung.
 - Keine der Quellen wurde heruntergeladen, importiert oder freigegeben. Die Übersicht ist eine Recherche-Vorsortierung, keine Rechtefreigabe.
 - Kein Training, Tokenizer-Fit, Supabase-Schreibzugriff, Render-Deploy oder Production-Eingriff.
+
+
+## 124. Read-only Runtime-Lernpfade direkt im Chat verfügbar — 2026-11-29
+
+### Umsetzung
+- Die bestehende Runtime-Curriculum-Engine ist jetzt direkt über den vorhandenen Chatpfad nutzbar. Explizite Lernpfad-Anfragen werden in Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesischer Derja erkannt.
+- Der Zielbegriff wird gegen den bestehenden 185er Runtime-Wissensbestand aufgelöst. Exakte Phrasen werden mit Wortgrenzen abgeglichen, damit z. B. „Morphosyntax“ nicht irrtümlich nur wegen des Teilworts „Syntax“ als anderes Thema aufgelöst wird.
+- Breite Fachgebiets-Anfragen wie „Mathematik“ führen zu einer Rückfrage mit konkreten Themenvorschlägen, statt willkürlich einen einzelnen Lernpfad auszuwählen.
+- Die Antwort enthält die Voraussetzungsschritte in Reihenfolge; jeder Schritt liefert Definition, gegebenenfalls Formel und fachliche Grenzen. Die Chat-Antwort zeigt die Schritte zusätzlich als Items.
+- Der Handler liegt vor dem lokalen Modell-Fallback. Der read-only Curriculum-Pfad bleibt daher auch dann verfügbar, wenn noch kein eigener Modell-Checkpoint konfiguriert ist.
+- Die Ausführung setzt weder Modellgewichte noch schreibt sie in den Knowledge Graph oder in eine Wissensdatenbank. Es wird kein externer Modellprovider aufgerufen. Die normale Chat-Nachrichtenpersistenz bleibt der bereits bestehende Chatprozess.
+
+### Regression und CI
+- Neue Tests: sechs Sprachprofile für die Erkennung; eindeutige Auflösung der arabischen Morphosyntax; Rückfrage bei breiten Fachgebieten; Route-Reihenfolge vor dem Modell-Fallback; HTTP-End-to-End-Smoke ohne externen Provider.
+- Aktueller Code-Commit: 5bdffa496f5dce81656810c4905e073d3fc47de6.
+- MESSINHO Node Tests: **974/974 bestanden, 0 fehlgeschlagen** (Push-Run 46265060888, PR-Run 46265064451).
+- Backend-Syntax: erfolgreich (Push-Run 46265060910, PR-Run 46265064449).
+- Staging Branch CI einschließlich Regression, Backend-Syntax und Vite-Production-Build: erfolgreich (Push-Run 46265060894, PR-Run 46265064571).
+- From-scratch model tests: completed/success (Run 46264624964; Dataset-Governance 43, Review-Queue 8, Tokenizer 9 und Architekturtests bestanden). Der Lauf liegt vor dem reinen Backend-Lernpfad-Commit; die Modell-/Tokenizer-Artefakte wurden nicht verändert.
+- Der separate Isolated Engineering Sandbox Run 46265060896 war noch in Arbeit und wird nicht als bestanden gewertet.
+
+### Fachliche Abgrenzung
+- Der neue Chat-Lernpfad ist ein read-only Lernangebot auf Basis vorhandener kuratierter Runtime-Inhalte. Er ist **nicht** das Training des eigenen Sprachmodells und ändert keine Modellgewichte.
+- Der 100-Fälle-Benchmark hat nun Sprach- und Schwierigkeitsberichte, ist aber sprachlich unausgewogen (66 de, 17 en, 7 fr, 4 ar, 3 ar-tn, 3 de-en). Er reicht noch nicht als belastbarer mehrsprachiger Kompetenznachweis.
+- Die 65 projektgeschriebenen/legacy Dialogbeispiele bleiben bei ca. 2.576 geschätzten Whitespace-Tokens, 0 freigegebenen Records und pending rights/review. Kein Tokenizer-Fit, kein Training und kein Checkpoint.
+- Externe Quellen wurden nur rechtlich vorsortiert. Keine wurde heruntergeladen, importiert oder freigegeben.
+
+### Staging- und Sicherheitsgrenzen
+- Die Code-/Build-CI ist grün; die neuen Chat-Lernpfadänderungen sind jedoch noch nicht auf Render-Staging deployed.
+- Für den Render-Zugriff wurde nur der Workspace „My Workspace“ gefunden. Die zuvor erbetene Bestätigung für genau diesen Workspace liegt noch nicht vor; deshalb kein Deploy und kein Zugriff auf den Service myscoutingdatabase-messinho-staging über einen unbestätigten Workspace.
+- Kein Supabase-Schreibzugriff oder Migration, keine RLS-/Grant-Änderung, keine Testkonto-Erstellung, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
+- Der eigene Modellstatus bleibt local_model_status=not_configured; der Pilot ist noch nicht abgenommen.
+
+### Nächste Schritte
+1. Menschliche Sprach-/Fachreviews und ausdrückliche Rechtefreigaben für Trainingsdaten einholen.
+2. Unter der bestehenden Lizenzallowlist eine tatsächlich kompatible, provenance-fähige Datenbasis aufbauen; insbesondere Derja bleibt eine offene Lücke.
+3. Freigegebenen Trainingssplit bilden, Tokenizer fitten, eigenes Modell trainieren, Benchmark v2 ausführen und Checkpoint abnehmen.
+4. Nach bestätigter Workspace-Auswahl Staging deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke prüfen.
