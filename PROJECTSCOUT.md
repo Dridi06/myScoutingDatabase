@@ -3134,49 +3134,63 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 4. Authentifizierten Chat-Smoke nur mit einer bereits autorisierten Sitzung durchführen; kein Testkonto erstellen.
 5. Keine OpenAI-/Fremdmodell-Runtime, keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen oder Secrets-/Umgebungsvariablenänderungen ohne separate Zustimmung. Production bleibt vollständig unangetastet.
 
-## 144. Sechs Entwicklungspunkte: CI, Spracharchitektur, Datenfreigabe und Staging-Abgleich — 2026-11-29
 
-### 1. Python-Pretraining-/Linguistik-CI verifiziert
-- Der eigenständige Python-v5-Vertragsworkflow ist im Abschnitt 143 mit Push-Run `46273652184` und Pull-Request-Run `46273657688` als **success** dokumentiert.
-- Der vollständige From-scratch-Modelltestlauf `46273678270` ist für den damaligen Dokumentationscheckpoint mit allen drei Jobs erfolgreich dokumentiert.
-- Die aktuelle Python-Contract-Workflowdatei bleibt auf dem Feature-Branch vorhanden.
-- Für den späteren Commit `1ef5af1eff8288128fa5f1966f877c527dcebb29` wurde ein zusätzlicher Test für Benchmark v2 ergänzt. Der über die aktuell verfügbaren GitHub-Abfragen sichtbare Combined-Status dieses Commits enthält keine Statuschecks; der PR-gefilterte Workflow-Endpunkt liefert keine Push-Runs. Deshalb wird der neue Test nicht fälschlich als auf diesem Commit ausgeführt oder bestanden ausgewiesen.
+## 144. Semantiklexikon v0.2 und 42-Fälle-Benchmark auf Staging — 2026-11-29
 
-### 2. Bestehende Sprach- und Wissensarchitektur weiter vervollständigt
-- Das sechsprofilige Linguistiksystem bleibt getrennt für Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesisches Derja/Arabizi.
-- Semantiklexikon v0.1 umfasst fünf Konzeptfamilien: Einsatzbereitschaft, Leistungsqualität, Entwicklung, Fähigkeit und Verfügbarkeit.
-- Die vorhandenen Regressionstests decken sprachübergreifende Paraphrasen der Einsatzbereitschaft, Leistungsvarianten, Negation, Unsicherheit, Kontrast, Mehrsprachigkeit und Erhalt des Originaltexts ab.
-- Die 100-Fälle-Benchmark-v2-Prüfung wurde in Commit `1ef5af1eff8288128fa5f1966f877c527dcebb29` ergänzt: 100 eindeutige Fälle, 20 pro Dimension, drei Schwierigkeitsstufen, sechs Sprachprofile einschließlich Code-Switching und Konsistenzprüfung der Referenzrubriken. Dies ist ein Fixture-Integritätstest, keine Messung der Modellkompetenz.
-- Weiterhin offene Sprachaufgaben: breiter, unabhängig geprüfter Alltags- und Fachwortschatz, echte Mehrdeutigkeitsfälle, Pronomenauflösung, Ellipsen und mehrstufige Referenzketten. Heuristische Phrase-Treffer bleiben Evidenzkandidaten und dürfen nicht als vollständiges Sprachverständnis ausgegeben werden.
+### Sprach-/Semantik-Erweiterung
+- Das versionierte MESSINHO-Phrase-Lexikon wurde auf Version 0.2.0 angehoben.
+- Die fünf Konzeptfamilien bleiben begrenzt und getrennt: player_readiness, performance_quality, development, capability und availability.
+- Leistungsbewertung berücksichtigt jetzt zusätzlich qualifizierte Varianten wie „pas mal“, „no está mal“, „ليس سيئا“ und „موش خايب“ in den sechs Sprachprofilen.
+- Die not_yet-Erkennung wurde um die spanische Satzstellung „no ... todavía“, arabische Formen mit „ليس ... بعد“ sowie tunesisch-arabische Formen mit „موش ... جاهز“ ergänzt.
+- Die Negations-/Unsicherheitsmerkmale bleiben getrennte Evidenzhinweise. Ein Treffer beweist weder den vollständigen Skopus noch eine verifizierte Tatsachenbehauptung.
+- Originaltext und Quellnachricht bleiben unverändert.
 
-### 3. Trainingsdaten und Quellen rechtlich sowie sprachlich freigeben
-- Status bleibt **0 freigegebene Trainingsrecords**.
-- Die drei bestehenden Dialogdateien enthalten zusammen 65 Entwurfs-/Review-Beispiele mit ungefähr 2.576 geschätzten Whitespace-Tokens. Die Beispiele bleiben pending bzw. pending_review.
-- Die Freigabe erfordert echte menschliche Sprachprüfung für alle sechs Profile, nachvollziehbare Reviewer- und Review-Referenzen, Rechte-/Lizenz- und Datenschutzbelege, finalisierte SHA-256-Hashes sowie alle 36 Sprach-/Aufgabenkombinationen.
-- Das Mindestziel des Readiness-Audits beträgt 5.000.000 geschätzte Tokens. Ein öffentlich erreichbarer Quelltext oder ein Lizenzlabel allein erteilt keine Trainingsrechte.
-- Diese Freigaben können nicht technisch fingiert oder durch Codeänderungen ersetzt werden. Keine Drafts wurden automatisch freigegeben.
+### Gemeinsamer Sprachbenchmark
+- In tests/messinho-language-understanding-benchmark.test.js wurde ein integrierter, deterministischer 42-Fälle-Benchmark ergänzt:
+  - 30 semantische Phrase-Fälle: fünf Konzeptfamilien × sechs Sprachprofile.
+  - 6 neutrale Sätze, die keine semantischen Konzeptkandidaten erzeugen dürfen.
+  - 6 indirekte Informationsfragen, deren Frageform bis in den lokalen v5-Adapter erhalten bleiben muss.
+- In tests/messinho-linguistic-intelligence.test.js ergänzen 12 Qualifikationsfälle die Negations-/Unsicherheitsprüfung: sechs not-bad-Varianten und sechs not-yet-/Unsicherheitsvarianten.
+- Die Tests prüfen Sprachzuordnung, Phrase-Evidenz, Originaltexterhalt, Begrenzung des v5-Feldes semantic_concept_types und Ausschluss von Rohtext aus dem lokalen Linguistik-Metadatenobjekt.
+- Diese Fixtures sind von uns formulierte Regressionstests. Sie sind weder unabhängige Muttersprachlerbewertung noch Trainingsdaten und beweisen keine freie Sprachkompetenz.
+- Die 100-Fälle-Benchmark-v2-Datei bleibt ein Fixture-/Rubrik-Integritätstest; ohne trainierten Checkpoint wurden keine 100 Modellantworten bewertet.
 
-### 4. Eigenen Tokenizer und Transformer trainieren
-- Noch nicht gestartet: Der Governance-Audit blockiert Tokenizer-Fit und Training bei fehlender Korpusfreigabe, fehlender Metadatenvollständigkeit, fehlender Sprach-/Aufgabenabdeckung oder unzureichendem Umfang.
-- Es wurden keine fremden Gewichte, kein externer Modellprovider und kein zufälliger Produktivcheckpoint eingesetzt.
-- Ein Trainingslauf vor Erfüllung der Freigabekriterien wäre nicht reproduzierbar und würde die dokumentierte Daten-Governance umgehen; deshalb bleibt er gesperrt.
+### CI auf dem deployten Anwendungscode
+- Node-Tests Run 46274149403: **1000/1000 bestanden, 0 fehlgeschlagen**.
+- Backend-Syntax einschließlich vollständigem npm test Run 46274149395: **1000/1000 bestanden, 0 fehlgeschlagen**.
+- Staging-Branch-CI einschließlich Vite-Production-Build Run 46274149442: **success**.
+- Zugehörige Pull-Request-Läufe: Node 46274153680, Backend 46274153704, Staging-CI 46274153715: **success**.
+- Python-v5-Vertragsworkflow: Push Run 46273652184 und Pull-Request Run 46274153770: **success**.
+- Vollständige From-scratch-Modelltests Run 46273835055: alle drei Jobs erfolgreich auf dem unmittelbar vorherigen, hinsichtlich messinho-model unveränderten Checkpoint. Der dedizierte Python-v5-Vertragsworkflow deckt die strikte v5-Validierung zusätzlich ab.
+- Die Trainings-/Governance-Pipeline selbst wurde nicht verändert; ihr vorheriger eigener Workflow-Lauf 46270319623 war erfolgreich. Kein echter Tokenizer-Fit und kein Modelltraining wurden gestartet.
 
-### 5. Eigenen Checkpoint laden und den 100-Fälle-Test mit dem Modell ausführen
-- Noch nicht möglich: Es existiert kein trainierter und freigegebener MESSINHO-Checkpoint samt passendem Tokenizer.
-- Die v2-Fixture- und Rubriktests prüfen nur die Benchmarkdatei. Sie generieren keine Antworten und sind kein Modellbenchmark.
-- Die Live-Benchmark-Runtime bleibt fail-closed und verlangt explizite, integrity-geprüfte Checkpoint-/Tokenizer-Artefakte. Keine Modellantworten oder Qualitätswerte werden vorgetäuscht.
+### Tatsächlicher Staging-Deploy
+- Service: myscoutingdatabase-messinho-staging, ID srv-dc3chlqjnfac73acd6ig.
+- Workspace: My Workspace; Branch feature/messinho-conversation-engine; Auto-Deploy aus.
+- Branch-HEAD und Live-Anwendungscommit: 6790332c556a1ff8d3e45fe47b26d4e7446c01e6.
+- Deployment dep-dc63j8l6e07s73cn1270: **live**; Deploy-Status live, Build erfolgreich.
+- Render-Startlogs: npm start, node backend/server.js, API-Listener Port 10000, Supabase Data API HTTP 200 und Your service is live.
+- Runtime meldet MESSINHO local scratch configured=false; Tavily ist für Recherche vorhanden, aber es wird kein externer Modellprovider als Runtime verwendet.
+- Das autonome Engineering-Review bleibt wegen des expliziten STAGING-Gates deaktiviert. Keine Gate-Umgehung.
+- Der vorherige v5-Deploy c14e445 wurde regulär deaktiviert; der aktuelle Live-Deploy verwendet den neuen Lexikon-/Benchmark-Code 6790332.
 
-### 6. Staging-Laufzeit und authentifizierten Chat testen
-- Render-Service `srv-dc3chlqjnfac73acd6ig`, Workspace `tea-dboagk9srm7s73bdor10`, Branch `feature/messinho-conversation-engine`; Auto-Deploy bleibt ausgeschaltet.
-- Aktueller Live-Anwendungscommit: `c14e445472664264d799c6367838fe11e1a629b1`; Deployment `dep-dc63foqinacc73acfetg` und Build `bld-dc63fop98bns73eok140` sind erfolgreich. Der vorherige Deploy desselben Commits wurde regulär deaktiviert.
-- Aktuelle Startlogs bestätigen `npm start`, API-Listener auf Port 10000, Supabase Data API HTTP 200 und den Live-Status des Dienstes.
-- Die Runtime meldet weiterhin `MESSINHO local scratch configured=false`. Der eigene Modellworker ist daher nicht betriebsbereit.
-- Ein authentifizierter Chat-Smoke nach diesem Deploy ist nicht nachgewiesen; es wurde weder ein Testkonto erstellt noch eine Sitzung erfunden. Der frühere read-only Smoke aus Abschnitt 143 belegte Health HTTP 200 und den unauthentifizierten 401-Guard auf dem damaligen Branch-Checkpoint, nicht auf dem jetzt live gesetzten Anwendungscommit.
-- Production, produktive Daten, Supabase-Schema, Secrets und Umgebungsvariablen blieben unangetastet.
+### Post-Deploy-Smoke
+- Dieser PROJECTSCOUT-Push löst den read-only Workflow messinho-staging-safe-smoke.yml erneut gegen den gerade deployten Commit aus.
+- Zu verifizieren sind Health HTTP 200, Datenbank/Auth bereit, MESSINHO-Core provider-independent, Chat ohne Anmeldung HTTP 401 und database_mutation_attempted=false.
+- Eine authentifizierte Modellgenerierung ist nicht möglich, solange local_model_status=not_configured ist; es wird kein Testkonto angelegt und keine Sitzung erfunden.
+- Der Smoke-Run wird nach Abschluss dieses Commits separat dokumentiert; bis dahin nicht als bestanden markieren.
 
-### Gesamtstatus und nächster zulässiger Schritt
-- Punkt 1 ist nachgewiesen; Punkt 2 wurde weiter vervollständigt und hat klar abgegrenzte Restaufgaben.
-- Punkte 3 bis 5 sind durch echte Rechte-/Sprachreview und den Mindestumfang des Korpus blockiert. Diese Sperren werden nicht umgangen.
-- Punkt 6 ist hinsichtlich Staging-Build, Runtime-Start und Supabase-Erreichbarkeit bestätigt; der authentifizierte Chat und lokale Modellgenerierung bleiben mangels freigegebenem Testzugang bzw. Checkpoint offen.
-- Nächste konkrete Arbeit ohne Freigabeumgehung: Semantikbenchmark um unabhängig geprüfte Mehrdeutigkeits-, Pronomen-, Ellipsen- und Referenzkettenfälle erweitern; parallel die vorhandene Review-Queue für die zuständigen menschlichen Sprach- und Rechteprüfungen bereitstellen.
-- Keine Production-Änderung und kein automatisches Staging-Deploy.
+### Unveränderter Trainings- und Freigabestatus
+- Kein trainierter MESSINHO-Checkpoint; local_model_status=not_configured.
+- 65 Draft-/Review-Dialoge, rund 2.576 geschätzte Whitespace-Tokens, 0 freigegebene Trainingsrecords.
+- Der CI-Readiness-Audit für synthetic_dialogue_v0_1 weist 639 geschätzte Tokens, Rechte pending und fehlende Sprachprofile aus. Der Governance-Mindestumfang beträgt 5.000.000 Tokens.
+- FineWeb2 Tunisian Arabic bleibt ein Kandidat ohne freigegebene Rechte der Ursprungsseiten, Datenschutzprüfung und vollständige Sprachreview.
+- Kein echtes Training, kein Checkpoint-Release und keine automatische Freigabe von Drafts.
+
+### Nächste Schritte und Betriebsgrenzen
+1. Die post-deploy Health-/Auth-Smoke-Ausgabe verifizieren.
+2. Semantikbenchmark um unabhängig geprüfte Mehrdeutigkeits-, Pronomen-, Ellipsen- und mehrstufige Referenzkettenfälle erweitern.
+3. Für das eigene Modell braucht es eine dokumentierte menschliche Rechte-/Datenschutzfreigabe, Sprachprüfung aller sechs Profile, vollständige Sprach-/Aufgabenabdeckung und Freigabe des finalen Korpus.
+4. Erst danach den eigenen Tokenizer auf dem freigegebenen Trainingssplit fitten, das Modell trainieren, Benchmark v2 mit echten Modellantworten ausführen und einen lokalen Checkpoint freigeben.
+5. Authentifizierten Chat-Smoke nur mit einer bereits autorisierten Sitzung durchführen. Keine Testkonto-Erstellung.
+6. Keine OpenAI-/Fremdmodell-Runtime, keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen oder Secrets-/Umgebungsvariablenänderungen ohne separate Zustimmung. Production bleibt vollständig unangetastet.
