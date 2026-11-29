@@ -182,7 +182,7 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(new Set(core.map(item=>item.key)).size,core.length,'core knowledge keys must be unique');
   const coreManifest=getMessinhoCoreKnowledgeManifest();
   assert.equal(coreManifest.entry_count,core.length+MESSINHO_GENERAL_WORLD_KNOWLEDGE.length+MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
-  assert.equal(coreManifest.entry_count,154);
+  assert.equal(coreManifest.entry_count,158);
   assert.deepEqual(coreManifest.levels,['advanced','foundational','intermediate']);
   assert.equal(coreManifest.domains.length,20);
   assert.ok(coreManifest.domains.includes('linguistics'));
@@ -275,9 +275,13 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(byKey.get('linguistics.arabic-morphosyntax').subdomain,'arabic_morphosyntax');
   assert.equal(byKey.get('linguistics.cross-language-transfer').subdomain,'comparative_linguistics');
   assert.equal(byKey.get('linguistics.language-competence-evaluation').subdomain,'language_evaluation');
+  assert.equal(byKey.get('linguistics.semantics-pragmatics').subdomain,'semantics_and_pragmatics');
+  assert.equal(byKey.get('linguistics.typology').subdomain,'linguistic_typology');
+  assert.equal(byKey.get('linguistics.language-acquisition').subdomain,'language_acquisition');
+  assert.equal(byKey.get('linguistics.corpus-analysis-advanced').subdomain,'corpus_linguistics');
   const allKeys=[...core,...MESSINHO_GENERAL_WORLD_KNOWLEDGE,...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE].map(item=>item.key);
   assert.equal(new Set(allKeys).size,allKeys.length,'all active knowledge packs must use globally unique keys');
-  assert.equal(allKeys.length,154);
+  assert.equal(allKeys.length,158);
 
   const candidatePackage=JSON.parse(await readFile(new URL('../knowledge-candidates/messinho-technical-intelligence-foundations.v2.json',import.meta.url),'utf8'));
   assert.equal(candidatePackage.concepts.length,25);
