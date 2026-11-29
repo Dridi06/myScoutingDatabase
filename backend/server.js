@@ -55,6 +55,7 @@ import { buildMessinhoForecastContext } from './messinho-forecast-context.js';
 import { isMessinhoAdminOnlyCommand } from './messinho-command-access.js';
 import { buildMessinhoLinguisticContext, buildMessinhoLinguisticResponseMetadata } from './messinho-linguistic-intelligence.js';
 import { classifyMessinhoTurn, appendMessinhoLongTermMemories } from './messinho-conversational-intelligence.js';
+import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 import { generateMessinhoNaturalConversationReply } from './messinho-natural-conversation.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { generateMessinhoScratchReply, inspectMessinhoScratchArtifacts } from './messinho-scratch-runtime-bridge.js';
@@ -2355,7 +2356,8 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
     }).select('id,created_at').single();
     if(userMessageError||!storedUserMessage)return res.status(503).json({error:'Deine Nachricht konnte nicht dauerhaft gespeichert werden. Bitte versuche es erneut.'});
     const processingStartedAt=new Date().toISOString();
-    const baseLinguisticContext=buildMessinhoLinguisticContext(message,history);
+    const safeContextHistory=history.filter(item=>!isSensitiveMessinhoMemoryText(item?.text));
+    const baseLinguisticContext=buildMessinhoLinguisticContext(message,safeContextHistory);
     const hasNonGermanSegment=baseLinguisticContext.segments.some(segment=>segment.language_analysis?.primary_language&&segment.language_analysis.primary_language!=='de');
     const detectedCorrectionLanguage=baseLinguisticContext.primary_language||baseLinguisticContext.conversation_language_hint;
     const correctionLanguage=hasNonGermanSegment?'mixed':inferMessinhoCorrectionLanguage(message,detectedCorrectionLanguage);
@@ -2476,7 +2478,9 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       // non-executing reply. No scouting, memory or engineering action is dispatched here.
       // OpenAI and all legacy hosted-provider fallbacks are disabled. Normal
       // conversation is routed only to MESSINHO's own local model worker.
-      const scratchHistory=history.slice(-10).map(item=>({role:item.role,content:item.text}));
+      const scratchHistory=history.slice(-10)
+        .filter(item=>['user','assistant'].includes(item?.role)&&!isSensitiveMessinhoMemoryText(item?.text))
+        .map(item=>({role:item.role,content:item.text}));
       const scratchMessages=[
         {role:'system',content:'Du bist MESSINHO. Führe ein natürliches, freundliches und zusammenhängendes Gespräch. Antworte direkt, berücksichtige den bisherigen Gesprächsverlauf und antworte in der Sprache des Nutzers. Erfinde keine Fakten, Quellen, Recherchen oder ausgeführten Aktionen. Stelle höchstens eine notwendige Rückfrage.'},
         ...scratchHistory,
