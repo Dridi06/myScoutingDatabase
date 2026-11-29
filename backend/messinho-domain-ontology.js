@@ -74,7 +74,7 @@ const ROOT_RULES = [
   ['physics',/\b(physik|physikal|physics|force|kraft|energie|energy|beschleunigung|acceleration|mechanics)\b/u],
   ['chemistry',/\b(chemie|chemisch|chemistry|chemical|molekül|molecule|reaktion|reaction|stoichiometrie|pH)\b/u],
   ['biology',/\b(biologie|biologisch|biology|biological|zelle|cell biology|genetik|genetics|photosynthese)\b/u],
-  ['ethics',/\b(ethik|ethisch|ethics|ethical|deontologie|utilitarismus|virtue ethics|forschungsethik)\b/u],
+  ['medicine',/\\b(medizin|medizinisch|medicine|medical|klinisch|clinical|diagnostik|diagnosis)\\b/u],\n  ['ethics',/\b(ethik|ethisch|ethics|ethical|deontologie|utilitarismus|virtue ethics|forschungsethik)\b/u],
   ['risk_management',/\b(risikomanagement|risikoanalyse|risk management|value at risk|expected shortfall|stresstest)\b/u],
   ['banking',/\b(bank|banken|banking|kredit|einlage|liquidität|eigenkapital|central bank)\b/u],
   ['financial_markets',/\b(finanzmarkt|financial market|börse|aktie|aktien|anleihe|etf|derivat|orderbuch)\b/u],
@@ -196,4 +196,4 @@ export function mapMessinhoKnowledgeRecordToOntology(record={}) {
     unmapped_capability_ids:capabilities.filter(item=>!mapMessinhoCapabilityToOntology(item.id)).map(item=>item.id),
     mapping_is_execution_proof:false
   });
-}
+},\n  ['linguistics',/\\b(sprachwissenschaft|linguistik|linguistics|language science|lexikographie|lexicography|grammatik|grammar|morphologie|morphology)\\b/u]
