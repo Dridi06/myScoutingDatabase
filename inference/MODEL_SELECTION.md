@@ -1,4 +1,7 @@
-# MESSINHO model selection — benchmark candidates, not an activation decision
+# Archived external model shortlist — not approved for MESSINHO runtime
+
+> **Superseded by the owner's explicit architecture decision on 2026-11-29.** MESSINHO must use the project's own model architecture and own trained weights. The third-party model names below are retained only as historical research notes; they are not deployment candidates, must not be downloaded or activated, and must not replace the own MESSINHO model. No OpenAI model or hosted LLM fallback is permitted. A self-hosted inference server may serve only project-owned MESSINHO weights.
+
 
 **Status:** shortlist only. No weights have been downloaded or activated. No model is selected as the permanent MESSINHO brain. All candidate claims must be checked against the exact model revision and reproduced on the MESSINHO benchmark before deployment.
 
