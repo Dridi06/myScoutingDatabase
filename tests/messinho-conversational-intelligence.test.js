@@ -114,7 +114,8 @@ test('server applies semantic cognitive routing before fixed scouting and extern
   assert.match(source,/action_blocked:true/);
   assert.doesNotMatch(source,/isMessinhoGreeting|conversation_greeting/,'greetings must use the same conversational model path');
   const runtime=await readFile(new URL('../backend/messinho-model-runtime.js',import.meta.url),'utf8');
-  assert.match(runtime,/MESSINHO_MODEL_BASE_URL/,'model provider endpoint must be configurable through the shared runtime');
+  assert.match(runtime,/hosted_model_runtime_disabled/,'legacy hosted model transport must be hard-disabled');
+  assert.equal(runtime.includes('fetch'),false,'legacy model shim must never perform network requests');
   const router=await readFile(new URL('../backend/messinho-conversational-intelligence.js',import.meta.url),'utf8');
   assert.match(router,/generateMessinhoScratchReply/);
   assert.doesNotMatch(router,/requestMessinhoModelCompletion|resolveMessinhoModelConfig/,'the cognitive chat router must not have a hosted-model fallback');
