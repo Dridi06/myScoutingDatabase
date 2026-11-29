@@ -183,6 +183,11 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   const coreManifest=getMessinhoCoreKnowledgeManifest();
   assert.equal(coreManifest.entry_count,core.length+MESSINHO_GENERAL_WORLD_KNOWLEDGE.length+MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
   assert.equal(coreManifest.entry_count,154);
+  const linguisticEntries=MESSINHO_GENERAL_WORLD_KNOWLEDGE.filter(item=>item.domain==='linguistics');
+  assert.equal(linguisticEntries.length,15);
+  assert.equal(new Set(linguisticEntries.map(item=>item.key)).size,15);
+  const mappedLinguistics=linguisticEntries.map(mapMessinhoKnowledgeRecordToOntology);
+  assert.ok(mappedLinguistics.every(item=>item.domain==='linguistics'&&item.mapping_status==='metadata_mapping_only_not_activated'));
   assert.deepEqual(coreManifest.levels,['advanced','foundational','intermediate']);
   assert.equal(coreManifest.domains.length,20);
   assert.ok(coreManifest.domains.includes('linguistics'));
