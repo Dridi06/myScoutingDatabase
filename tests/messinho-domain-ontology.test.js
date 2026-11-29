@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import {
   MESSINHO_ONTOLOGY_DOMAINS,
   MESSINHO_ONTOLOGY_SUBDOMAINS,
@@ -114,4 +115,22 @@ test('existing knowledge records are mapped without activating candidates or los
 test('general medicine and linguistics topics do not silently fall into unrelated domains',()=>{
   assert.equal(classifyMessinhoKnowledgeOntology('Grundlagen der klinischen Medizin').domain,'medicine');
   assert.equal(classifyMessinhoKnowledgeOntology('Einführung in die Linguistik').domain,'linguistics');
+});
+
+test('maps all 23 active core concepts and all 25 technical candidates without activation',async()=>{
+  const coreSource=await readFile(new URL('../backend/messinho-core-knowledge.js',import.meta.url),'utf8');
+  const core=[...coreSource.matchAll(/\{key:'([^']+)',domain:'([^']+)',level:'([^']+)',title:'([^']+)'/g)]
+    .map(match=>({key:match[1],domain:match[2],level:match[3],title:match[4],status:'active'}));
+  assert.equal(core.length,23);
+  const mappedCore=core.map(mapMessinhoKnowledgeRecordToOntology);
+  assert.ok(mappedCore.every(item=>item.domain&&item.mapping_status==='metadata_mapping_only_not_activated'));
+  assert.ok(mappedCore.some(item=>item.subdomain==='orthopaedics'));
+  assert.ok(mappedCore.some(item=>item.subdomain==='evidence_based_medicine'));
+
+  const candidatePackage=JSON.parse(await readFile(new URL('../knowledge-candidates/messinho-technical-intelligence-foundations.v2.json',import.meta.url),'utf8'));
+  assert.equal(candidatePackage.concepts.length,25);
+  const mappedCandidates=candidatePackage.concepts.map(mapMessinhoKnowledgeRecordToOntology);
+  assert.ok(mappedCandidates.every(item=>item.domain==='computer_science'));
+  assert.ok(mappedCandidates.every(item=>item.knowledge_status==='candidate'));
+  assert.ok(mappedCandidates.every(item=>item.mapping_status==='metadata_mapping_only_not_activated'));
 });
