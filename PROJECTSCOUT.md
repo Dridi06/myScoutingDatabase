@@ -2186,3 +2186,17 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - GitHub Actions hat für den aktuellen Code-Stand noch keinen auswertbaren erfolgreichen Laufstatus geliefert. Die neuen Regressionen werden nicht als bestanden behauptet.
 - Keine Render-Deployment-Aktion, keine Supabase-Schreiboperation, keine Migration, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
 - Lernstatus unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
+
+
+
+## 114. Runtime-Manifest-Zähler und Coverage-Matrix rechnerisch konsolidiert — 2026-11-29
+
+- Direkte Quellinventur der drei Packs: Core 55, General World 64, Medical/Sports 47; Gesamt **166 eindeutige Einträge**.
+- Korrekte Levelverteilung: **71 foundational, 68 intermediate, 27 advanced, 0 specialist**.
+- Die bisherige Coverage-Matrix hatte noch einen historischen Zählerfehler (Advanced 22 / Gesamt 161 in der Leveltabelle), obwohl die Packsumme 166 auswies. Die Matrix wurde aus den aktuellen Quellschlüsseln vollständig neu erstellt.
+- 20 Runtime-Domains sind vertreten. Linguistics: 19 Einträge (6/8/5); Neuroscience: 6 Einträge (3/2/1).
+- `getMessinhoCoreKnowledgeManifest()` liefert nun zusätzlich `level_counts` und `domain_counts`; neue Regressionen prüfen Packzahlen, Levelsumme, Domainanzahl und Linguistics-/Neuroscience-Bestände.
+- Der Sprachwissenspfad ist im Dialog bereits angebunden: `backend/server.js` lädt `findMessinhoLanguageKnowledge()` vor dem semantischen Turn und reicht den formatierten Kontext in die Antwortpfade weiter. Keine neue parallele Linguistik-Engine wurde angelegt.
+- Diese Änderung ist zunächst Code-/Dokumentationsarbeit. CI für den neuen Commit muss noch erfolgreich abgeschlossen werden; bis dahin keine neuen Pass-Zahlen behaupten.
+- Keine Supabase-Migration, keine Datenbankmutation, kein Render-Deploy, keine Secrets-/Umgebungsvariablenänderung und kein Production-Eingriff.
+- Trainingsstatus bleibt unverändert: 0 freigegebene Trainingsrecords, kein eigener trainierter Checkpoint, `local_model_status=not_configured`.
