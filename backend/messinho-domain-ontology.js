@@ -178,7 +178,7 @@ const SUBDOMAIN_RULES = [
   ['risk_management','model_risk',/\b(modellrisiko|model risk|modellvalidierung|model validation|backtesting)\b/u],
   ['ethics','normative_ethics',/\b(deontologie|pflichtethik|utilitarismus|konsequentialismus|tugendethik|normative ethik)\b/u],
   ['ethics','ai_ethics',/\b(ki.ethik|ai ethics|algorithmische fairness|algorithmic fairness|verantwortliche ki|responsible ai)\b/u],
-  ['ethics','applied_ethics',/\b(ethische folgenabschätzung|ethics impact assessment|wertkonflikt|stakeholder analyse|verhältnismäßigkeit|menschliche aufsicht)\b/u]
+  ['ethics','applied_ethics',/\b(ethische folgenabschätzung|ethics impact assessment|wertkonflikt|stakeholder analyse|verhältnismäßigkeit|menschliche aufsicht)\b/u],
   ['football','player_evaluation_and_projection',/\b(spielerbewertung|spielerprofil|scoutingprofil|leistungsdaten|videoanalyse|rollenprofil|positionsprofil|scouting evidence|per 90)\b/u],
 ];
 
