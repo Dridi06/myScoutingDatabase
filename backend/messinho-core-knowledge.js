@@ -88,7 +88,8 @@ function classifyCoreKnowledgeDomain(question) {
     ['psychology', ['psychologie','psychologisch','motivation','gedächtnis','kognition','aufmerksamkeit','wahrnehmung','stress','resilienz','selbstwirksamkeit']],
     ['geography', ['geographie','geografie','demographie','bevölkerung','klima','kontinent','gebirge','ozean','breitengrad','längengrad','kartenprojektion','urbanisierung']],
     ['economics', ['wirtschaft','ökonomie','inflation','teuerung','bruttoinlandsprodukt','bip','angebot','nachfrage','opportunitätskosten','geldpolitik','zentralbank','leitzins']],
-    ['research_methods', ['wissenschaft','forschung','evidenz','quellenkritik','studiendesign','randomisierung','kausalität','kalibrierung','szenario','prognose']]
+    ['research_methods', ['wissenschaft','forschung','evidenz','quellenkritik','studiendesign','randomisierung','kausalität','kalibrierung','szenario','prognose']],
+    ['linguistics', ['linguistik','sprachwissenschaft','phonetik','phonologie','morphologie','syntax','semantik','pragmatik','lexikographie','arabizi','mehrsprachigkeit','sprachvergleich']]
   ];
   return groups.find(([, terms]) => terms.some(term => words.has(term)))?.[0] || classifyMessinhoKnowledgeDomain(question);
 }
