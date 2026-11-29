@@ -226,6 +226,9 @@ const RUNTIME_ENTRIES = Object.freeze([
   ...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE
 ]);
 const BY_KEY = new Map(RUNTIME_ENTRIES.map(item => [item.key,item]));
+const PREREQUISITES_BY_KEY = new Map(
+  Object.values(CURRICULA).flatMap(map => Object.entries(map))
+);
 
 export function getMessinhoRuntimeCurriculumSummary() {
   const keys = Object.values(CURRICULA).flatMap(map => Object.keys(map));
@@ -254,16 +257,15 @@ export function buildMessinhoRuntimeLearningPath(targetConceptKey) {
     return {status:'curriculum_not_defined',ready:false,target_concept_key:target,steps:[],missing_prerequisites:[],cycles:[],curriculum_version:MESSINHO_RUNTIME_CURRICULUM_VERSION};
   }
   const [curriculumId,prerequisiteMap] = curriculum;
-  const concepts = Object.entries(prerequisiteMap).map(([key,prerequisites]) => {
-    const entry = BY_KEY.get(key);
-    return {
-      concept_key:key,
-      title:entry?.title||key,
-      knowledge_level:entry?.level||'unclassified',
-      knowledge_status:entry?'active':'missing',
-      prerequisites
-    };
-  });
+  // Include all active runtime concepts so cross-domain prerequisites
+  // (e.g. statistics -> research methods) resolve instead of appearing missing.
+  const concepts = RUNTIME_ENTRIES.map(entry => ({
+    concept_key:entry.key,
+    title:entry.title,
+    knowledge_level:entry.level,
+    knowledge_status:'active',
+    prerequisites:PREREQUISITES_BY_KEY.get(entry.key)||[]
+  }));
   const result = buildMessinhoLearningPath({targetConceptKey:target,concepts});
   return {
     ...result,
