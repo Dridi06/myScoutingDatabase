@@ -106,3 +106,26 @@ test('dialogue evaluation distinguishes a pending answer from a fresh question',
   assert.equal(pending.dialogue.assistant_awaiting_answer, true);
   assert.equal(fresh.dialogue.follow_up_signal, 'none');
 });
+
+
+test('detects causal, conditional, comparative and temporal discourse cues across language profiles', () => {
+  const fixtures = [
+    ['de', 'Der Spieler verbessert sich, weil er regelmäßig trainiert.', 'causal_cues'],
+    ['en', 'If the player trains consistently, he can improve.', 'conditional_cues'],
+    ['fr', 'Le joueur est meilleur que la saison dernière.', 'comparative_cues'],
+    ['es', 'Después del partido, el jugador estaba disponible.', 'temporal_cues'],
+    ['ar', 'لأن اللاعب يتدرب بانتظام، يمكنه أن يتحسن.', 'causal_cues'],
+    ['ar-tn', 'Ken yetrena kol youm, ynajem yet7assen.', 'conditional_cues']
+  ];
+  for (const [language, input, cue] of fixtures) {
+    const context = buildMessinhoScratchLinguisticContext(input);
+    assert.ok(
+      context.language.primary_language === language || context.language.response_language === language,
+      'language profile '+language
+    );
+    assert.ok(context.semantic_cues[cue].length > 0, language+' '+cue);
+  }
+  const combined = buildMessinhoScratchLinguisticContext('Der Spieler ist besser als zuvor, weil er trainiert hat.');
+  assert.ok(combined.semantic_relation_types.includes('comparative_candidate'));
+  assert.ok(combined.semantic_relation_types.includes('causal_candidate'));
+});
