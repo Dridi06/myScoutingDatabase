@@ -164,7 +164,8 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.ok(core.length>=23);
   assert.equal(new Set(core.map(item=>item.key)).size,core.length,'core knowledge keys must be unique');
   const coreManifest=getMessinhoCoreKnowledgeManifest();
-  assert.equal(coreManifest.entry_count,core.length);
+  assert.equal(coreManifest.entry_count,core.length+MESSINHO_GENERAL_WORLD_KNOWLEDGE.length+MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
+  assert.equal(coreManifest.entry_count,102);
   assert.deepEqual(coreManifest.levels,['foundational','intermediate']);
   const mappedCore=core.map(mapMessinhoKnowledgeRecordToOntology);
   assert.ok(mappedCore.every(item=>item.domain&&item.mapping_status==='metadata_mapping_only_not_activated'));
