@@ -7,6 +7,7 @@ import torch
 
 from messinho_dataset_manifest import DatasetManifest, RightsStatus, save_manifest
 from messinho_dataset_pipeline import prepare_training_dataset
+from messinho_pretraining_pipeline import prepare_pretraining_dataset
 from messinho_transformer import MessinhoTransformer, ModelConfig
 from messinho_training import TrainingConfig, train_model
 from messinho_checkpoints import load_checkpoint, verify_checkpoint
@@ -310,6 +311,190 @@ class DatasetPipelineTests(unittest.TestCase):
                 tokenizer_path=self.tokenizer_path,
             )
         self.assertFalse(self.tokenizer_path.exists())
+
+
+class PretrainingDatasetPipelineTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        self.dataset_path = self.root / "pretraining.jsonl"
+        self.manifest_path = self.root / "pretraining.manifest.json"
+        self.tokenizer_path = self.root / "pretraining-tokenizer.json"
+        self.languages = ("de", "en", "fr", "es", "ar", "ar-tn")
+        self.rows = self._fixture_rows()
+        self._write_dataset_and_manifest()
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def _fixture_rows(self):
+        rows = []
+        for language in self.languages:
+            for index in range(2):
+                rows.append({
+                    "text": f"Original synthetic {language} language model text sample {index} for MESSINHO.",
+                    "language_profile": language,
+                    "review_status": "approved",
+                    "reviewed_by": f"content-reviewer-{language}",
+                    "review_reference": f"CONTENT-{language}-001",
+                    "language_review_status": "approved",
+                    "language_reviewed_by": f"native-reviewer-{language}",
+                    "language_review_reference": f"LANG-{language}-001",
+                    "privacy_review_status": "cleared",
+                    "privacy_reviewed_by": "privacy-reviewer",
+                    "privacy_review_reference": "PRIVACY-FIXTURE-001",
+                    "source_dataset_id": f"fixture-source-{language}",
+                    "source_record_id": f"{language}-{index:03d}",
+                    "source_uri": f"https://example.invalid/source/{language}/{index}",
+                    "source_license_identifiers": ["ODC-BY-1.0"],
+                    "source_license_evidence_uri": "https://example.invalid/licenses/ODC-BY-1.0",
+                    "source_attribution": "Original synthetic test fixture; no external source.",
+                    "source_rights_status": "approved",
+                    "source_approved_by": "source-rights-reviewer",
+                    "source_approval_reference": "RIGHTS-FIXTURE-001",
+                    "source_dump": "FIXTURE-DUMP-001",
+                    "source_date": "2026-11-29T00:00:00Z",
+                    "language_confidence": 0.99,
+                    "language_script": "Arab" if language in ("ar", "ar-tn") else "Latin",
+                    "minhash_cluster_size": 1,
+                })
+        return rows
+
+    def _write_dataset_and_manifest(
+        self, *, rights_status="approved", record_level_rights_required=True,
+        language_tags=None, record_count=None,
+    ):
+        self.dataset_path.write_text(
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in self.rows),
+            encoding="utf-8",
+        )
+        manifest = DatasetManifest(
+            dataset_id="messinho-pretraining-fixture",
+            version="1.0.0",
+            description="Synthetic fixture for raw multilingual pretraining preparation",
+            source_name="MESSINHO synthetic test fixture",
+            source_uri="https://example.invalid/pretraining-fixture",
+            provenance="Original synthetic test records; no user or third-party data",
+            license_name="Composite per-record allowlisted test licenses",
+            license_evidence_uri="https://example.invalid/pretraining-fixture-license",
+            rights_status=RightsStatus(rights_status),
+            content_sha256=hashlib.sha256(self.dataset_path.read_bytes()).hexdigest(),
+            record_count=len(self.rows) if record_count is None else record_count,
+            language_tags=tuple(language_tags or self.languages),
+            contains_personal_data=False,
+            approved_by="fixture-owner" if rights_status == "approved" else "",
+            approval_reference="FIXTURE-APPROVAL-001" if rights_status == "approved" else "",
+            record_level_rights_required=record_level_rights_required,
+        )
+        save_manifest(manifest, self.manifest_path)
+
+    def test_prepares_rights_cleared_multilingual_pretraining_split(self):
+        prepared = prepare_pretraining_dataset(
+            self.manifest_path, self.dataset_path,
+            tokenizer_path=self.tokenizer_path,
+            validation_fraction=0.25, seed=19,
+            vocab_size=300, model_vocab_size=300, min_tokens=1,
+        )
+        self.assertEqual(prepared.metadata["status"], "prepared_only")
+        self.assertFalse(prepared.metadata["training_started"])
+        self.assertTrue(prepared.metadata["provider_independent"])
+        self.assertEqual(prepared.metadata["external_provider_calls"], 0)
+        self.assertTrue(prepared.metadata["split_before_tokenization"])
+        self.assertTrue(prepared.metadata["language_stratified_split"])
+        self.assertEqual(prepared.metadata["tokenizer_trained_on"], "train_split_only")
+        self.assertEqual(set(prepared.metadata["train_language_counts"]), set(self.languages))
+        self.assertEqual(set(prepared.metadata["validation_language_counts"]), set(self.languages))
+        self.assertEqual(len(prepared.train_sequences), 6)
+        self.assertEqual(len(prepared.validation_sequences), 6)
+        self.assertTrue(self.tokenizer_path.is_file())
+        self.assertEqual(
+            prepared.metadata["tokenizer_sha256"],
+            hashlib.sha256(self.tokenizer_path.read_bytes()).hexdigest(),
+        )
+
+    def test_pending_dataset_rights_block_before_tokenizer_creation(self):
+        self._write_dataset_and_manifest(rights_status="pending")
+        with self.assertRaises(PermissionError):
+            prepare_pretraining_dataset(
+                self.manifest_path, self.dataset_path,
+                tokenizer_path=self.tokenizer_path, min_tokens=1,
+            )
+        self.assertFalse(self.tokenizer_path.exists())
+
+    def test_per_record_source_rights_and_license_are_fail_closed(self):
+        self.rows[0]["source_rights_status"] = "pending"
+        self._write_dataset_and_manifest()
+        with self.assertRaisesRegex(PermissionError, "no approved source rights"):
+            prepare_pretraining_dataset(self.manifest_path, self.dataset_path, min_tokens=1)
+        self.rows = self._fixture_rows()
+        self.rows[0]["source_license_identifiers"] = ["CC-BY-SA-4.0"]
+        self._write_dataset_and_manifest()
+        with self.assertRaisesRegex(PermissionError, "disallowed source license"):
+            prepare_pretraining_dataset(self.manifest_path, self.dataset_path, min_tokens=1)
+
+    def test_content_language_and_privacy_review_are_all_required(self):
+        mutations = (
+            ("review_status", "pending_review", "not content-reviewed"),
+            ("language_review_status", "pending_review", "not language-reviewed"),
+            ("privacy_review_status", "pending", "not privacy-cleared"),
+        )
+        for field, value, message in mutations:
+            self.rows = self._fixture_rows()
+            self.rows[0][field] = value
+            self._write_dataset_and_manifest()
+            with self.subTest(field=field):
+                with self.assertRaisesRegex(ValueError, message):
+                    prepare_pretraining_dataset(
+                        self.manifest_path, self.dataset_path, min_tokens=1,
+                    )
+
+    def test_per_record_source_rights_metadata_is_mandatory(self):
+        self._write_dataset_and_manifest(record_level_rights_required=False)
+        with self.assertRaisesRegex(PermissionError, "per-record source rights"):
+            prepare_pretraining_dataset(self.manifest_path, self.dataset_path, min_tokens=1)
+
+    def test_all_six_profiles_and_two_documents_per_profile_are_required(self):
+        self.rows = [row for row in self._fixture_rows() if row["language_profile"] != "ar-tn"]
+        self._write_dataset_and_manifest()
+        with self.assertRaisesRegex(ValueError, "missing language profiles"):
+            prepare_pretraining_dataset(self.manifest_path, self.dataset_path, min_tokens=1)
+        self.rows = self._fixture_rows()
+        self.rows = [row for row in self.rows if not (
+            row["language_profile"] == "ar-tn" and row["source_record_id"].endswith("001")
+        )]
+        self._write_dataset_and_manifest()
+        with self.assertRaisesRegex(ValueError, "at least two records"):
+            prepare_pretraining_dataset(self.manifest_path, self.dataset_path, min_tokens=1)
+
+    def test_minimum_token_floor_blocks_before_tokenizer_creation(self):
+        with self.assertRaisesRegex(PermissionError, "below the minimum"):
+            prepare_pretraining_dataset(
+                self.manifest_path, self.dataset_path,
+                tokenizer_path=self.tokenizer_path, min_tokens=10_000,
+            )
+        self.assertFalse(self.tokenizer_path.exists())
+
+    def test_duplicate_source_records_and_duplicate_text_are_rejected(self):
+        self.rows[1]["source_record_id"] = self.rows[0]["source_record_id"]
+        self._write_dataset_and_manifest()
+        with self.assertRaisesRegex(ValueError, "duplicate source record"):
+            prepare_pretraining_dataset(self.manifest_path, self.dataset_path, min_tokens=1)
+        self.rows = self._fixture_rows()
+        self.rows[1]["text"] = self.rows[0]["text"]
+        self._write_dataset_and_manifest()
+        with self.assertRaisesRegex(ValueError, "duplicate text"):
+            prepare_pretraining_dataset(self.manifest_path, self.dataset_path, min_tokens=1)
+
+    def test_existing_tokenizer_is_never_overwritten(self):
+        self.tokenizer_path.write_text("existing tokenizer", encoding="utf-8")
+        with self.assertRaises(FileExistsError):
+            prepare_pretraining_dataset(
+                self.manifest_path, self.dataset_path,
+                tokenizer_path=self.tokenizer_path,
+                vocab_size=300, model_vocab_size=300, min_tokens=1,
+            )
+        self.assertEqual(self.tokenizer_path.read_text(encoding="utf-8"), "existing tokenizer")
+
 
 if __name__ == "__main__":
     unittest.main()
