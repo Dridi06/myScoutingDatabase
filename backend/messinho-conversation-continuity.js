@@ -3,10 +3,11 @@
  * It extracts possible conversational links; it does not assert facts, resolve
  * entities, authorize actions, or persist memory.
  */
-export const MESSINHO_CONVERSATION_CONTINUITY_VERSION = '1.0.0';
+import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
+
+export const MESSINHO_CONVERSATION_CONTINUITY_VERSION = '1.0.1';
 const MAX_HISTORY = 16;
 const MAX_TEXT = 420;
-const SENSITIVE = /(?:passw(?:ort|ord)|api[ _-]?key|access[ _-]?token|secret|private[ _-]?key|krank(?:heit|en)?|diagnos(?:e|ed)|medikament|therapie|depress(?:ion|iv)|diabetes|blutdruck|religion|muslim|islam|christ(?:entum|lich)|j[uü]disch|polit(?:ik|ische partei)|wahlentscheidung|ethn(?:ie|isch)|sexuell(?:e|er)? orientierung|homosexuell|straf(?:tat|verfahren)|vorstrafe)/iu;
 const TOPIC_CHANGE = /(?<![\p{L}\p{N}_])(?:anderes thema|unabhängig davon|unabhaengig davon|jetzt etwas anderes|neues thema|by the way|unrelated|new topic|autre sujet|por cierto|موضوع آخر|سؤال آخر)(?![\p{L}\p{N}_])/iu;
 const CORRECTION = /(?<![\p{L}\p{N}_])(?:nein[,، ]+(?:ich meinte|nicht)|ich meinte|gemeint habe ich|das stimmt nicht|nicht den|nicht die|nicht das|sondern|i meant|not that|that's not what|je voulais dire|no quise decir|موش هذا|موش هكا|لا[,، ]+(?:أقصد|أعني)|أقصد|أعني|نقصد)(?![\p{L}\p{N}_])/iu;
 const REFERENTIAL = /(?<![\p{L}\p{N}_])(?:das|dazu|damit|davon|darauf|daran|darüber|ihn|ihm|sie|es|sein(?:e|en|er|es)?|ihr(?:e|en|er|es)?|dort|dabei|it|this|that|these|those|he|she|him|her|his|hers|they|them|that one|the same|ça|cela|il|elle|lui|lo|la|él|ella|eso|este|esta|هذا|هذه|هو|هي|متاعو|متاعها)(?![\p{L}\p{N}_])/iu;
@@ -15,7 +16,7 @@ function clean(value,max=MAX_TEXT){return String(value??'').replace(/[\u0000-\u0
 function wordCount(value){return clean(value).split(/\s+/u).filter(Boolean).length;}
 function safeTurns(history){return (Array.isArray(history)?history:[]).slice(-MAX_HISTORY).flatMap(item=>{
   if(!['user','assistant'].includes(item?.role))return [];
-  const text=clean(item.text);return text&&!SENSITIVE.test(text)?[{role:item.role,text}]:[];
+  const text=clean(item.text);return text&&!isSensitiveMessinhoMemoryText(text)?[{role:item.role,text}]:[];
 });}
 export function buildMessinhoConversationContinuityContext({message,history=[],dialogueState=null}={}){
   const current=clean(message,1200);
