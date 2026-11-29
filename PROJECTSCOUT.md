@@ -3740,7 +3740,7 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 ### Live-Staging-Sicherheitsprüfung
 - Render-Service: `myscoutingdatabase-messinho-staging`, ausschließlich Staging-Branch `feature/messinho-conversation-engine`; Auto-Deploy deaktiviert.
 - Aktueller ausgerollter Runtime-Commit bleibt `005d35847fbd290fe2ddca54feb6b2621192e732`; nachfolgende Änderungen in diesem Ausführungsabschnitt betreffen Dokumentation/Review-Audit und wurden nicht als Runtime-Deploy ausgerollt.
-- Read-only Safe-Smoke Run `46282865574` nach dem Modell-/Training-Checkpoint: **success**. Der vorherige vollständige Safe-Smoke `46282385344` meldete Health HTTP 200, DB `ok`, Auth `ready`, provider-independent core, externe Recherche `ready`, lokalen Modellstatus `not_configured`, unauthentifizierten Chat HTTP 401 und keine Datenbankmutation.
+- Read-only Safe-Smoke Run `46282911265` auf dem finalen Ausführungscheckpoint `57b0360cd8c81f2db97661d623e8ab035ac24366`: **success**. Der vorherige vollständige Safe-Smoke `46282385344` meldete Health HTTP 200, DB `ok`, Auth `ready`, provider-independent core, externe Recherche `ready`, lokalen Modellstatus `not_configured`, unauthentifizierten Chat HTTP 401 und keine Datenbankmutation.
 - Der sichere Smoke-Test beweist weder einen authentifizierten Chat noch eine eigene Modellantwort.
 
 ### Authentifizierter Chat und Geräteprüfung
@@ -3755,3 +3755,30 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 ### Status Punkt 7
 - **Staging-Health und unauthenticated security guard: erfolgreich.**
 - **Vollständiger Pilotbetrieb: blockiert und nicht abgenommen.** Eine positive Pilotfreigabe wäre mit dem aktuellen Modellstatus sachlich falsch.
+
+
+## 161. Abschlussstatus der sieben Ausführungspunkte — 2026-11-29
+
+### Gespeicherte Einzelcheckpoint-Reihenfolge
+1. Punkt 1: Sprach-/Aufgabenabdeckung in `docs/MESSINHO_KNOWLEDGE_COVERAGE_MATRIX_2026-11-29.md` dokumentiert.
+2. Punkt 2: Quellen- und Rechteentscheidungen in `messinho-model/datasets/SOURCE_CANDIDATES_2026-11-29.md` dokumentiert.
+3. Punkt 3: Korpus-Governance und Hash-Freeze-Blocker in diesem Projektlog dokumentiert.
+4. Punkt 4: Tokenizer-Code/Testnachweis und gesperrter Projektkorpus-Fit dokumentiert.
+5. Punkt 5: eigene Architektur-/Trainings-/Checkpoint-Testnachweise und fehlendes reales Training dokumentiert.
+6. Punkt 6: 100-Fälle-Benchmark-Inventar, Integritätstests und fehlende echte Modellbewertung dokumentiert.
+7. Punkt 7: Staging-Health, Chat-Guard und Pilot-Abnahmeentscheidung dokumentiert.
+
+### Letzte CI-Nachweise für Checkpoint `57b0360cd8c81f2db97661d623e8ab035ac24366`
+- Staging branch CI Push `46282911208`: **success**.
+- Node tests Push `46282911222`: **success**.
+- Backend syntax Push `46282911240`: **success**.
+- From-scratch model tests Push `46282911308`: **success** (Dataset Governance, Architecture, Tokenizer alle grün).
+- Staging safe smoke Push `46282911265`: **success**.
+- PR Staging `46282917214`, Node `46282917275`, Backend `46282917219`, Linguistic Contract `46282917208`: **success**.
+- Isolated Engineering Sandbox Run `46282911276` bleibt **pending**, weil der vorherige Branch-Sandboxlauf `46282865595` noch den dedizierten Docker-Build ausführt. Ein früherer isolierter Sandboxlauf `46282385316` war auf dem Vorgängercheckpoint erfolgreich; der aktuelle pending Run wird nicht als bestanden ausgegeben.
+
+### Gesamtergebnis
+- Alle sieben Punkte wurden einzeln geprüft, ihre erreichbaren technischen Arbeitsschritte ausgeführt und nach jedem Punkt in Git dokumentiert.
+- **Die sieben Punkte sind nicht sämtlich fachlich abgeschlossen:** Punkte 3–7 bleiben abhängig von echten Sprach-/Rechtefreigaben, ausreichendem Trainingskorpus, genehmigter Compute-Ressource, eigenem trainierten Checkpoint, tatsächlichen Modellantworten und einer bereits autorisierten Staging-Sitzung.
+- Es wird kein künstlicher Trainingsstatus, Checkpoint, Benchmarkscore oder Pilotfreigabe behauptet.
+- Production bleibt unangetastet.
