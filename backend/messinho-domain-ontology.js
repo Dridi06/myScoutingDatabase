@@ -12,7 +12,7 @@ export const MESSINHO_ONTOLOGY_VERSION = '2.0.0-proposal';
 
 export const MESSINHO_ONTOLOGY_DOMAINS = Object.freeze([
   ...LEGACY_DOMAINS.filter(domain => domain !== 'general'),
-  'geography','psychology','neuroscience','linguistics','general'
+  'geography','psychology','neuroscience','linguistics','economics','research_methods','general'
 ]);
 
 export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
@@ -39,6 +39,8 @@ export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
   ]),
   computer_science: Object.freeze(['computing_foundations','algorithms_and_complexity','programming_languages','data_structures','databases','software_engineering','cybersecurity','machine_learning','retrieval_and_knowledge_systems','agent_orchestration']),
   linguistics: Object.freeze(['grammar','morphology','syntax','semantics','pragmatics','phonetics','lexicography','lexical_semantics']),
+  economics: Object.freeze(['scarcity_and_choice','supply_and_demand','market_equilibrium','macroeconomics','inflation_and_price_indices','gross_domestic_product','monetary_policy','public_finance','international_economics']),
+  research_methods: Object.freeze(['research_design','source_criticism','evidence_appraisal','causal_inference','measurement_and_validity','forecasting_and_calibration','reproducibility']),
   banking: Object.freeze(['banking_fundamentals','credit_and_lending','liquidity_management','capital_and_funding','prudential_regulation']),
   financial_markets: Object.freeze(['market_fundamentals','equities_and_bonds','funds_and_etfs','derivatives','market_microstructure','portfolio_theory']),
   risk_management: Object.freeze(['risk_identification','qualitative_assessment','quantitative_risk','stress_testing','model_risk']),
