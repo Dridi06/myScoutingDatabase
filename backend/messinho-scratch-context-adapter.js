@@ -1,7 +1,7 @@
 import { buildMessinhoLinguisticContext } from './messinho-linguistic-intelligence.js';
 import { buildMessinhoDialogueState, buildMessinhoSafeDialogueHistory } from './messinho-dialogue-engine.js';
 
-export const MESSINHO_SCRATCH_CONTEXT_VERSION = 'messinho-linguistic-context-v2';
+export const MESSINHO_SCRATCH_CONTEXT_VERSION = 'messinho-linguistic-context-v3';
 
 const LANGUAGES = new Set(['de', 'en', 'fr', 'es', 'ar', 'ar-tn']);
 const SCRIPTS = new Set(['Latin', 'Arabic', 'unknown']);
@@ -109,7 +109,7 @@ export function buildMessinhoScratchLinguisticContext(message, history = [], use
     : 'none';
 
   return {
-    version: 'messinho-linguistic-context-v2',
+    version: 'messinho-linguistic-context-v3',
     language: {
       primary_language: primary,
       response_language: response,
