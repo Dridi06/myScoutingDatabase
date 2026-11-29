@@ -18,12 +18,26 @@ REQUIRED_RECORD_FIELDS = (
     "reviewed_by",
     "review_reference",
 )
-ALLOWED_RECORD_FIELDS = frozenset(REQUIRED_RECORD_FIELDS)
+REQUIRED_SOURCE_RECORD_FIELDS = (
+    "source_dataset_id",
+    "source_record_id",
+    "source_uri",
+    "source_license_identifiers",
+    "source_license_evidence_uri",
+    "source_attribution",
+    "source_rights_status",
+    "source_approved_by",
+    "source_approval_reference",
+)
+ALLOWED_RECORD_FIELDS = frozenset(REQUIRED_RECORD_FIELDS + REQUIRED_SOURCE_RECORD_FIELDS)
 
 
-def record_metadata_errors(record: dict) -> list[str]:
+def record_metadata_errors(record: dict, *, require_source_metadata: bool = False) -> list[str]:
     """Return stable validation codes; never mutates the input record."""
     errors: list[str] = []
+    unexpected = sorted(set(record) - ALLOWED_RECORD_FIELDS)
+    errors.extend(f"unsupported_field:{field}" for field in unexpected)
+
     for field in REQUIRED_RECORD_FIELDS:
         if field not in record:
             errors.append(f"missing_field:{field}")
@@ -41,4 +55,32 @@ def record_metadata_errors(record: dict) -> list[str]:
         value = record.get(field)
         if not isinstance(value, str) or not value.strip():
             errors.append(f"invalid_field:{field}")
+
+    source_metadata_present = any(field in record for field in REQUIRED_SOURCE_RECORD_FIELDS)
+    if require_source_metadata or source_metadata_present:
+        for field in REQUIRED_SOURCE_RECORD_FIELDS:
+            if field not in record:
+                errors.append(f"missing_source_field:{field}")
+        for field in (
+            "source_dataset_id",
+            "source_record_id",
+            "source_uri",
+            "source_license_evidence_uri",
+            "source_attribution",
+            "source_approved_by",
+            "source_approval_reference",
+        ):
+            value = record.get(field)
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"invalid_source_field:{field}")
+        identifiers = record.get("source_license_identifiers")
+        if (
+            not isinstance(identifiers, list)
+            or not identifiers
+            or any(not isinstance(item, str) or not item.strip() for item in identifiers)
+        ):
+            errors.append("invalid_source_field:source_license_identifiers")
+        if record.get("source_rights_status") != "approved":
+            errors.append("source_rights_not_approved")
+
     return errors
