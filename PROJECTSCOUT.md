@@ -4035,3 +4035,25 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - Die Migration bleibt ausdrücklich **nicht angewandt**. Keine Schemaänderung und keine Datenmutation. V1-Allowlist und DB-Constraints bleiben unverändert, bis eine getrennte Staging-Freigabe vorliegt.
 - Coverage-Matrix ergänzt: `docs/MESSINHO_KNOWLEDGE_COVERAGE_MATRIX_2026-11-29.md`.
 - Nächste Schritte: DB-Domänen-Migration fachlich/technisch reviewen; nach Freigabe Migration anwenden, danach DB-Persistenz-Allowlist und Klassifikation synchron auf 20 Domains erweitern und Tests für jede Domäne durchführen. Keine vorzeitige Aktivierung.
+
+## 175. Live-Benchmark-Integration und Ontologie-Domain-Parität — 2026-11-29
+
+### Evaluation-Integration
+- Separater Branch-Commit `187cc2889ab8c1efcb8020aa77ddf9944bed866d` hat einen echten Integrationsfehler zwischen Live-Checkpoint-Benchmark und Verbesserungsplan geschlossen.
+- Vorher schrieb der Live-Runner die Benchmark-Version nur unter `benchmark.version`; der Improvement Planner akzeptierte ausschließlich `benchmark_version` auf Top-Level. Live-Reports waren daher nicht direkt übernehmbar.
+- Live-Runner v2 leitet die Version fail-closed aus einem Dateinamen mit Suffix `_benchmark_vN` ab; unversionierte benutzerdefinierte Dateien werden abgewiesen. Reports tragen die Version nun konsistent top-level und nested.
+- Der Improvement Planner akzeptiert beide Reportformen und lehnt widersprüchliche Versionsmetadaten ab.
+- Tests ergänzen Versionserkennung, v12, unversionierte Dateien, Live-Report-Übernahme und Konfliktfälle.
+- Commit-Checks: Node Tests, Backend-Syntax, Linguistik-Contract und From-scratch-Modelltests erfolgreich. Der From-scratch-Lauf bestätigte Architektur-, Tokenizer-, Dataset-Governance-, Checkpoint-, Evaluations-, 100-Fälle-Benchmark-, Live-Benchmark- und Improvement-Plan-Tests.
+- Diese Änderung verbessert nur lokale Evaluationswerkzeuge. Kein Modellcheckpoint, keine echten Modellantworten, kein Training und keine echte Benchmark-Bewertung wurden erzeugt.
+
+### Ontologie-v2-Domain-Parität
+- Der nicht angewandte Ontologie-v2-Entwurf enthält nun beide Domain-Constraints mit identischen 20 Werten, exakt passend zum Runtime-Manifest.
+- Regressionstest `tests/messinho-ontology-v2-domain-parity.test.js` prüft beide Constraint-Listen gegen die 20 Runtime-Domänen und stellt sicher, dass der Entwurf ausdrücklich nicht angewandt ist.
+- Aktueller HEAD `99b4fd499e7e65836afd58cc857f21deda8af483`: Node Tests, Backend-Syntax, Linguistik-Contract und Staging Branch CI erfolgreich. Isolated Engineering Sandbox Run `46288128399` war bei letzter Prüfung noch pending.
+- Frühere Sandbox-Baseline auf Commit `396dcd09fe44fe3ecd0cc12bb10cdb11189ebf65` erfolgreich: 1.029 Tests, Vite-Production-Build und disposable PostgreSQL engineering-memory contract; kein freigegebener Kandidaten-Payload und kein STAGING-Evidence-Callback. Das ist ein Baseline-Nachweis, kein Kandidaten-Patch-Nachweis.
+
+### Aktueller Abstand zur Staging-Runtime
+- Render-Staging-Runtime bleibt auf `572f42645453b3b12c85d4d15a5963f447d537f5`.
+- Branch-HEAD liegt 25 Commits voraus, 0 dahinter. Der Diff enthält Evaluationsskripte/-tests, Migrationsquellen, eine nicht angewandte Ontologie-Proposal-Datei, Review-CSV, Tests und Dokumentation. Keine Änderung an `backend/server.js`, Frontend-Runtime oder Produktionsdaten festgestellt.
+- Kein Render-Deploy; AutoDeploy deaktiviert. Production unberührt.
