@@ -157,7 +157,7 @@ export async function resolveMessinhoLearningPath({
   rememberRows(concepts);
 
   async function loadKeys(keys) {
-    const wanted = [...new Set(keys.map(cleanKey).filter(key => key && !allByKey.has(key)))].sort();
+    const wanted = [...new Set(keys.map(cleanKey).filter(key => key && !allByKey.has(key) && !loadedKeys.has(key)))].sort();
     if (!wanted.length || typeof loadConceptsByKeys !== 'function') return;
     const fresh = await loadConceptsByKeys(wanted);
     rememberRows(fresh);
