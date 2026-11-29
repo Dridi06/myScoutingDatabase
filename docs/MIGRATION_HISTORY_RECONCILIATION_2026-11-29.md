@@ -138,3 +138,17 @@ Die sieben Repository-Dateien ohne exakten Remote-Namensgegenpart bleiben: zwei 
 3. Doppelte Hypothesis-Versionen erklären.
 4. MYKI-Draft-Kommentar gegen Remote-Historie und tatsächliche Objektdefinition abgleichen.
 5. Keine Migration ausführen, kein `migration repair`, kein Reset und keine manuelle Änderung an `schema_migrations`.
+
+## Nachtrag: Objektvergleich der Aliasgruppen — 2026-11-29
+
+Ein weiterer read-only Katalogabgleich in Supabase bestätigt folgende Objektzustände:
+
+- **Systemdiagnose:** `system_diagnostic_runs` ist vorhanden, RLS aktiv, mit Admin-SELECT-/INSERT-Policies. Die Check-Constraint für `triggered_by` enthält `automatic`, `admin`, `admin_login` und `deployment`, was die spätere Login-Diagnose-Erweiterung widerspiegelt. Die Retention-Funktion `save_system_diagnostic_run(jsonb)` ist vorhanden.
+- **MESSINHO-Diagnose:** `messinho_diagnostic_runs` ist vorhanden, RLS aktiv und ohne Client-Policies; die Service-Rolle ist der Backend-Zugriffspfad. Tabelle, Retention-Funktion und Actor-/Created-Indizes sind vorhanden.
+- **MYKI-Tickets:** `messinho_myki_tickets` und `messinho_myki_ticket_events` sind vorhanden, RLS aktiv, ohne Client-Policies. Service-Rolle hat Tabellenrechte. Unique-Constraints auf `ticket_id` und `fingerprint`, Status-Check und Event-FK sind vorhanden. Das passt in wesentlichen Teilen zur Draft-Datei; der Kommentar „Draft only“ bleibt trotzdem ein Provenienzkonflikt, bis vollständige DDL-/Funktionsdefinitionen byte-/semantikgenau verglichen sind.
+- **Engineering-Scheduler:** `messinho_engineering_review_runs` ist vorhanden, RLS aktiv, mit Status-/Finished-Checks. Der aktuelle Unique-Index ist `(review_date, review_slot)`, also der spätere Work-Window-Zustand, nicht der ursprüngliche Ein-Spalten-Unique-Constraint aus dem ersten Tabellenaufbau.
+- **Engineering-Sandbox-Memory:** Job-/Memory-Tabellen sind vorhanden, RLS aktiv und ohne Client-Policies. Erwartete Status-/Hash-/FK-/Review-Constraints und die eindeutige Job-ID sind vorhanden.
+- **Konversationsspeicher:** `messinho_conversations` und `messinho_conversation_messages` sind vorhanden, RLS aktiv, mit Owner-SELECT-Policies und Owner-/History-Indizes. Ein zusätzlicher Conversation-FK-Index ist vorhanden.
+- **Doppelte Hypothesis-Version:** Remote-Historie führt `messinho_hypothesis_governance` zweimal (Versionen `20261126160315` und `20261126160720`); die aktuelle Tabelle und Governance-Funktion sind vorhanden. Die Historie erklärt nicht, ob die zwei Versionen unterschiedliche SQL-Stände oder eine doppelte Anwendung repräsentieren.
+
+Diese Befunde stützen die Alias-/Zusammenfassungszuordnung, beweisen aber nicht die exakte historische SQL-Reihenfolge oder Gleichheit aller damaligen Funktionsdefinitionen. Die restliche Prüfung muss insbesondere die vollständigen `pg_get_functiondef`-Ergebnisse, Constraints und Grants gegen die Quellblöcke vergleichen. Keine Datenbankänderung.
