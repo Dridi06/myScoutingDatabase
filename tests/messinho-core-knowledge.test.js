@@ -153,5 +153,19 @@ test('retrieves all 19 existing linguistic knowledge concepts and classifies the
  }
  const manifest=getMessinhoCoreKnowledgeManifest();
  assert.ok(manifest.domains.includes('linguistics'));
- assert.equal(manifest.entry_count,158);
+ assert.equal(manifest.entry_count,161);
+});
+
+test('retrieves foundational neuroscience and classifies it separately from general medicine',()=>{
+ const cases=[
+  ['Wie sind Großhirnrinde, Basalganglien, Kleinhirn und Hirnstamm funktionell organisiert?','neuroscience.brain-organization'],
+  ['Wie verlaufen sensorische und motorische Bahnen vom Rezeptor zum Gehirn und zurück?','neuroscience.sensory-motor-pathways'],
+  ['Wie steuert das autonome Nervensystem Sympathikus und Parasympathikus?','neuroscience.autonomic-regulation']
+ ];
+ for(const [question,key] of cases){
+  const result=getMessinhoCoreKnowledgeContext(question,{limit:10});
+  assert.equal(result.status,'hit',question);
+  assert.ok(result.items.some(item=>item.key===key),question+' must retrieve '+key);
+  assert.equal(result.detected_domain,'neuroscience',question);
+ }
 });
