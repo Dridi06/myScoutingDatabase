@@ -118,6 +118,9 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
     language_counts: Counter[str] = Counter()
     category_counts: Counter[str] = Counter()
     language_task_counts: Counter[tuple[str, str]] = Counter()
+    language_token_counts: Counter[str] = Counter()
+    category_token_counts: Counter[str] = Counter()
+    language_task_token_counts: Counter[tuple[str, str]] = Counter()
     record_errors: Counter[str] = Counter()
     seen: set[str] = set()
     duplicates = 0
@@ -126,7 +129,8 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
 
     for record in records:
         content = record["text"]
-        approximate_tokens += len(content.split())
+        record_token_estimate = len(content.split())
+        approximate_tokens += record_token_estimate
         first_line = content.splitlines()[0] if content.splitlines() else ""
         match = re.match(r"\s*TASK:\s*([a-zA-Z0-9_.-]+)", first_line)
         if match:
@@ -140,13 +144,16 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
         profile = record.get("language_profile")
         if profile in REQUIRED_LANGUAGES:
             language_counts[profile] += 1
+            language_token_counts[profile] += record_token_estimate
             if profile not in declared_languages:
                 record_errors["record_language_not_declared"] += 1
         category = record.get("task_category")
         if category in TASK_CATEGORIES:
             category_counts[category] += 1
+            category_token_counts[category] += record_token_estimate
             if profile in REQUIRED_LANGUAGES:
                 language_task_counts[(profile, category)] += 1
+                language_task_token_counts[(profile, category)] += record_token_estimate
 
         for error in record_metadata_errors(
             record, require_source_metadata=record_level_rights_required
@@ -196,13 +203,19 @@ def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN
         "content_sha256": actual_hash,
         "declared_language_profiles": sorted(declared_languages),
         "observed_language_counts": dict(sorted(language_counts.items())),
+        "approximate_whitespace_tokens_by_language": dict(sorted(language_token_counts.items())),
         "missing_declared_language_profiles": missing_declared_languages,
         "missing_observed_language_profiles": missing_observed_languages,
         "observed_task_category_counts": dict(sorted(category_counts.items())),
+        "approximate_whitespace_tokens_by_task_category": dict(sorted(category_token_counts.items())),
         "missing_task_categories": missing_task_categories,
         "observed_language_task_counts": {
             f"{language}:{category}": count
             for (language, category), count in sorted(language_task_counts.items())
+        },
+        "approximate_whitespace_tokens_by_language_task": {
+            f"{language}:{category}": count
+            for (language, category), count in sorted(language_task_token_counts.items())
         },
         "missing_language_task_pairs": missing_language_task_pairs,
         "task_counts": dict(sorted(task_counts.items())),
