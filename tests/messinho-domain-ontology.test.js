@@ -175,6 +175,19 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.ok(mappedWorld.some(item=>item.domain==='economics'&&item.subdomain==='supply_and_demand'));
   assert.ok(mappedWorld.some(item=>item.domain==='research_methods'&&item.subdomain==='source_criticism'));
   assert.ok(mappedMedical.some(item=>item.domain==='medicine'&&item.subdomain==='neurology'));
+  const allMapped=[...mappedWorld,...mappedMedical];
+  for(const item of allMapped){
+    if(item.subdomain) assert.ok(MESSINHO_ONTOLOGY_SUBDOMAINS[item.domain]?.includes(item.subdomain),item.concept_key+' has an undeclared subdomain '+item.subdomain);
+  }
+  const byKey=new Map(allMapped.map(item=>[item.concept_key,item]));
+  assert.equal(byKey.size,allMapped.length,'world and medical knowledge keys must be unique');
+  assert.equal(byKey.get('psychology.working-memory').subdomain,'working_memory');
+  assert.equal(byKey.get('economics.elasticity').subdomain,'price_elasticity');
+  assert.equal(byKey.get('research.p-values-intervals').subdomain,'statistical_inference');
+  assert.equal(byKey.get('sports.force-velocity').subdomain,'force_velocity_and_power');
+  assert.equal(byKey.get('medicine.seizure-basics').subdomain,'neurology');
+  assert.equal(byKey.get('medicine.rotator-cuff').subdomain,'orthopaedics');
+  assert.equal(byKey.get('medicine.return-to-sport-criteria').subdomain,'sports_medicine');
 
   const candidatePackage=JSON.parse(await readFile(new URL('../knowledge-candidates/messinho-technical-intelligence-foundations.v2.json',import.meta.url),'utf8'));
   assert.equal(candidatePackage.concepts.length,25);
