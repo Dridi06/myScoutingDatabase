@@ -100,7 +100,7 @@ const SUBDOMAIN_RULES = [
   ['medicine','anatomy',/\b(anatomie|anatomisch\w*|anatomy|anatomical)\b/u],
   ['medicine','physiology',/\b(physiologie|physiologisch\w*|physiology|physiological|homöostase|homeostasis)\b/u],
   ['neuroscience','autonomic_nervous_system',/\b(autonomes nervensystem|autonomic nervous system|sympathikus|parasympathikus|vegetatives nervensystem|autonome regulation)\b/u],
-  ['neuroscience','brain_systems',/\b(gehirnorganisation|funktionelle grundorganisation des gehirns|hirnrinde|basalganglien|kleinhirn|hirnstamm|neurologische lokalisation|neuroanatomische lokalisation|motorische bahnen|sensorische bahnen|kortikospinaltrakt)\b/u],
+  ['neuroscience','brain_systems',/\b(gehirnorganisation|funktionelle grundorganisation des gehirns|hirnrinde|basalganglien|kleinhirn|hirnstamm|neurologische lokalisation|neuroanatomische lokalisation)\b/u],
   ['neuroscience','sensory_motor_systems',/\b(sensorische und motorische signalwege|sensorisch\w*|motorisch\w*|reflexbogen|afferent|efferent)\b/u],
   ['neuroscience','neuroanatomy',/\b(neuroanatomie|neuroanatomy)\b/u],
   ['neuroscience','neurophysiology',/\b(neurophysiologie|neurophysiology|aktionspotential|action potential|synapse|neurotransmitter)\b/u],
