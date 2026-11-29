@@ -9,21 +9,21 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 | Pack | Einträge |
 |---|---:|
 | Core Knowledge | 54 |
-| General World Knowledge | 49 |
+| General World Knowledge | 60 |
 | Medical & Sports Science | 44 |
-| **Gesamt** | **139** |
+| **Gesamt** | **158** |
 
 | Wissensstufe | Einträge |
 |---|---:|
-| Foundational | 65 |
-| Intermediate | 64 |
-| Advanced | 18 |
+| Foundational | 68 |
+| Intermediate | 69 |
+| Advanced | 21 |
 | Specialist | 0 |
 | **Gesamt** | **139** |
 
 - 20 der 20 Ontologie-Domains besitzen derzeit mindestens einen aktiven Runtime-Eintrag.
-- Linguistics besitzt nun acht kuratierte Einträge im fachlichen Runtime-Paket; die sprachspezifischen Curricula in der bestehenden Language-Knowledge-Datenbank bleiben davon getrennt.
-- Alle 139 Schlüssel sind global eindeutig.
+- Linguistics besitzt 19 eindeutige kuratierte Einträge im fachlichen Runtime-Paket; die sprachspezifischen Curricula in der bestehenden Language-Knowledge-Datenbank bleiben davon getrennt.
+- Alle 158 Schlüssel sind global eindeutig.
 - Die 25 technischen Kandidatenkonzepte bleiben außerhalb des aktiven Wissensbestands und werden durch Klassifikation nicht aktiviert.
 
 ## Domain-/Tiefenmatrix
@@ -49,12 +49,12 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 | Psychology | 4 | 4 | 1 | 0 | 9 |
 | Geography | 4 | 3 | 1 | 0 | 8 |
 | Neuroscience | 0 | 2 | 1 | 0 | 3 |
-| Linguistics | 3 | 4 | 1 | 0 | 8 |
-| **Gesamt** | **65** | **64** | **18** | **0** | **147** |
+| Linguistics | 6 | 9 | 4 | 0 | 19 |
+| **Gesamt** | **68** | **69** | **21** | **0** | **158** |
 
 ## Fachliche Lücken mit höchster Priorität
 
-1. **Linguistics:** acht Grundlagen-/Vertiefungseinträge zu Phonetik, Morphologie, Syntax, Semantik/Pragmatik, Typologie, Mehrsprachigkeit, Spracherwerb und Korpusmethoden ergänzt; nächster Schritt ist die sprachspezifische Verknüpfung mit den sechs Profilen und den bestehenden Curricula.
+1. **Linguistics:** 19 Einträge decken Phonetik, Phonologie, Morphologie, Syntax, Semantik, Pragmatik, Lexikographie, Korpusmethoden, Spracherwerb, Mehrsprachigkeit, arabische Diglossie, Arabizi, arabische Morphosyntax, Sprachtransfer, Kompetenz-Evaluation sowie ergänzende Vertiefungen zu Sprachtypologie und Korpusmethoden ab.
 2. **Neurowissenschaften:** Grundlagen fehlen als eigener Runtime-Eintrag; bestehende Intermediate-/Advanced-Einträge brauchen systematische Grundlagen und Vertiefung zu Neuroanatomie, Netzwerken, Sensorik, Motorik, Gedächtnis und autonomem Nervensystem.
 3. **Medizin/Neurologie/Orthopädie:** gute Breite, aber noch keine Specialist-Tiefe; anatomische Lokalisation, Differentialdiagnostik, Evidenzbewertung und klinische Grenzen müssen sorgfältig getrennt werden.
 4. **Sportwissenschaft:** Trainingsphysiologie, Biomechanik, Belastungssteuerung und Leistungsdiagnostik von Intermediate auf Advanced ausbauen.
