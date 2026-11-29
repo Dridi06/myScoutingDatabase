@@ -2896,3 +2896,18 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 2. Nach dem Deploy Live-Commit-SHA, Service-Status, Health und unauthentifizierten Chat-401-Schutz erneut prüfen.
 3. Isolierte Engineering-Sandbox abschließen.
 4. Danach den vollständigen freien Mehrturn-Benchmark und die Korpus-Rechte-/Review-Gates weiterbearbeiten.
+
+
+
+## 136. Post-Deploy-Verifikation der kognitiven-first Chatroute — 2026-11-29
+
+### Zweiter Staging-Deploy
+- Der erste Deploy auf `86b5183e` enthielt die Sprachdiagnose, aber noch nicht den unmittelbar danach committeten Fix für die Chatreihenfolge.
+- Die zusätzliche Korrektur `21c88014429e26344270e3135bf7dd629d41a4f0` verschiebt deterministische Social-/Follow-up-Antworten hinter den kognitiven Router. Normale Nutzernachrichten erreichen damit zuerst MESSINHOs eigenen lokalen kognitiven Pfad; begrenzte deterministische Antworten bleiben letzter Fallback.
+- Die Folge-Regressionen schützen diese Reihenfolge. Die Korrektur und die Folgetests waren auf Branch-HEAD `8868b8a48ddd1f5335b1f2508bc9a22197bfa576` in grüner Node-, Backend-Syntax-, Staging-Build- und From-Scratch-Modell-CI enthalten.
+- Zweiter Render-Deploy: `dep-dc632bmq1p3s73ckjiog`, Build `bld-dc632buq1p3s73ckjiug`, Status `live`, Commit `8868b8a48ddd1f5335b1f2508bc9a22197bfa576`.
+
+### Post-Deploy-Abnahme
+- Der read-only Smoke-Test wird nach diesem Checkpoint erneut gegen die nun live geschaltete Version ausgeführt.
+- Erwartete Abnahme: Health HTTP 200, Datenbank ok, Auth ready, unauthentifizierte Chatroute HTTP 401, keine Datenbankmutation.
+- Authentifizierte Modellgenerierung bleibt wegen `local_model_status=not_configured` ausdrücklich ungetestet.
