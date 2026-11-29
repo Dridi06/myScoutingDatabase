@@ -141,14 +141,9 @@ export async function generateMessinhoNaturalConversationReply({
   // routing, memory, verification and action permissions. There is no silent
   // fallback to another hosted provider if the explicitly selected API fails.
   const useAnthropic = env?.MESSINHO_ANTHROPIC_ENABLED === 'true';
-  const runtime = useAnthropic ? anthropicReplyImpl : scratchReplyImpl;
-  const completion = await runtime({
-    messages,
-    linguisticContext: buildMessinhoScratchLinguisticContext(message, history, userRole),
-    maxNewTokens: 256,
-    timeoutMs,
-    env
-  });
+  const completion = useAnthropic
+    ? await anthropicReplyImpl({messages,maxNewTokens:256,timeoutMs,env})
+    : await scratchReplyImpl({messages,linguisticContext:buildMessinhoScratchLinguisticContext(message,history,userRole),maxNewTokens:256,timeoutMs,env});
   const provider = useAnthropic ? 'anthropic' : 'messinho-scratch';
   const model = useAnthropic ? (completion?.model || env?.ANTHROPIC_MODEL || null) : 'messinho-scratch';
   const runtimeName = useAnthropic ? 'anthropic-api' : 'local-python';
