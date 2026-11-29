@@ -201,8 +201,7 @@ test('database adapter uses only SELECT-style query-builder operations and typed
         eq(column, value) { operations.push(['eq', column, value]); return this; },
         order(column, options) { operations.push(['order', column, options]); return this; },
         then(resolve, reject) {
-          const table = operations.at(-1)?.[1];
-          const data = table === 'messinho_knowledge_links' ? [] : [];
+          const data = table === 'messinho_knowledge_concepts' ? [concept('dependency')] : [];
           return Promise.resolve({ data, error: null }).then(resolve, reject);
         }
       };
@@ -211,7 +210,7 @@ test('database adapter uses only SELECT-style query-builder operations and typed
   };
   const result = await resolveMessinhoKnowledgeLearningPath(readDb, {
     targetConceptKey: 'target',
-    concepts: [concept('target')]
+    concepts: [concept('target', { prerequisites: ['dependency'] })]
   });
   assert.equal(result.status, 'ready');
   assert.ok(operations.some(item => item[0] === 'eq' && item[1] === 'relation_type' && item[2] === 'prerequisite'));
