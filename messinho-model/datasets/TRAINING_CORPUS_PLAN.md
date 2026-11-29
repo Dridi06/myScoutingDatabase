@@ -39,9 +39,13 @@ Das allgemeine Sprachgrundlagen-Corpus und das Dialog-/Instruction-Curriculum bl
 
 ## 4. Umfang – Pilotziele, keine Kompetenzgarantie
 
-- **Pilotkorpus:** 5 Millionen deduplizierte Tokens als erste experimentelle Größenordnung, mit ausgewogener Sprach- und Aufgabenabdeckung.
-- **Erste ernsthafte Baseline:** 20 Millionen oder mehr rechtlich freigegebene Tokens, sofern Qualität, Sprachverteilung und Rechenbudget dies tragen.
-- **Skalierung:** erst nach Evaluierung der Baseline; weitere Daten werden gezielt nach dokumentierten Fehlern ergänzt.
+- **Stufe 0 – Inventar:** vorhandene Drafts erfassen, Rechte-/Sprachreview durchführen und die sechs Sprachprofile × sechs Aufgabenbereiche ausbalancieren. Kein Training.
+- **Stufe 1 – 100.000 Tokens:** erster kontrollierter Datenqualitäts-Meilenstein. Prüfen, ob alle 36 Sprach-/Aufgaben-Kombinationen belastbar vertreten sind; kein Modelltraining, solange Rechte oder Review offen sind.
+- **Stufe 2 – 500.000 Tokens:** Breite und Vielfalt erhöhen, Near-Duplicate-Quote, Sprachbalance und fachliche Fehler systematisch messen.
+- **Stufe 3 – 1 Million Tokens:** erste vollständige Korpus-Readiness- und Split-Prüfung; bei vollständiger Freigabe kann ein kleiner, reproduzierbarer technischer Trainingsversuch geplant werden.
+- **Stufe 4 – 5 Millionen Tokens:** Pilotkorpus als erste experimentelle Größenordnung, mit ausgewogener Sprach- und Aufgabenabdeckung. Ein Pilottraining ist nur nach vollständiger Rechte-, Datenschutz-, Qualitäts- und Ressourcenfreigabe zulässig.
+- **Stufe 5 – 20 Millionen oder mehr:** erste ernsthafte Baseline, sofern Qualität, Sprachverteilung und Rechenbudget dies tragen.
+- **Skalierung:** erst nach unabhängiger Evaluation der Baseline; weitere Daten werden gezielt nach dokumentierten Fehlern ergänzt. Jede Stufe ist ein Prüftor, keine automatische Trainingsfreigabe.
 
 Diese Größenordnungen sind technische Planungswerte, keine wissenschaftlich garantierten Mindestmengen und kein Versprechen, dass ein kleines Transformer-Modell damit bereits frei und zuverlässig sprechen kann. Das Modell muss nach jedem Trainingslauf auf unabhängigen, nicht zum Training verwendeten Daten evaluiert werden.
 
