@@ -53,6 +53,17 @@ test('retrieves psychology, geography, economics and research-method foundations
  }
 });
 
+test('linguistic knowledge is recognized as its own runtime domain',()=>{
+ const phonetics=getMessinhoCoreKnowledgeContext('Erkläre die Phonetik und Artikulation.');
+ assert.equal(phonetics.status,'hit');
+ assert.equal(phonetics.detected_domain,'linguistics');
+ assert.ok(phonetics.items.some(item=>item.key==='linguistics.phonetics'));
+ const derja=getMessinhoCoreKnowledgeContext('Was ist der Unterschied zwischen Hocharabisch und tunesischer Derja?');
+ assert.equal(derja.status,'hit');
+ assert.equal(derja.detected_domain,'linguistics');
+ assert.ok(derja.items.some(item=>item.key==='linguistics.arabic-diglossia'));
+});
+
 test('does not fabricate a hit for unrelated empty input',()=>{
  assert.deepEqual(getMessinhoCoreKnowledgeContext(''),{status:'miss',version:MESSINHO_CORE_KNOWLEDGE_VERSION,items:[]});
 });
