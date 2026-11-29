@@ -752,3 +752,20 @@ Im nächsten Chat ohne erneute Grundsatzdiskussion genau an diesem Checkpoint fo
 - Der erste Lauf der Staging-Branch-CI wurde beim Folge-Commit abgebrochen, bevor Regression und Vite-Build ausgeführt wurden.
 - Der abgebrochene Staging-CI-Job wurde gezielt erneut gestartet; Run `46208148819`, Attempt 2, war zum Dokumentationszeitpunkt queued. Bis zum Abschluss gilt der Build nicht als bestanden.
 - Engineering-Sandbox wurde cancelled; daraus wird kein erfolgreicher Isolationstest abgeleitet.
+
+
+## 62. Ontology v2 – sichere Metadatenprojektion in der MESSINHO-API — 2026-11-29
+
+### Umsetzung auf `feature/messinho-conversation-engine`
+- Neuer Adapter `backend/messinho-ontology-response.js` projiziert die Ontologie-Metadaten auf eine kompakte, sichere API-Zusammenfassung.
+- Die kanonische Knowledge-Graph-Antwort enthält jetzt unter `knowledge_memory.ontology`: Ontologie-Version, Anzahl zugeordneter Einträge, eindeutige Domains/Subdomains, Mapping-Status und den expliziten Status `metadata_only`.
+- Migrationserfordernisse, interne Kandidaten-/Freigabedetails und Persistenzfelder werden nicht an die Client-Antwort weitergereicht.
+- Gemischte oder fehlende Mapping-Statuswerte werden explizit als `mixed` bzw. `unmapped` dargestellt; es werden keine Klassifikationen erfunden.
+- Neue Unit-Tests decken Duplikate, leere/fehlerhafte Einträge, Legacy-Fallback und gemischte Mapping-Zustände ab.
+
+### Grenzen und Sicherheit
+- Die API-Projektion ist nur Metadatenanzeige; sie aktiviert keine Wissenseinträge und beweist keine fachliche Kompetenz.
+- Keine DB-Schemaänderung, keine Migration, keine Datenmutation, keine Änderung an Rechten/RLS.
+- Kein Render-Deployment und keine Production-Änderung.
+- Die Staging-Branch-CI für Workflow `46208148819`, Attempt 3, ist inzwischen erfolgreich: Regression-/Syntax-/Vite-Build-Job abgeschlossen mit `success`.
+- Der erfolgreiche CI-Lauf prüfte den vorherigen Code-Commit; die neue API-Projektion benötigt einen eigenen vollständigen CI-Lauf auf dem neuen Commit.
