@@ -3042,7 +3042,7 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 ## 142. Mehrsprachiges Semantiklexikon v0.1 und Scratch-Kontext v5 — 2026-11-29
 
 ### Semantisches Sprachverständnis
-- **Implementierungsstand:** Head-Commit `a479e52e6b9ab678360ec1130a3a8247a1c1f5ef`.
+- **Implementierungs-Commit:** `a479e52e6b9ab678360ec1130a3a8247a1c1f5ef`.
 - Das bisherige einzelne Muster-Set wurde durch ein versioniertes, kuratiertes Phrase-Lexikon ersetzt: `MESSINHO_SEMANTIC_LEXICON_VERSION=0.1.0`.
 - Fünf getrennte Konzeptfamilien: `player_readiness`, `performance_quality`, `development`, `capability`, `availability`.
 - Varianten sind für Deutsch, Englisch, Französisch, Spanisch, Hocharabisch und tunesisches Derja / Arabizi hinterlegt.
