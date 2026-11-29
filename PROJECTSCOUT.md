@@ -1695,3 +1695,35 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 2. Rechte- und Sprachreviews für einen exakt abgegrenzten, mindestens fünf Millionen Tokens umfassenden Korpus durch autorisierte Reviewer dokumentieren; keine Freigabe durch technische Tests ersetzen.
 3. Danach den echten MESSINHO-Tokenizer auf dem freigegebenen Trainingssplit fitten, das Modell trainieren, Checkpoint/Tokenizer verifizieren und erst dann den 100-Fälle-Modellbenchmark ausführen.
 4. Erst nach echter Modellgenerierung und passender Freigabe einen Staging-Deploy des eigenen Modells und einen authentifizierten Live-Chat-Smoke durchführen.
+
+
+## 95. 100-Fälle-Benchmark: JSONL-Duplikatschlüssel fail-closed abgewiesen — 2026-11-29
+
+### Audit-Fund
+- Der Benchmark-Loader `messinho-model/evaluation/messinho_task_benchmark.py` nutzte bisher `json.loads` ohne `object_pairs_hook`. Doppelte Schlüssel konnten deshalb auf oberster Ebene und innerhalb verschachtelter Rubriken stillschweigend überschrieben werden.
+- Das ist besonders kritisch für `rubric`: Ein doppelter `required_any`-, `forbidden_any`- oder `expected_number`-Schlüssel könnte die tatsächlich angewendeten Evaluationskriterien von den sichtbar zuerst eingetragenen Kriterien abweichen lassen.
+- Der Benchmark bleibt ausschließlich Evaluation; er wird nicht als Trainingsmaterial verwendet.
+
+### Umsetzung
+- Der Benchmark-Loader besitzt jetzt einen strikten JSON-Parser mit `object_pairs_hook`, der doppelte Schlüssel auf jeder Verschachtelungsebene mit einem eindeutigen Fehler ablehnt.
+- Fehler werden mit der konkreten JSONL-Zeilennummer zurückgegeben.
+- Der Parser behandelt sowohl syntaktisch ungültiges JSON als auch Duplicate-Key-Verstöße fail-closed; es werden keine Fälle stillschweigend umgeschrieben oder übersprungen.
+
+### Regressionstests
+- V2-Tests prüfen doppelte Schlüssel auf oberster Ebene und innerhalb der verschachtelten Rubrik.
+- Ein zusätzlicher Test prüft die korrekte Zeilennummer bei einem Duplikat in späteren JSONL-Zeilen.
+- Vorhandene 100-Fälle-Struktur-, Sprachabdeckungs-, Referenzantwort-/Rubrik- und Trennung-von-Trainingsdaten-Tests bleiben bestehen.
+- Die Änderungen verwenden ausschließlich temporäre Testdateien; der echte Benchmark-Datensatz und Trainingskorpus wurden nicht verändert.
+
+### Commitfolge
+- Parser-Fix: `e72e6c8895de85da1ffadc039e3b53c20d2ca231`.
+- Korrektur der Regex-Escapes im selben Parser: `e196c33377ac1f742052f922fd99a4c15dfbfe26`.
+- Duplicate-Key-Regressionstests: `f8b26f54fe3ed9f4c32ee67da09a28e24910b9ec`.
+- Korrektur der JSONL-Testfixture-Newlines: `51a1c6781e2334f54b0ea02653dae2045c435a27`.
+- Dokumentationscommit: wird durch diesen Eintrag erstellt.
+
+### Verifikation und Grenzen
+- CI für den finalen Code-/Teststand muss auf dem Branch abgeschlossen und ausgewertet werden; bis dahin keine Staging-Freigabe und kein Deploy.
+- Diese Tests validieren nur die Integrität des Benchmark-Formats und die deterministischen Rubrikprüfungen. Sie sind kein Modellleistungsnachweis und ersetzen keine menschliche Blindbewertung.
+- Kein Training gestartet; kein Checkpoint oder Tokenizer-Artefakt erzeugt oder freigegeben.
+- Keine Supabase-Migrationen, RLS-/Grant-Änderungen, Datenmutationen, Testkonto-Erstellungen oder Secret-/Umgebungsvariablenänderungen. Production bleibt unangetastet.
