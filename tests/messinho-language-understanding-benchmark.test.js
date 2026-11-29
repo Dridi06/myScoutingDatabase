@@ -63,5 +63,6 @@ test('benchmark verifies the semantic relation contract reaches the local infere
   const adapter=buildMessinhoScratchLinguisticContext('Der Spieler ist besser als zuvor, weil er regelmäßig trainiert.');
   assert.ok(adapter.semantic_relation_types.includes('comparative_candidate'));
   assert.ok(adapter.semantic_relation_types.includes('causal_candidate'));
-  assert.equal(adapter.version,'messinho-linguistic-context-v4');
+  assert.ok(adapter.semantic_concept_types.includes('performance_quality'));
+  assert.equal(adapter.version,'messinho-linguistic-context-v5');
 });
