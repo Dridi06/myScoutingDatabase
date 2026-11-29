@@ -517,6 +517,7 @@ export function buildMessinhoLinguisticContext(message, history = []) {
   const current = analyzeMessinhoLanguage(message);
   const prior = (Array.isArray(history)?history:[]).slice(-6).map(item=>({
     role:item?.role==='assistant'?'assistant':'user',
+    text:clean(item?.text||item?.content||''),
     analysis:analyzeMessinhoLanguage(item?.text||item?.content||'')
   })).filter(item=>item.analysis.status!=='empty');
   const recentPrimary = prior.filter(item=>item.role==='user'&&item.analysis.primary_language).slice(-3).map(item=>item.analysis.primary_language);
@@ -540,7 +541,13 @@ export function buildMessinhoLinguisticContext(message, history = []) {
   const semantic_frames=buildMessinhoSemanticFrames(segments);
   const semantic_summary=buildMessinhoSemanticSummary(semantic_frames);
   const semantic_relations=buildMessinhoSemanticRelationAnalysis(semantic_frames);
-  const discourse_references=buildMessinhoDiscourseReferenceAnalysis(segments,{fallbackLanguage:current.primary_language});
+  const discourseHistory=prior.filter(item=>item.role==='user').map(item=>({
+    text:item.text,
+    language_analysis:{primary_language:item.analysis.primary_language}
+  }));
+  const discourse_references=buildMessinhoDiscourseReferenceAnalysis(
+    [...discourseHistory,...segments],{fallbackLanguage:current.primary_language}
+  );
   return {
     ...current,
     semantic_frames,
