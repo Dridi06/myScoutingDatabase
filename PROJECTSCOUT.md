@@ -3030,7 +3030,10 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 - `local_model_status=not_configured`; es ist weiterhin kein eigener Modell-Checkpoint geladen.
 - Autonomous Engineering Review blieb durch das vorhandene STAGING-Gate deaktiviert; keine Freigabesperre wurde umgangen.
 
-### Post-Deploy-Smoke
-- Ein neuer read-only Smoke-Test wird durch diesen Dokumentations-Push gegen die v4-Live-Version ausgelöst.
-- Abnahmekriterien: Health HTTP 200, Datenbank/Auth bereit, unauthentifizierte Chatroute HTTP 401, keine Datenbankmutation.
-- Authentifizierte freie Modellgenerierung bleibt bis zum echten, freigegebenen Checkpoint ungetestet.
+### Post-Deploy-Smoke und CI-Abnahme
+- Read-only Staging-Smoke Run `46271676882`: **success** auf der v4-Live-Version.
+- Health: HTTP 200; Datenbank `ok`; Authentifizierung `ready`; `local_model_status=not_configured`.
+- Chatroute ohne Anmeldung: HTTP 401; `unauthenticated_request_rejected=true`; `database_mutation_attempted=false`.
+- From-scratch-Modelltests einschließlich Python-Vertrag v4 und lokalem Scratch-Worker: Run `46271676890`, **success**.
+- Node-Suite: 990/990 bestanden; Backend-Syntax, Staging-Branch-Build und Vite-Production-Build: **success** auf dem Dokumentations-Checkpoint.
+- Authentifizierte freie Modellgenerierung bleibt bis zum echten, freigegebenen Checkpoint ungetestet. Der Worker-Smoke belegt nur den technischen lokalen Inferenzpfad mit temporären Testgewichten, nicht die Qualität eines trainierten Modells.
