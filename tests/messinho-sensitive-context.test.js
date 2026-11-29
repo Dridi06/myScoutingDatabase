@@ -100,5 +100,10 @@ test('a sensitive historical assistant question cannot be reopened as a pending 
 test('the direct server scratch fallback and linguistic context use filtered history', async () => {
   const source = await readFile(new URL('../backend/server.js', import.meta.url), 'utf8');
   assert.match(source, /safeContextHistory=history\.filter\(item=>!isSensitiveMessinhoMemoryText\(item\?\.text\)\)/);
-  assert.match(source, /history\.slice\(-10\)\s*\.filter\(item=>\['user','assistant'\]\.includes\(item\?\.role\)&&!isSensitiveMessinhoMemoryText\(item\?\.text\)\)/);
+  const scratchHistoryUses = source.match(/buildMessinhoSafeDialogueHistory\(history,\{limit:10\}\)/g) || [];
+  assert.equal(scratchHistoryUses.length, 2);
+  const adapter = await readFile(new URL('../backend/messinho-scratch-context-adapter.js', import.meta.url), 'utf8');
+  assert.match(adapter, /buildMessinhoSafeDialogueHistory\(history,\{limit:60\}\)/);
+  const dialogueEngine = await readFile(new URL('../backend/messinho-dialogue-engine.js', import.meta.url), 'utf8');
+  assert.match(dialogueEngine, /!isSensitiveMessinhoMemoryText\(item\.text\)/);
 });
