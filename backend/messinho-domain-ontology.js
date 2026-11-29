@@ -38,7 +38,7 @@ export const MESSINHO_ONTOLOGY_SUBDOMAINS = Object.freeze({
     'recruitment_and_transfer_research'
   ]),
   computer_science: Object.freeze(['computing_foundations','algorithms_and_complexity','programming_languages','data_structures','databases','software_engineering','cybersecurity','machine_learning','retrieval_and_knowledge_systems','agent_orchestration']),
-  linguistics: Object.freeze(['grammar','morphology','syntax','semantics','pragmatics','phonetics','phonology','lexicography','lexical_semantics','corpus_linguistics','language_acquisition','multilingualism','diglossia_and_varieties','orthography_and_transliteration','arabic_morphosyntax','comparative_linguistics','language_evaluation']),
+  linguistics: Object.freeze(['grammar','morphology','syntax','semantics','pragmatics','phonetics','phonology','lexicography','lexical_semantics','corpus_linguistics','language_acquisition','multilingualism','linguistic_typology','semantics_and_pragmatics','diglossia_and_varieties','orthography_and_transliteration','arabic_morphosyntax','comparative_linguistics','language_evaluation']),
   economics: Object.freeze(['scarcity_and_choice','supply_and_demand','market_equilibrium','macroeconomics','inflation_and_price_indices','gross_domestic_product','monetary_policy','public_finance','international_economics','price_elasticity','market_structures','real_and_nominal_values','fiscal_policy']),
   research_methods: Object.freeze(['research_design','source_criticism','evidence_appraisal','causal_inference','measurement_and_validity','forecasting_and_calibration','reproducibility','statistical_inference','forecast_evaluation']),
   banking: Object.freeze(['banking_fundamentals','credit_and_lending','liquidity_management','capital_and_funding','prudential_regulation']),
@@ -118,6 +118,8 @@ const SUBDOMAIN_RULES = [
   ['geography','human_geography',/\b(sozialgeographie|humangeographie|human geography|wirtschaftsgeographie|urban geography|stadtgeographie)\b/u],
   ['geography','physical_geography',/\b(physische geographie|physical geography|geomorphologie|hydrologie|ozeanographie|geographie|geografie|geography)\b/u],
   ['linguistics','comparative_linguistics',/\b(sprachvergleich|sprachtransfer|interferenz|cross linguistic transfer|typologie|kontrastive linguistik)\b/u],
+  ['linguistics','semantics_and_pragmatics',/\b(semantik und pragmatik|semantics and pragmatics|wörtliche bedeutung und gemeinte|konventionelle bedeutung und kontext)\b/u],
+  ['linguistics','linguistic_typology',/\b(sprachtypologie|sprachtypologisch|typologie|morphologischer typ|wortstellungstyp|isolierend|agglutinierend|fusionierend)\b/u],
   ['linguistics','language_evaluation',/\b(sprachkompetenz evaluation|language competence evaluation|linguistic benchmark|grammatiktest|pragmatiktest|mehrsprachige evaluation|sprachmodell bewertung)\b/u],
   ['linguistics','arabic_morphosyntax',/\b(arabische morphosyntax|wurzelmuster|root and pattern|klitika|enklitika|arabic morphology)\b/u],
   ['linguistics','orthography_and_transliteration',/\b(arabizi|arabizi normalization|arabische chat.schrift|arabizi transliteration|mehrschriftigkeit|transliteration)\b/u],
