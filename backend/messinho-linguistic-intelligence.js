@@ -176,22 +176,22 @@ function buildMessinhoSemanticSummary(frames) {
 
 const INDIRECT_QUESTION_PATTERNS = Object.freeze([
   // German: polite, embedded and indirect information requests.
-  /\\b(?:ich\\s+)?(?:(?:möchte|moechte)\\s+(?:gern\\s+)?wissen|(?:würde|wuerde)\\s+gern\\s+wissen)\\b/u,
-  /\\b(?:kannst|könntest|koenntest)\\s+du\\s+mir\\s+sagen\\b/u,
-  /\\b(?:ich\\s+frage\\s+mich|mich\\s+würde\\s+interessieren|mich\\s+wuerde\\s+interessieren)\\b/u,
+  /\b(?:ich\s+)?(?:(?:möchte|moechte)\s+(?:gern\s+)?wissen|(?:würde|wuerde)\s+gern\s+wissen)\b/u,
+  /\b(?:kannst|könntest|koenntest)\s+du\s+mir\s+sagen\b/u,
+  /\b(?:ich\s+frage\s+mich|mich\s+würde\s+interessieren|mich\s+wuerde\s+interessieren)\b/u,
   // English.
-  /\\b(?:i(?:'d|\\s+would)\\s+like\\s+to\\s+know|i\\s+was\\s+wondering|could\\s+you\\s+tell\\s+me|can\\s+you\\s+tell\\s+me)\\b/u,
-  /\\b(?:do\\s+you\\s+know)\\s+(?:if|whether|why|how|what|when|where)\\b/u,
+  /\b(?:i(?:'d|\s+would)\s+like\s+to\s+know|i\s+was\s+wondering|could\s+you\s+tell\s+me|can\s+you\s+tell\s+me)\b/u,
+  /\b(?:do\s+you\s+know)\s+(?:if|whether|why|how|what|when|where)\b/u,
   // French.
-  /\\b(?:j'aimerais|je\\s+voudrais|je\\s+souhaiterais)\\s+savoir\\b/u,
-  /\\b(?:pourriez-vous|peux-tu|pouvez-vous)\\s+me\\s+dire\\b/u,
+  /\b(?:j'aimerais|je\s+voudrais|je\s+souhaiterais)\s+savoir\b/u,
+  /\b(?:pourriez-vous|peux-tu|pouvez-vous)\s+me\s+dire\b/u,
   // Spanish.
-  /\\b(?:me\\s+gustaría|me\\s+gustaria|quisiera|querría|querria)\\s+saber\\b/u,
-  /\\b(?:podrías|podrias|puedes|podría|podria)\\s+decirme\\b/u,
+  /\b(?:me\s+gustaría|me\s+gustaria|quisiera|querría|querria)\s+saber\b/u,
+  /\b(?:podrías|podrias|puedes|podría|podria)\s+decirme\b/u,
   // Modern Standard Arabic and Tunisian Derja / Arabizi.
-  /(?:أود\\s+أن\\s+أعرف|اريد\\s+أن\\s+أعرف|أريد\\s+معرفة|هل\\s+يمكنك\\s+أن\\s+تخبرني|هل\\s+تعرف)/u,
-  /(?:نحب\\s+نعرف|نحب\\s+نفهم|تنجم\\s+تقلي|تعرف\\s+(?:كان|اذا|إذا))/u,
-  /\\b(?:nheb\\s+na3ref|n7eb\\s+na3ref|nheb\\s+nefhem|tnajem\\s+t9olli|ta3ref\\s+ken)\\b/u
+  /(?:أود\s+أن\s+أعرف|اريد\s+أن\s+أعرف|أريد\s+معرفة|هل\s+يمكنك\s+أن\s+تخبرني|هل\s+تعرف)/u,
+  /(?:نحب\s+نعرف|نحب\s+نفهم|تنجم\s+تقلي|تعرف\s+(?:كان|اذا|إذا))/u,
+  /\b(?:nheb\s+na3ref|n7eb\s+na3ref|nheb\s+nefhem|tnajem\s+t9olli|ta3ref\s+ken)\b/u
 ]);
 
 function inferConversationSignals(text, tokens, languageId) {
