@@ -83,6 +83,25 @@ The target is the independent MESSINHO model. These sources are data candidates 
 7. Generate a signed/reviewed dataset manifest. Training remains blocked until the manifest has an approver and a verifiable approval reference.
 8. Keep raw source files outside the application database. Do not perform Supabase migrations, RLS/grant changes, database writes, or training runs as part of this source review.
 
+## Record-level rights gate implemented in the repository
+
+The ingestion path now supports heterogeneous sources without silently losing per-record rights information:
+
+- Set `record_level_rights_required: true` in the dataset manifest when source documents can have different licenses.
+- Each record must then carry source dataset/record IDs, source URI, exact license identifiers, license evidence URI, attribution, source-rights status, reviewer, and approval reference.
+- The raw German Commons `license` array must be normalized without changing its identifiers into `source_license_identifiers`. The unrecognized raw field `license` is rejected by the schema rather than silently discarded.
+- Missing or pending per-record approval is blocked. `Various`, `NOASSERTION`, unknown, non-commercial (`NC`) and no-derivatives (`ND`) license identifiers are blocked even when a record is marked approved.
+- This is validation support only. No external records were downloaded, normalized, or admitted.
+
+## Draft inventory clarification
+
+The three project-authored draft files currently total 65 examples and approximately 2,576 whitespace tokens:
+- 17-example canonical synthetic draft: 639 estimated whitespace tokens. The automated canonical readiness audit reports this file separately and keeps it non-trainable.
+- 24-example authored German/English draft: 996 estimated whitespace tokens; separate review queue, manifest hash still a placeholder and rights status pending.
+- 24-example multilingual French/Spanish/Arabic/Tunisian-Derja draft: 941 estimated whitespace tokens; separate review queue, manifest hash still a placeholder and rights status pending.
+
+These whitespace estimates are not MESSINHO-tokenizer counts and are not an approved training corpus.
+
 ## Current decision
 
 - **No source is approved for training by this document.**
