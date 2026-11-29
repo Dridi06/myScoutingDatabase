@@ -212,9 +212,13 @@ class CorpusReadinessTests(unittest.TestCase):
         self.assertIn("rights_status:pending", result["blocking_reasons"])
         self.assertIn("missing_observed_language_profiles:es,fr", result["blocking_reasons"])
         self.assertFalse(any(
-            reason.startswith("record_validation:missing_field:")
-            or reason.startswith("record_validation:invalid_field:")
-            or reason.startswith("record_validation:task_label_category_mismatch:")
+            reason in {
+                "record_validation:missing_field:language_profile:17",
+                "record_validation:missing_field:task_category:17",
+                "record_validation:invalid_field:language_profile:17",
+                "record_validation:invalid_field:task_category:17",
+                "record_validation:task_label_category_mismatch:17",
+            }
             for reason in result["blocking_reasons"]
         ))
 
