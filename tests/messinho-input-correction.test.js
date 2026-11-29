@@ -57,7 +57,8 @@ test('preserves proper names and unknown words in German football requests', () 
 test('authenticated chat applies only high-confidence German corrections to semantic routing', async () => {
   const { readFile } = await import('node:fs/promises');
   const source = await readFile(new URL('../backend/server.js', import.meta.url), 'utf8');
-  assert.match(source, /buildMessinhoLinguisticContext\(message,history\)/);
+  assert.match(source, /const safeContextHistory=history\.filter\(item=>!isSensitiveMessinhoMemoryText\(item\?\.text\)\)/);
+  assert.match(source, /buildMessinhoLinguisticContext\(message,safeContextHistory\)/);
   assert.match(source, /hasNonGermanSegment=baseLinguisticContext\.segments\.some/);
   assert.match(source, /inferMessinhoCorrectionLanguage\(message,detectedCorrectionLanguage\)/);
   assert.match(source, /correctMessinhoInput\(message,\{language:correctionLanguage\}\)/);
