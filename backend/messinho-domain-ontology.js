@@ -144,6 +144,7 @@ const SUBDOMAIN_RULES = [
   ['linguistics','semantics',/\b(semantik|semantisch\w*|semantics|lexical semantics|bedeutungslehre)\b/u],
   ['linguistics','syntax',/\b(syntax|syntaktisch\w*|satzbau|word order|clause structure)\b/u],
   ['linguistics','grammar',/\b(grammatik|grammatikalisch\w*|grammar|grammatical)\b/u],
+  ['economics','inflation_and_price_indices',/\b(inflationserwartung\w*|inflation expectations|preis.lohn.dynamik|wage.price dynamics)\b/u],
   ['economics','monetary_policy',/\b(geldpolitik\w*|geldpolitisch\w*|monetary transmission|zentralbank|central bank|leitzins|policy rate|zinskanal|kreditkanal)\b/u],
   ['economics','supply_and_demand',/\b(angebot\s+und\s+nachfrage|nachfrage\s+und\s+angebot|supply\s+and\s+demand|demand\s+and\s+supply|nachfrage.{0,60}angebot|supply.{0,40}demand|demand.{0,40}supply|marktgleichgewicht|market equilibrium|preisbildung)\b/u],
   ['economics','inflation_and_price_indices',/\b(inflation\w*|teuerung|verbraucherpreisindex|consumer price index|kaufkraft)\b/u],
