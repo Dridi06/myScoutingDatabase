@@ -1388,3 +1388,36 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Render-Workspace-Auswahl ist nicht bestätigt. Kein Render-Zugriff und kein Deployment.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung.
 - Production bleibt unangetastet. Der 100-Fälle-Modellbenchmark bleibt an einen echten, freigegebenen Checkpoint gebunden.
+
+
+## 85. Record-level Trainingslizenz-Gate auf exakte Allowlist gehärtet — 2026-11-29
+
+### Audit-Fund
+- Die bisherige Record-Level-Prüfung blockierte erkennbare Kennzeichnungen wie `NC`, `ND`, `Various` und `NOASSERTION`, konnte aber einen formal unbekannten, plausibel aussehenden Identifier wie `CC-BY-4.0-UNVERIFIED` nicht zuverlässig ausschließen.
+- Damit war die Dokumentation strenger als die tatsächliche Validierung. Ein unbekannter Lizenz-Identifier durfte bei `source_rights_status=approved` durch den technischen Gate gelangen.
+
+### Umsetzung
+- `messinho-model/datasets/messinho_dataset_schema.py`: zentrale, fail-closed Allowlist für genau `CC0-1.0`, `CC-BY-4.0`, `ODC-BY-1.0` und `PDDL-1.0`.
+- Akzeptiert werden nur der exakte SPDX-Identifier oder dessen kanonische HTTPS-URL unter `spdx.org/licenses/<ID>.html`.
+- Pro Record muss genau ein Identifier vorliegen. Mehrere oder mehrdeutige Angaben, unbekannte IDs, nicht-kanonische URLs, ShareAlike-, NC-, ND-, Software-only- und sonstige nicht freigegebene Lizenzen bleiben gesperrt.
+- Die Allowlist ist eine konservative technische Vorprüfung, keine Rechtsfreigabe. Jede Quelle benötigt weiterhin echte Herkunfts-, Attributions-, Reviewer- und Projektfreigaben.
+- Die bestehende Datensatzebene, die menschliche Inhaltsprüfung und die Record-Level-Rechteprüfung bleiben voneinander getrennte Gates.
+
+### Regressionstests und CI
+- Neue Corpus-Readiness-Tests: unbekannter Identifier wird trotz Status `approved` blockiert; kanonische SPDX-URL für CC-BY-4.0 wird akzeptiert; mehrere Lizenzangaben werden als mehrdeutig blockiert.
+- Neuer Trainingspipeline-Test: unbekannter Identifier bricht vor Tokenizer-Erstellung ab.
+- Die Tests prüfen ausschließlich temporäre synthetische Fixtures; keine externe Quelle wurde geladen oder verarbeitet.
+- Code-HEAD `c44dd42e36540c07b2260a9f43f6ac62783d0f2f`: **940/940 Node-Tests bestanden**, Backend-Syntax erfolgreich, Staging-Branch-CI und Vite-Build erfolgreich (1.643 Module transformiert).
+- From-scratch-Modelltests: 39 Dataset-Governance-Tests, 5 Tokenizer-Tests und 103 Architektur-/Trainings-/Checkpoint-/Benchmark-/Inference-/Worker-Tests erfolgreich. Die neuen Lizenz-Regressionen sind in den Logs ausdrücklich als `ok` nachgewiesen.
+- Alle 9 auf diesem Code-HEAD vorhandenen GitHub-Check-Runs sind `completed/success`.
+
+### Staging-Prüfung
+- Der Render-Workspace `My Workspace` war der einzige verfügbare Workspace. Der exakt vorgegebene Dienst `myscoutingdatabase-messinho-staging` / `srv-dc3chlqjnfac73acd6ig` ist weiterhin auf `feature/messinho-conversation-engine` gebunden; AutoDeploy ist deaktiviert.
+- Nach grüner CI wurde der manuelle Staging-Deploy `dep-dc5qdinf3r2c73frvm6g` für Code-Commit `c44dd42e36540c07b2260a9f43f6ac62783d0f2f` gestartet. Der Buildstatus war beim Eintrag dieses Checkpoints noch `build_in_progress`; Live-Commit und Health sind noch nicht bestätigt.
+- Production wurde nicht angesprochen. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Umgebungsvariablenänderung.
+
+### Weiterhin offene Pilot-Gates
+- Kein freigegebener Trainingskorpus und kein trainierter eigener MESSINHO-Checkpoint/Tokenizer.
+- Der vorhandene Entwurfsbestand bleibt bei 65 Beispielen und rund 2.576 geschätzten Whitespace-Tokens gegenüber dem 5-Millionen-Token-Planungsziel.
+- Der echte 100-Fälle-Modellbenchmark kann erst mit einem rights-approved Checkpoint/Tokenizer laufen.
+- Ein authentifizierter Live-Chat-Smoke-Test würde eine Konversation und User-/Assistant-Nachrichten in der Staging-Datenbank anlegen. Das ist eine Datenmutation und bleibt ohne gesonderte Zustimmung gesperrt. Ein nicht authentifizierter Route-Test (erwartetes HTTP 401) kann dagegen ohne Datenmutation durchgeführt werden.
