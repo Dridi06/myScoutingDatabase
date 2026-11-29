@@ -197,9 +197,9 @@ const SUBDOMAIN_RULES = [
   ['ethics','applied_ethics',/\b(ethische folgenabschätzung|ethics impact assessment|wertkonflikt|stakeholder analyse|verhältnismäßigkeit|menschliche aufsicht)\b/u],
   ['football','player_evaluation_and_projection',/\b(spielerprojektion|player projection|projection uncertainty|entwicklungspotenzial prognose|leistungsprognose)\b/u],
   ['football','player_evaluation_and_projection',/\b(spielerbewertung|spielerprofil|scoutingprofil|leistungsdaten|videoanalyse|rollenprofil|positionsprofil|scouting evidence|per 90)\b/u],
+  ['general','cross_domain_synthesis',/\b(domänenübergreifende synthese|cross domain synthesis|interdisziplinäre analyse|evidenzintegration|unsicherheitsbudget)\b/u],
 ];
 
-  ['general','cross_domain_synthesis',/\b(domänenübergreifende synthese|cross domain synthesis|interdisziplinäre analyse|evidenzintegration|unsicherheitsbudget)\b/u],
 const DOMAIN_RULES = [
   ['mathematics',/\b(mathematik|algebra|geometrie|analysis|integral|ableitung|prozentrechnung|mathematics|equation|calculus)\b/u],
   ['statistics',/\b(statistik|statistical|regression|korrelation|wahrscheinlichkeit|probability|bayesian|kausalität|causal inference)\b/u],
