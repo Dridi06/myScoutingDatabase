@@ -179,7 +179,7 @@ class GovernedTrainingRunTests(unittest.TestCase):
         model_config, training_config = self._configs()
         with self.assertRaisesRegex(ValueError, "training artifact paths collide"):
             run_governed_training(
-                self.dataset, self.manifest, self.tokenizer, self.checkpoint,
+                self.dataset, self.manifest, self.checkpoint, self.checkpoint,
                 min_tokens=1, model_config=model_config,
                 training_config=training_config,
             )

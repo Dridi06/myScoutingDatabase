@@ -1494,6 +1494,7 @@ Die folgenden Aussagen trennen vorhandene Programmierung von echter Ende-zu-Ende
 - Tokenizer-/Checkpoint-Manifest-Pfadkollision wird vor dem Training blockiert.
 - Dataset und Manifest können nicht als Tokenizer-Ausgabepfad verwendet oder überschrieben werden.
 - Tests verwenden ausschließlich temporäre synthetische Fixtures. Kein Projektkorpus wurde freigegeben oder trainiert.
+- Code-Review hat einen zunächst nicht kollidierenden Testaufruf im Collision-Test erkannt; der Test prüft jetzt explizit denselben Checkpoint-Pfad und dessen Sidecar als Tokenizer-Ziel. Der Produktionscode wurde dadurch nicht verändert.
 
 ### Prüfstatus
 - Code-/Test-Commit wird nach dem Push durch die Staging-Branch-CI und den From-scratch-Modelltest geprüft.
