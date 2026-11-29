@@ -131,3 +131,37 @@ test('server passes discourse candidates into context intelligence as a separate
   const source=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
   assert.match(source,/discourseReferences:linguisticContext\.discourse_references/);
 });
+
+
+test('preserves bounded discourse chain metadata without promoting candidate identity', () => {
+  const result = buildMessinhoContextIntelligence({
+    message: 'He changed the match.',
+    discourseReferences: {
+      status: 'reference_candidates_found',
+      links: [{
+        reference: {
+          phrase: 'What about the second half?',
+          kind: 'ellipsis_reference_candidate',
+          segment_index: 3,
+          language_id: 'en'
+        },
+        antecedent_candidates: [{
+          phrase: 'striker',
+          segment_index: 0,
+          language_id: 'en',
+          chain_depth: 2,
+          via_reference: true,
+          latest_anchor_segment_index: 2
+        }],
+        status: 'single_antecedent_candidate',
+        identity_resolved: true
+      }]
+    }
+  });
+  const link = result.discourse_reference_candidates.links[0];
+  assert.equal(link.reference.kind, 'ellipsis_reference_candidate');
+  assert.equal(link.antecedent_candidates[0].chain_depth, 2);
+  assert.equal(link.antecedent_candidates[0].via_reference, true);
+  assert.equal(link.antecedent_candidates[0].latest_anchor_segment_index, 2);
+  assert.equal(link.identity_resolved, false);
+});

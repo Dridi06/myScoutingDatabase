@@ -713,3 +713,32 @@ test('does not use assistant-authored text as a player antecedent for user prono
   ]);
   assert.equal(context.discourse_references.links[0].status,'unresolved_no_supported_antecedent');
 });
+
+
+test('continues a discourse candidate chain across prior user turns only', () => {
+  const context = buildMessinhoLinguisticContext('He changed the match.', [
+    { role: 'user', text: 'The striker scored twice.' },
+    { role: 'user', text: 'He was decisive.' }
+  ]);
+  const currentReference = context.discourse_references.links.find(
+    item => item.reference.segment_index === 2
+  );
+  assert.ok(currentReference);
+  assert.equal(currentReference.status, 'single_antecedent_candidate');
+  assert.equal(currentReference.antecedent_candidates[0].phrase, 'striker');
+  assert.equal(currentReference.antecedent_candidates[0].via_reference, true);
+  assert.equal(currentReference.identity_resolved, false);
+});
+
+test('integrates an elliptical follow-up without treating it as a resolved identity', () => {
+  const context = buildMessinhoLinguisticContext('What about the second half?', [
+    { role: 'user', text: 'The striker scored twice.' }
+  ]);
+  const currentReference = context.discourse_references.links.find(
+    item => item.reference.segment_index === 1
+  );
+  assert.ok(currentReference);
+  assert.equal(currentReference.reference.kind, 'ellipsis_reference_candidate');
+  assert.equal(currentReference.status, 'single_antecedent_candidate');
+  assert.equal(currentReference.identity_resolved, false);
+});

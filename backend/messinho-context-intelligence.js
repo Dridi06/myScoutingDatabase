@@ -5,7 +5,7 @@
  */
 import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 
-export const MESSINHO_CONTEXT_INTELLIGENCE_VERSION = '1.1.0';
+export const MESSINHO_CONTEXT_INTELLIGENCE_VERSION = '1.2.0';
 
 const MAX_TEXT = 260;
 const MAX_TURNS = 12;
@@ -83,13 +83,19 @@ export function buildMessinhoContextIntelligence({
     links: Array.isArray(discourseReferences.links) ? discourseReferences.links.slice(0, 8).map(item => ({
       reference: {
         phrase: clean(item?.reference?.phrase, 40),
+        kind: ['pronoun_reference_candidate','ellipsis_reference_candidate'].includes(item?.reference?.kind) ? item.reference.kind : null,
         segment_index: Number.isInteger(item?.reference?.segment_index) ? Math.max(0, Math.min(20, item.reference.segment_index)) : null,
         language_id: ['de','en','fr','es','ar','ar-tn'].includes(item?.reference?.language_id) ? item.reference.language_id : null
       },
       antecedent_candidates: Array.isArray(item?.antecedent_candidates) ? item.antecedent_candidates.slice(0, 5).map(candidate => ({
         phrase: clean(candidate?.phrase, 40),
         segment_index: Number.isInteger(candidate?.segment_index) ? Math.max(0, Math.min(20, candidate.segment_index)) : null,
-        language_id: ['de','en','fr','es','ar','ar-tn'].includes(candidate?.language_id) ? candidate.language_id : null
+        language_id: ['de','en','fr','es','ar','ar-tn'].includes(candidate?.language_id) ? candidate.language_id : null,
+        chain_depth: Number.isInteger(candidate?.chain_depth) ? Math.max(0, Math.min(MAX_TURNS, candidate.chain_depth)) : 0,
+        via_reference: candidate?.via_reference === true,
+        latest_anchor_segment_index: Number.isInteger(candidate?.latest_anchor_segment_index)
+          ? Math.max(0, Math.min(20, candidate.latest_anchor_segment_index))
+          : null
       })) : [],
       status: ['single_antecedent_candidate','ambiguous_antecedent_candidates','unresolved_no_supported_antecedent'].includes(item?.status)
         ? item.status : 'unresolved_no_supported_antecedent',
