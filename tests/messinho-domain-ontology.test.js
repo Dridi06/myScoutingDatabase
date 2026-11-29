@@ -200,7 +200,7 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(new Set(core.map(item=>item.key)).size,core.length,'core knowledge keys must be unique');
   const coreManifest=getMessinhoCoreKnowledgeManifest();
   assert.equal(coreManifest.entry_count,core.length+MESSINHO_GENERAL_WORLD_KNOWLEDGE.length+MESSINHO_MEDICAL_SPORTS_KNOWLEDGE.length);
-  assert.equal(coreManifest.entry_count,161);
+  assert.equal(coreManifest.entry_count,166);
   const linguisticEntries=MESSINHO_GENERAL_WORLD_KNOWLEDGE.filter(item=>item.domain==='linguistics');
   assert.equal(linguisticEntries.length,15);
   assert.equal(new Set(linguisticEntries.map(item=>item.key)).size,15);
@@ -279,6 +279,10 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(byKey.get('economics.inflation-expectations').subdomain,'inflation_and_price_indices');
   assert.equal(byKey.get('research.forecast-calibration').subdomain,'forecasting_and_calibration');
   assert.equal(byKey.get('neuroscience.neural-network-localization').subdomain,'brain_systems');
+  assert.equal(byKey.get('neuroscience.brain-organization').subdomain,'brain_systems');
+  assert.equal(byKey.get('neuroscience.sensory-motor-pathways').subdomain,'sensory_motor_systems');
+  assert.equal(byKey.get('neuroscience.autonomic-regulation').subdomain,'autonomic_nervous_system');
+  assert.equal(coreByKey.get('football.scouting-evidence-integration').subdomain,'player_evaluation_and_projection');
   assert.equal(byKey.get('medicine.tendon-mechanobiology').subdomain,'orthopaedics');
   assert.equal(byKey.get('medicine.neurological-red-flag-differentiation').subdomain,'neurology');
   assert.equal(byKey.get('medicine.knee-load-biomechanics').subdomain,'orthopaedics');
@@ -304,7 +308,7 @@ test('maps core, general-world, medical and technical candidate knowledge withou
   assert.equal(byKey.get('linguistics.prosody-pragmatic-meaning').subdomain,'prosody');
   const allKeys=[...core,...MESSINHO_GENERAL_WORLD_KNOWLEDGE,...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE].map(item=>item.key);
   assert.equal(new Set(allKeys).size,allKeys.length,'all active knowledge packs must use globally unique keys');
-  assert.equal(allKeys.length,161);
+  assert.equal(allKeys.length,166);
 
   const candidatePackage=JSON.parse(await readFile(new URL('../knowledge-candidates/messinho-technical-intelligence-foundations.v2.json',import.meta.url),'utf8'));
   assert.equal(candidatePackage.concepts.length,25);
