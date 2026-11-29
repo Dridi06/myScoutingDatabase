@@ -3611,14 +3611,14 @@ Die Sprachgrundlage ist vorhanden, aber die Komponenten sind überwiegend determ
 
 ### Health-, Chat- und Modellstatus
 - Der interne Supabase-Verbindungstest im Startlog ist erfolgreich; er ersetzt keinen HTTP-Aufruf des externen `/api/health`-Endpunkts.
-- Ein aktueller externer Health-Smoke und ein aktueller unauthentifizierter Chat-Guard-Smoke für diesen Deploy sind noch offen. Der Workflow `.github/workflows/messinho-staging-safe-smoke.yml` startet bei einer Änderung an `PROJECTSCOUT.md`; dieser Checkpoint löst ihn daher erneut aus.
+- Der externe read-only Staging-Smoke nach diesem Deploy lief in GitHub Actions Run `46282298191` auf Commit `5ae57842242b865f1698306c917a7793465d1bad`: **success**. Der Test meldet Health HTTP 200, Datenbank `ok`, Auth `ready`, MESSINHO-Core `provider_independent`, externe Recherche `ready`, `local_model_status=not_configured`; unauthentifizierter `POST /api/agent/chat` wurde mit HTTP 401 abgewiesen. Es wurde keine Datenbankmutation versucht. Authentifizierte Modellgenerierung blieb ausdrücklich `not_tested`.
 - Authentifizierter Live-Chat darf ausschließlich mit einer bereits vorhandenen, autorisierten Sitzung geprüft werden. Keine Testkonto-Erstellung, kein neues Testtoken und keine simulierte Sitzung.
 - Selbst mit vorhandener Sitzung ist echte Modellgenerierung blockiert, bis ein eigener Tokenizer und ein eigener trainierter Checkpoint vorhanden und verifiziert sind. Kein OpenAI- oder Fremdmodell-Fallback.
 - Trainingsdatenstand bleibt unverändert: 65 Draft-/Review-Records, ca. 2.576 geschätzte Whitespace-Tokens, 0 menschlich freigegebene Trainingsrecords; kein realer Tokenizer-Fit und kein trainierter Checkpoint.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Secrets-/Umgebungsvariablenänderung und keine Production-Änderung.
 
 ### Nächste Schritte
-1. Den durch diesen Dokumentations-Push ausgelösten read-only Staging-Smoke abwarten und Ergebnis für Health HTTP, DB, Auth sowie unauthentifizierten Chat-Guard prüfen.
+1. Den read-only Health-/Chat-Guard-Smoke bei jeder relevanten Staging-Runtime-Änderung erneut ausführen; den aktuellen Nachweis `46282298191` nicht als Auth- oder Modelltest missverstehen.
 2. Den laufenden Isolated-Engineering-Sandbox-Run separat bis zu einem terminalen Status beobachten.
 3. Authentifizierten Chat nur mit einer bereits autorisierten Sitzung testen; andernfalls ausdrücklich als mangels vorhandener Sitzung blockiert dokumentieren.
 4. Vor Tokenizer-Fit weiterhin die echten Content-/Language-/Privacy-/Source-Rights-Reviews aller sechs Sprachprofile und einen ausreichend großen, hashgebunden freigegebenen Korpus sicherstellen.
