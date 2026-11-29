@@ -32,7 +32,7 @@ alter table public.messinho_domain_knowledge
     'mathematics','physics','chemistry','biology','medicine','ethics',
     'risk_management','banking','financial_markets','statistics',
     'sports_science','football','computer_science','geography',
-    'psychology','neuroscience','linguistics','general'
+    'psychology','neuroscience','linguistics','economics','research_methods','general'
   ));
 
 alter table public.messinho_knowledge_concepts
