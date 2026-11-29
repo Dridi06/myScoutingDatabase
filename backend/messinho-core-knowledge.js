@@ -7,9 +7,10 @@
  * still require verified sources.
  */
 import { classifyMessinhoKnowledgeDomain } from './messinho-domain-knowledge.js';
+import { MESSINHO_MEDICAL_SPORTS_KNOWLEDGE } from './messinho-medical-sports-knowledge.js';
 
-export const MESSINHO_CORE_KNOWLEDGE_VERSION = '1.0.0';
-export const MESSINHO_CORE_KNOWLEDGE_UPDATED_AT = '2026-11-28';
+export const MESSINHO_CORE_KNOWLEDGE_VERSION = '1.1.0';
+export const MESSINHO_CORE_KNOWLEDGE_UPDATED_AT = '2026-11-29';
 
 const PACK = Object.freeze([
   {key:'math.percentage',domain:'mathematics',level:'foundational',title:'Prozentrechnung',keywords:['prozent','anteil','rabatt','steigerung','sinken','percentage'],definition:'Ein Prozentsatz beschreibt einen Anteil bezogen auf eine Grundmenge. Prozentwert = Grundwert × Prozentsatz / 100. Grundwert = Prozentwert × 100 / Prozentsatz. Prozentänderungen beziehen sich immer auf den jeweils angegebenen Ausgangswert.',formula:'W = G × p / 100',limitations:['Bei aufeinanderfolgenden prozentualen Änderungen wird nicht einfach addiert; jede Änderung bezieht sich auf den neuen Zwischenwert.']},
@@ -35,6 +36,7 @@ const PACK = Object.freeze([
   {key:'computer.testing',domain:'computer_science',level:'foundational',title:'Softwaretests und Verifikation',keywords:['software','programmierung','test','tests','qualität','verifikation','validierung'],definition:'Tests liefern Evidenz dafür, dass ausgewählte Eingaben und Abläufe erwartetes Verhalten zeigen. Unit-, Integrations- und End-to-End-Tests prüfen unterschiedliche Ebenen. Ein grüner Testlauf beweist nicht die Fehlerfreiheit des gesamten Systems.',limitations:['Testabdeckung, Testqualität, reale Betriebsbedingungen, Sicherheit und Monitoring müssen ergänzend betrachtet werden.']},
   {key:'football.scouting-context',domain:'football',level:'foundational',title:'Kontextabhängige Spielerbewertung',keywords:['fußball','fussball','fußballspieler','fussballspieler','spieler','spielerbewertung','bewerte','bewertung','scouting','position','leistung','taktik','transfer'],definition:'Spielerleistung muss im Kontext von Position, Rolle, Spielstil, Liga, Teamaufgabe, Gegnerniveau, Einsatzzeit, Alter und Datenqualität bewertet werden. Kennzahlen sind Hinweise und keine kontextfreien Wahrheiten.',limitations:['Vergleiche über Ligen, Rollen und Datenanbieter hinweg benötigen Normalisierung und transparente Unsicherheit.']},
   {key:'general.systems-thinking',domain:'general',level:'foundational',title:'Systemdenken und Wechselwirkungen',keywords:['system','wechselwirkung','komplexität','fachübergreifend','modell','ursache'],definition:'In komplexen Systemen beeinflussen sich mehrere Faktoren gegenseitig. Eine Änderung kann direkte, indirekte und verzögerte Folgen haben. Gute Analysen benennen Systemgrenzen, Annahmen, Rückkopplungen und mögliche Nebenwirkungen.',limitations:['Ein vereinfachtes Modell bildet nie alle Aspekte der Wirklichkeit ab; Schlussfolgerungen müssen innerhalb seiner Grenzen bleiben.']}
+  ...MESSINHO_MEDICAL_SPORTS_KNOWLEDGE
 ]);
 
 const normalize = value => String(value ?? '').normalize('NFKC').toLocaleLowerCase('de-DE').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
