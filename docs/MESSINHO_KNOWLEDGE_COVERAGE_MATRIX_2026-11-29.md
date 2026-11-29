@@ -9,18 +9,18 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 
 | Pack | Einträge |
 |---|---:|
-| Core Knowledge | 55 |
-| General World Knowledge | 64 |
-| Medical & Sports Science | 47 |
-| **Gesamt** | **166** |
+| Core Knowledge | 67 |
+| General World Knowledge | 68 |
+| Medical & Sports Science | 50 |
+| **Gesamt** | **185** |
 
 | Wissensstufe | Einträge |
 |---|---:|
 | Foundational | 71 |
 | Intermediate | 68 |
-| Advanced | 27 |
+| Advanced | 46 |
 | Specialist | 0 |
-| **Gesamt** | **166** |
+| **Gesamt** | **185** |
 
 - 20 von 20 Runtime-Domains besitzen mindestens einen Eintrag.
 - Linguistics besitzt 19 Einträge: 6 foundational, 8 intermediate, 5 advanced.
@@ -33,27 +33,27 @@ Die drei bestehenden First-Party-Wissenspacks werden gemeinsam in `backend/messi
 
 | Domain | Foundational | Intermediate | Advanced | Specialist | Gesamt |
 |---|---:|---:|---:|---:|---:|
-| Mathematics | 2 | 4 | 1 | 0 | 7 |
-| Statistics | 3 | 3 | 1 | 0 | 7 |
-| Physics | 2 | 4 | 1 | 0 | 7 |
-| Chemistry | 2 | 3 | 1 | 0 | 6 |
-| Biology | 2 | 4 | 1 | 0 | 7 |
-| Medicine | 13 | 10 | 3 | 0 | 26 |
-| Sports Science | 14 | 4 | 1 | 0 | 19 |
-| Banking | 1 | 2 | 1 | 0 | 4 |
-| Financial Markets | 1 | 2 | 1 | 0 | 4 |
-| Risk Management | 1 | 2 | 1 | 0 | 4 |
-| Ethics | 1 | 2 | 1 | 0 | 4 |
-| Computer Science | 2 | 3 | 1 | 0 | 6 |
-| Football | 1 | 1 | 1 | 0 | 3 |
-| General | 1 | 0 | 0 | 0 | 1 |
-| Economics | 5 | 4 | 2 | 0 | 11 |
-| Research Methods | 3 | 3 | 2 | 0 | 8 |
-| Psychology | 4 | 4 | 1 | 0 | 9 |
-| Geography | 4 | 3 | 1 | 0 | 8 |
-| Neuroscience | 3 | 2 | 1 | 0 | 6 |
+| Mathematics | 2 | 4 | 2 | 0 | 8 |
+| Statistics | 3 | 3 | 2 | 0 | 8 |
+| Physics | 2 | 4 | 2 | 0 | 8 |
+| Chemistry | 2 | 3 | 2 | 0 | 7 |
+| Biology | 2 | 4 | 2 | 0 | 8 |
+| Medicine | 13 | 10 | 4 | 0 | 27 |
+| Sports Science | 14 | 4 | 2 | 0 | 20 |
+| Banking | 1 | 2 | 2 | 0 | 5 |
+| Financial Markets | 1 | 2 | 2 | 0 | 5 |
+| Risk Management | 1 | 2 | 2 | 0 | 5 |
+| Ethics | 1 | 2 | 2 | 0 | 5 |
+| Computer Science | 2 | 3 | 2 | 0 | 7 |
+| Football | 1 | 1 | 2 | 0 | 4 |
+| General | 1 | 0 | 1 | 0 | 2 |
+| Economics | 5 | 4 | 3 | 0 | 12 |
+| Research Methods | 3 | 3 | 3 | 0 | 9 |
+| Psychology | 4 | 4 | 2 | 0 | 10 |
+| Geography | 4 | 3 | 2 | 0 | 9 |
+| Neuroscience | 3 | 2 | 2 | 0 | 7 |
 | Linguistics | 6 | 8 | 5 | 0 | 19 |
-| **Gesamt** | **71** | **68** | **27** | **0** | **166** |
+| **Gesamt** | **71** | **68** | **46** | **0** | **185** |
 
 ## Linguistik-Integration — aktueller Befund
 
@@ -76,6 +76,13 @@ Jeder neue Eintrag benötigt:
 - bei Medizin: keine individuelle Diagnose oder Therapieanweisung; zeitkritische Warnzeichen und notwendige fachliche Prüfung klar benennen;
 - keine Duplikate, keine erfundenen Quellen und keine stillschweigende Aktivierung von Kandidaten.
 
+## Neue Advanced-Vertiefung — 19 Konzepte
+
+- Core: diskrete Mathematik, hierarchische Bayes-Modelle, Maxwell-Gleichungen, chemische Thermodynamik, Epigenetik, verteilte Konsensverfahren, IRRBB, Optionsbewertung, operationelles Risiko, ethische Wertkonflikte, Spielerprojektion und Multiple Testing.
+- Weltwissen: Wechselkurs-Transmission, Entscheidungen unter Unsicherheit, Klimaszenarien und domänenübergreifende Evidenzsynthese.
+- Medizin/Sport/Neurowissenschaft: neurologische Lokalisation, adaptive Trainingsperiodisierung und neuronale Schaltkreisplastizität.
+- Verteilung jetzt: 71 foundational, 68 intermediate, 46 advanced, 0 specialist.
+
 ## Fachliche Lücken mit höchster Priorität
 
 1. **Medizin/Neurologie/Orthopädie und Sportwissenschaft:** fortgeschrittene Inhalte weiter vertiefen; Specialist erst nach fachlicher Review und unabhängiger Prüfung.
@@ -97,8 +104,8 @@ Jeder neue Eintrag benötigt:
 
 - Ontologie-Mapping ist Metadatenklassifikation und keine automatische Datenbankaktivierung.
 - Runtime-Manifest und Regressionstests müssen Gesamtzahl, Packzahlen, Levelverteilung, Domain-Verteilung und globale Schlüssel-Eindeutigkeit prüfen.
-- Der generische Retrieval-Test prüft alle kuratierten Einträge; Linguistik wird über 19 natürliche Fragen geprüft. Die Runtime-Lerncurricula decken 166/166 Konzepte ab; der vollständige Pfadtest prüft fehlende Voraussetzungen und Zyklen.
-- Ontologie-Prioritätsregressionen (Fluid Mechanics/Classical Mechanics, Monetary Policy/Supply and Demand, Brain Systems/Sensory-Motor Systems sowie linguistische Überschneidungen bei Lexikographie, Diglossie und Arabizi) wurden gezielt korrigiert. Die Vollabdeckung der Lernpfade prüft alle 166 Konzepte einschließlich domänenübergreifender Voraussetzungen. Finaler Teststand: **964/964 bestanden, 0 fehlgeschlagen**; Backend-Syntax und vollständiger Vite-Build erfolgreich (Code-Commit `ad65c5686182a90692a1e5ff7ee46e5c81f0d128`).
+- Der generische Retrieval-Test prüft alle kuratierten Einträge; Linguistik wird über 19 natürliche Fragen geprüft. Die Runtime-Lerncurricula decken 185/185 Konzepte ab; der vollständige Pfadtest prüft fehlende Voraussetzungen und Zyklen.
+- Ontologie-Prioritätsregressionen (Fluid Mechanics/Classical Mechanics, Monetary Policy/Supply and Demand, Brain Systems/Sensory-Motor Systems sowie linguistische Überschneidungen bei Lexikographie, Diglossie und Arabizi) wurden gezielt korrigiert. Die Vollabdeckung der Lernpfade prüft alle 185 Konzepte einschließlich domänenübergreifender Voraussetzungen. Finaler Teststand: **965/965 bestanden, 0 fehlgeschlagen**; Backend-Syntax und vollständiger Vite-Build erfolgreich (Code-Commit `fb45364d87c39ac0f4147613a2ba93839e552a6a`).
 - Keine Supabase-Migration, keine Live-Datenänderung, kein Render-Deploy und keine Production-Änderung.
 
 ## Lernstatus
