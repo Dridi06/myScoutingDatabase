@@ -125,6 +125,26 @@ test('handles asynchronous stdin EPIPE without an uncaught stream error', async 
   assert.equal(killed, 1);
 });
 
+test('handles asynchronous stdout stream errors and kills the worker', async () => {
+  let killed = 0;
+  const spawnImpl = () => {
+    const child = new EventEmitter();
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    child.stdin = new PassThrough();
+    child.kill = () => { killed += 1; };
+    queueMicrotask(() => child.stdout.emit('error', new Error('stdout read failed')));
+    return child;
+  };
+  const result = await generateMessinhoScratchReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    env: { MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt', MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json' },
+    spawnImpl
+  });
+  assert.deepEqual(result, { status: 'error', error_code: 'scratch_worker_output_failed' });
+  assert.equal(killed, 1);
+});
+
 test('terminates a worker that exceeds the bounded stdout response size', async () => {
   let killed = 0;
   const spawnImpl = () => {
