@@ -129,3 +129,32 @@ export function buildMessinhoQualityIntelligence(input=[],options={}){
   governance:{feedback_is_training_data:false,automatic_changes:false,minimum_group_sample:MIN_GROUP_SAMPLE,corrections_require_admin_verification:true,
    note:'Nur administrativ geprüfte Feedbacksignale werden aggregiert. Hypothesen sind Prüfvorschläge und ändern weder Prompts noch Fähigkeiten oder Modellgewichte.'}};
 }
+
+
+/**
+ * Build admin-reviewable persistence candidates from the quality report.
+ * This is an explicit intake step: it does not apply changes or train a model.
+ */
+export function buildMessinhoQualityHypothesisIntake(input=[],options={}){
+ const report=buildMessinhoQualityIntelligence(input,options);
+ const reason='Admin-initiierter Feedback-Snapshot '+report.generated_at+': ausschließlich aggregierte, administrativ geprüfte Signale; keine Rohdialoge und keine Trainingsdaten.';
+ return {
+  generated_at:report.generated_at,
+  source_record_count:report.coverage.records_loaded,
+  eligible_signal_counts:{
+   reviewed_quality_ratings:report.coverage.reviewed_quality_ratings,
+   verified_corrections:report.coverage.verified_corrections,
+   reviewed_bug_reports:report.coverage.reviewed_bug_reports,
+   reviewed_feature_requests:report.coverage.reviewed_feature_requests
+  },
+  candidates:report.hypotheses.map(hypothesis=>({hypothesis:{...hypothesis},reason})),
+  governance:{
+   requires_approved_admin:true,
+   requires_explicit_invocation:true,
+   creates_review_queue_entries_only:true,
+   automatic_runtime_changes:false,
+   automatic_training:false,
+   raw_dialogue_persisted:false
+  }
+ };
+}
