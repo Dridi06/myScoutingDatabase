@@ -1,8 +1,12 @@
-import { boundedInteger } from './messinho-runtime-bounds.js';
-
 export const MESSINHO_CLOUDFLARE_QWEN38_VERSION = '1.0.0';
 export const MESSINHO_CLOUDFLARE_QWEN38_MODEL = '@cf/qwen/qwen3.8-27b';
 const DEFAULT_BASE_URL = 'https://api.cloudflare.com/client/v4';
+
+function boundedInteger(value, fallback, minimum, maximum) {
+  const parsed = Number(value);
+  if (!Number.isSafeInteger(parsed)) return fallback;
+  return Math.max(minimum, Math.min(maximum, parsed));
+}
 
 function safeString(value, max = 256) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
