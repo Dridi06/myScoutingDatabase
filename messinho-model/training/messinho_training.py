@@ -156,8 +156,14 @@ def save_training_state(path: str | Path, model: MessinhoTransformer,
                         tokenizer_sha256: str | None = None,
                         training_status: str = "in_progress") -> dict:
     """Persist a checkpoint with an explicit, fail-closed training lifecycle state."""
-    if training_status not in {"in_progress", "completed"}:
+    if type(training_status) is not str or training_status not in {"in_progress", "completed"}:
         raise ValueError("training_status must be in_progress or completed")
+    if training_status == "completed" and (
+        type(best_validation_loss) not in (int, float)
+        or not _is_finite_number(best_validation_loss)
+        or best_validation_loss < 0
+    ):
+        raise ValueError("completed training requires a finite non-negative validation loss")
     return save_checkpoint(
         path, model, step, optimizer=optimizer, training_config=config,
         tokenizer_sha256=tokenizer_sha256,
