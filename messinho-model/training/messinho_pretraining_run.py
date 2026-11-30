@@ -17,7 +17,7 @@ from messinho_checkpoints import verify_checkpoint
 from messinho_dataset_manifest import load_manifest
 from messinho_pretraining_pipeline import prepare_pretraining_dataset
 from messinho_train_run import (
-    MIN_CHAT_CONTEXT_LENGTH,
+    _assert_chat_context,
     _assert_safe_artifact_targets,
     _write_json_atomic,
 )
@@ -54,8 +54,7 @@ def run_governed_pretraining(
     approved_manifest.assert_trainable()
     config = model_config or ModelConfig()
     train_config = training_config or TrainingConfig()
-    if config.context_length < MIN_CHAT_CONTEXT_LENGTH:
-        raise ValueError("model_context_too_small_for_chat")
+    _assert_chat_context(config)
     prepared = prepare_pretraining_dataset(
         manifest_file,
         dataset,
