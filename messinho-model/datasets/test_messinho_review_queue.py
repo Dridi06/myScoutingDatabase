@@ -3,6 +3,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from messinho_review_queue import build_rows, write_csv
@@ -157,6 +158,28 @@ class ReviewQueueTests(unittest.TestCase):
             with self.assertRaisesRegex(FileExistsError, "refusing to overwrite"):
                 write_csv([], output)
             self.assertEqual(output.read_text(encoding="utf-8"), "reviewer data\n")
+
+    def test_dataset_snapshot_enforces_a_size_limit_before_parsing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "oversized.jsonl"
+            path.write_text(json.dumps({"text": "long enough to exceed the limit"}) + "\\n",
+                               encoding="utf-8")
+            with patch("messinho_review_queue.MAX_REVIEW_DATASET_BYTES", 8):
+                with self.assertRaisesRegex(ValueError, "exceeds the 8-byte limit"):
+                    build_rows([path])
+
+    def test_dataset_symlink_is_rejected_by_snapshot_loader(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = self.write_dataset(root, "source.jsonl", [{"text": "Safe"}])
+            linked = root / "linked.jsonl"
+            try:
+                linked.symlink_to(source)
+            except (OSError, NotImplementedError):
+                self.skipTest("symbolic links are not supported in this environment")
+
+            with self.assertRaisesRegex(ValueError, "regular non-symlink file"):
+                build_rows([linked])
 
     def test_invalid_jsonl_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:

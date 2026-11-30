@@ -1,12 +1,14 @@
 import csv
+import hashlib
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from messinho_dataset_schema import record_metadata_errors
 from messinho_review_apply import apply_review_worksheet, validate_review_worksheet
-from messinho_review_queue import FIELDS, build_rows, write_csv
+from messinho_review_queue import FIELDS, build_rows, load_dataset_snapshot, write_csv
 
 
 class ReviewApplyTests(unittest.TestCase):
@@ -421,6 +423,72 @@ class ReviewApplyTests(unittest.TestCase):
             _, updated = validate_review_worksheet(dataset, worksheet)
 
             self.assertEqual(updated[0]["text"], "=1+1")
+
+    def test_validation_binds_review_to_one_dataset_snapshot_during_path_replacement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            original = {
+                "text": "Original wording reviewed by the human.",
+                "language_profile": "de",
+                "task_category": "smalltalk",
+            }
+            replacement = {
+                "text": "Different wording introduced during validation.",
+                "language_profile": "de",
+                "task_category": "smalltalk",
+            }
+            dataset = self.write_dataset(root, "draft.jsonl", [original])
+            source_before = dataset.read_bytes()
+            worksheet, rows = self.export_worksheet(dataset, root)
+            self.complete_reviews(rows[0])
+            self.save_worksheet(worksheet, rows)
+
+            real_loader = load_dataset_snapshot
+
+            def load_snapshot_then_replace(path):
+                snapshot = real_loader(path)
+                path.write_text(
+                    json.dumps(replacement, ensure_ascii=False) + "\\n",
+                    encoding="utf-8",
+                )
+                return snapshot
+
+            with patch(
+                "messinho_review_apply.load_dataset_snapshot",
+                side_effect=load_snapshot_then_replace,
+            ) as loader:
+                report, updated = validate_review_worksheet(dataset, worksheet)
+
+            self.assertEqual(loader.call_count, 1)
+            self.assertEqual(updated[0]["text"], original["text"])
+            self.assertEqual(updated[0]["review_status"], "approved")
+            self.assertEqual(
+                report["source_dataset_sha256"],
+                hashlib.sha256(source_before).hexdigest(),
+            )
+            self.assertEqual(dataset.read_text(encoding="utf-8").strip(),
+                             json.dumps(replacement, ensure_ascii=False))
+            self.assertNotEqual(updated[0]["text"], replacement["text"])
+
+    def test_review_worksheet_symlink_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dataset = self.write_dataset(root, "draft.jsonl", [{
+                "text": "Review me",
+                "language_profile": "de",
+                "task_category": "smalltalk",
+            }])
+            worksheet, rows = self.export_worksheet(dataset, root)
+            self.complete_reviews(rows[0])
+            self.save_worksheet(worksheet, rows)
+            linked = root / "review-link.csv"
+            try:
+                linked.symlink_to(worksheet)
+            except (OSError, NotImplementedError):
+                self.skipTest("symbolic links are not supported in this environment")
+
+            with self.assertRaisesRegex(ValueError, "regular non-symlink file"):
+                validate_review_worksheet(dataset, linked)
 
     def test_output_must_be_new_and_must_not_overwrite_source_or_existing_files(self):
         with tempfile.TemporaryDirectory() as tmp:

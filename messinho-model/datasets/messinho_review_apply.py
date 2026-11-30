@@ -10,14 +10,23 @@ from __future__ import annotations
 import argparse
 import csv
 from datetime import datetime
+import io
 import json
 import os
 import sys
 from pathlib import Path
 from typing import Any
 
-from messinho_dataset_schema import loads_json_strict, normalize_source_license_identifier
-from messinho_review_queue import FIELDS, _spreadsheet_safe_cell, build_rows
+from messinho_dataset_manifest import open_file_snapshot
+from messinho_dataset_schema import normalize_source_license_identifier
+from messinho_review_queue import (
+    FIELDS,
+    MAX_REVIEW_DATASET_BYTES,
+    MAX_REVIEW_WORKSHEET_BYTES,
+    _spreadsheet_safe_cell,
+    build_rows_from_records,
+    load_dataset_snapshot,
+)
 
 CONTENT_STATUSES = frozenset({"pending_review", "approved", "rejected"})
 LANGUAGE_STATUSES = CONTENT_STATUSES
@@ -60,21 +69,6 @@ IDENTITY_FIELDS = (
 )
 
 
-def _load_dataset(path: Path) -> list[dict[str, Any]]:
-    records: list[dict[str, Any]] = []
-    for line_number, raw_line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if not raw_line.strip():
-            continue
-        try:
-            record = loads_json_strict(raw_line)
-        except (json.JSONDecodeError, ValueError) as exc:
-            raise ValueError(f"invalid JSONL at line {line_number}: {exc}") from exc
-        if not isinstance(record, dict):
-            raise ValueError(f"line {line_number} must be a JSON object")
-        if not isinstance(record.get("text"), str) or not record["text"].strip():
-            raise ValueError(f"line {line_number} must contain non-empty text")
-        records.append(record)
-    return records
 
 
 def _cell(row: dict[str, str], field: str) -> str:
@@ -212,21 +206,31 @@ def validate_review_worksheet(
     """Validate a complete worksheet against the exact source records; do not write."""
     dataset = Path(dataset_path)
     worksheet = Path(worksheet_path)
-    records = _load_dataset(dataset)
+    records_with_lines, dataset_sha256, dataset_size_bytes = load_dataset_snapshot(dataset)
+    records = [record for _line_number, record in records_with_lines]
     if not records:
         raise ValueError("source dataset is empty")
-    expected_rows = build_rows([dataset])
+    expected_rows = build_rows_from_records(records_with_lines, dataset.as_posix())
     expected_by_id = {row["record_id"]: row for row in expected_rows}
     record_index_by_id = {row["record_id"]: index for index, row in enumerate(expected_rows)}
     if len(expected_by_id) != len(expected_rows):
         raise ValueError("source dataset contains duplicate review identities")
 
-    with worksheet.open("r", encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream)
-        headers = reader.fieldnames
-        if not headers or len(headers) != len(set(headers)) or set(headers) != set(FIELDS):
-            raise ValueError("worksheet headers do not match the current MESSINHO review queue format")
-        worksheet_rows = list(reader)
+    with open_file_snapshot(
+        worksheet,
+        max_bytes=MAX_REVIEW_WORKSHEET_BYTES,
+        description="review worksheet",
+    ) as (worksheet_snapshot, worksheet_sha256, worksheet_size_bytes):
+        worksheet_payload = worksheet_snapshot.read()
+    try:
+        worksheet_text = worksheet_payload.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError("review worksheet is not valid UTF-8") from exc
+    reader = csv.DictReader(io.StringIO(worksheet_text, newline=""))
+    headers = reader.fieldnames
+    if not headers or len(headers) != len(set(headers)) or set(headers) != set(FIELDS):
+        raise ValueError("worksheet headers do not match the current MESSINHO review queue format")
+    worksheet_rows = list(reader)
 
     seen: set[str] = set()
     updates_by_id: dict[str, dict[str, str]] = {}
@@ -301,6 +305,10 @@ def validate_review_worksheet(
         "worksheet": worksheet.as_posix(),
         "record_count": len(records),
         "worksheet_row_count": len(worksheet_rows),
+        "source_dataset_sha256": dataset_sha256,
+        "source_dataset_size_bytes": dataset_size_bytes,
+        "worksheet_sha256": worksheet_sha256,
+        "worksheet_size_bytes": worksheet_size_bytes,
         "content_review_status_counts": dict(sorted(content_counts.items())),
         "language_review_status_counts": dict(sorted(language_counts.items())),
         "privacy_review_status_counts": dict(sorted(privacy_counts.items())),

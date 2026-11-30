@@ -16,6 +16,10 @@ from pathlib import Path
 from typing import Any
 
 from messinho_dataset_schema import loads_json_strict
+from messinho_dataset_manifest import open_file_snapshot
+
+MAX_REVIEW_DATASET_BYTES = 64 * 1024 * 1024
+MAX_REVIEW_WORKSHEET_BYTES = 64 * 1024 * 1024
 
 FIELDS = (
     "record_id",
@@ -89,81 +93,113 @@ def _spreadsheet_safe_cell(value: Any) -> Any:
     return value
 
 
+def load_dataset_snapshot(
+    dataset_path: str | Path,
+) -> tuple[list[tuple[int, dict[str, Any]]], str, int]:
+    """Parse one bounded immutable snapshot and return its exact content digest."""
+    path = Path(dataset_path)
+    source = path.as_posix()
+    with open_file_snapshot(
+        path,
+        max_bytes=MAX_REVIEW_DATASET_BYTES,
+        description="review dataset",
+    ) as (snapshot, digest, size_bytes):
+        payload = snapshot.read()
+
+    try:
+        text = payload.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"review dataset is not valid UTF-8: {source}") from exc
+
+    records: list[tuple[int, dict[str, Any]]] = []
+    for line_number, raw_line in enumerate(text.splitlines(), 1):
+        if not raw_line.strip():
+            continue
+        try:
+            record = loads_json_strict(raw_line)
+        except (json.JSONDecodeError, ValueError) as exc:
+            raise ValueError(
+                f"invalid JSONL in {source} at line {line_number}: {exc}"
+            ) from exc
+        if not isinstance(record, dict):
+            raise ValueError(
+                f"record in {source} at line {line_number} must be a JSON object"
+            )
+        text_value = record.get("text", "")
+        if not isinstance(text_value, str) or not text_value.strip():
+            raise ValueError(
+                f"record in {source} at line {line_number} has no non-empty text"
+            )
+        records.append((line_number, record))
+    return records, digest, size_bytes
+
+
+def build_rows_from_records(
+    records_with_lines: list[tuple[int, dict[str, Any]]],
+    source: str,
+) -> list[dict[str, Any]]:
+    """Build deterministic review identities from already parsed snapshot records."""
+    rows: list[dict[str, Any]] = []
+    for line_number, record in records_with_lines:
+        text_value = record["text"]
+        canonical_record = json.dumps(
+            record, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        ).encode("utf-8")
+        record_sha256 = hashlib.sha256(canonical_record).hexdigest()
+        text_sha256 = hashlib.sha256(text_value.encode("utf-8")).hexdigest()
+        identity = f"{source}\n{line_number}\n{record_sha256}".encode("utf-8")
+        record_id = hashlib.sha256(identity).hexdigest()[:16]
+        rows.append({
+            "record_id": record_id,
+            "record_sha256": record_sha256,
+            "record_hash_algorithm": "sha256-canonical-json-v1",
+            "text_sha256": text_sha256,
+            "source": source,
+            "line_number": line_number,
+            "language_profile": record.get("language_profile", ""),
+            "task_category": record.get("task_category", ""),
+            "review_status": record.get("review_status", "missing"),
+            "reviewed_by": record.get("reviewed_by", ""),
+            "review_reference": record.get("review_reference", ""),
+            "reviewed_at": record.get("reviewed_at", ""),
+            "review_result": record.get("review_result", ""),
+            "review_notes": record.get("review_notes", ""),
+            "language_review_status": record.get("language_review_status", "missing"),
+            "language_reviewed_by": record.get("language_reviewed_by", ""),
+            "language_review_reference": record.get("language_review_reference", ""),
+            "language_reviewed_at": record.get("language_reviewed_at", ""),
+            "language_review_result": record.get("language_review_result", ""),
+            "language_review_notes": record.get("language_review_notes", ""),
+            "privacy_review_status": record.get("privacy_review_status", "missing"),
+            "privacy_reviewed_by": record.get("privacy_reviewed_by", ""),
+            "privacy_review_reference": record.get("privacy_review_reference", ""),
+            "privacy_reviewed_at": record.get("privacy_reviewed_at", ""),
+            "privacy_review_result": record.get("privacy_review_result", ""),
+            "privacy_review_notes": record.get("privacy_review_notes", ""),
+            "source_rights_status": record.get("source_rights_status", "missing"),
+            "source_dataset_id": record.get("source_dataset_id", ""),
+            "source_record_id": record.get("source_record_id", ""),
+            "source_language_tag": record.get("source_language_tag", ""),
+            "source_uri": record.get("source_uri", ""),
+            "source_license_identifiers": _csv_value(record.get("source_license_identifiers")),
+            "source_license_evidence_uri": record.get("source_license_evidence_uri", ""),
+            "source_attribution": record.get("source_attribution", ""),
+            "source_approved_by": record.get("source_approved_by", ""),
+            "source_approval_reference": record.get("source_approval_reference", ""),
+            "source_rights_reviewed_at": record.get("source_rights_reviewed_at", ""),
+            "source_rights_review_result": record.get("source_rights_review_result", ""),
+            "source_rights_review_notes": record.get("source_rights_review_notes", ""),
+            "review_text": text_value,
+        })
+    return rows
+
+
 def build_rows(dataset_paths: list[Path]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for dataset_path in dataset_paths:
-        source = dataset_path.as_posix()
-        for line_number, raw_line in enumerate(
-            dataset_path.read_text(encoding="utf-8").splitlines(), 1
-        ):
-            if not raw_line.strip():
-                continue
-            try:
-                record = loads_json_strict(raw_line)
-            except (json.JSONDecodeError, ValueError) as exc:
-                raise ValueError(
-                    f"invalid JSONL in {source} at line {line_number}: {exc}"
-                ) from exc
-            if not isinstance(record, dict):
-                raise ValueError(
-                    f"record in {source} at line {line_number} must be a JSON object"
-                )
-            text = record.get("text", "")
-            if not isinstance(text, str) or not text.strip():
-                raise ValueError(
-                    f"record in {source} at line {line_number} has no non-empty text"
-                )
-            canonical_record = json.dumps(
-                record, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-            ).encode("utf-8")
-            record_sha256 = hashlib.sha256(canonical_record).hexdigest()
-            text_sha256 = hashlib.sha256(text.encode("utf-8")).hexdigest()
-            identity = f"{source}\n{line_number}\n{record_sha256}".encode("utf-8")
-            record_id = hashlib.sha256(identity).hexdigest()[:16]
-            rows.append({
-                "record_id": record_id,
-                "record_sha256": record_sha256,
-                "record_hash_algorithm": "sha256-canonical-json-v1",
-                "text_sha256": text_sha256,
-                "source": source,
-                "line_number": line_number,
-                "language_profile": record.get("language_profile", ""),
-                "task_category": record.get("task_category", ""),
-                "review_status": record.get("review_status", "missing"),
-                "reviewed_by": record.get("reviewed_by", ""),
-                "review_reference": record.get("review_reference", ""),
-                "reviewed_at": record.get("reviewed_at", ""),
-                "review_result": record.get("review_result", ""),
-                "review_notes": record.get("review_notes", ""),
-                "language_review_status": record.get("language_review_status", "missing"),
-                "language_reviewed_by": record.get("language_reviewed_by", ""),
-                "language_review_reference": record.get("language_review_reference", ""),
-                "language_reviewed_at": record.get("language_reviewed_at", ""),
-                "language_review_result": record.get("language_review_result", ""),
-                "language_review_notes": record.get("language_review_notes", ""),
-                "privacy_review_status": record.get("privacy_review_status", "missing"),
-                "privacy_reviewed_by": record.get("privacy_reviewed_by", ""),
-                "privacy_review_reference": record.get("privacy_review_reference", ""),
-                "privacy_reviewed_at": record.get("privacy_reviewed_at", ""),
-                "privacy_review_result": record.get("privacy_review_result", ""),
-                "privacy_review_notes": record.get("privacy_review_notes", ""),
-                "source_rights_status": record.get("source_rights_status", "missing"),
-                "source_dataset_id": record.get("source_dataset_id", ""),
-                "source_record_id": record.get("source_record_id", ""),
-                "source_language_tag": record.get("source_language_tag", ""),
-                "source_uri": record.get("source_uri", ""),
-                "source_license_identifiers": _csv_value(record.get("source_license_identifiers")),
-                "source_license_evidence_uri": record.get("source_license_evidence_uri", ""),
-                "source_attribution": record.get("source_attribution", ""),
-                "source_approved_by": record.get("source_approved_by", ""),
-                "source_approval_reference": record.get("source_approval_reference", ""),
-                "source_rights_reviewed_at": record.get("source_rights_reviewed_at", ""),
-                "source_rights_review_result": record.get("source_rights_review_result", ""),
-                "source_rights_review_notes": record.get("source_rights_review_notes", ""),
-                "review_text": text,
-            })
+        records_with_lines, _digest, _size_bytes = load_dataset_snapshot(dataset_path)
+        rows.extend(build_rows_from_records(records_with_lines, dataset_path.as_posix()))
     return rows
-
 
 def write_csv(
     rows: list[dict[str, Any]],
