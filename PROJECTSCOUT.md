@@ -4854,8 +4854,10 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 
 ### Staging-, Runtime- und Sicherheitsgrenzen
 - Die Änderung betrifft ausschließlich Dataset-Schema, Readiness-/Testfixtures und Dokumentation im Branch `feature/messinho-conversation-engine`. Kein Backend-Chat-Runtime-Code wurde geändert.
-- Kein Render-Workspace wurde ausdrücklich bestätigt; deshalb erfolgte kein Render-Service-Lesezugriff, kein Deploy und kein Live-Commit-Abgleich.
-- Kein authentifizierter Staging-Chat-Smoke wurde durchgeführt. Der frühere unauthentifizierte HTTP-401-Safe-Smoke ist weiterhin kein Modellnachweis.
+- Read-only Staging-Safe-Smoke Run `46354927433`, Job `141636702873`, completed/success auf `https://myscoutingdatabase-messinho-staging.onrender.com`: `GET /api/health` HTTP **200**, Datenbank `ok`, Authentifizierung `ready`, `local_model_status: not_configured`; unauthentifizierter `POST /api/agent/chat` HTTP **401**, `database_mutation_attempted: false`.
+- Dieser Safe-Smoke bestätigt nur Erreichbarkeit und Authentifizierungs-Guard. Er beweist weder eine geladene Modell-Runtime noch eine authentifizierte Modellantwort oder den tatsächlich deployten Git-Commit.
+- Kein Render-Workspace wurde ausdrücklich bestätigt; deshalb erfolgte kein Render-Service-/Deploy-Metadaten-Lesezugriff, kein Deploy und kein Live-Commit-Abgleich.
+- Kein authentifizierter Staging-Chat-Smoke wurde durchgeführt. Der vorhandene 401-Test ist kein Modellnachweis.
 - Kein externer Modellprovider wurde aktiviert. Das Ziel bleibt das eigene MESSINHO-Modell.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
 
