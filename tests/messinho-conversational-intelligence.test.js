@@ -124,14 +124,14 @@ test('semantic router parses structured local decisions and fails closed on malf
 test('cognitive router uses the explicitly selected local Qwen runtime without Scratch fallback', async () => {
   let scratchCalls = 0;
   let qwenCalls = 0;
+  let qwenMessages;
   const result = await classifyMessinhoTurn({
     message: 'What is 2 plus 2?',
     env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.5' },
     scratchReplyImpl: async () => { scratchCalls += 1; throw new Error('no Scratch fallback'); },
     qwenReplyImpl: async ({ messages }) => {
       qwenCalls += 1;
-      const payload = JSON.parse(messages[1].content);
-      assert.equal(payload.current_message, 'What is 2 plus 2?');
+      qwenMessages = messages;
       return { status: 'completed', content: JSON.stringify({ intent: 'conversation', confidence: 0.95, reply: '4', clarification_question: '', memory_items: [] }) };
     }
   });
@@ -140,6 +140,7 @@ test('cognitive router uses the explicitly selected local Qwen runtime without S
   assert.equal(result.model_runtime, 'qwen3.5');
   assert.equal(result.provider_independent, true);
   assert.equal(qwenCalls, 1);
+  assert.equal(JSON.parse(qwenMessages[1].content).current_message, 'What is 2 plus 2?');
   assert.equal(scratchCalls, 0);
 });
 
