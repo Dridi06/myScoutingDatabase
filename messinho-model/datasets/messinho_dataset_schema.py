@@ -51,7 +51,15 @@ REQUIRED_SOURCE_RECORD_FIELDS = (
     "source_approved_by",
     "source_approval_reference",
 )
-ALLOWED_RECORD_FIELDS = frozenset(REQUIRED_RECORD_FIELDS + REQUIRED_SOURCE_RECORD_FIELDS)
+OPTIONAL_REVIEW_FIELDS = (
+    "reviewed_at", "review_result", "review_notes",
+    "language_reviewed_at", "language_review_result", "language_review_notes",
+    "privacy_reviewed_at", "privacy_review_result", "privacy_review_notes",
+    "source_rights_reviewed_at", "source_rights_review_result", "source_rights_review_notes",
+)
+ALLOWED_RECORD_FIELDS = frozenset(
+    REQUIRED_RECORD_FIELDS + REQUIRED_SOURCE_RECORD_FIELDS + OPTIONAL_REVIEW_FIELDS
+)
 
 # Deliberately narrow training-data allowlist. Share-alike, non-commercial,
 # no-derivatives, software-only, unknown and custom licenses stay blocked until
@@ -109,6 +117,10 @@ def record_metadata_errors(record: dict, *, require_source_metadata: bool = Fals
     ):
         value = record.get(field)
         if not isinstance(value, str) or not value.strip():
+            errors.append(f"invalid_field:{field}")
+
+    for field in OPTIONAL_REVIEW_FIELDS:
+        if field in record and not isinstance(record[field], str):
             errors.append(f"invalid_field:{field}")
 
     source_metadata_present = any(field in record for field in REQUIRED_SOURCE_RECORD_FIELDS)
