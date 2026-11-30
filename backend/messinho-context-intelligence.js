@@ -38,8 +38,12 @@ export function buildMessinhoContextIntelligence({
     : relation === 'correction' ? current
       : clean(memoryFrame.active_topic_candidate || conversationContinuityContext?.active_topic_candidate ||
           dialogueContinuity.prior_user_goal_candidate || latestUser?.text || current, 360) || null;
-  const pendingQuestion = clarificationContinuity?.question || dialogueContinuity.pending_question?.text ||
-    dialogueContinuity.pending_assistant_question || memoryFrame.pending_question?.question || null;
+  // A new topic invalidates the prior assistant question even if the bounded
+  // dialogue state still contains it as historical evidence.
+  const pendingQuestion = relation === 'new_topic' || clarificationStatus === 'new_topic'
+    ? null
+    : clarificationContinuity?.question || dialogueContinuity.pending_question?.text ||
+      dialogueContinuity.pending_assistant_question || memoryFrame.pending_question?.question || null;
   const unresolvedQuestion = ['ambiguous','candidate_answer'].includes(clarificationStatus)
     ? clean(pendingQuestion, 220) : null;
   const openQuestions = [];

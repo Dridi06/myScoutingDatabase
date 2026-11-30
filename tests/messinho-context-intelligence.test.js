@@ -165,3 +165,22 @@ test('preserves bounded discourse chain metadata without promoting candidate ide
   assert.equal(link.antecedent_candidates[0].latest_anchor_segment_index, 2);
   assert.equal(link.identity_resolved, false);
 });
+
+
+test('new topic suppresses a stale pending question still present in dialogue state', () => {
+  const question = 'Welche Liga soll ich prüfen?';
+  const result = buildMessinhoContextIntelligence({
+    message: 'Unabhängig davon: Erkläre mir die Mehrwertsteuer.',
+    history: [{ role: 'user', text: 'Suche einen Stürmer in Berlin unter 21.' }],
+    dialogueState: { continuity: {
+      pending_question: { text: question, kind: 'target_level', options: ['Bundesliga', 'Regionalliga'] },
+      pending_assistant_question: question
+    } },
+    clarificationContinuity: { status: 'new_topic', question },
+    conversationContinuityContext: { relation: 'new_topic', active_topic_candidate: 'Suche einen Stürmer in Berlin unter 21.' }
+  });
+  assert.equal(result.conversation.topic_changed, true);
+  assert.equal(result.conversation.pending_question, null);
+  assert.deepEqual(result.open_questions, []);
+  assert.deepEqual(result.user_constraint_candidates, []);
+});

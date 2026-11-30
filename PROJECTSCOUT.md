@@ -5932,3 +5932,19 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - CI-/Python-/Sandbox-Prüfungen werden nach diesem Commit über die Branch-Workflows verifiziert; bis zu deren terminalem Ergebnis wird kein Testerfolg vorweggenommen.
 - Keine Änderung an `backend/server.js`, Supabase, Staging-Konfiguration, Daten oder Secrets.
 - Kein Training und kein Checkpoint-Release; kein Render-Deploy.
+
+## 217. Neue Themen verwerfen auch veraltete Klärungsfragen im Context-Intelligence-Output — 2026-11-30
+
+### Gefundene Kontinuitätslücke
+- `buildMessinhoContextIntelligence()` unterdrückte offene Klärungsfragen bei `clarification_status=new_topic` zwar in `open_questions`, übernahm dieselbe alte Assistentenfrage aber weiterhin in `conversation.pending_question`.
+- Im echten Chat-Aufruf enthält `dialogueState` die zuletzt gestellte Assistentenfrage noch als historische Evidenz. Wenn der Nutzer danach ein neues Thema beginnt, konnte diese Frage deshalb trotz korrekt erkanntem Themenwechsel erneut an den kognitiven Router übergeben werden.
+
+### Umsetzung
+- `pending_question` wird jetzt auf `null` gesetzt, sobald entweder der Kontinuitätsvertrag oder die Klärungscontinuity einen neuen Themenwechsel meldet.
+- Die historische Frage bleibt nur in der owner-scoped Gesprächshistorie; sie wird nicht mehr als aktuell offene Aufgabe an die neue Runde übergeben.
+- Keine Änderung an Authentifizierung, Datenbankzugriff, Modell-Runtime oder Persistenz.
+
+### Regressionstest und Verifikation
+- Neuer Regressionstest enthält absichtlich eine veraltete Frage gleichzeitig in `dialogueState`, `clarificationContinuity` und `conversationContinuityContext` und prüft, dass Context Intelligence keine offene Frage mehr ausgibt.
+- Die Branch-CI wird nach dem Commit ausgeführt; Ergebnisse werden erst nach terminalem Workflow-Status dokumentiert.
+- Keine Supabase-/RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Render-Deploy.
