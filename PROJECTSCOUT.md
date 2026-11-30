@@ -5331,3 +5331,28 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 4. Den 100-Fälle-Benchmark mit dem eigenen lokalen Checkpoint ausführen; Referenzantworten bleiben vom Modellprompt getrennt, jede Antwort benötigt blinde menschliche Bewertung.
 5. Für Render-Service-Lesezugriff fehlt weiterhin die ausdrückliche Workspace-Auswahl; für die Wissensübergabe fehlt die Zustimmung zur eng begrenzten Änderung in `backend/server.js`; für den authentifizierten Smoke fehlt ein bereits freigegebener Testzugang.
 6. Erst nach eigenem freigegebenem Checkpoint, grüner CI und Sandbox sowie geklärten Zugriffsfreigaben Staging deployen und danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
+
+
+## 206. Nachprüfung zu Meilenstein 205: Code-Sandbox und Staging-Safe-Smoke bestätigt — 2026-11-30
+
+### Abgeschlossene Sandbox-Prüfung des exakten Code-HEADs
+- Isolated Engineering Sandbox Run `46420669256` für den exakten Anwendungscode-HEAD `7bbc8f8e0d2f48d0898c7c1e58d151147d5bfc07`: completed/success.
+- Der dedizierte Compiler-Image-Build war erfolgreich; der isolierte Baseline-Lauf endete mit `MESSINHO_BASELINE_EXIT=0` und `MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed`.
+- Ressourcenmessung: vor Validierung 133.177.344 Bytes, nach Baseline 138.616.832 Bytes bei 3.221.225.472 Bytes Limit; 3/128 PIDs; 13 CPU-throttled periods.
+- Der disposable PostgreSQL-/Engineering-Memory-Vertrag meldete `engineering_memory_contract_ok`.
+- Das optionale Job-Payload war nicht vorhanden und wurde übersprungen; kein Kandidaten-Patch wurde eingespielt, kein Evidence-Callback an Staging gesendet und keine Staging-Datenmutation vorgenommen. Dies ist ein isolierter Toolchain-/Baseline-Smoke, kein authentifizierter Modell-Chat.
+
+### Aktueller read-only Staging-Safe-Smoke
+- Safe-Smoke Run `46421123240` auf Dokumentations-HEAD `14539bc0d1f61c88808fe57be36a6b4bed6bc788`: completed/success.
+- Health: HTTP 200; Datenbank `ok`; Authentifizierung `ready`; `local_model_status=not_configured`.
+- Nicht authentifizierter Chat: HTTP 401 und korrekt abgewiesen; `database_mutation_attempted=false`.
+- Authentifizierte Modellgenerierung: `not_tested`.
+- Der Smoke ist read-only. Kein Deploy, kein Render-Service-Metadatenzugriff und kein Live-Commit-Abgleich.
+
+### CI auf Dokumentations-HEAD `14539bc`
+- Node Tests Run `46421123116`: completed/success.
+- Backend Syntax Run `46421123455`: completed/success.
+- From-scratch Model Tests Run `46421123201`: completed/success, alle drei Jobs erfolgreich.
+- Staging Branch CI Run `46421123132`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build bestanden.
+- Safe-Smoke Run `46421123240`: completed/success, siehe oben.
+- Isolated Engineering Sandbox Run `46421123112` war bei dieser Dokumentationsaktualisierung noch im Compiler-Image-Build. Der bereits abgeschlossene Sandbox-Nachweis für den Code-HEAD `7bbc8f8` bleibt davon unberührt; ein Ergebnis für `14539bc` wird nicht vorweggenommen.
