@@ -157,6 +157,30 @@ class DatasetPipelineTests(unittest.TestCase):
                                      tokenizer_path=self.tokenizer_path)
         self.assertFalse(self.tokenizer_path.exists())
 
+    def test_rejects_missing_language_and_privacy_review_evidence(self):
+        mutations = (
+            ("language_reviewed_by", "", "invalid_field:language_reviewed_by"),
+            ("language_review_reference", "", "invalid_field:language_review_reference"),
+            ("privacy_reviewed_by", "", "invalid_field:privacy_reviewed_by"),
+            ("privacy_review_reference", "", "invalid_field:privacy_review_reference"),
+        )
+        for field, value, expected_error in mutations:
+            rows = [json.loads(line) for line in self.dataset_path.read_text(encoding="utf-8").splitlines()]
+            rows[0][field] = value
+            self.dataset_path.write_text(
+                "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows),
+                encoding="utf-8",
+            )
+            self._write_manifest(RightsStatus.APPROVED)
+            with self.subTest(field=field):
+                with self.assertRaisesRegex(ValueError, expected_error):
+                    prepare_training_dataset(
+                        self.manifest_path, self.dataset_path,
+                        tokenizer_path=self.tokenizer_path,
+                    )
+                self.assertFalse(self.tokenizer_path.exists())
+
+
     def test_rejects_uncleared_privacy_review_before_tokenizer_creation(self):
         rows = [json.loads(line) for line in self.dataset_path.read_text(encoding="utf-8").splitlines()]
         rows[0]["privacy_review_status"] = "pending"
