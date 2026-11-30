@@ -6065,3 +6065,16 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Isolated Engineering Sandbox Run `46515517894` für den vorherigen Code-HEAD `7a7d5137d8c6237021659a45498c7686861b4782` ist inzwischen completed/success: Compiler-Image und Baseline erfolgreich. Das ist kein Sandbox-Nachweis für den neuen Commit.
 - Kein Render-Deploy; kein Render-Metadatenzugriff ohne ausdrückliche Workspace-Auswahl.
 - Keine Supabase-Migration, RLS-/Grant-Änderung, Datenmutation, Testkonto-Erstellung oder Secret-/Environment-Änderung. Production bleibt unangetastet.
+
+
+### Verifikationsnachtrag zu Meilenstein 221 — Code-HEAD `99fdb76aae08f6c6d82108da14a1e79d76be410d`
+- Node Tests Run `46529819043`: completed/success, **1.072/1.072** bestanden; die beiden neuen Metadaten-Allowlist-Regressionen sind im vollständigen Lauf enthalten.
+- Staging Branch CI Run `46529819048`: completed/success; vollständige Regression-Suite, Backend-Syntaxprüfungen und Vite-Production-Build erfolgreich.
+- Backend Syntax Run `46529819083`: completed/success.
+- Linguistic Context Python Contract Run `46529827104`: completed/success.
+- From-scratch Model Tests Run `46529819145`: alle drei Jobs completed/success — Dataset-Governance/Review **90 Tests**, Tokenizer **18 Tests**, Architektur/Training/Checkpoint/Evaluation/Inferenz/Worker **209 Tests**, insgesamt **317 Python-Tests**.
+- Read-only Staging Safe-Smoke Run `46529819032`: completed/success gegen `myscoutingdatabase-messinho-staging.onrender.com`; Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, `local_model_status=not_configured`; unauthentifizierter Chat HTTP 401; keine Datenmutation; authentifizierte Modellgenerierung `not_tested`.
+- Isolated Engineering Sandbox Run `46529819015` für den Code-HEAD `99fdb76`: beim Nachtrag noch im Schritt `Build dedicated compiler image`; kein Sandbox-Erfolg für diesen HEAD behauptet.
+- Dataset-Audit aus demselben Python-Lauf: kombinierte Sammlung weiterhin **2.576 geschätzte Whitespace-Tokens** gegenüber dem technischen Mindest-Gate von 5.000.000; alle drei Teil-Datasets melden `governance_passed=false`. Der Audit ist read-only und hat keine Records oder Manifeste verändert.
+- Die Python-Tests meldeten eine optionale PyTorch-Warnung, dass NumPy in der Testumgebung nicht installiert ist; die betreffenden Tests liefen dennoch erfolgreich. Keine Änderung an Dependencies allein aufgrund dieser Warnung.
+- Die erfolgreichen Prüfungen belegen Code-/Pipeline-Verträge und synthetische Tests, nicht ein trainiertes Produktmodell.
