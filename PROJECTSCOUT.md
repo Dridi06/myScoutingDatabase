@@ -4956,13 +4956,18 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Die Dataset-Governance- und Review-Tests enthalten die neuen Regressionen; die Readiness-Berichte zeigen weiterhin den bestehenden nicht freigegebenen Korpus und blockieren Training korrekt.
 
 ### Isolated Engineering Sandbox
-- Run `46362936976` für den aktuellen Code-HEAD blieb im Status `pending`; er wurde noch nicht gestartet, weil der ältere Sandbox-Run `46362870699` für Commit `c049e4d` weiterhin im Docker-Image-Build als `in_progress` gemeldet wird.
-- Der ältere Run hat seit seinem letzten Statusupdate keine neuen Step-Ergebnisse geliefert. Logs waren über die Actions-Logschnittstelle nicht abrufbar. Das ist ein offener CI-/Runner-Blocker, kein fehlgeschlagener Test und kein Sandbox-Erfolgsnachweis für den neuen Code-HEAD.
-- Ein früherer Sandbox-Erfolg für einen älteren Commit ist kein Ersatz für die aktuelle Prüfung.
+- Der ältere Sandbox-Run `46362870699` für Commit `c049e4d` ist inzwischen `completed/success`: dediziertes Compiler-Image und isolierter Baseline-Lauf waren erfolgreich. Dieser Commit liegt jedoch vor den abschließenden Review-CSV-Änderungen und ist deshalb kein Nachweis für den aktuellen Code.
+- Der Sandbox-Run `46362936976` für Code-HEAD `378f8765` wurde `completed/cancelled`, bevor ein Job gestartet wurde.
+- Run `46363145380` für den README-only-Commit `2decb79d` blieb beim Docker-Image-Build `in_progress`; der Sandbox-Run `46363149276` für den aktuellen Dokumentations-HEAD `7162d642` steht noch auf `pending`. Beide enthalten denselben Anwendungscode wie Code-HEAD `378f8765`, aber es liegt noch kein aktueller Sandbox-Erfolgsnachweis vor.
+- Das ist ein offener Runner-/Sandbox-Blocker, kein fehlgeschlagener Anwendungstest. Die Sandbox wird erst nach tatsächlichem Abschluss als bestanden gewertet.
+
+### Nachprüfung des Dokumentations-HEAD `7162d64260a28eb7ac42e2a6ad8268211fb04a36`
+- Die Dokumentationsänderungen wurden erneut durch CI geprüft: Node Run `46363152478` completed/success (**1.062 Tests**), Staging Branch CI `46363152506` completed/success, Backend Syntax `46363152473` completed/success, Linguistic Context Contract `46363152549` completed/success (**8 Tests**), From-scratch Model Tests `46363149278` completed/success (Dataset-Governance 49, Review-Queue/Review-Apply 28, Tokenizer 9, Architektur/Training/Checkpoint/Evaluation/Inference/Worker 173 Tests). Der Governed-Pretraining-Lauf `46362936994` auf dem identischen Anwendungscode-HEAD `378f8765` war ebenfalls completed/success (**66 Tests**).
+- Damit sind auf dem unveränderten Anwendungscode **1.062 Node-Tests und 333 Python-Tests** erfolgreich; die Sandbox für den aktuellen Branch-HEAD ist davon getrennt und weiterhin nicht abgeschlossen.
 
 ### Modell-, Korpus- und Staging-Grenzen
 - Kein Datensatz wurde freigegeben, verändert oder trainiert. Der tatsächliche Draftbestand bleibt bei 65 Records und ca. 2.576 geschätzten Whitespace-Tokens; alle 36 Sprach-/Task-Paare sind in den Metadaten vertreten, aber die Rechte-, Inhalts-, Sprach- und Privacy-Gates bleiben offen. Es gibt weiterhin 0 freigegebene Projekt-Trainingsrecords und keinen eigenen Produktcheckpoint.
-- Die zuletzt dokumentierte read-only Staging-Prüfung bestätigte nur Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, `local_model_status: not_configured` und unauthentifizierten Chat HTTP 401. Keine authentifizierte Modellgenerierung und kein Live-Commit-Abgleich wurden nachgewiesen.
+- Aktueller read-only Safe-Smoke Run `46363149292` auf Dokumentations-HEAD `7162d642`, Job `141662665781`: `GET /api/health` HTTP 200, Datenbank `ok`, Authentifizierung `ready`, MESSINHO Core `provider_independent`, `local_model_status: not_configured`, externe Recherche `ready`; unauthentifizierter `POST /api/agent/chat` HTTP 401 und `database_mutation_attempted: false`. `authenticated_model_generation: not_tested`. Das ist nur Health-/Auth-Guard-Evidenz, kein Modell-Chat und kein Live-Commit-Abgleich.
 - Render-Workspace-Auswahl und Freigabe zur geschützten Chat-Routenänderung fehlen weiterhin. Deshalb kein Render-Metadatenzugriff und kein Deploy.
 - Kein OpenAI- oder anderer externer Modellprovider wurde aktiviert. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
 
