@@ -170,10 +170,14 @@ test('a new question after a pending clarification is not forced into the previo
     {role:'user',text:'Suche einen Flügelspieler.'},
     {role:'assistant',text:'Soll ich in Deutschland oder international suchen?'}
   ]});
-  assert.equal(state.continuity.assistant_awaiting_answer,true);
+  assert.equal(state.continuity.assistant_awaiting_answer,false);
+  assert.equal(state.continuity.pending_assistant_question,null);
+  assert.equal(state.continuity.pending_question,null);
+  assert.equal(state.continuity.reply_to_pending_question_likely,false);
   assert.equal(state.continuity.clarification_reply.status,'new_topic');
   assert.equal(state.continuity.follow_up_signal,'none');
   assert.equal(state.continuity.follow_up_likely,false);
+  assert.equal(validateMessinhoDialogueState(state),true);
 });
 
 test('short confirmations are interpreted as answers only when a question is pending',()=>{

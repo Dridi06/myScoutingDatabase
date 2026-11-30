@@ -5948,3 +5948,19 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Neuer Regressionstest enthält absichtlich eine veraltete Frage gleichzeitig in `dialogueState`, `clarificationContinuity` und `conversationContinuityContext` und prüft, dass Context Intelligence keine offene Frage mehr ausgibt.
 - Die Branch-CI wird nach dem Commit ausgeführt; Ergebnisse werden erst nach terminalem Workflow-Status dokumentiert.
 - Keine Supabase-/RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Render-Deploy.
+
+## 218. Dialogue Engine löscht offene Assistentenfragen bereits an der Quelle bei einem neuen Nutzer-Thema — 2026-11-30
+
+### Gefundene Integrationslücke
+- `buildMessinhoDialogueState()` klassifizierte eine neue Nutzerfrage korrekt als `clarification_reply.status=new_topic`, gab gleichzeitig aber `assistant_awaiting_answer=true` und die alte `pending_question` weiter.
+- Nachgelagerte Module mussten den Widerspruch einzeln abfangen; dadurch bestand das Risiko, dass ein weiterer Kontextbaustein die alte Frage erneut als offen interpretierte.
+
+### Umsetzung
+- Der Dialogue Engine erstellt zunächst einen Kandidaten für die letzte Assistentenfrage und klassifiziert die aktuelle Nachricht dagegen.
+- Sobald die Antwortklassifikation `new_topic` ergibt, werden `assistant_awaiting_answer`, `pending_assistant_question` und `pending_question` an der Quelle geschlossen.
+- Das neue Contract-Patchlevel lautet `1.2.2`; die bestehende `clarification_reply.status=new_topic`-Information bleibt als Lifecycle-Evidenz erhalten.
+
+### Regressionstest und Verifikation
+- Der Test für eine neue Frage nach einer offenen Scouting-Klärung prüft jetzt zusätzlich, dass keine alte Frage mehr als offen ausgegeben wird und der Zustand weiterhin schema-valide ist.
+- Die vollständigen Branch-Workflows laufen nach dem Commit. Ergebnisse werden erst nach Abschluss eingetragen.
+- Keine Änderungen an `backend/server.js`, Supabase, Staging-Service, Daten oder Secrets; kein Training und kein Render-Deploy.

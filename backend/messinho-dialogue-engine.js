@@ -5,7 +5,7 @@
  */
 import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 
-export const MESSINHO_DIALOGUE_ENGINE_VERSION = '1.2.1';
+export const MESSINHO_DIALOGUE_ENGINE_VERSION = '1.2.2';
 const MAX_TEXT = 900;
 const MAX_TURNS = 12;
 const MAX_HISTORY_WINDOW = 60;
@@ -159,9 +159,13 @@ export function buildMessinhoDialogueState({message,history=[],userRole='scout',
   const previousAssistant = [...turns].reverse().find(item => item.role === 'assistant' && safeHistoricalText(item)) || null;
   const safeLastAssistant = last?.role === 'assistant' && safeHistoricalText(last) ? last : null;
   const questionText = safeLastAssistant ? extractQuestionText(safeLastAssistant.text) : null;
-  const assistantAskedQuestion = Boolean(questionText);
-  const pendingQuestion = assistantAskedQuestion ? buildPendingQuestion(questionText) : null;
-  const clarificationReply = classifyMessinhoClarificationReply(currentMessage, pendingQuestion);
+  const candidatePendingQuestion = questionText ? buildPendingQuestion(questionText) : null;
+  const clarificationReply = classifyMessinhoClarificationReply(currentMessage, candidatePendingQuestion);
+  // A new question is a topic boundary, not an answer to the last assistant
+  // question. Clear the pending-question contract at its source so every
+  // downstream context builder receives the same reset state.
+  const assistantAskedQuestion = Boolean(candidatePendingQuestion && clarificationReply.status !== 'new_topic');
+  const pendingQuestion = assistantAskedQuestion ? candidatePendingQuestion : null;
   const priorUserGoal = [...turns].reverse().find(item => item.role === 'user' && wordCount(item.text) >= 4 && safeHistoricalText(item)) || null;
   const followUpSignal = classifyMessinhoFollowUp(currentMessage, {assistantAwaitingAnswer: assistantAskedQuestion});
   const olderUserGoals = olderTurns.filter(item => item.role === 'user' && wordCount(item.text) >= 4 && !isSensitiveMessinhoMemoryText(item.text)).slice(-3).map(item => item.text.slice(0, 360));
@@ -177,7 +181,7 @@ export function buildMessinhoDialogueState({message,history=[],userRole='scout',
       follow_up_signal: followUpSignal,
       reply_to_pending_question_likely: followUpSignal === 'pending_question_reply',
       assistant_awaiting_answer: assistantAskedQuestion,
-      pending_assistant_question: questionText,
+      pending_assistant_question: assistantAskedQuestion ? questionText : null,
       pending_question: pendingQuestion,
       clarification_reply: clarificationReply,
       previous_user_message: previousUser?.text || null,
