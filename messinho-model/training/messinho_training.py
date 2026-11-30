@@ -153,12 +153,18 @@ def evaluate(model: MessinhoTransformer, sequences: Sequence[Sequence[int]],
 def save_training_state(path: str | Path, model: MessinhoTransformer,
                         optimizer: torch.optim.Optimizer, step: int,
                         config: TrainingConfig, best_validation_loss: float,
-                        tokenizer_sha256: str | None = None) -> dict:
-    """Persist through the shared integrity-checked checkpoint manager."""
+                        tokenizer_sha256: str | None = None,
+                        training_status: str = "in_progress") -> dict:
+    """Persist a checkpoint with an explicit, fail-closed training lifecycle state."""
+    if training_status not in {"in_progress", "completed"}:
+        raise ValueError("training_status must be in_progress or completed")
     return save_checkpoint(
         path, model, step, optimizer=optimizer, training_config=config,
         tokenizer_sha256=tokenizer_sha256,
-        extra_metadata={"best_validation_loss": float(best_validation_loss)},
+        extra_metadata={
+            "best_validation_loss": float(best_validation_loss),
+            "training_status": training_status,
+        },
         overwrite=True,
     )
 
@@ -193,7 +199,6 @@ def train_model(model: MessinhoTransformer, train_sequences: Sequence[Sequence[i
     best_step = 0
     stale = 0
     history = []
-    last_checkpoint_step = 0
     optimizer.zero_grad(set_to_none=True)
 
     for step in range(config.max_steps):
@@ -229,17 +234,23 @@ def train_model(model: MessinhoTransformer, train_sequences: Sequence[Sequence[i
 
         if checkpoint_path and ((step + 1) % config.checkpoint_interval == 0
                                 or step + 1 == config.max_steps):
-            save_training_state(checkpoint_path, model, optimizer, step + 1,
-                                config, best_val, tokenizer_sha256=tokenizer_sha256)
-            last_checkpoint_step = step + 1
+            save_training_state(
+                checkpoint_path, model, optimizer, step + 1, config, best_val,
+                tokenizer_sha256=tokenizer_sha256,
+                training_status="in_progress",
+            )
         if "validation_loss" in record and stale >= config.patience:
             break
 
-    # Early stopping can end between regular checkpoint intervals. Persist the
-    # actual final model/optimizer state so run metadata never points at a stale step.
-    if checkpoint_path and last_checkpoint_step != len(history):
-        save_training_state(checkpoint_path, model, optimizer, len(history),
-                            config, best_val, tokenizer_sha256=tokenizer_sha256)
+    # Publish a final lifecycle marker even when the last regular checkpoint
+    # was written at this exact step. A crash or interrupted run therefore
+    # leaves only an in_progress checkpoint that the serving worker rejects.
+    if checkpoint_path:
+        save_training_state(
+            checkpoint_path, model, optimizer, len(history), config, best_val,
+            tokenizer_sha256=tokenizer_sha256,
+            training_status="completed",
+        )
 
     return {"history": history, "best_validation_loss": best_val,
             "best_step": best_step, "steps_completed": len(history)}
