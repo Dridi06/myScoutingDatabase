@@ -41,12 +41,19 @@ function resolveBaseUrl(value) {
 
 export function resolveMessinhoCloudflareQwen38Config(env = process.env) {
   const selected = safeString(env?.MESSINHO_LANGUAGE_MODEL, 80).toLowerCase() === 'qwen3.8-cloudflare';
+  // Fail-closed cost circuit breaker: requests stay blocked unless the owner
+  // explicitly disables the hardstop AND confirms the account is on Free.
+  const costHardstopEnabled = safeString(env?.MESSINHO_CLOUDFLARE_COST_HARDSTOP, 8).toLowerCase() !== 'false';
+  const freeTierConfirmed = safeString(env?.MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED, 8).toLowerCase() === 'true';
   const accountId = safeString(env?.CLOUDFLARE_ACCOUNT_ID, 80);
   const apiToken = safeString(env?.CLOUDFLARE_WORKERS_AI_TOKEN, 4096);
   const baseUrl = resolveBaseUrl(env?.MESSINHO_CLOUDFLARE_BASE_URL);
   const maxOutputTokens = boundedInteger(env?.MESSINHO_CLOUDFLARE_MAX_OUTPUT_TOKENS, 256, 16, 1024);
   return {
     selected,
+    costHardstopEnabled,
+    freeTierConfirmed,
+    requestsAllowed: !costHardstopEnabled && freeTierConfirmed,
     accountId: /^[a-f0-9]{32}$/iu.test(accountId) ? accountId : '',
     hasApiToken: Boolean(apiToken),
     apiToken,
@@ -57,6 +64,8 @@ export function resolveMessinhoCloudflareQwen38Config(env = process.env) {
     provider: 'cloudflare-workers-ai',
     runtime: 'remote-cloudflare-rest',
     errorCode: !selected ? 'qwen_cloudflare_not_selected'
+      : costHardstopEnabled ? 'qwen_cloudflare_cost_hardstop_active'
+      : !freeTierConfirmed ? 'qwen_cloudflare_free_tier_not_confirmed'
       : !/^[a-f0-9]{32}$/iu.test(accountId) ? 'qwen_cloudflare_account_id_invalid'
       : !apiToken ? 'qwen_cloudflare_token_missing'
       : !baseUrl ? 'qwen_cloudflare_base_url_invalid' : null
