@@ -165,6 +165,7 @@ class DatasetPipelineTests(unittest.TestCase):
             ("privacy_review_reference", "", "invalid_field:privacy_review_reference"),
         )
         for field, value, expected_error in mutations:
+            self._write_documents(self.documents)
             rows = [json.loads(line) for line in self.dataset_path.read_text(encoding="utf-8").splitlines()]
             rows[0][field] = value
             self.dataset_path.write_text(
