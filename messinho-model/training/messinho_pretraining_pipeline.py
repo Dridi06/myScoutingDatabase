@@ -469,8 +469,8 @@ def prepare_pretraining_dataset(
     It requires per-record source rights, content review, native-language review,
     and privacy clearance. It never downloads data or starts training.
     """
-    if min_tokens < 1:
-        raise ValueError("min_tokens must be positive")
+    if type(min_tokens) is not int or min_tokens < 1:
+        raise ValueError("min_tokens must be a positive integer")
     if (
         not isinstance(required_languages, tuple)
         or not required_languages
@@ -515,10 +515,6 @@ def prepare_pretraining_dataset(
     if len(documents) != manifest.record_count:
         raise ValueError("pretraining dataset record count does not match manifest")
     near_duplicate_screening = _scan_near_duplicates(documents)
-    if approximate_whitespace_tokens < min_tokens:
-        raise PermissionError(
-            "pretraining corpus is below the minimum approximate whitespace-token gate"
-        )
     if vocab_size < 259 or vocab_size > model_vocab_size:
         raise ValueError("tokenizer vocabulary must fit the configured model vocabulary")
 
@@ -567,6 +563,35 @@ def prepare_pretraining_dataset(
     if not train_sequences or not validation_sequences:
         raise ValueError("pretraining train and validation splits must both be non-empty")
 
+    # Count exact content tokens with the fitted project tokenizer. BOS/EOS
+    # framing is excluded so the threshold measures corpus content only.
+    train_exact_token_counts_by_language = {
+        language: sum(
+            len(sequence) - 2
+            for sequence, (_text, profile) in zip(train_sequences, train_items)
+            if profile == language
+        )
+        for language in required_languages
+    }
+    validation_exact_token_counts_by_language = {
+        language: sum(
+            len(sequence) - 2
+            for sequence, (_text, profile) in zip(validation_sequences, validation_items)
+            if profile == language
+        )
+        for language in required_languages
+    }
+    exact_token_counts_by_language = {
+        language: train_exact_token_counts_by_language[language]
+        + validation_exact_token_counts_by_language[language]
+        for language in required_languages
+    }
+    exact_token_count = sum(exact_token_counts_by_language.values())
+    if exact_token_count < min_tokens:
+        raise PermissionError(
+            "pretraining corpus is below the minimum exact MESSINHO tokenizer-token gate"
+        )
+
     tokenizer_payload = json.dumps(
         tokenizer.to_dict(), ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
@@ -591,9 +616,14 @@ def prepare_pretraining_dataset(
         "dataset_sha256": actual_hash,
         "record_count": len(documents),
         "approximate_whitespace_tokens": approximate_whitespace_tokens,
-        "minimum_approximate_tokens": min_tokens,
+        "exact_token_count": exact_token_count,
+        "minimum_exact_tokens": min_tokens,
         "language_counts": language_counts,
         "language_token_counts": language_token_counts,
+        "approximate_whitespace_tokens_by_language": language_token_counts,
+        "exact_token_counts_by_language": exact_token_counts_by_language,
+        "train_exact_token_counts_by_language": train_exact_token_counts_by_language,
+        "validation_exact_token_counts_by_language": validation_exact_token_counts_by_language,
         "train_language_counts": train_language_counts,
         "validation_language_counts": validation_language_counts,
         "train_language_token_counts": train_language_token_counts,
