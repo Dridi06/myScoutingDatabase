@@ -86,7 +86,7 @@ class TrainingTests(unittest.TestCase):
     def test_training_config_rejects_invalid_numeric_types_and_non_finite_values(self):
         invalid_configs = (
             {"seed": True},
-            {"seed": -1},
+            {"seed": 1 << 64},
             {"batch_size": True},
             {"batch_size": 1.5},
             {"max_steps": 1.5},
@@ -97,6 +97,7 @@ class TrainingTests(unittest.TestCase):
             {"patience": 1.0},
             {"learning_rate": float("nan")},
             {"learning_rate": float("inf")},
+            {"learning_rate": 10 ** 400},
             {"weight_decay": float("nan")},
             {"gradient_clip_norm": float("inf")},
             {"min_learning_rate_ratio": float("nan")},
@@ -109,13 +110,14 @@ class TrainingTests(unittest.TestCase):
                     TrainingConfig(**overrides).validate()
 
         # Integral values remain accepted for floating-point hyperparameters.
+        TrainingConfig(seed=-1).validate()
         TrainingConfig(
             learning_rate=1, weight_decay=0, gradient_clip_norm=1,
             min_learning_rate_ratio=1,
         ).validate()
 
     def test_document_split_rejects_non_finite_fraction_and_non_integer_seed(self):
-        for fraction in (float("nan"), float("inf"), True, "0.2"):
+        for fraction in (float("nan"), float("inf"), 10 ** 400, True, "0.2"):
             with self.subTest(fraction=fraction):
                 with self.assertRaises(ValueError):
                     split_documents(["one", "two"], validation_fraction=fraction)
