@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import errno
 import hashlib
 import json
+import math
 import os
 import stat
 from pathlib import Path
@@ -325,3 +326,33 @@ def load_checkpoint(path: str | Path, model: torch.nn.Module,
     return {"step": payload["step"], "manifest": manifest,
             "training_config": payload.get("training_config"),
             "extra_metadata": payload.get("extra_metadata", {})}
+
+
+def validate_completed_training_checkpoint(checkpoint_state: dict[str, Any]) -> None:
+    """Reject random, interrupted, or incomplete checkpoints from serving/evaluation."""
+    if not isinstance(checkpoint_state, dict):
+        raise ValueError("checkpoint is not a completed trained MESSINHO artifact")
+    step = checkpoint_state.get("step")
+    training_config = checkpoint_state.get("training_config")
+    metadata = checkpoint_state.get("extra_metadata")
+    if (
+        type(step) is not int
+        or step < 1
+        or not isinstance(training_config, dict)
+        or not training_config
+        or type(training_config.get("max_steps")) is not int
+        or training_config["max_steps"] < 1
+        or step > training_config["max_steps"]
+        or not isinstance(metadata, dict)
+        or metadata.get("training_status") != "completed"
+    ):
+        raise ValueError("checkpoint is not a completed trained MESSINHO artifact")
+    best_validation_loss = metadata.get("best_validation_loss")
+    if type(best_validation_loss) not in (int, float):
+        raise ValueError("checkpoint is not a completed trained MESSINHO artifact")
+    try:
+        valid_loss = math.isfinite(best_validation_loss) and best_validation_loss >= 0
+    except (OverflowError, TypeError, ValueError):
+        valid_loss = False
+    if not valid_loss:
+        raise ValueError("checkpoint is not a completed trained MESSINHO artifact")
