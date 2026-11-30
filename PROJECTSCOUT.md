@@ -5356,3 +5356,51 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Staging Branch CI Run `46421123132`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build bestanden.
 - Safe-Smoke Run `46421123240`: completed/success, siehe oben.
 - Isolated Engineering Sandbox Run `46421123112` war bei dieser Dokumentationsaktualisierung noch im Compiler-Image-Build. Der bereits abgeschlossene Sandbox-Nachweis für den Code-HEAD `7bbc8f8` bleibt davon unberührt; ein Ergebnis für `14539bc` wird nicht vorweggenommen.
+
+
+## 207. Tokenizer-Decoding, Scratch-Artefaktpfade und Checkpoint-Laden gegen Fehlinterpretation und TOCTOU gehärtet — 2026-11-30
+
+### Ausgangspunkt und Änderungen
+- Ausgangsstand war Meilenstein 206 auf Branch `feature/messinho-conversation-engine`. Der Branch wurde ausschließlich über diesen Staging-Entwicklungszweig fortgeschrieben; Production blieb unangetastet.
+- **Tokenizer:** `MessinhoTokenizer.decode()` akzeptiert keine stillschweigend konvertierten Token-IDs mehr. Floats, Strings, Booleans und nicht-iterierbare Eingaben werden kontrolliert abgewiesen; `skip_special` muss ein echtes Boolean sein. Regressionstest deckt diese Fälle ab.
+- **Scratch-Worker:** Die Modellpfade werden nicht mehr mit `Path.resolve()` aufgelöst. Dadurch kann ein Symlink nicht vor den vorhandenen Artefaktprüfungen in seinen Zielpfad umgewandelt werden. Der Worker prüft Checkpoint und Tokenizer zunächst über `lstat()` auf reguläre Nicht-Symlink-Dateien und liefert für Symlink-/Sonderdateien `scratch_model_artifacts_invalid`. Ein Subprozess-Regressionstest prüft sowohl Checkpoint- als auch Tokenizer-Symlinks.
+- **Checkpoint-Laden:** Checkpoint und Manifest werden über Dateideskriptoren mit `O_NOFOLLOW` geöffnet und als reguläre Dateien geprüft. Manifestgröße ist auf 1 MiB, Checkpointgröße auf 1 GiB begrenzt. Beim Laden werden die exakt geprüften Checkpoint-Bytes in einem `SpooledTemporaryFile` (16 MiB RAM-Schwelle, danach temporärer Datenträger) festgehalten; `torch.load(weights_only=True)` deserialisiert denselben Snapshot, dessen SHA-256 geprüft wurde. Ein Austausch oder eine Änderung des Pfadnamens nach der Prüfung kann daher nicht unbemerkt andere Bytes in die Deserialisierung einschleusen.
+- Ein Regressionstest ersetzt den ursprünglichen Checkpoint-Pfad zwischen Verifikation und `torch.load` und bestätigt, dass weiterhin der zuvor geprüfte Snapshot geladen wird.
+
+### Code- und Test-Commits
+- Tokenizer-ID-Validierung: `4c0b39b58d6952e76defbf54bd116ae7e291c551`.
+- Scratch-Worker-Symlinkschutz: `be0355fcf5f8f7310a06071a0d1d63713f5d36df`.
+- Checkpoint-Snapshot-Laden: `6914a5960ff1992169da14aba48333d47847f0e5`.
+- Portable ELOOP-Behandlung und Syntaxkorrektur: `27752ec5dc9b0e913d6c1bbf5aea796e8171e926`, `437133d0545069bd26fd02811566bb6b33198b74`.
+- CI-Folgekorrekturen: `806ef1a9ae4898882ee6004a0ecafe547325ab5f` (Hash-Helfer für Trainingsspeicherung wiederhergestellt) und `916edcc6001c0b76af6b3ec45ed5e6ee96cfb9b3` (Hashabweichung wird vor der reinen Größenabweichung gemeldet).
+- **Code-HEAD nach den Änderungen:** `916edcc6001c0b76af6b3ec45ed5e6ee96cfb9b3`.
+
+### CI und Fehlerbehebung
+- Ein Zwischenlauf schlug zunächst in vier Trainings-/Pretraining-Tests fehl, weil beim Ersetzen des bisherigen Hash-Helfers `_sha256` versehentlich auch dessen Verwendung in `save_checkpoint()` entfernt worden war. Der Helfer wurde wiederhergestellt; der nachfolgende Governed-Pretraining-Lauf bestand.
+- Ein weiterer Zwischenlauf meldete bei absichtlicher Datei-Korruption zuerst `checkpoint size mismatch`, während der bestehende Vertrag den konkreteren `checkpoint SHA-256 mismatch` erwartete. Die Prüfreihenfolge wurde so angepasst, dass die Integritätsabweichung vor der Manifestgrößenabweichung gemeldet wird.
+- Finaler CI-Stand für Code-HEAD `916edcc`:
+  - From-scratch Model Tests Run `46427204915`: alle drei Jobs erfolgreich; Architektur-/Trainings-/Checkpoint-/Evaluation-/Inference-/Worker-Suite 190 Tests, Dataset-Governance 54 Tests, Review-Queue/-Import 28 Tests, Tokenizer 16 Tests.
+  - Governed Pretraining Run `46427204772`: 68 Tests erfolgreich.
+  - Insgesamt **356 Python-Tests erfolgreich**.
+  - Node Tests Run `46427215167`: **1.063/1.063 erfolgreich**.
+  - Backend Syntax Run `46427215145`: erfolgreich.
+  - Linguistic Context Contract Run `46427215235`: erfolgreich.
+  - Staging Branch CI Run `46427215188`: Regression-Suite, Backend-Syntax und Vite-Production-Build erfolgreich.
+- Isolated Engineering Sandbox Run `46427204714` für den exakten Code-HEAD `916edcc` war beim Dokumentieren noch im Build des dedizierten Compiler-Images. Er wird nicht als bestanden gewertet. Der ältere Sandbox-Lauf `46421311471` für Dokumentations-HEAD `49ede922` war erfolgreich, ist aber kein Sandbox-Nachweis für den neuen Code-HEAD.
+
+### Staging- und Datenstatus
+- Letzter abgeschlossener read-only Staging-Safe-Smoke: Run `46421312803`, ausgeführt auf Checkout-HEAD `49ede922798901e411cb35200162c83f504ab693`:
+  - Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, MESSINHO Core `provider_independent`, `local_model_status=not_configured`, External Research `ready`.
+  - Nicht authentifizierter Chat HTTP 401; `database_mutation_attempted=false`.
+  - Authentifizierte Modellgenerierung `not_tested`.
+- Der Safe-Smoke ist älter als die neuen Offline-Codeänderungen und kein Live-Commit-Abgleich für `916edcc`. Da nur Tokenizer-, Worker- und Checkpoint-Offline-Dateien geändert wurden, erfolgte kein neuer Server-Deploy und keine Änderung der Backend-Runtime.
+- Der letzte dokumentierte Korpus-Audit bleibt: 3 Draft-Datasets, 65 Records, ungefähr 2.576 geschätzte Whitespace-Tokens, 36/36 strukturelle Sprach-/Aufgaben-Kombinationen, null freigegebene Trainingsrecords. Source-Rights stehen aus; zwei authored Datasets haben weiterhin Content-Hash-Abweichungen. Kein Tokenizer-Fit, kein echtes Projekttraining und kein eigener Produktcheckpoint.
+- Kein Render-Deploy, kein Live-Commit-Abgleich und kein authentifizierter Modell-Chat. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Änderung an Secrets/Environment-Variablen. Kein externer Modellprovider als Runtime.
+
+### Nächste Schritte
+1. Isolated Engineering Sandbox Run `46427204714` für `916edcc` bis zum terminalen Ergebnis beobachten; bei Fehlern nur die konkrete Build-/Runner-Ursache korrigieren.
+2. Tatsächliche Rechte-, Inhalts-, Sprach- und Privacy-Reviews durch befugte menschliche Reviewer sowie die dokumentierte Source-Rights-Freigabe abwarten. Keine automatische Freigabe und keine eigenmächtige Hash-Korrektur.
+3. Erst nach Freigabe den Korpus auf die festgelegte Mindestmenge ausbauen und mit dem eigenen Tokenizer exakt zählen; danach eigenes Modell trainieren und Checkpoint-Integrität verifizieren.
+4. 100-Fälle-Benchmark mit dem eigenen Produktcheckpoint ausführen; Referenzantworten bleiben vom Modellprompt getrennt und die Ergebnisse benötigen blinde menschliche Bewertung.
+5. Für Render-Service-Metadatenzugriff fehlt weiterhin die ausdrückliche Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`). Für die gesonderte read-only Wissensübergabe fehlt die Zustimmung zur gezielten Änderung in `backend/server.js`; für den authentifizierten Chat-Smoke fehlt ein bereits autorisierter Staging-Testzugang.
+6. Erst nach eigenem freigegebenem Checkpoint, grüner CI und Sandbox sowie geklärten Zugriffsfreigaben Staging deployen und danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
