@@ -4,6 +4,9 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+import messinho_dataset_manifest
 
 from messinho_dataset_manifest import (
     MAX_MANIFEST_BYTES,
@@ -244,6 +247,48 @@ class DatasetManifestTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "exceeds the"):
                 with open_file_snapshot(target, max_bytes=2):
                     pass
+
+
+    def test_snapshot_rejects_in_place_mutation_during_copy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "dataset.jsonl"
+            path.write_bytes(b"approved")
+            original_fdopen = os.fdopen
+
+            class MutatingReader:
+                def __init__(self, stream):
+                    self.stream = stream
+                    self.mutated = False
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, exc_type, exc_value, traceback):
+                    return self.stream.__exit__(exc_type, exc_value, traceback)
+
+                def read(self, size=-1):
+                    chunk = self.stream.read(size)
+                    if not self.mutated:
+                        path.write_bytes(b"tampered-content")
+                        self.mutated = True
+                    return chunk
+
+                def fileno(self):
+                    return self.stream.fileno()
+
+            def wrapped_fdopen(descriptor, mode):
+                return MutatingReader(original_fdopen(descriptor, mode))
+
+            with mock.patch.object(
+                messinho_dataset_manifest.os,
+                "fdopen",
+                side_effect=wrapped_fdopen,
+            ):
+                with self.assertRaisesRegex(ValueError, "changed while being read"):
+                    with open_file_snapshot(
+                        path, max_bytes=1024, description="test dataset"
+                    ):
+                        self.fail("A mutated source file must not yield a snapshot")
 
 if __name__ == "__main__":
     unittest.main()
