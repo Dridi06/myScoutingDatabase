@@ -5281,3 +5281,53 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 4. Danach Checkpoint-/Tokenizer-Integrität prüfen und den 100-Fälle-Benchmark mit echten lokalen Modellantworten ausführen; Referenzantworten bleiben vom Modellprompt getrennt und die Ergebnisse brauchen blinde menschliche Bewertung.
 5. Vor Render-Service-Lesezugriff fehlt weiterhin die ausdrückliche Workspace-Auswahl My Workspace; vor der dynamischen DB-Wissensübergabe fehlt die gezielte Freigabe zur Änderung von backend/server.js.
 6. Staging erst nach grüner CI und aktueller Sandbox, echtem freigegebenem eigenem Modellcheckpoint und autorisiertem Chat-Testzugang deployen. Danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke verifizieren. Production bleibt unangetastet.
+
+
+## 205. Live-Benchmark-Eingaben vor Inferenz validieren und Report-Belege ohne Überschreiben veröffentlichen — 2026-11-30
+
+### Gefundene Lücken
+- `evaluate_cases()` validierte die vollständige In-Memory-Fallliste bisher nicht vor dem ersten Aufruf der lokalen Generierungsfunktion. Direkte Aufrufer konnten leere, nicht-listenförmige, fehlerhafte oder doppelte Fälle übergeben; bei später ungültigen Fällen hätte die Modellgenerierung für frühere Fälle bereits begonnen.
+- Der Live-Benchmark-Report-Writer prüfte `path.exists()` und installierte danach mit `os.replace()`. Zwischen Prüfung und Installation konnte ein anderer Prozess einen Report anlegen, der dann still überschrieben worden wäre. Ein dangling Symlink wird von `Path.exists()` zudem nicht als existierendes Ziel erkannt und konnte ersetzt werden.
+- Der Live-Evaluator akzeptierte bislang auch einen Generator, der kein Textresultat lieferte; dadurch konnte ein nicht vertragsgemäßes Ergebnis in den Report gelangen.
+
+### Umsetzung
+- Neue gemeinsame Funktion `validate_benchmark_cases()` prüft vor jeder Inferenz eine nicht-leere Liste mit höchstens 500 Fällen, jedes Fall-Schema und eindeutige IDs.
+- Sowohl der Offline-Scorer `evaluate_benchmark()` als auch der Live-Runner `evaluate_cases()` verwenden dieselbe zentrale Validierung. Ungültige Collections werden vor dem ersten Generator-Aufruf abgewiesen.
+- `evaluate_cases()` verlangt eine aufrufbare Generierungsfunktion und einen String als Modellantwort. Nicht-Text-Ausgaben werden fail-closed abgelehnt.
+- `write_report()` schreibt zunächst eine temporäre Datei im Zielverzeichnis, flush't und synchronisiert den Inhalt und veröffentlicht den vollständigen Report anschließend mit einem atomaren Hardlink ohne Ersetzen des Zielpfads.
+- Bereits vorhandene Dateien, Verzeichnisse und auch dangling Symlinks bleiben unangetastet. Wenn ein anderer Prozess den Zielnamen nach Beginn des Schreibens anlegt, gewinnt dieser Prozess; die Report-Installation endet mit `FileExistsError`, statt die vorhandene Evidenz zu ersetzen.
+- Falls das Dateisystem die atomare No-Replace-Linkoperation nicht unterstützt, bricht der Writer ab, statt auf ein unsicheres Überschreiben zurückzufallen. Temporäre Dateien werden im Fehlerfall entfernt.
+- Die Evaluations-README dokumentiert den Vorab-Validierungsvertrag und die No-Clobber-Reportveröffentlichung.
+
+### Regressionstests und Code-Checkpoint
+- Code-/Test-/README-Commit: `7bbc8f8e0d2f48d0898c7c1e58d151147d5bfc07`.
+- Geänderte Dateien: `messinho-model/evaluation/messinho_task_benchmark.py`, `messinho-model/evaluation/messinho_live_benchmark.py`, `messinho-model/evaluation/test_messinho_live_benchmark.py`, `messinho-model/evaluation/README.md`.
+- Fünf neue Regressionstests prüfen ungültige und doppelte In-Memory-Fälle vor jeder Generierung, nicht-textliche Generatorausgaben, vollständige Reporterstellung ohne Überschreiben, dangling-Symlink-Ziele und konkurrierendes Anlegen des Zielnamens.
+- Live-Benchmark-Harness: **11/11 Tests bestanden**, einschließlich aller fünf neuen Regressionstests.
+
+### CI-Nachweise für Code-HEAD `7bbc8f8`
+- Node Tests Run `46420669207`: completed/success, **1.063/1.063 Tests**.
+- From-scratch Model Tests Run `46420669156`: alle drei Jobs completed/success.
+  - Architektur-/Trainings-/Checkpoint-/Evaluations-/Benchmark-/Inferenz-/Worker-Suites: 188 Tests erfolgreich; darunter Live-Benchmark-Harness 11, Task-Benchmark v1 11, v2 8 und Improvement Planner 7.
+  - Dataset-Governance und kombinierter Corpus-Readiness-Audit: 54 Tests erfolgreich.
+  - Review-Queue und Review-Apply: 28 Tests erfolgreich.
+  - Eigener Tokenizer: 15 Tests erfolgreich.
+  - Insgesamt **285 Python-Tests erfolgreich**.
+- Isolated Engineering Sandbox Run `46420669256` war bei der letzten Abfrage noch im dedizierten Compiler-Image-Build. Es wird kein Sandbox-Ergebnis für `7bbc8f8` behauptet; der Runner hat noch keinen Baseline-/Kandidatenlauf gemeldet.
+- Backend-Syntax- und Staging-Branch-CI-Workflows wurden durch diese ausschließlich Python-Evaluationsdateien betreffende Änderung nicht ausgelöst. Es wurde keine Backend-Runtime-Datei geändert.
+
+### Read-only Korpus-Audit und Staging-Grenzen
+- Der Read-only Audit im From-scratch-Lauf bestätigt weiterhin 3 Draft-Datasets, 65 Records und **2.576 geschätzte Whitespace-Tokens** gegenüber dem 5-Millionen-Ziel. Das ist kein exakter Tokenizer-Count.
+- Alle 36 Sprach-/Aufgaben-Kombinationen sind strukturell vertreten; 0 Records sind freigegeben. Alle drei Datasets haben `rights_status=pending`; die zwei authored Datasets weisen weiterhin `content_sha256_mismatch` auf. Die Sammlung bleibt `trainable=false`.
+- Kein Hash wurde neu gebildet, keine Review-Metadaten wurden ergänzt, kein Tokenizer-Fit und kein Training gestartet. Kein eigener Produktcheckpoint ist vorhanden.
+- Letzter Safe-Smoke vor diesem reinen Offline-Evaluationspatch: Run `46410724568` auf Parent-HEAD `69444bd`: Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, `local_model_status=not_configured`; unauthentifizierter Chat HTTP 401, keine Datenbankmutation, authentifizierte Modellgenerierung `not_tested`. Dieser ältere Smoke ist kein Live-Commit-Abgleich für den neuen Code-HEAD.
+- Kein Render-Deploy und kein Service-Metadatenzugriff. Die Workspace-Liste zeigt `My Workspace` (`tea-dboagk9srm7s73bdor10`), aber eine ausdrückliche Owner-Auswahl ist weiterhin nicht belegt. Die gesonderte Zustimmung zur gezielten read-only Wissensübergabe in `backend/server.js` und ein bereits autorisierter authentifizierter Staging-Testzugang fehlen.
+- Kein OpenAI- oder anderer externer Modellprovider als Runtime. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Sandbox-Run `46420669256` bis zum terminalen Ergebnis beobachten; bei Fehlern konkrete Build-/Runner-Logs untersuchen.
+2. Rechte-, Inhalts-, Sprach- und Privacy-Reviews durch befugte menschliche Reviewer ermöglichen; keine automatischen Freigaben oder Hash-Korrekturen.
+3. Erst nach Freigabe den Korpus auf mindestens 5 Millionen exakte Tokens des eigenen Tokenizers erweitern, dann Tokenizer fitten, eigenes Modell trainieren und einen verifizierten Checkpoint erstellen.
+4. Den 100-Fälle-Benchmark mit dem eigenen lokalen Checkpoint ausführen; Referenzantworten bleiben vom Modellprompt getrennt, jede Antwort benötigt blinde menschliche Bewertung.
+5. Für Render-Service-Lesezugriff fehlt weiterhin die ausdrückliche Workspace-Auswahl; für die Wissensübergabe fehlt die Zustimmung zur eng begrenzten Änderung in `backend/server.js`; für den authentifizierten Smoke fehlt ein bereits freigegebener Testzugang.
+6. Erst nach eigenem freigegebenem Checkpoint, grüner CI und Sandbox sowie geklärten Zugriffsfreigaben Staging deployen und danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
