@@ -53,7 +53,10 @@ SOURCE_PROVENANCE_FIELDS = (
 )
 IDENTITY_FIELDS = (
     "record_id", "record_sha256", "record_hash_algorithm",
-    "text_sha256", "source", "line_number", "review_text",
+    "text_sha256", "source", "line_number", "language_profile",
+    "task_category", "source_dataset_id", "source_record_id",
+    "source_language_tag", "source_uri", "source_license_identifiers",
+    "source_license_evidence_uri", "source_attribution", "review_text",
 )
 
 
