@@ -5386,14 +5386,14 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
   - Backend Syntax Run `46427215145`: erfolgreich.
   - Linguistic Context Contract Run `46427215235`: erfolgreich.
   - Staging Branch CI Run `46427215188`: Regression-Suite, Backend-Syntax und Vite-Production-Build erfolgreich.
-- Isolated Engineering Sandbox Run `46427204714` für den exakten Code-HEAD `916edcc` war beim Dokumentieren noch im Build des dedizierten Compiler-Images. Er wird nicht als bestanden gewertet. Der ältere Sandbox-Lauf `46421311471` für Dokumentations-HEAD `49ede922` war erfolgreich, ist aber kein Sandbox-Nachweis für den neuen Code-HEAD.
+- Isolated Engineering Sandbox Run `46427204714` für den exakten Code-HEAD `916edcc` wurde erfolgreich abgeschlossen: dediziertes Compiler-Image erfolgreich gebaut, `MESSINHO_BASELINE_EXIT=0`, `MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed`; Ressourcen vor Validierung 133.410.816 Bytes, nach Baseline 139.329.536 Bytes und nach Baseline-Abschluss 139.857.920 Bytes bei 3.221.225.472 Bytes Limit; 3 von 128 Prozessen, 14 CPU-throttled periods nach Baseline. Der Sandbox-Nachweis bezieht sich auf den Code-HEAD `916edcc`, nicht auf ein trainiertes Produktmodell.
 
 ### Staging- und Datenstatus
-- Letzter abgeschlossener read-only Staging-Safe-Smoke: Run `46421312803`, ausgeführt auf Checkout-HEAD `49ede922798901e411cb35200162c83f504ab693`:
+- Aktueller abgeschlossener read-only Staging-Safe-Smoke: Run `46427569081`, ausgeführt auf Checkout-HEAD `57211fb082ebceba2a3f7d0f2807bcff1c02727e` (Dokumentationsrevision nach Code-HEAD `916edcc`):
   - Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, MESSINHO Core `provider_independent`, `local_model_status=not_configured`, External Research `ready`.
   - Nicht authentifizierter Chat HTTP 401; `database_mutation_attempted=false`.
   - Authentifizierte Modellgenerierung `not_tested`.
-- Der Safe-Smoke ist älter als die neuen Offline-Codeänderungen und kein Live-Commit-Abgleich für `916edcc`. Da nur Tokenizer-, Worker- und Checkpoint-Offline-Dateien geändert wurden, erfolgte kein neuer Server-Deploy und keine Änderung der Backend-Runtime.
+- Der Smoke bestätigt Health und den Auth-Guard, nicht den Live-Git-Commit und nicht den authentifizierten Modellchat. Es gab keinen Render-Deploy und keine Änderung der Backend-Runtime; die Änderungen dieses Meilensteins betreffen ausschließlich lokale Tokenizer-, Worker- und Checkpoint-Dateien sowie Tests/Dokumentation.
 - Der letzte dokumentierte Korpus-Audit bleibt: 3 Draft-Datasets, 65 Records, ungefähr 2.576 geschätzte Whitespace-Tokens, 36/36 strukturelle Sprach-/Aufgaben-Kombinationen, null freigegebene Trainingsrecords. Source-Rights stehen aus; zwei authored Datasets haben weiterhin Content-Hash-Abweichungen. Kein Tokenizer-Fit, kein echtes Projekttraining und kein eigener Produktcheckpoint.
 - Kein Render-Deploy, kein Live-Commit-Abgleich und kein authentifizierter Modell-Chat. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Änderung an Secrets/Environment-Variablen. Kein externer Modellprovider als Runtime.
 
@@ -5404,3 +5404,9 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 4. 100-Fälle-Benchmark mit dem eigenen Produktcheckpoint ausführen; Referenzantworten bleiben vom Modellprompt getrennt und die Ergebnisse benötigen blinde menschliche Bewertung.
 5. Für Render-Service-Metadatenzugriff fehlt weiterhin die ausdrückliche Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`). Für die gesonderte read-only Wissensübergabe fehlt die Zustimmung zur gezielten Änderung in `backend/server.js`; für den authentifizierten Chat-Smoke fehlt ein bereits autorisierter Staging-Testzugang.
 6. Erst nach eigenem freigegebenem Checkpoint, grüner CI und Sandbox sowie geklärten Zugriffsfreigaben Staging deployen und danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
+
+
+### Follow-up-Verifikation nach Meilenstein 207
+- Dokumentations-HEAD vor diesem Follow-up: `57211fb082ebceba2a3f7d0f2807bcff1c02727e`; dessen vollständige CI-Prüfungen und der Safe-Smoke Run `46427569081` waren erfolgreich.
+- Der Code-HEAD `916edcc6001c0b76af6b3ec45ed5e6ee96cfb9b3` hat zusätzlich die isolierte Sandbox Run `46427204714` erfolgreich bestanden. Die oben dokumentierten Sandbox-Metriken stammen aus diesem exakten Commit.
+- Es wurde weiterhin nicht deployed; der Live-Commit bleibt mangels Render-Workspace-Auswahl nicht verifiziert. `local_model_status` bleibt `not_configured`.
