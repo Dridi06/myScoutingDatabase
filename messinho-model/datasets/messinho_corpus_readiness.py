@@ -8,14 +8,20 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import re
 import sys
 import unicodedata
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
+from messinho_dataset_manifest import (
+    MAX_DATASET_SNAPSHOT_BYTES,
+    MAX_MANIFEST_BYTES,
+    open_file_snapshot,
+)
 from messinho_dataset_schema import (
     LANGUAGE_PROFILES,
     TASK_CATEGORIES,
@@ -28,40 +34,63 @@ DEFAULT_MIN_TOKENS = 5_000_000
 
 
 def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
+    with open_file_snapshot(
+        path,
+        max_bytes=MAX_DATASET_SNAPSHOT_BYTES,
+        description="dataset",
+    ) as (_snapshot, digest, _size):
+        return digest
 
 def normalize_record(value: str) -> str:
     return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
 
 
-def load_records(path: Path) -> list[dict[str, Any]]:
+def _load_records_from_snapshot(snapshot: BinaryIO) -> list[dict[str, Any]]:
     records = []
-    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        if not line.strip():
-            continue
-        try:
-            item = loads_json_strict(line)
-        except (json.JSONDecodeError, ValueError) as exc:
-            raise ValueError(f"invalid JSONL at line {line_number}: {exc}") from exc
-        if not isinstance(item, dict) or not isinstance(item.get("text"), str) or not item["text"].strip():
-            raise ValueError(f"line {line_number} must be an object with non-empty text")
-        records.append(item)
+    stream = io.TextIOWrapper(snapshot, encoding="utf-8", errors="strict")
+    try:
+        for line_number, line in enumerate(stream, 1):
+            if not line.strip():
+                continue
+            try:
+                item = loads_json_strict(line)
+            except (json.JSONDecodeError, ValueError) as exc:
+                raise ValueError(f"invalid JSONL at line {line_number}: {exc}") from exc
+            if not isinstance(item, dict) or not isinstance(item.get("text"), str) or not item["text"].strip():
+                raise ValueError(f"line {line_number} must be an object with non-empty text")
+            records.append(item)
+    finally:
+        stream.detach()
     return records
 
 
+def load_records(path: Path) -> list[dict[str, Any]]:
+    with open_file_snapshot(
+        path,
+        max_bytes=MAX_DATASET_SNAPSHOT_BYTES,
+        description="dataset",
+    ) as (snapshot, _digest, _size):
+        return _load_records_from_snapshot(snapshot)
+
 def audit(dataset_path: Path, manifest_path: Path, min_tokens: int = DEFAULT_MIN_TOKENS) -> dict[str, Any]:
-    manifest = loads_json_strict(manifest_path.read_text(encoding="utf-8"))
+    with open_file_snapshot(
+        manifest_path,
+        max_bytes=MAX_MANIFEST_BYTES,
+        description="dataset manifest",
+    ) as (manifest_snapshot, _manifest_hash, _manifest_size):
+        manifest_payload = manifest_snapshot.read().decode("utf-8", errors="strict")
+    manifest = loads_json_strict(manifest_payload)
     if not isinstance(manifest, dict):
         raise ValueError("dataset manifest must be a JSON object")
-    records = load_records(dataset_path)
+
+    with open_file_snapshot(
+        dataset_path,
+        max_bytes=MAX_DATASET_SNAPSHOT_BYTES,
+        description="dataset",
+    ) as (dataset_snapshot, actual_hash, _dataset_size):
+        records = _load_records_from_snapshot(dataset_snapshot)
     failures: list[str] = []
 
-    actual_hash = sha256_file(dataset_path)
     if manifest.get("content_sha256") != actual_hash:
         failures.append("content_sha256_mismatch")
     declared_record_count = manifest.get("record_count")
