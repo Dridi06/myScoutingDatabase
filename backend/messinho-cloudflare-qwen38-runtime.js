@@ -56,7 +56,6 @@ export function resolveMessinhoCloudflareQwen38Config(env = process.env) {
     requestsAllowed: !costHardstopEnabled && freeTierConfirmed,
     accountId: /^[a-f0-9]{32}$/iu.test(accountId) ? accountId : '',
     hasApiToken: Boolean(apiToken),
-    apiToken,
     baseUrl,
     model: MESSINHO_CLOUDFLARE_QWEN38_MODEL,
     maxOutputTokens,
@@ -89,7 +88,7 @@ export async function requestMessinhoCloudflareQwen38Completion({
     const response = await fetchImpl(endpoint, {
       method: 'POST',
       headers: {
-        authorization: 'Bearer ' + config.apiToken,
+        authorization: 'Bearer ' + safeString(env?.CLOUDFLARE_WORKERS_AI_TOKEN, 4096),
         'content-type': 'application/json',
         accept: 'application/json'
       },
