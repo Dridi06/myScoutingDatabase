@@ -138,7 +138,9 @@ def load_local_model(checkpoint_path: Path, tokenizer_path: Path):
     from messinho_scratch_worker import validate_model_config
     from messinho_tokenizer import MessinhoTokenizer
     from messinho_transformer import MessinhoTransformer
-    from messinho_checkpoints import load_checkpoint, verify_checkpoint
+    from messinho_checkpoints import (
+        load_checkpoint, validate_completed_training_checkpoint, verify_checkpoint,
+    )
     from messinho_chat import generate_chat
 
     manifest = verify_checkpoint(checkpoint_path)
@@ -153,6 +155,7 @@ def load_local_model(checkpoint_path: Path, tokenizer_path: Path):
 
     model = MessinhoTransformer(config)
     checkpoint_info = load_checkpoint(checkpoint_path, model, map_location="cpu")
+    validate_completed_training_checkpoint(checkpoint_info)
     model.eval()
     metadata = {
         "checkpoint_sha256": manifest["sha256"],
