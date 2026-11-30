@@ -12,6 +12,7 @@ from dataclasses import MISSING, asdict, dataclass, fields
 from enum import Enum
 import errno
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -110,6 +111,55 @@ MAX_DATASET_SNAPSHOT_BYTES = 1024 * 1024 * 1024
 SNAPSHOT_MEMORY_LIMIT = 16 * 1024 * 1024
 
 
+class _ReadOnlySnapshot(io.BufferedIOBase):
+    """Read-only file-like view over a spooled snapshot."""
+
+    def __init__(self, stream: BinaryIO) -> None:
+        super().__init__()
+        self._stream = stream
+
+    def readable(self) -> bool:
+        return not self.closed
+
+    def writable(self) -> bool:
+        return False
+
+    def seekable(self) -> bool:
+        return not self.closed
+
+    def read(self, size: int = -1) -> bytes:
+        self._checkClosed()
+        return self._stream.read(size)
+
+    def read1(self, size: int = -1) -> bytes:
+        return self.read(size)
+
+    def readinto(self, buffer) -> int:
+        self._checkClosed()
+        data = self._stream.read(len(buffer))
+        buffer[:len(data)] = data
+        return len(data)
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        self._checkClosed()
+        return self._stream.seek(offset, whence)
+
+    def tell(self) -> int:
+        self._checkClosed()
+        return self._stream.tell()
+
+    def fileno(self) -> int:
+        self._checkClosed()
+        return self._stream.fileno()
+
+    def close(self) -> None:
+        if not self.closed:
+            try:
+                self._stream.close()
+            finally:
+                super().close()
+
+
 def _stat_signature(info: os.stat_result) -> tuple[int, int, int, int, int]:
     return (
         info.st_dev,
@@ -191,9 +241,15 @@ def open_file_snapshot(
                     raise ValueError(f"{description} size changed while being read")
 
             snapshot.seek(0)
-            yield snapshot, digest.hexdigest(), total
+            reader = _ReadOnlySnapshot(snapshot)
+            try:
+                yield reader, digest.hexdigest(), total
+            finally:
+                reader.close()
+                snapshot.close()
         finally:
-            snapshot.close()
+            if not snapshot.closed:
+                snapshot.close()
     finally:
         if descriptor >= 0:
             os.close(descriptor)
