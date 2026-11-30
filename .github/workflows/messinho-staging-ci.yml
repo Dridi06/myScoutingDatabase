@@ -6,10 +6,12 @@ on:
       - feature/messinho-unified-ai-integration
       - feature/messinho-conversational-intelligence-2
       - feature/messinho-conversation-engine
+      - feature/messinho-cloudflare-qwen38
   pull_request:
     branches:
       - main
       - feature/messinho-unified-ai-integration
+      - feature/messinho-conversation-engine
   workflow_dispatch:
 
 permissions:
