@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -121,6 +122,58 @@ class DatasetManifestTests(unittest.TestCase):
             sample(source_uri=["not-a-string"]).validate_metadata()
         with self.assertRaisesRegex(ValueError, "approval evidence"):
             sample(RightsStatus.APPROVED, approved_by=["reviewer"]).validate_metadata()
+
+
+    def test_save_manifest_is_create_only_by_default(self):
+        manifest = sample()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            path.write_text("keep-existing", encoding="utf-8")
+            with self.assertRaises(FileExistsError):
+                save_manifest(manifest, path)
+            self.assertEqual(path.read_text(encoding="utf-8"), "keep-existing")
+
+    def test_save_manifest_explicit_overwrite_replaces_symlink_not_target(self):
+        manifest = sample()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            protected_target = root / "protected.json"
+            protected_target.write_text("do-not-change", encoding="utf-8")
+            destination = root / "manifest.json"
+            destination.symlink_to(protected_target)
+            save_manifest(manifest, destination, overwrite=True)
+            self.assertFalse(destination.is_symlink())
+            self.assertEqual(load_manifest(destination), manifest)
+            self.assertEqual(protected_target.read_text(encoding="utf-8"), "do-not-change")
+
+    def test_save_manifest_no_clobber_rejects_dangling_symlink(self):
+        manifest = sample()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            destination = root / "manifest.json"
+            destination.symlink_to(root / "missing-target.json")
+            with self.assertRaises(FileExistsError):
+                save_manifest(manifest, destination)
+            self.assertTrue(destination.is_symlink())
+
+    def test_load_manifest_rejects_missing_and_unknown_fields_as_value_errors(self):
+        manifest = sample()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            payload = json.loads(json.dumps({
+                **manifest.__dict__,
+                "rights_status": manifest.rights_status.value,
+                "language_tags": list(manifest.language_tags),
+            }))
+            payload.pop("dataset_id")
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "missing required"):
+                load_manifest(path)
+            payload["dataset_id"] = manifest.dataset_id
+            payload["unreviewed_extra"] = "must-not-be-ignored"
+            path.write_text(json.dumps(payload), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "unsupported dataset manifest fields"):
+                load_manifest(path)
 
 if __name__ == "__main__":
     unittest.main()
