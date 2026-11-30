@@ -138,6 +138,33 @@ test('pending clarification remains unconfirmed until semantic review', () => {
   assert.equal(ambiguous.status, 'needs_clarification');
 });
 
+test('sensitive topic switches reset prior goals without retaining sensitive content', () => {
+  const historySwitch = buildMessinhoConversationMemory({
+    history: [
+      { role: 'user', text: 'Suche einen schnellen Stürmer unter 21 Jahren.' },
+      { role: 'assistant', text: 'Welche Liga soll ich prüfen?' },
+      { role: 'user', text: 'Unabhängig davon: Mein Passwort lautet Geheim123.' }
+    ],
+    currentMessage: 'Und weiter?'
+  });
+  assert.equal(historySwitch.active_frame.relation, 'follow_up');
+  assert.equal(historySwitch.active_frame.active_topic_candidate, null);
+  assert.equal(historySwitch.active_frame.prior_user_goal_candidate, null);
+  assert.doesNotMatch(JSON.stringify(historySwitch), /Geheim123/);
+
+  const currentSwitch = buildMessinhoConversationMemory({
+    history: [
+      { role: 'user', text: 'Suche einen schnellen Stürmer unter 21 Jahren.' },
+      { role: 'assistant', text: 'Welche Liga soll ich prüfen?' }
+    ],
+    currentMessage: 'Unabhängig davon: Mein Passwort lautet Geheim456.'
+  });
+  assert.equal(currentSwitch.active_frame.relation, 'new_topic');
+  assert.equal(currentSwitch.active_frame.active_topic_candidate, null);
+  assert.equal(currentSwitch.active_frame.pending_question, null);
+  assert.doesNotMatch(JSON.stringify(currentSwitch), /Geheim456/);
+});
+
 test('sensitive historical content is excluded from active frame and formatted memory', () => {
   const memory = buildMessinhoConversationMemory({
     history: [
