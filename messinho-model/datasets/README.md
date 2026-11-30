@@ -14,7 +14,10 @@ Every record intended for training must include exactly these fields:
 - `language_profile`: one of `de`, `en`, `fr`, `es`, `ar`, `ar-tn`.
 - `task_category`: one of `smalltalk`, `dialogue_context`, `reasoning_math`, `translation_explanation`, `uncertainty_safety`, `football_scouting`.
 - `review_status`: must be `approved`; pending/rejected examples are blocked.
-- `reviewed_by` and `review_reference`: traceable human language/content review evidence.
+- `reviewed_by` and `review_reference`: traceable human content-review evidence.
+- `language_review_status`: must be `approved`; `language_reviewed_by` and `language_review_reference` must identify a real, traceable language review.
+- `privacy_review_status`: must be `cleared`; `privacy_reviewed_by` and `privacy_review_reference` must identify a real, traceable privacy review.
+- Content, language and privacy reviews are independent gates. One review status cannot stand in for another; the pipeline never infers approval from the text or from a reviewer name alone.
 
 The readiness audit checks actual record-level language and task coverage, not just language declarations in the manifest. Every task category must occur in every language profile (all 36 language/task combinations), and each TASK label must agree with its record-level task category. The preparation pipeline rejects incomplete or unreviewed records before tokenizer fitting.
 
