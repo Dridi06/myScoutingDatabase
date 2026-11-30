@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 import hashlib
+import io
 import json
 import math
 from pathlib import Path
@@ -15,10 +16,10 @@ import random
 import os
 import re
 import unicodedata
-from typing import Any
+from typing import Any, BinaryIO
 from urllib.parse import urlsplit
 
-from messinho_dataset_manifest import load_manifest, sha256_file
+from messinho_dataset_manifest import load_manifest, open_file_snapshot, sha256_file
 from messinho_dataset_schema import (
     LANGUAGE_PROFILES,
     loads_json_strict,
@@ -239,15 +240,10 @@ def _scan_near_duplicates(
 
 
 def _read_pretraining_records(
-    dataset_file: Path,
+    snapshot: BinaryIO,
     *,
     required_languages: tuple[str, ...],
 ) -> tuple[list[tuple[str, str]], dict[str, int], dict[str, int], dict[str, int], int]:
-    if not dataset_file.is_file():
-        raise FileNotFoundError("pretraining dataset file does not exist")
-    if dataset_file.stat().st_size > MAX_DATASET_BYTES:
-        raise ValueError("pretraining dataset exceeds the 1 GiB preparation limit")
-
     documents: list[tuple[str, str]] = []
     language_counts: Counter[str] = Counter()
     source_counts: Counter[str] = Counter()
@@ -256,7 +252,8 @@ def _read_pretraining_records(
     seen_text_hashes: set[str] = set()
     approximate_whitespace_tokens = 0
 
-    with dataset_file.open("r", encoding="utf-8", errors="strict") as stream:
+    stream = io.TextIOWrapper(snapshot, encoding="utf-8", errors="strict")
+    try:
         for line_number, line in enumerate(stream, start=1):
             if not line.strip():
                 continue
@@ -390,6 +387,8 @@ def _read_pretraining_records(
             source_counts[record["source_dataset_id"]] += 1
             source_language_tag_counts[record["source_language_tag"].strip()] += 1
             approximate_whitespace_tokens += len(text.split())
+    finally:
+        stream.detach()
 
     if not documents:
         raise ValueError("pretraining dataset contains no non-empty records")
@@ -499,19 +498,23 @@ def prepare_pretraining_dataset(
     )
 
     dataset_file = Path(dataset_path)
-    actual_hash = sha256_file(dataset_file)
-    if actual_hash != manifest.content_sha256:
-        raise ValueError("pretraining dataset content hash does not match manifest")
+    with open_file_snapshot(
+        dataset_file,
+        max_bytes=MAX_DATASET_BYTES,
+        description="pretraining dataset",
+    ) as (snapshot, actual_hash, _dataset_size):
+        if actual_hash != manifest.content_sha256:
+            raise ValueError("pretraining dataset content hash does not match manifest")
 
-    (
-        documents,
-        language_counts,
-        source_counts,
-        source_language_tag_counts,
-        approximate_whitespace_tokens,
-    ) = _read_pretraining_records(
-        dataset_file, required_languages=required_languages
-    )
+        (
+            documents,
+            language_counts,
+            source_counts,
+            source_language_tag_counts,
+            approximate_whitespace_tokens,
+        ) = _read_pretraining_records(
+            snapshot, required_languages=required_languages
+        )
     if len(documents) != manifest.record_count:
         raise ValueError("pretraining dataset record count does not match manifest")
     near_duplicate_screening = _scan_near_duplicates(documents)
