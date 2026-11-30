@@ -132,7 +132,7 @@ class ReviewQueueTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             target = root / "protected.txt"
-            target.write_text("do not replace\\n", encoding="utf-8")
+            target.write_text("do not replace\n", encoding="utf-8")
             linked = root / "review-linked.csv"
             broken = root / "review-broken.csv"
             try:
@@ -146,17 +146,17 @@ class ReviewQueueTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "symbolic link"):
                         write_csv([], destination, overwrite=overwrite)
 
-            self.assertEqual(target.read_text(encoding="utf-8"), "do not replace\\n")
+            self.assertEqual(target.read_text(encoding="utf-8"), "do not replace\n")
             self.assertFalse((root / "not-created.txt").exists())
 
     def test_export_default_mode_is_no_clobber_even_for_a_preexisting_file(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             output = root / "review.csv"
-            output.write_text("reviewer data\\n", encoding="utf-8")
+            output.write_text("reviewer data\n", encoding="utf-8")
             with self.assertRaisesRegex(FileExistsError, "refusing to overwrite"):
                 write_csv([], output)
-            self.assertEqual(output.read_text(encoding="utf-8"), "reviewer data\\n")
+            self.assertEqual(output.read_text(encoding="utf-8"), "reviewer data\n")
 
     def test_invalid_jsonl_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
