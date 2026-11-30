@@ -4812,3 +4812,57 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Einen ausreichend großen, rechtengeprüften Korpus aufbauen und die Sammlung erneut gegen 5 Millionen Whitespace-Tokens, sechs Sprachprofile und 36 Paare prüfen. Danach einen einzigen konsolidierten Dataset-/Manifest-Satz mit separater Owner-Rechtefreigabe bereitstellen.
 4. Render-Workspace ausdrücklich bestätigen lassen; die Änderung an `backend/server.js` und einen bereits freigegebenen Staging-Testzugang gesondert autorisieren.
 5. Erst nach eigenem trainiertem Checkpoint/Tokenizer, grüner CI/Sandbox, bestätigtem Workspace und Testzugang den Staging-Service deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
+
+
+## 196. Unabhängige Sprach- und Privacy-Reviews auch für SFT verpflichtend — 2026-11-30
+
+### Gefundene Governance-Lücke
+- Die Raw-Pretraining-Pipeline verlangte bereits getrennte Inhaltsprüfung, Sprachprüfung und Privacy-Clearance pro Record.
+- Der gemeinsame Datensatz-Schema-Validator und damit der SFT-/Supervised-Training-Pfad prüften bislang nur die allgemeine Inhaltsfreigabe. Ein Record hätte dadurch den SFT-Pfad passieren können, obwohl die im Review-Worksheet vorgesehenen Sprach- und Privacy-Reviews fehlten.
+- Der Corpus-Readiness-Audit verwendete denselben Validator und hätte diese fehlenden unabhängigen Nachweise deshalb ebenfalls nicht vollständig als Blocker ausgewiesen.
+
+### Umsetzung
+- `messinho-model/datasets/messinho_dataset_schema.py` verlangt jetzt für jeden trainierbaren Record zusätzlich:
+  - `language_review_status: approved`, `language_reviewed_by` und `language_review_reference`;
+  - `privacy_review_status: cleared`, `privacy_reviewed_by` und `privacy_review_reference`.
+- Inhaltsprüfung, sprachkundige Prüfung und Privacy-Clearance sind getrennte, gleichrangige Gates. Ein allgemeiner Reviewstatus kann die anderen Prüfungen nicht ersetzen.
+- Die gemeinsamen Felder sind Bestandteil der erlaubten Record-Schema-Felder. Fehlende, nicht freigegebene oder nicht nachvollziehbar belegte Reviewfelder blockieren die SFT-Vorbereitung bereits vor Tokenizer-Erzeugung.
+- Die Raw-Pretraining-Pipeline behält ihre bereits vorhandenen, gleichwertigen unabhängigen Prüfungen.
+- Der read-only Corpus-Audit und die aggregierte Sammlungsauswertung melden fehlende Sprach-/Privacy-Nachweise jetzt ebenfalls als konkrete Record-Blocker.
+- Die Review-Queue enthielt bereits die dafür vorgesehenen Spalten; die Trainings- und Audit-Gates sind nun konsistent damit.
+- Bestehende Projekt-Drafts wurden nicht verändert, automatisch klassifiziert oder freigegeben. Die vorhandenen Datensätze bleiben bis zu echten Reviews und Rechtefreigaben gesperrt.
+
+### Regressionen und Korrektur eines CI-Fehlers
+- Neue SFT-Regressionstests blockieren fehlenden Sprachreviewstatus, nicht erteilte Privacy-Clearance sowie fehlende Reviewer-/Referenznachweise vor jeder Tokenizer-Erzeugung.
+- Corpus- und Collection-Readiness-Tests bestätigen, dass der vorhandene 65-Record-Draftbestand trotz vorhandener Sprach-/Aufgabenabdeckung wegen ausstehender unabhängiger Reviews und Rechtefreigaben nicht trainierbar ist.
+- Der erste CI-Lauf deckte drei veraltete, synthetische SFT-Testfixtures in `test_messinho_train_run.py` auf. Sie enthielten nur den allgemeinen Content-Review. Die Testfixtures wurden um explizite synthetische Sprach- und Privacy-Reviewfelder ergänzt; echte Projektdaten wurden nicht verändert.
+- Nach der Korrektur ist der aktuelle Code-HEAD `d4d223a237aeb5476822e12810b1931d23c509bf` vollständig grün:
+  - Node-Tests: **1.062 bestanden, 0 fehlgeschlagen**.
+  - Python-Modell-/Architektur-/Inference-Suites: **173 Tests bestanden**.
+  - Dataset-Governance und Review-Queue: **59 Tests bestanden**.
+  - Governed Pretraining: **66 Tests bestanden**.
+  - Linguistic Context Contract: **8 Tests bestanden**.
+  - Insgesamt **306 Python-Tests bestanden**.
+  - Backend-Syntax, Regression Suite und Vite-Production-Build: completed/success.
+  - Lokaler Scratch-Worker-Integrationstest mit temporären synthetischen Testartefakten: completed/success. Das ist kein freigegebener Produktmodell-Checkpoint.
+
+### Unveränderter tatsächlicher Modell- und Korpusstatus
+- Der vorhandene Projekt-Draftbestand umfasst weiterhin 65 Records und ungefähr 2.576 Whitespace-Tokens. Diese Schätzung ist kein exakter Tokenizer-Count.
+- Die 36 Sprach-/Aufgaben-Kombinationen sind in den Draft-Metadaten vertreten, aber die Inhalte besitzen weiterhin keine vollständige Rechtefreigabe und keine echten, nachweisbaren Sprach-/Privacy-Reviews.
+- Es gibt weiterhin 0 freigegebene Trainingsrecords aus dem Projektkorpus, keinen echten Tokenizer-Fit auf freigegebenen Projektdaten, keinen freigegebenen eigenen MESSINHO-Checkpoint und kein echtes Projektkorpus-Training.
+- Erfolgreiche CI-Trainings-/Worker-Tests verwenden ausschließlich temporäre synthetische Testfixtures und dürfen nicht als Produkttraining oder Checkpoint-Release interpretiert werden.
+
+### Staging-, Runtime- und Sicherheitsgrenzen
+- Die Änderung betrifft ausschließlich Dataset-Schema, Readiness-/Testfixtures und Dokumentation im Branch `feature/messinho-conversation-engine`. Kein Backend-Chat-Runtime-Code wurde geändert.
+- Kein Render-Workspace wurde ausdrücklich bestätigt; deshalb erfolgte kein Render-Service-Lesezugriff, kein Deploy und kein Live-Commit-Abgleich.
+- Kein authentifizierter Staging-Chat-Smoke wurde durchgeführt. Der frühere unauthentifizierte HTTP-401-Safe-Smoke ist weiterhin kein Modellnachweis.
+- Kein externer Modellprovider wurde aktiviert. Das Ziel bleibt das eigene MESSINHO-Modell.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Echte Rechte-/Provenienzprüfung und dokumentierte Owner-Freigabe für jede verwendete Datenquelle.
+2. Sprachkundige Reviews für alle sechs Profile (de, en, fr, es, ar, ar-tn), nachvollziehbare Reviewer-/Referenznachweise und getrennte Privacy-Clearance pro Record.
+3. Einen ausreichend großen, deduplizierten, rechtegeprüften Korpus aufbauen und die 5-Millionen-Token-Pilotuntergrenze mit dem eigenen Tokenizer verifizieren; die Whitespace-Schätzung allein genügt nicht.
+4. Danach kontrollierte Tokenizer-Fit-/Trainingsläufe, Checkpoint-Integritätsprüfung und vollständigen 100-Fälle-Benchmark ausführen.
+5. Die gesonderte Zustimmung zur read-only Wissensübergabe in `backend/server.js`, die ausdrückliche Render-Workspace-Auswahl und ein bereits freigegebener Staging-Testzugang bleiben Voraussetzungen für den späteren Live-Pilot.
+6. Erst bei erfüllten Modell-, Qualitäts-, CI-, Sandbox- und Zugriffsfreigaben Staging deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
