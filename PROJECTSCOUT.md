@@ -5195,3 +5195,40 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 5. Für den Staging-Piloten bleiben Render-Workspace-Auswahl, Zustimmung zur gezielten read-only Wissensübergabe in `backend/server.js` und ein bereits freigegebener authentifizierter Testzugang erforderlich.
 6. Erst nach vollständig grüner CI und Sandbox, freigegebenem eigenem Modellcheckpoint und geklärten Zugriffsfreigaben Staging deployen; anschließend Live-Commit, Health und authentifizierten Chat-Smoke verifizieren. Production bleibt unangetastet.
 
+## 203. Read-only Korpus-Audit: drei Draft-Datasets weiterhin nicht trainierbar — 2026-11-30
+
+### Aktueller CI-Audit
+- From-scratch Model Tests Run `46395095432`, Dataset-Governance-Job `141766971683`; der Readiness-Audit lief report-only und hat keine Dateien verändert.
+- Kombinierte Sammlung: **3 Datasets, 65 Records, 2.576 geschätzte Whitespace-Tokens** gegenüber mindestens **5.000.000 Tokens**. Dies ist ausdrücklich kein exakter MESSINHO-Tokenizer-Count.
+- Sprachabdeckung in den Metadaten: `de=11`, `en=13`, `fr=6`, `es=6`, `ar=6`, `ar-tn=6`. Alle sechs Task-Kategorien sind vorhanden (je 8 Records); alle 36 Sprach-/Task-Paare sind vertreten.
+- Der kombinierte Audit meldet keine Duplikate innerhalb oder zwischen den drei Datasets. Diese strukturelle Abdeckung ist keine Qualitäts- oder Rechtefreigabe.
+
+### Einzelbefunde
+- `messinho-synthetic-dialogue-curriculum`: 17 Records / 639 Whitespace-Tokens; `rights_status=pending`. Alle 17 Records benötigen unter anderem noch gültige Sprachprofile, Task-Kategorien und die erforderlichen Inhalts-, Sprach- und Privacy-Review-Nachweise. Kein Record ist freigegeben.
+- `messinho-authored-dialogue-draft`: 24 Records / 996 Whitespace-Tokens; `rights_status=pending`, `content_sha256_mismatch`, fehlende Source-Rights-Freigabe sowie fehlende Inhalts-, Sprach- und Privacy-Review-Nachweise für die 24 Records.
+- `messinho-multilingual-dialogue-draft-fr-es-ar-ar-tn`: 24 Records / 941 Whitespace-Tokens; `rights_status=pending`, `content_sha256_mismatch`, fehlende Source-Rights-Freigabe sowie fehlende Inhalts-, Sprach- und Privacy-Review-Nachweise für die 24 Records.
+
+### Konsequenz
+- Die Sammlung bleibt `trainable=false`. Der Audit blockiert wegen ausstehender Rechte, fehlender menschlicher Review-Evidenz, zwei nicht übereinstimmender Content-Hashes und des deutlich unterschrittenen Mindestumfangs.
+- Die Hashes werden nicht eigenmächtig aktualisiert: Zuerst müssen die tatsächlichen Quelldateien und ihre Provenienz durch befugte Reviewer geprüft und finalisiert werden. Erst danach darf ein neuer Hash den freigegebenen Inhalt binden.
+- Kein automatisches Auffüllen von Reviewer-Namen, Quellen, Lizenzen, Freigaben oder Trainingsbeispielen. Kein Tokenizer-Fit, kein Training und kein Checkpoint aus diesen Drafts.
+- Der Audit war vollständig lesend. Keine Dataset-Datei, kein Manifest, keine Review-Queue, keine Datenbank und keine Supabase-Ressource wurde verändert.
+
+### Verifizierte CI-/Staging-Evidenz auf Dokumentations-HEAD `a33f0351d2bfeec1ad0d0973b95888c2c4b16e7d`
+- Node Tests Runs `46395095476` (Push) und `46395104122` (PR): completed/success, **1.063 Tests, 0 Fehler**.
+- Staging Branch CI Runs `46395095408` (Push) und `46395104110` (PR): completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build bestanden.
+- Backend Syntax Runs `46395095483` (Push) und `46395104088` (PR): completed/success.
+- Linguistic Context Contract Run `46395104104`: completed/success.
+- From-scratch Model Tests Run `46395095432`: alle drei Jobs erfolgreich; Tokenizer **15 Tests**, Architektur/Training/Checkpoint/Evaluation/Benchmark/Inferenz/Worker **179 Tests** über die Teil-Suites, Dataset-Governance **54 Tests**, Review-Queue/Review-Apply **28 Tests**.
+- Read-only Staging Safe Smoke Run `46395095847`: completed/success. Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, `local_model_status=not_configured`; unauthentifizierter Chat HTTP 401, `database_mutation_attempted=false`; authentifizierte Modellgenerierung `not_tested`.
+- Isolated Engineering Sandbox Run `46395095513` ist in der Queue hinter dem Sandbox-Run für Code-HEAD `53f25c6`; kein Sandbox-Ergebnis für Dokumentations-HEAD `a33f035` behauptet.
+
+### Weiterhin offene Pilot-Voraussetzungen
+1. Explizite Auswahl des Render-Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) für read-only Zugriff auf `myscoutingdatabase-messinho-staging` (`srv-dc3chlqjnfac73acd6ig`). Eine solche Nutzerfreigabe ist in den bisherigen Gesprächen nicht belegt.
+2. Gesonderte Zustimmung zur gezielten Änderung von `backend/server.js`, um bereits rechtegeprüfte Wissensquellen ausschließlich lesend an Cognitive Router und Natural Composer zu übergeben. Eine Zustimmung ist nicht belegt.
+3. Tatsächliche Source-Rights-, Inhalts-, Sprach- und Privacy-Reviews durch befugte menschliche Reviewer; anschließend mindestens 5 Millionen exakte Tokens des eigenen Tokenizers.
+4. Ein bereits freigegebener authentifizierter Staging-Testzugang; kein Konto eigenständig erstellen.
+5. Erst nach eigenem freigegebenem Modellcheckpoint, 100-Fälle-Benchmark, grüner CI und Sandbox kontrolliertes Staging-Deployment mit Live-Commit-Abgleich und authentifiziertem Chat-Smoke.
+
+Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Environment-Änderung.
+
