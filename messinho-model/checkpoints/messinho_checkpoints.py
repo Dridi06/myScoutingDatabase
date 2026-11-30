@@ -103,8 +103,7 @@ def _read_verified_checkpoint(
     target = Path(path)
     manifest_path = target.with_suffix(target.suffix + ".json")
     snapshot = None
-    with _open_regular_file(target, "checkpoint") as checkpoint_stream, \\
-            _open_regular_file(manifest_path, "checkpoint manifest") as manifest_stream:
+    with _open_regular_file(target, "checkpoint") as checkpoint_stream, _open_regular_file(manifest_path, "checkpoint manifest") as manifest_stream:
         manifest = _read_manifest(manifest_stream, target)
         initial_stat = os.fstat(checkpoint_stream.fileno())
         if initial_stat.st_size > MAX_CHECKPOINT_BYTES:
@@ -146,6 +145,7 @@ def _read_verified_checkpoint(
             if snapshot is not None:
                 snapshot.close()
             raise
+
 
 def _is_sha256(value: Any) -> bool:
     return (
