@@ -29,6 +29,12 @@ class CorpusReadinessTests(unittest.TestCase):
                     "review_status": "approved",
                     "reviewed_by": f"reviewer-{language}",
                     "review_reference": f"REVIEW-{index:03d}",
+                    "language_review_status": "approved",
+                    "language_reviewed_by": f"native-reviewer-{language}",
+                    "language_review_reference": f"LANG-{index:03d}",
+                    "privacy_review_status": "cleared",
+                    "privacy_reviewed_by": "privacy-reviewer",
+                    "privacy_review_reference": f"PRIVACY-{index:03d}",
                 }
                 if source_metadata:
                     row.update({
@@ -194,8 +200,20 @@ class CorpusReadinessTests(unittest.TestCase):
         self.assertFalse(result["trainable"])
         self.assertEqual(result["record_count"], 17)
         self.assertEqual(result["record_validation_errors"], {
+            "invalid_field:language_review_reference": 17,
+            "invalid_field:language_reviewed_by": 17,
+            "invalid_field:privacy_review_reference": 17,
+            "invalid_field:privacy_reviewed_by": 17,
             "invalid_field:review_reference": 17,
             "invalid_field:reviewed_by": 17,
+            "language_review_not_approved": 17,
+            "missing_field:language_review_reference": 17,
+            "missing_field:language_review_status": 17,
+            "missing_field:language_reviewed_by": 17,
+            "missing_field:privacy_review_reference": 17,
+            "missing_field:privacy_review_status": 17,
+            "missing_field:privacy_reviewed_by": 17,
+            "privacy_review_not_cleared": 17,
             "review_not_approved": 17,
         })
         self.assertEqual(result["observed_language_counts"], {
