@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest import mock
 
 from messinho_live_benchmark import (
+    _assert_same_checkpoint_manifest,
     build_messages, evaluate_cases, resolve_benchmark_version, write_report,
 )
 
@@ -211,6 +212,28 @@ class LiveBenchmarkHarnessTests(unittest.TestCase):
         self.assertEqual(report["dimensions"]["clarifying_questions"]["pass_rate"], 0.0)
         self.assertTrue(report["results"][0]["human_review_required"])
 
+
+    def test_live_loader_rejects_checkpoint_replacement_between_verify_and_load(self):
+        verified = {
+            "file": "model.pt",
+            "sha256": "a" * 64,
+            "size_bytes": 1024,
+            "step": 2,
+        }
+        loaded = {**verified, "sha256": "b" * 64}
+        with self.assertRaisesRegex(
+            ValueError, "checkpoint changed between verification and loading"
+        ):
+            _assert_same_checkpoint_manifest(verified, loaded)
+
+    def test_live_loader_accepts_the_same_checkpoint_manifest(self):
+        manifest = {
+            "file": "model.pt",
+            "sha256": "a" * 64,
+            "size_bytes": 1024,
+            "step": 2,
+        }
+        self.assertIsNone(_assert_same_checkpoint_manifest(manifest, dict(manifest)))
 
 if __name__ == "__main__":
     unittest.main()
