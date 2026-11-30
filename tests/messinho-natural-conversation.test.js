@@ -213,3 +213,45 @@ test('scratch conversation mode fails closed without provider fallback', async (
   assert.equal(result.provider_independent, true);
   assert.equal(providerCalled, false);
 });
+
+
+test('natural composer uses Qwen3.5 when explicitly enabled on a private inference service', async () => {
+  let scratchCalls = 0;
+  let request;
+  const env = {
+    MESSINHO_QWEN_ENABLED: 'true',
+    MESSINHO_QWEN_BASE_URL: 'http://vllm:8000/v1',
+    MESSINHO_QWEN_API_KEY: 'test-secret',
+    MESSINHO_QWEN_MODEL: 'Qwen/Qwen3.5-2B'
+  };
+  const result = await generateMessinhoNaturalConversationReply({
+    message: 'Hallo MESSINHO',
+    env,
+    scratchReplyImpl: async () => { scratchCalls += 1; throw new Error('must not fall back'); },
+    fetchImpl: async (url, options) => {
+      request = { url, body: JSON.parse(options.body) };
+      return { ok: true, json: async () => ({ choices: [{ message: { content: 'Hallo! Ich bin da.' } }] }) };
+    }
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.model, 'Qwen/Qwen3.5-2B');
+  assert.equal(result.provider, 'qwen3.5-self-hosted');
+  assert.equal(result.runtime, 'private-vllm');
+  assert.equal(request.url, 'http://vllm:8000/v1/chat/completions');
+  assert.equal(request.body.messages[0].role, 'system');
+  assert.equal(scratchCalls, 0);
+});
+
+test('natural composer fails closed when Qwen is enabled but unavailable', async () => {
+  let scratchCalls = 0;
+  const result = await generateMessinhoNaturalConversationReply({
+    message: 'Hallo',
+    env: { MESSINHO_QWEN_ENABLED: 'true', MESSINHO_QWEN_BASE_URL: 'http://vllm:8000/v1', MESSINHO_QWEN_API_KEY: 'test-secret' },
+    scratchReplyImpl: async () => { scratchCalls += 1; return { status: 'completed', content: 'Fallback' }; },
+    fetchImpl: async () => { throw new Error('inference down'); }
+  });
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.error_code, 'qwen_connection_failed');
+  assert.equal(result.provider, 'qwen3.5-self-hosted');
+  assert.equal(scratchCalls, 0);
+});

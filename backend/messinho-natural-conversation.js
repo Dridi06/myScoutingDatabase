@@ -5,6 +5,7 @@
  * change permissions, or authorize application actions.
  */
 import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
+import { generateMessinhoQwenReply, resolveMessinhoQwenConfig } from './messinho-qwen-runtime.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 import { buildMessinhoProjectKnowledgeContext } from './messinho-project-knowledge-context.js';
@@ -131,7 +132,7 @@ export async function generateMessinhoNaturalConversationReply({
   conversationMemoryContext=null,reasoningContext=null,pragmaticContext=null,
   responseCompositionContext=null,responseIntelligenceContext=null,reasoningIntelligenceContext=null,
   dialogueAdaptationContext=null,verificationFeedback=null,conversationContinuityContext=null,
-  userRole='scout',timeoutMs=18000,scratchReplyImpl=generateMessinhoScratchReply,env=process.env
+  userRole='scout',timeoutMs=18000,scratchReplyImpl=generateMessinhoScratchReply,env=process.env,fetchImpl=globalThis.fetch,qwenReplyImpl=generateMessinhoQwenReply
 }={}){
   const messages=buildMessinhoNaturalConversationMessages({
     message,history,linguisticContext,linguisticKnowledgeContext,projectKnowledgeSources,
@@ -139,12 +140,15 @@ export async function generateMessinhoNaturalConversationReply({
     responseCompositionContext,responseIntelligenceContext,reasoningIntelligenceContext,
     dialogueAdaptationContext,verificationFeedback,conversationContinuityContext,userRole
   });
-  // The only conversation-generation runtime is MESSINHO's own local worker.
-  // Legacy hosted-provider environment variables are intentionally ignored.
-  const completion = await scratchReplyImpl({ messages, linguisticContext: buildMessinhoScratchLinguisticContext(message, history, userRole), maxNewTokens:256,timeoutMs,env });
-  const provider = 'messinho-scratch';
-  const model = 'messinho-scratch';
-  const runtimeName = 'local-python';
+  // Qwen is used only when explicitly enabled and configured for a private self-hosted endpoint.
+  // If enabled but unavailable, fail closed; never silently fall back to another model.
+  const qwenEnabled = resolveMessinhoQwenConfig(env).enabled;
+  const completion = qwenEnabled
+    ? await qwenReplyImpl({ messages, env, fetchImpl })
+    : await scratchReplyImpl({ messages, linguisticContext: buildMessinhoScratchLinguisticContext(message, history, userRole), maxNewTokens:256,timeoutMs,env });
+  const provider = qwenEnabled ? 'qwen3.5-self-hosted' : 'messinho-scratch';
+  const model = qwenEnabled ? (completion?.model || 'Qwen/Qwen3.5-2B') : 'messinho-scratch';
+  const runtimeName = qwenEnabled ? 'private-vllm' : 'local-python';
   if (completion?.status !== 'completed') {
     return {
       status: completion?.status || 'unavailable',

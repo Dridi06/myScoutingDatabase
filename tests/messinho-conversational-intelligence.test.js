@@ -296,3 +296,51 @@ test('scratch cognitive mode preserves local worker unavailability without exter
   assert.equal(result.provider_independent, true);
   assert.equal(providerCalled, false);
 });
+
+
+test('cognitive router uses Qwen3.5 for semantic intent classification when explicitly enabled', async () => {
+  let scratchCalls = 0;
+  let request;
+  const env = {
+    MESSINHO_QWEN_ENABLED: 'true',
+    MESSINHO_QWEN_BASE_URL: 'http://vllm:8000/v1',
+    MESSINHO_QWEN_API_KEY: 'test-secret',
+    MESSINHO_QWEN_MODEL: 'Qwen/Qwen3.5-2B'
+  };
+  const result = await classifyMessinhoTurn({
+    message: 'Hallo, wie geht es dir?',
+    env,
+    scratchReplyImpl: async () => { scratchCalls += 1; throw new Error('must not fall back'); },
+    fetchImpl: async (url, options) => {
+      request = { url, body: JSON.parse(options.body) };
+      return {
+        ok: true,
+        json: async () => ({
+          choices: [{ message: { content: JSON.stringify({
+            intent: 'conversation', confidence: 0.96, reply: 'Hallo! Mir geht es gut.',
+            clarification_question: '', memory_items: []
+          }) } }]
+        })
+      };
+    }
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.decision.intent, 'conversation');
+  assert.equal(result.model_runtime, 'qwen3.5-self-hosted');
+  assert.equal(request.body.model, 'Qwen/Qwen3.5-2B');
+  assert.equal(scratchCalls, 0);
+});
+
+test('cognitive router fails closed when enabled Qwen runtime is unavailable', async () => {
+  let scratchCalls = 0;
+  const result = await classifyMessinhoTurn({
+    message: 'Hallo',
+    env: { MESSINHO_QWEN_ENABLED: 'true', MESSINHO_QWEN_BASE_URL: 'http://vllm:8000/v1', MESSINHO_QWEN_API_KEY: 'test-secret' },
+    scratchReplyImpl: async () => { scratchCalls += 1; return { status: 'completed', content: '{}' }; },
+    fetchImpl: async () => { throw new Error('inference down'); }
+  });
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.error_code, 'qwen_connection_failed');
+  assert.equal(result.model_runtime, 'qwen3.5-self-hosted');
+  assert.equal(scratchCalls, 0);
+});
