@@ -4977,3 +4977,58 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Source-Rights-, Inhalts-, Sprach- und Privacy-Freigaben für alle Trainingsrecords vervollständigen und den konsolidierten Korpus auf mindestens 5 Millionen exakte Tokens des eigenen Tokenizers erweitern.
 4. Erst danach Tokenizer fitten, eigenes Modell trainieren, Checkpoint integrieren und 100-Fälle-Benchmark ausführen.
 5. Für den Live-Pilot bleiben Render-Workspace-Auswahl, gesonderte Zustimmung zur read-only Wissensübergabe in `backend/server.js` und ein bereits freigegebener Staging-Testzugang erforderlich. Nach grünem CI/Sandbox und freigegebenem Modell erst deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
+
+
+## 199. Atomare, create-only Manifestpersistenz und striktes Manifest-Parsing — 2026-11-30
+
+### Gefundene Integritätslücke
+- `save_manifest()` schrieb Manifestdateien bisher direkt mit `Path.write_text()`. Ein abgebrochener Schreibvorgang konnte eine bestehende Manifestdatei teilweise überschreiben; ein symbolischer Link als Ziel konnte auf eine andere Datei verweisen.
+- `load_manifest()` lehnte doppelte JSON-Schlüssel bereits ab, gab bei fehlenden oder unbekannten Feldern aber teils uneinheitliche `KeyError`-/`TypeError`-Fehler zurück. Das erschwerte sichere, reproduzierbare Fehlerbehandlung.
+
+### Umsetzung
+- `save_manifest()` ist jetzt standardmäßig create-only. Es serialisiert zuerst vollständig, schreibt in eine temporäre Datei im Zielverzeichnis, flush/fsynct den Inhalt und installiert die Datei anschließend atomar mit `os.link()` ohne Clobber. Auch ein vorhandener oder defekter Symlink wird als belegter Zielpfad behandelt.
+- Bestehende Manifestdateien können nur mit dem expliziten `overwrite=True` ersetzt werden. Die Ersetzung nutzt `os.replace()` und tauscht den Verzeichniseintrag aus; ein Symlink-Ziel wird nicht verfolgt. Die bisherige Unterstützung zum Erzeugen fehlender Elternverzeichnisse bleibt erhalten.
+- Temporäre Manifestdateien werden mit restriktiven Standardberechtigungen erstellt. Dateiinhalt wird vor Installation synchronisiert; nach Möglichkeit wird zusätzlich das Zielverzeichnis synchronisiert.
+- `load_manifest()` prüft jetzt die Manifeststruktur vor der Dataclass-Konstruktion: fehlende Pflichtfelder, unbekannte Felder, nicht-stringförmiger `rights_status` und nicht als JSON-Array gespeicherte `language_tags` werden als kontrollierte `ValueError` abgewiesen. Optionale Dataclass-Standardwerte bleiben für ältere Manifeste zulässig; doppelte JSON-Schlüssel bleiben gesperrt.
+- Alle 47 Python-Dateien im `messinho-model`-Baum wurden auf `save_manifest()`-Aufrufe geprüft. Die fünf absichtlichen Wiederverwendungen derselben temporären Testmanifestpfade in drei Trainings-Testdateien übergeben jetzt explizit `overwrite=True`. Produkt-/Runtime-Code ruft `save_manifest()` nicht auf; es gibt daher keine unbeabsichtigte Änderung an produktiven Trainingsabläufen.
+
+### Regressionstests
+- Create-only-Standardmodus erhält vorhandene Zieldateien unverändert.
+- Explizites Überschreiben eines Symlinks ersetzt nur den Symlink-Eintrag; die referenzierte Zieldatei bleibt bytegenau unverändert.
+- Defekte Symlinks werden ebenfalls ohne Überschreibungsfreigabe abgewiesen.
+- Verschachtelte, noch nicht vorhandene Zielverzeichnisse werden wie bisher angelegt.
+- Fehlende Pflichtfelder und unbekannte Manifestfelder werden mit stabilen Validierungsfehlern zurückgewiesen.
+- Sämtliche Tests verwenden temporäre synthetische Dateien; kein Projektmanifest und kein Trainingsdatensatz wurde geändert.
+
+### CI-Nachweise für Code-HEAD `e8ea4672022e0ab92e79b1493ef3ff38ff894462`
+- Node Tests Run `46375167118`: completed/success, **1.062/1.062**.
+- Staging Branch CI Run `46375167105`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build bestanden.
+- Backend Syntax Run `46375167098`: completed/success.
+- Linguistic Context Contract für denselben Code-HEAD: completed/success, **8 Tests**.
+- From-scratch Model Tests Run `46375167139`: completed/success:
+  - Dataset-Governance **54 Tests**.
+  - Review-Queue/Review-Apply **28 Tests**.
+  - Tokenizer **9 Tests**.
+  - Architektur, synthetische Trainingspipeline, Checkpoint-Integrität, Benchmarks, Inferenz, Chat-Protokoll und lokaler Worker **173 Tests**.
+- Governed Pretraining Run `46375167104`: completed/success, **66 Tests**.
+- Insgesamt auf Code-HEAD `e8ea467`: **1.062 Node-Tests und 338 Python-Tests** erfolgreich.
+- Ein Zwischenlauf auf Commit `94c849ae` zeigte die erwartete API-Kompatibilitätsstelle: bestehende Trainings-Testfixtures verwendeten dieselbe Manifestdatei mehrfach. Die betroffenen fünf Testaufrufe wurden auf explizites `overwrite=True` umgestellt. Die Produkt-API blieb im sicheren create-only-Standardmodus. Der vollständige Testlauf auf `e8ea467` ist anschließend grün.
+- Isolated Engineering Sandbox Run `46375167097`, Job `141701122186`: zum Zeitpunkt dieser Dokumentation noch `in_progress`; der dedizierte Compiler-Image-Build läuft. Er wird nicht als bestanden gezählt. Der Sandbox-Baseline-Lauf wurde noch nicht erreicht; es wurde kein Staging-Evidence-Callback ausgeführt.
+
+### Modell-, Korpus- und Staging-Grenzen
+- Kein Projektmanifest, keine Dataset-JSONL und kein Review-Worksheet wurde geändert oder freigegeben. Der dokumentierte Draftbestand bleibt 65 Records mit ca. 2.576 geschätzten Whitespace-Tokens, 36/36 Sprach-/Task-Paaren in den Metadaten, aber weiterhin 0 freigegebenen Projekt-Trainingsrecords.
+- Kein Tokenizer-Fit auf freigegebenen Projektdaten, kein echtes Projektkorpus-Training und kein eigener freigegebener Produktcheckpoint.
+- Die erfolgreichen Trainings-/Checkpoint-/Worker-Tests verwenden ausschließlich synthetische temporäre Fixtures und sind kein Produktmodell-Nachweis.
+- Kein Render-Workspace wurde ausdrücklich bestätigt; deshalb kein Render-Service-Metadatenzugriff, kein Live-Commit-Abgleich und kein Deploy.
+- Die geschützte Chat-Route `backend/server.js` blieb unverändert. Die gesonderte Zustimmung zur read-only Wissensübergabe an Cognitive Router und Natural Composer fehlt weiterhin.
+- Ein bereits freigegebener authentifizierter Staging-Testzugang ist weiterhin nicht vorhanden. Der letzte dokumentierte Safe-Smoke bleibt Health-/401-Guard-Evidenz, nicht authentifizierte Modellgenerierung.
+- Kein OpenAI- oder anderer externer Modellprovider wurde als Runtime aktiviert.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung, kein Render-Deploy und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Isolated Engineering Sandbox für den aktuellen Code-HEAD vollständig abschließen; Docker-Build-/Runner-Probleme anhand der tatsächlichen Logs prüfen und nicht vorzeitig als bestanden werten.
+2. Rechte-/Provenienzfreigabe sowie echte Inhalts-, Sprach- und Privacy-Reviews der Drafts durch befugte Reviewer durchführen lassen. Keine Reviews, Identitäten oder Freigaben automatisch erzeugen.
+3. Den rechtengeprüften Korpus auf mindestens 5 Millionen exakte Tokens des eigenen Tokenizers erweitern und sechs Sprachprofile sowie alle 36 Sprach-/Task-Paare erneut nachweisen.
+4. Danach eigenen Tokenizer fitten, eigenes MESSINHO-Modell trainieren, Checkpoint-/Tokenizer-Integrität prüfen und den vollständigen 100-Fälle-Benchmark auf einem echten Projektcheckpoint ausführen.
+5. Für den Live-Pilot bleiben Render-Workspace-Auswahl, gesonderte Zustimmung zur gezielten read-only Wissensübergabe in `backend/server.js` und ein bereits freigegebener authentifizierter Staging-Testzugang erforderlich.
+6. Erst nach grüner CI und Sandbox, freigegebenem eigenem Checkpoint und geklärten Zugriffsfreigaben Staging deployen; danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
