@@ -26,6 +26,15 @@ MAX_CHECKPOINT_MANIFEST_BYTES = 1024 * 1024
 CHECKPOINT_SPOOL_MEMORY_BYTES = 16 * 1024 * 1024
 
 
+def _sha256(path: Path) -> str:
+    """Hash a completed local checkpoint file during checkpoint creation."""
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def _open_regular_file(path: Path, label: str):
     """Open one regular file without following its final path component."""
     flags = (
