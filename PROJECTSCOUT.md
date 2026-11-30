@@ -5087,3 +5087,62 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 4. Danach Tokenizer fitten, eigenes MESSINHO-Modell trainieren, Checkpoint-/Tokenizer-Integrität prüfen und den vollständigen 100-Fälle-Benchmark auf einem echten Projektcheckpoint ausführen.
 5. Für den Live-Pilot bleiben Render-Workspace-Auswahl, gesonderte Zustimmung zur gezielten read-only Wissensübergabe in `backend/server.js` und ein bereits freigegebener authentifizierter Staging-Testzugang erforderlich.
 6. Erst nach grüner CI und aktueller Sandbox, freigegebenem eigenem Checkpoint und geklärten Zugriffsfreigaben Staging deployen; danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
+
+## 201. Atomare Tokenizer-Artefakte und exakter Tokenizer-Token-Gate — 2026-11-30
+
+### Gefundene Lücken
+- Der eigene Byte-BPE-Tokenizer schrieb seine JSON-Datei bisher mit `Path.write_text()` direkt auf das Ziel. Dadurch konnten bestehende Artefakte versehentlich überschrieben werden; ein Symlink als Ziel konnte auf eine fremde Datei verweisen. Beim Laden wurden Symlinks ebenfalls verfolgt.
+- Die Trainingsrunner verwendeten für den verbindlichen Mindestumfang von 5 Millionen Tokens bislang eine Whitespace-Schätzung. Diese ist ausdrücklich nur ein Näherungswert und kann nicht den tatsächlichen Tokenumfang des gefitteten MESSINHO-Tokenizers belegen.
+
+### Umsetzung
+- `MessinhoTokenizer.save()` ist jetzt standardmäßig create-only. Die Serialisierung wird vollständig in einer restriktiv angelegten temporären Datei im Zielverzeichnis geschrieben, geflusht und synchronisiert. Die Installation erfolgt atomar über einen Hardlink ohne Überschreiben.
+- Ein vorhandener oder defekter Symlink wird als belegter Zielpfad behandelt. `overwrite=True` muss ausdrücklich gesetzt werden und ersetzt den Verzeichniseintrag atomar, ohne das Ziel eines vorhandenen Symlinks zu überschreiben.
+- `MessinhoTokenizer.load()` verlangt eine reguläre, nicht-symbolische Datei, verwendet `O_NOFOLLOW` sofern verfügbar, prüft den geöffneten Dateideskriptor mit `fstat`, begrenzt die gelesene Dateigröße und weist ungültiges UTF-8 zurück.
+- Die SFT- und Raw-Pretraining-Pipelines zählen nach dem Fit die tatsächlichen Corpus-Tokens mit dem Projekt-Tokenizer. BOS-/EOS-Rahmentokens werden nicht mitgezählt.
+- Der Mindestumfang wird jetzt gegen diesen exakten Tokenizer-Count geprüft, bevor die Tokenizerdatei gespeichert und bevor Modelltraining gestartet wird. Whitespace-Zählungen bleiben reine Diagnosewerte.
+- Raw Pretraining gibt exakte Tokenzahlen für alle sechs Sprachprofile sowie getrennt für Train- und Validation-Split aus. Die Zählung verwendet denselben auf dem Trainingssplit gefitteten Tokenizer.
+- `TRAINING_CORPUS_PLAN.md` definiert nun ausdrücklich die Messmethode des 5-Millionen-Pilot-Gates.
+
+### Regressionstests
+- Tokenizer: create-only-Standardmodus, Erhalt vorhandener Dateien, vorhandene und defekte Symlinks, explizites Ersetzen eines Symlink-Verzeichniseintrags, sichere Ladeverweigerung, Größenlimit und Bereinigung temporärer Dateien bei fehlgeschlagener atomarer Installation.
+- SFT-Training: Mindestumfang wird anhand exakter Tokenizer-Tokens geprüft; ein zu kleiner Korpus erzeugt weder Tokenizer noch Checkpoint.
+- Raw Pretraining: exakte Gesamt- und Sprachprofilzählung, Ausschluss von BOS/EOS sowie Grenztests unmittelbar unter und auf dem exakten Mindestwert.
+- Alle neuen Tests verwenden ausschließlich temporäre synthetische Fixtures. Es wurden keine Projekt-Datasets, Review-Dateien, Manifeste oder Produktartefakte geändert.
+
+### Code- und Dokumentationsstände
+- Tokenizer-Artefaktschutz: `e9506a8426af1f934f726d4fec5f74affb4c0527`; Regressionstests: `536488e705ff2caa3f51a803125cbc357b172c3a`.
+- Exakte SFT-Token-Gates: `ced1ed55242cc11a68339f473f564a12b3f828d0`, `e18278e8cf2e2118ac38067c1fc7aedac339388b`.
+- Exakte Raw-Pretraining-Gates und Sprachzählungen: `ab08959bc50f5fc6aa161d3ba75c5540cc3a0631`, `4534e3dcacf0eaa44093b9a59dec59f31c5430c9`.
+- Regressionen für beide Trainingspfade: `835d8abb152158af1f7ef39ff2eb0fa7c088bbea`, `de0278598c52157cdba7d93791eb0eb24da3c131`.
+- Messdefinition im Trainingsplan: `7cb62e0810852daf5692a97b8619da0b154e4ba6`.
+- Aktueller Dokumentations-HEAD vor diesem Eintrag: `7cb62e0810852daf5692a97b8619da0b154e4ba6`.
+
+### CI-Nachweise für Dokumentations-HEAD `7cb62e0` (Anwendungscode-HEAD `de02785`)
+- Node Tests Run `46390982216`: completed/success, **1.062 Tests**.
+- Staging Branch CI Run `46390982182`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build bestanden.
+- Backend Syntax Run `46390982117`: completed/success.
+- Linguistic Context Contract Run `46390982264`: completed/success, **8 Tests**.
+- From-scratch Model Tests Run `46390974603`: completed/success:
+  - Dataset-Governance **54 Tests**.
+  - Review-Queue/Review-Apply **28 Tests**.
+  - Tokenizer **15 Tests**.
+  - Architektur, Training, Checkpoint, Evaluation, Benchmark, Inferenz, Chat und Worker: **179 Tests** über die enthaltenen Sub-Suites.
+- Governed Pretraining Run `46390974263`: completed/success, **68 Tests**.
+- Die Workflow-Läufe wurden auf dem exakten Dokumentations-HEAD `7cb62e0` bzw. dem darin enthaltenen Anwendungscode-HEAD `de02785` geprüft. Es gab keine fehlgeschlagenen Testjobs.
+- Isolated Engineering Sandbox Run `46390974165` für Dokumentations-HEAD `7cb62e0` steht noch auf `pending`; der vorherige Sandbox-Lauf `46390876246` für Anwendungscode-HEAD `de02785` befand sich zuletzt im dedizierten Docker-Compiler-Image-Build. **Für den neuen exakten HEAD wird deshalb noch kein Sandbox-Erfolg behauptet.**
+
+### Korpus-, Modell- und Staging-Grenzen
+- Kein Datensatz wurde freigegeben, ergänzt, verändert oder trainiert. Der letzte dokumentierte Bestand bleibt 65 Draft-Records und ca. 2.576 geschätzte Whitespace-Tokens; 0 freigegebene Projekt-Trainingsrecords.
+- Die 36 Sprach-/Task-Paare sind Metadatenabdeckung, keine menschliche Qualitätsfreigabe. Source-Rights-, Inhalts-, Sprach- und Privacy-Reviews bleiben offen. Der mehrsprachige Manifestwert `PENDING_HASH_GENERATION` ist ein absichtlicher Finalisierungs-Platzhalter; der Readiness-Audit meldet deshalb einen Hash-Mismatch. Das ist kein Nachweis einer nachträglichen Datenbeschädigung und wird erst nach echter Review und finaler Datei-Freigabe ersetzt.
+- Kein Tokenizer-Fit auf freigegebenen Projektdaten, kein echtes Projekttraining und kein eigener freigegebener Produktcheckpoint. Die exakten Tokenzählungen in CI beziehen sich ausschließlich auf synthetische Testfixtures.
+- Kein Render-Workspace wurde ausdrücklich bestätigt; deshalb kein Render-Metadatenzugriff, kein Live-Commit-Abgleich und kein Deploy. Der letzte read-only Safe-Smoke bleibt der in Abschnitt 200 dokumentierte Health-/Auth-Guard-Nachweis; authentifizierte Modellgenerierung wurde nicht getestet.
+- Die geschützte Chat-Route `backend/server.js` blieb unverändert. Die gesonderte Zustimmung zur read-only Wissensübergabe an Cognitive Router und Natural Composer fehlt weiterhin. Ein bereits freigegebener authentifizierter Staging-Testzugang ist nicht vorhanden.
+- Kein OpenAI- oder anderer externer Modellprovider wurde aktiviert. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung, kein Render-Deploy und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Den aktuellen Sandbox-Lauf `46390974165` abschließen lassen; falls der Docker-Build fehlschlägt oder hängen bleibt, konkrete Runner-/Build-Logs untersuchen. Nicht vorzeitig als bestanden werten.
+2. Rechte-/Provenienzfreigabe sowie echte Inhalts-, Sprach- und Privacy-Reviews der Drafts durch befugte menschliche Reviewer durchführen lassen. Den multilingualen Manifest-Hash erst nach finaler, freigegebener Datei neu bilden.
+3. Einen ausreichend großen, deduplizierten, rechtengeprüften Korpus aufbauen; nach Tokenizer-Fit mindestens 5 Millionen exakte Inhaltstokens nachweisen und die sechs Sprachprofile sowie alle 36 Sprach-/Task-Paare prüfen.
+4. Danach eigenen Tokenizer/Checkpoint versioniert speichern, eigenes MESSINHO-Modell trainieren und den vollständigen 100-Fälle-Benchmark auf einem echten Projektcheckpoint ausführen.
+5. Für den Live-Pilot bleiben Render-Workspace-Auswahl, gesonderte Zustimmung zur gezielten read-only Wissensübergabe in `backend/server.js` und ein bereits freigegebener authentifizierter Staging-Testzugang erforderlich.
+6. Erst nach grüner CI und aktueller Sandbox, freigegebenem eigenem Checkpoint und geklärten Zugriffsfreigaben Staging deployen; danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
