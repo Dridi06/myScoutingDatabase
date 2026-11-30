@@ -5755,3 +5755,18 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 2. Weiterhin nur den eigenen Scratch-Checkpoint für Worker und Live-Benchmark akzeptieren, sobald ein tatsächlich freigegebener Korpus trainiert wurde.
 3. Rechte-/Provenienzfreigabe sowie menschliche Inhalts-, Sprach- und Privacy-Reviews abwarten; erst danach den exakten 5-Millionen-Tokenizer-Token-Gate ausführen.
 4. 100-Fälle-Benchmark mit dem echten eigenen Modell bestehen, bevor irgendein Staging-Deploy freigegeben wird.
+
+
+### Follow-up-Verifikation zu Meilenstein 213 — Dokumentations-HEAD 04d2a6e4d913bf443d34daef238fb6fc42c2374f
+
+- From-scratch-Modelltests Run 46472397950 auf diesem exakten HEAD: completed/success. Architektur-/Trainings-/Checkpoint-/Evaluation-/Inferenz-/Worker-Tests: 201; Dataset-Governance-/Review-Tests: 90; Tokenizer-Tests: 17.
+- Governed Pretraining Run 46472222267 auf dem identischen Code-HEAD ef8fc202 (der anschließende Commit 04d2a6e4 änderte ausschließlich PROJECTSCOUT.md): completed/success, 72 Tests.
+- Node Tests Run 46472397356: completed/success, 1.065/1.065 bestanden, 0 fehlgeschlagen.
+- Backend Syntax Run 46472397227: completed/success.
+- Staging Branch CI Run 46472222264 auf ef8fc202: completed/success, einschließlich Backend-Regression und Vite-Production-Build.
+- Linguistic Context Python Contract Run 46472233878 auf ef8fc202: completed/success.
+- Staging Safe-Smoke Run 46472398702 auf 04d2a6e4: completed/success. Zielhost `myscoutingdatabase-messinho-staging.onrender.com`; Health HTTP 200, Datenbank ok, Authentifizierung ready, MESSINHO Core provider-independent, external research ready, `local_model_status=not_configured`. Unauthentifizierter Chat HTTP 401, keine Datenmutation, authentifizierte Modellgenerierung nicht getestet.
+- Isolated Engineering Sandbox Run 46472397871 auf 04d2a6e4 ist beim Build des dedizierten Compiler-Images weiterhin in_progress. Er wird nicht als bestanden gewertet; die Sandbox-Verifikation bleibt bis zum terminalen Ergebnis offen.
+- Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Der Safe-Smoke prüft nur Health und die unauthentifizierte Auth-Grenze; er ist kein authentifizierter Chat- oder Modellnachweis.
+- Die Codeänderungen sind weiterhin auf Trainingskonfiguration, Trainingsstatus, Checkpoint-Provenienz, lokalen Worker, Live-Benchmark und deren Tests begrenzt. Keine Runtime- oder Datenbankänderung am laufenden Staging-Service.
+- Korpusstand unverändert: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 strukturelle Sprach-/Task-Paare, null freigegebene Trainingsrecords und kein eigener Produktcheckpoint.
