@@ -4861,3 +4861,21 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 1. Alle branch-spezifischen CI-/Sandbox-Workflows und den aktuellen PR-Status erneut vollständig erfassen.
 2. Kosten-Hardstop bis zu einer ausdrücklich freigegebenen, separat budgetierten Testphase dauerhaft aktiv lassen.
 3. Erst nach dokumentierter Tarif-/Datenschutzprüfung und ausdrücklich erteilter Testfreigabe einen minimalen, nicht vertraulichen Modelltest planen. Ohne diese Freigaben kein Cloudflare-Netzwerkaufruf.
+
+
+
+## 199. Vollständige Staging-Build-Prüfung für Qwen-Branch aktiviert — 2026-11-30
+
+- Audit der Workflows zeigte: Der bisherige PR-Workflow `messinho-backend-syntax.yml` prüft Syntax und `npm test`, aber nicht den Frontend-/Vite-Build.
+- `messinho-staging-ci.yml` war für den neuen Qwen-Branch nicht als Push-Workflow aktiviert und enthielt `feature/messinho-conversation-engine` nicht als PR-Ziel. Dadurch wurde der umfassendere Build für PR #60 nicht automatisch ausgeführt.
+- Workflow korrigiert: Push auf `feature/messinho-cloudflare-qwen38` startet jetzt den vollständigen Build; PRs mit Basis `feature/messinho-conversation-engine` starten denselben Workflow ebenfalls.
+- Der Workflow führt `npm run build` aus. Laut `package.json` umfasst dies `npm test`, Backend-Syntaxprüfungen, Skript-Syntaxprüfungen und den Vite-Produktionsbuild. Das ist CI-Buildvalidierung, kein Deployment.
+- Keine Cloudflare-Secrets werden benötigt oder gelesen; kein Cloudflare-Netzwerkaufruf wird ausgelöst.
+- Branch-Schutz ist für den Qwen-Branch aktuell nicht aktiviert (`protected=false`, erforderliche Statuschecks aus). PR #60 bleibt Draft/offen; kein Merge und kein Deploy.
+- Änderung auf dem isolierten Qwen-Branch; Production, Render und Supabase unangetastet.
+
+### Nächste Prüfschritte
+1. Den durch diese Workflow-Änderung ausgelösten vollständigen Build auf dem aktuellen Branch-Head abwarten und alle Jobs kontrollieren.
+2. Falls der Build fehlschlägt, Ursache isoliert beheben und erneut prüfen.
+3. Danach den Cloudflare-Tarif ausschließlich im Dashboard des Owners verifizieren. Bis dahin Kosten-Hardstop EIN, keine Secrets, keine Live-Anfragen.
+4. Vor Merge oder Staging-Deploy gesonderte Freigabe und unabhängige Sicherheits-/Datenschutzprüfung einholen.
