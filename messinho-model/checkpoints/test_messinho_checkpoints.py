@@ -2,6 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import torch
 
@@ -45,6 +46,33 @@ class CheckpointTests(unittest.TestCase):
             path.write_bytes(b"not-a-checkpoint")
             with self.assertRaises(FileNotFoundError):
                 verify_checkpoint(path)
+
+    def test_load_deserializes_the_exact_snapshot_that_was_verified(self):
+        model = MessinhoTransformer(self.config(), seed=11)
+        expected = model.token_embedding.weight.detach().clone()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "snapshot.pt"
+            save_checkpoint(path, model, 11)
+            restored = MessinhoTransformer(self.config(), seed=99)
+            real_torch_load = torch.load
+
+            def replace_path_after_snapshot(source, *args, **kwargs):
+                # Simulate a concurrent path mutation after verification has
+                # finished but before deserialization starts.
+                path.write_bytes(b"replaced after verification")
+                return real_torch_load(source, *args, **kwargs)
+
+            with patch(
+                "messinho_checkpoints.torch.load",
+                side_effect=replace_path_after_snapshot,
+            ):
+                state = load_checkpoint(path, restored)
+
+            self.assertEqual(state["step"], 11)
+            self.assertTrue(torch.equal(
+                expected, restored.token_embedding.weight.detach()
+            ))
+            self.assertEqual(path.read_bytes(), b"replaced after verification")
 
     def test_model_config_mismatch_is_rejected(self):
         model = MessinhoTransformer(self.config(), seed=1)

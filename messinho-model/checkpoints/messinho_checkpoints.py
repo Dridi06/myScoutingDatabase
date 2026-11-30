@@ -20,12 +20,131 @@ import torch
 CHECKPOINT_FORMAT = "messinho-checkpoint-v1"
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+MAX_CHECKPOINT_BYTES = 1024 * 1024 * 1024
+MAX_CHECKPOINT_MANIFEST_BYTES = 1024 * 1024
+CHECKPOINT_SPOOL_MEMORY_BYTES = 16 * 1024 * 1024
+
+
+def _open_regular_file(path: Path, label: str):
+    """Open one regular file without following its final path component."""
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NONBLOCK", 0)
+    )
+    try:
+        descriptor = os.open(str(path), flags)
+    except OSError as exc:
+        if exc.errno == getattr(os, "ELOOP", 40):
+            raise ValueError(f"{label} must be a regular non-symlink file") from exc
+        raise
+    try:
+        metadata = os.fstat(descriptor)
+        if not stat.S_ISREG(metadata.st_mode):
+            raise ValueError(f"{label} must be a regular non-symlink file")
+        return os.fdopen(descriptor, "rb")
+    except Exception:
+        os.close(descriptor)
+        raise
+
+
+def _read_manifest(stream, target: Path) -> dict[str, Any]:
+    raw = stream.read(MAX_CHECKPOINT_MANIFEST_BYTES + 1)
+    if len(raw) > MAX_CHECKPOINT_MANIFEST_BYTES:
+        raise ValueError("checkpoint manifest exceeds size limit")
+    manifest = json.loads(
+        raw.decode("utf-8"),
+        object_pairs_hook=_unique_manifest_object,
+    )
+    expected_fields = {
+        "format", "file", "sha256", "size_bytes", "step",
+        "created_at", "model_config", "tokenizer_sha256",
+    }
+    if not isinstance(manifest, dict) or set(manifest) != expected_fields:
+        raise ValueError("invalid checkpoint manifest shape")
+    if manifest.get("format") != CHECKPOINT_FORMAT:
+        raise ValueError("unsupported checkpoint manifest")
+    if manifest.get("file") != target.name:
+        raise ValueError("checkpoint manifest file mismatch")
+    step = manifest.get("step")
+    if isinstance(step, bool) or not isinstance(step, int) or step < 0:
+        raise ValueError("invalid checkpoint manifest step")
+    size_bytes = manifest.get("size_bytes")
+    if isinstance(size_bytes, bool) or not isinstance(size_bytes, int) or size_bytes <= 0:
+        raise ValueError("invalid checkpoint manifest size")
+    if not _is_sha256(manifest.get("sha256")):
+        raise ValueError("invalid checkpoint manifest SHA-256")
+    tokenizer_sha256 = manifest.get("tokenizer_sha256")
+    if tokenizer_sha256 is not None and not _is_sha256(tokenizer_sha256):
+        raise ValueError("invalid checkpoint manifest tokenizer SHA-256")
+    if manifest.get("model_config") is not None and not isinstance(manifest.get("model_config"), dict):
+        raise ValueError("invalid checkpoint manifest model configuration")
+    created_at = manifest.get("created_at")
+    if not isinstance(created_at, str) or not created_at.strip():
+        raise ValueError("invalid checkpoint manifest timestamp")
+    try:
+        parsed_timestamp = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("invalid checkpoint manifest timestamp") from exc
+    if parsed_timestamp.tzinfo is None or parsed_timestamp.utcoffset() is None:
+        raise ValueError("checkpoint manifest timestamp must include a timezone")
+    return manifest
+
+
+def _read_verified_checkpoint(
+    path: str | Path, *, keep_snapshot: bool
+) -> tuple[dict[str, Any], Any | None]:
+    """Verify a bounded checkpoint and optionally retain the exact verified bytes.
+
+    The snapshot prevents a path replacement or in-place edit between hashing
+    and torch.load from changing the bytes that are actually deserialized.
+    """
+    target = Path(path)
+    manifest_path = target.with_suffix(target.suffix + ".json")
+    snapshot = None
+    with _open_regular_file(target, "checkpoint") as checkpoint_stream, \\
+            _open_regular_file(manifest_path, "checkpoint manifest") as manifest_stream:
+        manifest = _read_manifest(manifest_stream, target)
+        initial_stat = os.fstat(checkpoint_stream.fileno())
+        if initial_stat.st_size > MAX_CHECKPOINT_BYTES:
+            raise ValueError("checkpoint exceeds size limit")
+        if initial_stat.st_size != manifest["size_bytes"]:
+            raise ValueError("checkpoint size mismatch")
+
+        if keep_snapshot:
+            snapshot = tempfile.SpooledTemporaryFile(
+                max_size=CHECKPOINT_SPOOL_MEMORY_BYTES,
+                mode="w+b",
+            )
+        digest = hashlib.sha256()
+        total_bytes = 0
+        try:
+            for chunk in iter(lambda: checkpoint_stream.read(1024 * 1024), b""):
+                total_bytes += len(chunk)
+                if total_bytes > MAX_CHECKPOINT_BYTES:
+                    raise ValueError("checkpoint exceeds size limit")
+                digest.update(chunk)
+                if snapshot is not None:
+                    snapshot.write(chunk)
+
+            final_stat = os.fstat(checkpoint_stream.fileno())
+            if total_bytes != manifest["size_bytes"]:
+                raise ValueError("checkpoint size mismatch")
+            if (initial_stat.st_dev, initial_stat.st_ino, initial_stat.st_size,
+                    initial_stat.st_mtime_ns, initial_stat.st_ctime_ns) != (
+                    final_stat.st_dev, final_stat.st_ino, final_stat.st_size,
+                    final_stat.st_mtime_ns, final_stat.st_ctime_ns):
+                raise ValueError("checkpoint changed during verification")
+            if digest.hexdigest() != manifest["sha256"]:
+                raise ValueError("checkpoint SHA-256 mismatch")
+            if snapshot is not None:
+                snapshot.flush()
+                snapshot.seek(0)
+            return manifest, snapshot
+        except Exception:
+            if snapshot is not None:
+                snapshot.close()
+            raise
 
 def _is_sha256(value: Any) -> bool:
     return (
@@ -159,58 +278,7 @@ def save_checkpoint(path: str | Path, model: torch.nn.Module, step: int,
 
 
 def verify_checkpoint(path: str | Path) -> dict[str, Any]:
-    target = Path(path)
-    manifest_path = target.with_suffix(target.suffix + ".json")
-    try:
-        target_mode = target.lstat().st_mode
-        manifest_mode = manifest_path.lstat().st_mode
-    except FileNotFoundError as exc:
-        raise FileNotFoundError("checkpoint or its manifest is missing") from exc
-    if not stat.S_ISREG(target_mode):
-        raise ValueError("checkpoint must be a regular non-symlink file")
-    if not stat.S_ISREG(manifest_mode):
-        raise ValueError("checkpoint manifest must be a regular non-symlink file")
-    manifest = json.loads(
-        manifest_path.read_text(encoding="utf-8"),
-        object_pairs_hook=_unique_manifest_object,
-    )
-    expected_fields = {
-        "format", "file", "sha256", "size_bytes", "step",
-        "created_at", "model_config", "tokenizer_sha256",
-    }
-    if not isinstance(manifest, dict) or set(manifest) != expected_fields:
-        raise ValueError("invalid checkpoint manifest shape")
-    if manifest.get("format") != CHECKPOINT_FORMAT:
-        raise ValueError("unsupported checkpoint manifest")
-    if manifest.get("file") != target.name:
-        raise ValueError("checkpoint manifest file mismatch")
-    step = manifest.get("step")
-    if isinstance(step, bool) or not isinstance(step, int) or step < 0:
-        raise ValueError("invalid checkpoint manifest step")
-    size_bytes = manifest.get("size_bytes")
-    if isinstance(size_bytes, bool) or not isinstance(size_bytes, int) or size_bytes <= 0:
-        raise ValueError("invalid checkpoint manifest size")
-    if not _is_sha256(manifest.get("sha256")):
-        raise ValueError("invalid checkpoint manifest SHA-256")
-    tokenizer_sha256 = manifest.get("tokenizer_sha256")
-    if tokenizer_sha256 is not None and not _is_sha256(tokenizer_sha256):
-        raise ValueError("invalid checkpoint manifest tokenizer SHA-256")
-    if manifest.get("model_config") is not None and not isinstance(manifest.get("model_config"), dict):
-        raise ValueError("invalid checkpoint manifest model configuration")
-    created_at = manifest.get("created_at")
-    if not isinstance(created_at, str) or not created_at.strip():
-        raise ValueError("invalid checkpoint manifest timestamp")
-    try:
-        parsed_timestamp = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise ValueError("invalid checkpoint manifest timestamp") from exc
-    if parsed_timestamp.tzinfo is None or parsed_timestamp.utcoffset() is None:
-        raise ValueError("checkpoint manifest timestamp must include a timezone")
-    actual_hash = _sha256(target)
-    if actual_hash != manifest["sha256"]:
-        raise ValueError("checkpoint SHA-256 mismatch")
-    if target.stat().st_size != size_bytes:
-        raise ValueError("checkpoint size mismatch")
+    manifest, _snapshot = _read_verified_checkpoint(path, keep_snapshot=False)
     return manifest
 
 
@@ -219,9 +287,13 @@ def load_checkpoint(path: str | Path, model: torch.nn.Module,
                     scheduler: Any | None = None,
                     map_location: str | torch.device = "cpu") -> dict[str, Any]:
     target = Path(path)
-    manifest = verify_checkpoint(target)
-    # Only load trusted project-created files: torch serialization uses pickle.
-    payload = torch.load(target, map_location=map_location, weights_only=True)
+    manifest, snapshot = _read_verified_checkpoint(target, keep_snapshot=True)
+    try:
+        # Deserialize the exact byte snapshot whose digest was just verified;
+        # never reopen the mutable checkpoint path after integrity validation.
+        payload = torch.load(snapshot, map_location=map_location, weights_only=True)
+    finally:
+        snapshot.close()
     if not isinstance(payload, dict) or payload.get("format") != CHECKPOINT_FORMAT:
         raise ValueError("unsupported checkpoint payload")
     # The sidecar is independently editable. Bind every loader-relevant field
