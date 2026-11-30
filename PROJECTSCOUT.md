@@ -5314,7 +5314,7 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
   - Eigener Tokenizer: 15 Tests erfolgreich.
   - Insgesamt **285 Python-Tests erfolgreich**.
 - Isolated Engineering Sandbox Run `46420669256` war bei der letzten Abfrage noch im dedizierten Compiler-Image-Build. Es wird kein Sandbox-Ergebnis für `7bbc8f8` behauptet; der Runner hat noch keinen Baseline-/Kandidatenlauf gemeldet.
-- Backend-Syntax- und Staging-Branch-CI-Workflows wurden durch diese ausschließlich Python-Evaluationsdateien betreffende Änderung nicht ausgelöst. Es wurde keine Backend-Runtime-Datei geändert.
+- Backend Syntax Push Run `46420669262` und PR Run `46420677330`: completed/success. Staging Branch CI Push Run `46420669202` und PR Run `46420677359`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build bestanden. Linguistic Context Contract PR Run `46420677291`: completed/success. Diese Prüfungen bestätigen die unveränderte Backend-Runtime; es wurde keine Backend-Runtime-Datei geändert.
 
 ### Read-only Korpus-Audit und Staging-Grenzen
 - Der Read-only Audit im From-scratch-Lauf bestätigt weiterhin 3 Draft-Datasets, 65 Records und **2.576 geschätzte Whitespace-Tokens** gegenüber dem 5-Millionen-Ziel. Das ist kein exakter Tokenizer-Count.
