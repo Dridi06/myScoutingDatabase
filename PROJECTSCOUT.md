@@ -4615,3 +4615,42 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Erst bei ausreichenden kostenlosen Ressourcen und separater Zustimmung die Staging-Variablen/Modelldatei konfigurieren. Bei nicht ausreichenden Ressourcen bleibt Qwen deaktiviert; kein Upgrade und keine Kosten.
 4. Nach grüner CI und genehmigter Konfiguration Qwen lokal laden, Health/Modellalias, deutschen und englischen Chat sowie 100-Fälle-Benchmark testen.
 5. Production bleibt unangetastet.
+
+
+## 191. Aktueller Pilot-Gate-Checkpoint und verbindliche Runtime-Zielsetzung — 2026-11-30
+
+### Branch- und CI-Abgleich
+- Aktueller Branch-HEAD: `a8451d8f31c2e1432addbf1e53ceb9df40d8425c`; der vorherige dokumentierte Checkpoint aus Abschnitt 190 wurde damit ohne Rücksprung fortgesetzt.
+- Push Node Tests Run `46331619942`, Job `141562534966`: completed/success; **1.062/1.062 Tests bestanden**, 0 fehlgeschlagen, 0 übersprungen.
+- Push Backend Syntax Run `46331619976`, Job `141562535008`: completed/success.
+- Push Staging Branch CI Run `46331620041`, Job `141562535430`: completed/success; Regression Suite und Vite-Production-Build bestanden.
+- PR-Checks auf demselben HEAD: Python-Linguistikvertrag Run `46331624007`, Backend-Syntax Run `46331624053`, Node Tests Run `46331624081` und Staging Branch CI Run `46331624042`: jeweils completed/success.
+- From-scratch-Modellworkflow Run `46331619923`: Dataset-Governance Job `141562534837` completed/success (43 Readiness- und 9 Review-Queue-Tests); Tokenizer Job `141562535179` completed/success (9 Tests); Architektur-/Training-/Evaluation-/Inference-/Worker-Job `141562535134` completed/success (164 Tests).
+- Isolated Engineering Sandbox Run `46331619931`, Job `141562535537`: completed/success; dediziertes Compiler-Image erfolgreich, isolierter Baseline-Lauf mit `MESSINHO_BASELINE_EXIT=0`, `MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed`. Der optionale Staging-Evidence-Callback wurde übersprungen; es fand dadurch keine Staging-Mutation statt.
+- Die CI-Ergebnisse belegen Build-, Vertrags-, Sicherheits- und synthetische Modelltests. Sie belegen weder ein trainiertes Modell noch Sprachqualität eines echten MESSINHO-Checkpoints.
+
+### Runtime-Ziel und tatsächlicher Modellstatus
+- Verbindliche Zielsetzung für den Pilot: **das eigene MESSINHO-Modell**. Kein OpenAI-Modell und kein gehosteter externer Ersatzdienst werden als Runtime verwendet.
+- Der eigene Scratch-Worker lädt ausschließlich explizit konfigurierte lokale MESSINHO-Checkpoint-/Tokenizer-Artefakte. Er hat keinen Zufallsgewichts-Fallback, kein Pretrained-Modell, keinen Netzwerkzugriff und keinen automatischen Download.
+- Fehlen die beiden eigenen Artefakte, meldet der Worker kontrolliert `scratch_model_artifacts_not_configured`; das ist der aktuelle dokumentierte Blocker, kein erfolgreicher Chat.
+- Qwen3.5 bleibt ein optionaler, lokal ausführbarer Evaluierungskandidat aus Abschnitt 190. Es ist kein freigegebener MESSINHO-Checkpoint und wird nicht als Pilot-Runtime aktiviert. Die bestehende Auswahl ist nur explizit per Environment-Variable möglich; deren tatsächlicher Staging-Wert wurde nicht ausgelesen.
+- Der Readiness-Audit im aktuellen From-scratch-Workflow meldet weiterhin `rights_status: pending` und ungefähr **639 Tokens gegenüber dem Mindestumfang von 5.000.000 Tokens**. Die 65 vorhandenen Entwurfs-/Kandidatenbeispiele bleiben Drafts bzw. pending review; weiterhin **0 freigegebene Trainingsdatensätze**, kein echter Tokenizer-Fit, kein Training und kein Checkpoint-Release.
+
+### Read-only Staging-Sicherheitsprobe
+- Safe-Smoke Run `46331620034`, Job `141562535475`: completed/success ausschließlich gegen `https://myscoutingdatabase-messinho-staging.onrender.com`.
+- `GET /api/health`: HTTP **200**; `local_model_status: not_configured`.
+- Unauthentifizierter `POST /api/agent/chat`: HTTP **401**, korrekt abgewiesen.
+- `authenticated_model_generation: not_tested`; kein authentifizierter Chat-Smoke.
+- Dies ist kein Render-Deploy und kein Nachweis des Live-Commits über die Render-API. Service-Konfiguration, Ressourcen, Deployment-Commit und authentifizierte Modellantwort bleiben ungeprüft.
+
+### Harte Freigaben und nächste Schritte
+1. Render-Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) wurde bei der Workspace-Auflistung gefunden, aber nicht ausdrücklich vom Owner bestätigt. Bis zur Bestätigung keine Render-Service-Leseaktion und kein Deploy.
+2. Die Änderung an der geschützten Route `backend/server.js` bleibt ausstehend: ausschließlich read-only die bereits vorhandenen, rights-geprüften Wissensgraph-/Domain-Ergebnisse laden und als `projectKnowledgeSources` an Cognitive Router und Natural Composer übergeben. Dafür ist weiterhin eine ausdrückliche Freigabe zur Änderung dieser Chat-Route erforderlich. Keine Migration, RLS-/Grant-Änderung oder Datenmutation ist vorgesehen.
+3. Für einen eigenen Modellcheckpoint sind eine dokumentierte Rechtefreigabe, vollständige Record-Metadaten, echte sprachkundige Reviews mit Review-Nachweisen und ein ausreichender, konsolidierter Korpus erforderlich. Vorhandene Drafts dürfen nicht umdeklariert oder synthetisch als freigegeben behandelt werden.
+4. Ein authentifizierter Staging-Chat-Smoke benötigt einen vom Owner freigegebenen Testzugang und isolierte Testdaten. Es werden weder Testkonten erstellt noch produktive oder Staging-Daten verändert, solange dies nicht ausdrücklich freigegeben ist.
+5. Erst nach vollständiger grüner CI, terminaler Sandbox-Prüfung, freigegebenem eigenem Checkpoint/Tokenizer, bestätigtem Workspace und freigegebenem Testzugang darf der bestehende Staging-Service kontrolliert deployt und anhand Live-Commit, Health und authentifiziertem Chat-Smoke abgenommen werden. Production bleibt unangetastet.
+
+### Sicherheitsbilanz dieses Checkpoints
+- Keine Render-Änderung oder Deploy-Aktion.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung.
+- Keine Änderung an Production.
