@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
-import hashlib
 import json
 import os
 import re
@@ -26,7 +25,7 @@ sys.path[:0] = [
 ]
 
 from messinho_task_benchmark import (
-    evaluate_response, load_benchmark, validate_benchmark_cases,
+    evaluate_response, load_benchmark_with_sha256, validate_benchmark_cases,
 )
 
 
@@ -46,12 +45,12 @@ def resolve_benchmark_version(benchmark_path: Path) -> str:
     return f"messinho-dialogue-task-benchmark-{match.group(1)}"
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def _assert_same_checkpoint_manifest(
+    verified: dict[str, Any], loaded: Any
+) -> None:
+    """Refuse to report a model different from the checkpoint verified first."""
+    if not isinstance(loaded, dict) or loaded != verified:
+        raise ValueError("checkpoint changed between verification and loading")
 
 
 def build_messages(case: dict[str, Any]) -> list[dict[str, str]]:
@@ -144,17 +143,19 @@ def load_local_model(checkpoint_path: Path, tokenizer_path: Path):
     from messinho_chat import generate_chat
 
     manifest = verify_checkpoint(checkpoint_path)
-    tokenizer_hash = sha256_file(tokenizer_path)
+    tokenizer, tokenizer_hash = MessinhoTokenizer.load_with_sha256(tokenizer_path)
     if manifest.get("tokenizer_sha256") != tokenizer_hash:
         raise ValueError("checkpoint tokenizer hash does not match supplied tokenizer")
 
     config = validate_model_config(manifest.get("model_config"))
-    tokenizer = MessinhoTokenizer.load(tokenizer_path)
     if tokenizer.vocab_size > config.vocab_size:
         raise ValueError("tokenizer vocabulary exceeds model vocabulary")
 
     model = MessinhoTransformer(config)
     checkpoint_info = load_checkpoint(checkpoint_path, model, map_location="cpu")
+    loaded_manifest = checkpoint_info.get("manifest")
+    _assert_same_checkpoint_manifest(manifest, loaded_manifest)
+    manifest = loaded_manifest
     validate_completed_training_checkpoint(checkpoint_info)
     model.eval()
     metadata = {
@@ -221,7 +222,7 @@ def main() -> int:
 
     if not 1 <= args.max_new_tokens <= 256:
         parser.error("--max-new-tokens must be between 1 and 256")
-    cases = load_benchmark(args.benchmark)
+    cases, benchmark_sha256 = load_benchmark_with_sha256(args.benchmark)
     benchmark_version = resolve_benchmark_version(args.benchmark)
     generate, model_metadata = load_local_model(args.checkpoint, args.tokenizer)
     result = evaluate_cases(cases, lambda messages: generate(messages, args.max_new_tokens))
@@ -232,7 +233,7 @@ def main() -> int:
         "benchmark": {
             "version": benchmark_version,
             "path": str(args.benchmark),
-            "sha256": sha256_file(args.benchmark),
+            "sha256": benchmark_sha256,
             "case_count": len(cases),
         },
         "model": model_metadata,
