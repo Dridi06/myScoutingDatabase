@@ -240,6 +240,22 @@ test('reports only local artifact presence and does not claim model weights are 
   });
   assert.deepEqual(result, { status: 'artifacts_present', artifacts_present: true });
 });
+test('does not report symlinked checkpoint, tokenizer or manifest as present', async () => {
+  const env = {
+    MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt',
+    MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json'
+  };
+  for (const linkedPath of ['/local/model.pt', '/local/tokenizer.json', '/local/model.pt.json']) {
+    const result = await inspectMessinhoScratchArtifacts({
+      env,
+      statImpl: async path => path === linkedPath
+        ? { isFile: () => false, isSymbolicLink: () => true, size: 1024 }
+        : { isFile: () => true, isSymbolicLink: () => false, size: 1024 }
+    });
+    assert.deepEqual(result, { status: 'invalid_artifacts', artifacts_present: false }, linkedPath);
+  }
+});
+
 test('does not report missing or oversized local artifacts as present', async () => {
   const missing = await inspectMessinhoScratchArtifacts({
     env: { MESSINHO_SCRATCH_CHECKPOINT: '/local/model.pt', MESSINHO_SCRATCH_TOKENIZER: '/local/tokenizer.json' },
