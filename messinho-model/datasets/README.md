@@ -156,3 +156,17 @@ The worksheet is a review aid only. All source manifests and JSONL files remain 
 ## Spreadsheet-safe review export
 
 The review queue CSV is intended to be opened in spreadsheet applications. Before writing the CSV, the exporter prefixes text cells whose first meaningful character is `=`, `+`, `-`, or `@` with an apostrophe. Leading whitespace, control characters, and a UTF-8 BOM are considered when detecting the first meaningful character. This prevents untrusted draft text or reviewer notes from being interpreted as formulas. The JSONL source, in-memory review rows, and their SHA-256 identities are not changed; neutralization applies only to the CSV presentation layer. Numeric values remain numeric.
+
+
+## Combined multilingual corpus readiness
+
+The collection audit combines partial language batches for aggregate token and coverage accounting without relaxing any component dataset's rights, provenance, privacy, hash, or human-review checks. Run it from this directory:
+
+```bash
+python messinho_corpus_collection_readiness.py \
+  --dataset-manifest synthetic_dialogue_v0_1.jsonl=synthetic_dialogue_v0_1.manifest.json \
+  --dataset-manifest authored_dialogue_draft_v0_1.jsonl=authored_dialogue_draft_v0_1.manifest.json \
+  --dataset-manifest multilingual_dialogue_draft_v0_1.jsonl=multilingual_dialogue_draft_v0_1.manifest.json
+```
+
+Every dataset/manifest pair is checked independently. The collection then aggregates all six language profiles, all six task categories and all 36 language/task combinations, applies the 5-million-token minimum to the combined collection, and blocks duplicate dataset IDs or duplicate normalized records across batches. It is report-only by default; `--require-trainable` returns a non-zero exit code unless every collection and component gate passes. It never merges or rewrites source files, approves data, fits a tokenizer or starts training. The legacy review-queue copy is deliberately excluded because it duplicates the original 17-record source batch.
