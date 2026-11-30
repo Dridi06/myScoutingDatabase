@@ -151,3 +151,8 @@ Every record remains `pending_review`. Use `LANGUAGE_REVIEW_GUIDE.md` and the de
 A deterministic export of the three current draft inputs is committed as `review_queue_v0_1.csv` (65 records: 17 legacy synthetic examples, 24 German/English authored drafts, 24 multilingual drafts). It follows the review exporter field contract and includes stable record IDs, canonical-record SHA-256, text SHA-256, source/line identity, independent content/language/privacy/source-rights review fields, and the complete draft text.
 
 The worksheet is a review aid only. All source manifests and JSONL files remain unchanged; no reviewer identities, review references, approvals, rights statuses or hashes were filled in. Missing review/rights metadata remains visibly missing or pending. Re-export after any source-record change and do not treat this committed snapshot as current if the source JSONL files change.
+
+
+## Spreadsheet-safe review export
+
+The review queue CSV is intended to be opened in spreadsheet applications. Before writing the CSV, the exporter prefixes text cells whose first meaningful character is `=`, `+`, `-`, or `@` with an apostrophe. Leading whitespace, control characters, and a UTF-8 BOM are considered when detecting the first meaningful character. This prevents untrusted draft text or reviewer notes from being interpreted as formulas. The JSONL source, in-memory review rows, and their SHA-256 identities are not changed; neutralization applies only to the CSV presentation layer. Numeric values remain numeric.

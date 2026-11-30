@@ -154,5 +154,47 @@ class ReviewQueueTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate JSON key: text"):
                 build_rows([path])
 
+    def test_csv_export_neutralizes_formula_cells_without_changing_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            records = [
+                {
+                    "text": '=HYPERLINK("https://example.invalid","open")',
+                    "review_notes": "   +SUM(1,1)",
+                    "source_attribution": "\\t@SUM(1,1)",
+                },
+                {
+                    "text": "-cmd-like text",
+                    "review_notes": "\\r=1+1",
+                    "source_attribution": "ordinary attribution",
+                },
+            ]
+            path = self.write_dataset(root, "untrusted-draft.jsonl", records)
+            before = path.read_bytes()
+            rows = build_rows([path])
+
+            # The in-memory review data and source JSONL remain exact; only the
+            # spreadsheet-facing CSV representation is neutralized.
+            self.assertEqual(rows[0]["review_text"], records[0]["text"])
+            self.assertEqual(path.read_bytes(), before)
+            output = root / "safe-review-queue.csv"
+            write_csv(rows, output)
+            with output.open(encoding="utf-8", newline="") as stream:
+                exported = list(csv.DictReader(stream))
+
+            self.assertEqual(exported[0]["review_text"], "'" + records[0]["text"])
+            self.assertEqual(exported[0]["review_notes"], "'" + records[0]["review_notes"])
+            self.assertEqual(
+                exported[0]["source_attribution"],
+                "'" + records[0]["source_attribution"],
+            )
+            self.assertEqual(exported[1]["review_text"], "'" + records[1]["text"])
+            self.assertEqual(exported[1]["review_notes"], "'" + records[1]["review_notes"])
+            self.assertEqual(
+                exported[1]["source_attribution"], records[1]["source_attribution"]
+            )
+            self.assertEqual(exported[0]["line_number"], "1")
+
+
 if __name__ == "__main__":
     unittest.main()

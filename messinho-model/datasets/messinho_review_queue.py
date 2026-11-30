@@ -67,6 +67,26 @@ def _csv_value(value: Any) -> str:
     return str(value)
 
 
+def _spreadsheet_safe_cell(value: Any) -> Any:
+    """Keep untrusted text cells from being evaluated as spreadsheet formulas."""
+    if not isinstance(value, str) or not value:
+        return value
+
+    # Spreadsheet applications may ignore leading whitespace/control characters
+    # before interpreting a formula. Prefix the original cell with an apostrophe
+    # when its first meaningful character is a formula trigger.
+    index = 0
+    while index < len(value) and (
+        value[index].isspace()
+        or ord(value[index]) < 0x20
+        or value[index] == "\ufeff"
+    ):
+        index += 1
+    if index < len(value) and value[index] in "=+-@":
+        return "'" + value
+    return value
+
+
 def build_rows(dataset_paths: list[Path]) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for dataset_path in dataset_paths:
@@ -158,7 +178,14 @@ def write_csv(
     try:
         writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
         writer.writeheader()
-        writer.writerows(rows)
+        safe_rows = (
+            {
+                field: _spreadsheet_safe_cell(row.get(field, ""))
+                for field in FIELDS
+            }
+            for row in rows
+        )
+        writer.writerows(safe_rows)
     finally:
         if output:
             stream.close()

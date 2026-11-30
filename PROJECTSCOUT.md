@@ -4731,3 +4731,40 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Kein Cloudflare-Token erstellt oder gespeichert; keine Kostenpflicht aktiviert.
 - Kein Render-Zugriff, keine Render-Environment-Änderung, kein Deploy, keine Supabase-Änderung und kein Production-Eingriff.
 - Die bestehende Qwen3.5-lokale Implementierung bleibt unverändert und inaktiv, bis eine getrennte Entscheidung nach dem Cloudflare-Test getroffen wird.
+
+
+
+## 194. Spreadsheet-sichere Review-Queue und verbindliche Runtime-Grenze — 2026-11-30
+
+### Gefundene Sicherheitslücke
+- Die deterministische CSV-Review-Queue übernahm untrusted Draft-Texte und Reviewer-Felder unverändert in eine Tabellenkalkulationsdatei.
+- Textzellen, die mit `=`, `+`, `-` oder `@` beginnen (auch nach führenden Leerzeichen, Steuerzeichen oder UTF-8-BOM), können von Spreadsheet-Anwendungen als Formeln interpretiert werden. Das ist eine Formula-Injection-Grenze beim Öffnen der Review-Datei, nicht ein Trainings- oder Modellfehler.
+
+### Umsetzung
+- `messinho-model/datasets/messinho_review_queue.py` neutralisiert jetzt ausschließlich die CSV-Ausgabe: gefährliche Textzellen erhalten vor dem ursprünglichen Inhalt ein Apostroph.
+- Die Quell-JSONL-Dateien, die in-memory Review-Zeilen und die SHA-256-Identitäten bleiben unverändert. Numerische Werte werden nicht in Text umgewandelt.
+- Regressionstest deckt `=`, `+`, `-`, `@`, führende Leerzeichen und Steuerzeichen ab und verifiziert, dass die Quell-Datei unverändert bleibt.
+- Die Dataset-README dokumentiert die Sicherheitsgrenze.
+
+### Runtime-Ziel — verbindliche Klarstellung
+- Die aktuelle Projektvorgabe des Owners ist maßgeblich: MESSINHO soll sein eigenes, aus dem eigenen freigegebenen Korpus trainiertes Modell verwenden. Kein OpenAI-Modell und kein gehosteter externer Ersatzdienst wird als Runtime eingesetzt.
+- Abschnitt 193 bleibt als historische technische Prüfung dokumentiert, stellt aber keine Freigabe zur Provider-Integration oder zum Einsatz von Cloudflare Workers AI dar. Dieser Meilenstein fügt keinerlei Cloudflare-/OpenAI-Runtime, API-Adapter, Secret oder Environment-Konfiguration hinzu.
+- Das eigene Modell bleibt blockiert, solange Rechtefreigabe, vollständige Sprach-/Aufgabenabdeckung, menschliche Reviews und ein ausreichender konsolidierter Korpus fehlen. Es wurde kein Training und kein Checkpoint-Release ausgelöst.
+
+### Sicherheits- und Änderungsumfang
+- Geänderte Dateien: Review-Queue-Exporter, zugehörige Tests, Dataset-README und dieses Projektdokument.
+- Keine Änderung an `backend/server.js`, Supabase, RLS/Grants, Daten, Testkonten, Secrets, Environment-Variablen, Render-Konfiguration oder Production.
+- Kein Deploy. Die bestehende Staging-Safe-Smoke-Prüfung bleibt ein reiner Health-/401-Guard und ist kein authentifizierter Modell-Chat.
+
+### CI-Abnahme dieses Meilensteins
+- Vorheriger Branch-HEAD `7ad6e9b0991fdf71cf2eb95ce08948ac1a66bac9`: Node-Tests, Backend-Syntax, Staging-Branch-CI, From-scratch-Modelltests, isolierte Engineering-Sandbox und read-only Staging-Safe-Smoke jeweils completed/success.
+- From-scratch-Modelltests: Architektur-/Inference-/Worker-Job, Tokenizer-Job und Dataset-Governance-/Review-Queue-Job jeweils completed/success.
+- Isolierte Sandbox: Baseline Exit 0 und `MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed`; der optionale Staging-Evidence-Callback wurde übersprungen.
+- Die CI für den neuen Formula-Injection-Fix muss nach dem Commit erneut vollständig abgeschlossen sein; Ergebnisse werden nicht vorweggenommen.
+
+### Nächste Schritte
+1. Neue CI-Läufe vollständig abwarten und gegebenenfalls nur konkret fehlschlagende Tests korrigieren.
+2. Rechte- und Sprachreviews der bestehenden Drafts mit echten Review-Nachweisen durchführen lassen; keine automatische Klassifizierung als Freigabe behandeln.
+3. Den rechtengeprüften Korpus konsolidieren und erneut gegen 5-Millionen-Token-Ziel, sechs Sprachprofile und 36 Sprach-/Aufgaben-Kombinationen prüfen.
+4. Danach eigenes Scratch-Modell trainieren, Checkpoint/Tokenizer verifizieren und 100-Fälle-Benchmark ausführen.
+5. Für Render-Service-Lesezugriff und geschützte Chat-Routenänderung bleiben die separat erforderlichen Freigaben offen. Bis dahin kein Render-Deploy. Production bleibt unangetastet.
