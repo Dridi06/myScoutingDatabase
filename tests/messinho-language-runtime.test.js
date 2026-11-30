@@ -64,7 +64,7 @@ test('explicit Cloudflare Qwen 3.8 selection uses the hosted adapter without loc
   let cloudflareCalls = 0;
   const result = await generateMessinhoLanguageReply({
     messages: [{ role: 'user', content: 'Hallo' }],
-    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.8-cloudflare' },
+    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.8-cloudflare', MESSINHO_CLOUDFLARE_COST_HARDSTOP: 'false', MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED: 'true' },
     scratchReplyImpl: async () => { scratchCalls += 1; throw new Error('must not fall back'); },
     cloudflareQwenReplyImpl: async () => {
       cloudflareCalls += 1;
@@ -84,7 +84,7 @@ test('Cloudflare Qwen 3.8 failure remains closed without local or alternate-prov
   let scratchCalls = 0;
   const result = await generateMessinhoLanguageReply({
     messages: [{ role: 'user', content: 'Hallo' }],
-    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.8-cloudflare' },
+    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.8-cloudflare', MESSINHO_CLOUDFLARE_COST_HARDSTOP: 'false', MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED: 'true' },
     scratchReplyImpl: async () => { scratchCalls += 1; return { status: 'completed', content: 'fallback' }; },
     cloudflareQwenReplyImpl: async () => ({ status: 'unavailable', error_code: 'qwen_cloudflare_token_missing' })
   });
@@ -92,4 +92,17 @@ test('Cloudflare Qwen 3.8 failure remains closed without local or alternate-prov
   assert.equal(result.error_code, 'qwen_cloudflare_token_missing');
   assert.equal(result.engine, 'qwen3.8-cloudflare');
   assert.equal(scratchCalls, 0);
+});
+
+
+test('Cloudflare cost hardstop blocks dispatcher before any provider invocation', async () => {
+  let cloudflareCalls = 0;
+  const result = await generateMessinhoLanguageReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.8-cloudflare' },
+    cloudflareQwenReplyImpl: async () => { cloudflareCalls += 1; return { status: 'completed', content: 'must not run' }; }
+  });
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.error_code, 'qwen_cloudflare_cost_hardstop_active');
+  assert.equal(cloudflareCalls, 0);
 });
