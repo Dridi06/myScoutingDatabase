@@ -83,6 +83,45 @@ class TrainingTests(unittest.TestCase):
             self.assertEqual(result["steps_completed"], 2)
             self.assertEqual(manifest["step"], result["steps_completed"])
 
+    def test_training_config_rejects_invalid_numeric_types_and_non_finite_values(self):
+        invalid_configs = (
+            {"seed": True},
+            {"seed": -1},
+            {"batch_size": True},
+            {"batch_size": 1.5},
+            {"max_steps": 1.5},
+            {"validation_interval": False},
+            {"checkpoint_interval": 0.5},
+            {"gradient_accumulation_steps": True},
+            {"warmup_steps": False},
+            {"patience": 1.0},
+            {"learning_rate": float("nan")},
+            {"learning_rate": float("inf")},
+            {"weight_decay": float("nan")},
+            {"gradient_clip_norm": float("inf")},
+            {"min_learning_rate_ratio": float("nan")},
+            {"min_learning_rate_ratio": 0.0},
+            {"min_learning_rate_ratio": 1.1},
+        )
+        for overrides in invalid_configs:
+            with self.subTest(overrides=overrides):
+                with self.assertRaises(ValueError):
+                    TrainingConfig(**overrides).validate()
+
+        # Integral values remain accepted for floating-point hyperparameters.
+        TrainingConfig(
+            learning_rate=1, weight_decay=0, gradient_clip_norm=1,
+            min_learning_rate_ratio=1,
+        ).validate()
+
+    def test_document_split_rejects_non_finite_fraction_and_non_integer_seed(self):
+        for fraction in (float("nan"), float("inf"), True, "0.2"):
+            with self.subTest(fraction=fraction):
+                with self.assertRaises(ValueError):
+                    split_documents(["one", "two"], validation_fraction=fraction)
+        with self.assertRaises(ValueError):
+            split_documents(["one", "two"], seed=1.5)
+
     def test_invalid_config_and_missing_split_are_rejected(self):
         with self.assertRaises(ValueError):
             TrainingConfig(batch_size=0).validate()
