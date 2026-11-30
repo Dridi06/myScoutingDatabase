@@ -4832,3 +4832,32 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Die ASI-Spielersuche und Spieleranalyse bleiben vorerst bewusst auf der bisherigen eigenen Runtime. Diese Datenflüsse werden erst nach separater Datenschutz-/Datenübermittlungsprüfung an einen externen Anbieter angebunden.
 - Aktueller Branch: `feature/messinho-cloudflare-qwen38`; PR #60 bleibt Draft und offen. Der neueste CI-Lauf muss vollständig abgeschlossen sein.
 - Kein Secret, keine Cloudflare-Anfrage, keine Tarifänderung, kein Render-/Supabase-Eingriff, kein Deploy, kein Merge und kein Production-Eingriff.
+
+
+
+## 198. Kosten-Hardstop- und CI-Nachprüfung — 2026-11-30
+
+### Read-only Codeprüfung
+- Geprüfter PR: #60, Branch `feature/messinho-cloudflare-qwen38`, Head `9bc0509115c359edad4417a2f3b9e1227cff51f4`; weiterhin Draft und offen, Basis `feature/messinho-conversation-engine`.
+- Der Adapter `backend/messinho-cloudflare-qwen38-runtime.js` prüft Modellwahl, Hardstop, Free-Tier-Bestätigung, Account-ID, Token und HTTPS-Host-Allowlist vor dem Netzwerkaufruf. Ausgabe ist begrenzt; der Request ist nicht streamend und enthält keine automatische Retry-Schleife.
+- Der zentrale Dispatcher blockiert Qwen 3.8, solange Hardstop aktiv oder Free-Tier-Bestätigung nicht ausdrücklich gesetzt ist. Der Adapter prüft dieselben Gates nochmals unmittelbar vor `fetch`.
+- `.env.example` enthält Hardstop `true`, Free-Bestätigung `false` und leere Account-/Token-Platzhalter.
+- Der Chat-Endpunkt verwendet den zentralen Dispatcher für den freien Sprachdialog. ASI-Spielersuche und Spieleranalyse bleiben von Cloudflare getrennt.
+- Die Runtime-Tests prüfen ausdrücklich, dass bei Standard-Hardstop trotz gültiger Test-Zugangsdaten kein `fetch` ausgeführt wird. Der HTTP-Regressionstest setzt Qwen als ausgewählt, lässt den Hardstop aktiv und entfernt Credentials.
+
+### CI-Nachweis auf dem aktuellen Head
+- GitHub Actions Run `46342769457`, Job `backend-syntax`: completed/success auf Head `9bc0509115c359edad4417a2f3b9e1227cff51f4`.
+- Der Job hat Syntaxprüfungen und `npm test` erfolgreich abgeschlossen.
+- Ein vorheriger Lauf `46342729866` auf einem Zwischenstand schlug im Schritt `npm test` fehl; der nachfolgende Lauf auf dem aktuellen Head ist erfolgreich. Den Zwischenstandsfehler nicht als aktuellen Fehler werten.
+- Für den aktuellen Head wurde in der abgefragten Check-Run-Liste nur dieser eine Check gefunden. Eine vollständige CI-/Sandbox-Freigabe ist damit nicht nachgewiesen.
+
+### Kosten- und Freigabegrenze
+- Es wurde kein echter Cloudflare-Request ausgeführt. Die Testantworten stammen ausschließlich aus gemockten `fetch`-Implementierungen.
+- Das Environment-Gate `MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED=true` ist nur eine manuelle Behauptung und keine technische Prüfung des Cloudflare-Tarifs. Der Adapter kann eine spätere Tarifänderung oder ein Paid-Upgrade nicht erkennen.
+- Für verbindliche 0-Euro-Inferenz bleibt deshalb Hardstop `true`; keine Cloudflare-Secrets hinterlegen, keine Gate-Deaktivierung, keine Live-Anfrage. Selbst ein bestätigter Free-Tarif bedeutet nur Nutzung innerhalb der tatsächlichen Gratisgrenze, nicht unbegrenzte Nutzung.
+- Kein Merge, kein Render-/Supabase-Zugriff, kein Deploy, keine Änderung von Secrets/Environment und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Alle branch-spezifischen CI-/Sandbox-Workflows und den aktuellen PR-Status erneut vollständig erfassen.
+2. Kosten-Hardstop bis zu einer ausdrücklich freigegebenen, separat budgetierten Testphase dauerhaft aktiv lassen.
+3. Erst nach dokumentierter Tarif-/Datenschutzprüfung und ausdrücklich erteilter Testfreigabe einen minimalen, nicht vertraulichen Modelltest planen. Ohne diese Freigaben kein Cloudflare-Netzwerkaufruf.
