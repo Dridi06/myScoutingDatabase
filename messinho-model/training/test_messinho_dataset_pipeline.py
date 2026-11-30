@@ -3,8 +3,10 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 import torch
 
+import messinho_dataset_pipeline
 from messinho_dataset_manifest import DatasetManifest, RightsStatus, save_manifest
 from messinho_dataset_pipeline import prepare_training_dataset
 from messinho_pretraining_pipeline import prepare_pretraining_dataset
@@ -209,6 +211,43 @@ class DatasetPipelineTests(unittest.TestCase):
                                      encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "content hash"):
             prepare_training_dataset(self.manifest_path, self.dataset_path)
+
+    def test_dataset_is_parsed_from_the_same_snapshot_that_was_hashed(self):
+        original_bytes = self.dataset_path.read_bytes()
+        original_reader = messinho_dataset_pipeline._read_jsonl_documents
+
+        def replace_path_then_parse(snapshot, *, require_source_metadata=False):
+            replacement = self.root / "replacement.jsonl"
+            replacement.write_text('{"text":"unapproved replacement"}\\n', encoding="utf-8")
+            replacement.replace(self.dataset_path)
+            return original_reader(
+                snapshot, require_source_metadata=require_source_metadata
+            )
+
+        with mock.patch.object(
+            messinho_dataset_pipeline,
+            "_read_jsonl_documents",
+            side_effect=replace_path_then_parse,
+        ):
+            prepared = prepare_training_dataset(
+                self.manifest_path, self.dataset_path, min_tokens=0
+            )
+
+        self.assertEqual(
+            prepared.metadata["dataset_sha256"],
+            hashlib.sha256(original_bytes).hexdigest(),
+        )
+        self.assertEqual(prepared.metadata["record_count"], len(self.documents))
+
+    def test_symlink_dataset_is_rejected_before_tokenizer_creation(self):
+        target = self.root / "real-dataset.jsonl"
+        self.dataset_path.replace(target)
+        self.dataset_path.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "regular non-symlink"):
+            prepare_training_dataset(
+                self.manifest_path, self.dataset_path, tokenizer_path=self.tokenizer_path
+            )
+        self.assertFalse(self.tokenizer_path.exists())
 
     def test_rejects_record_count_mismatch(self):
         self._write_manifest(RightsStatus.APPROVED, record_count=999)
