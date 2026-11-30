@@ -149,6 +149,14 @@ class CorpusCollectionReadinessTests(unittest.TestCase):
         self.assertEqual(result["dataset_count"], 3)
         self.assertEqual(result["record_count"], 65)
         self.assertEqual(result["approximate_whitespace_tokens"], 2576)
+        self.assertTrue(any(
+            "record_validation:language_review_not_approved" in reason
+            for reason in result["blocking_reasons"]
+        ))
+        self.assertTrue(any(
+            "record_validation:privacy_review_not_cleared" in reason
+            for reason in result["blocking_reasons"]
+        ))
         self.assertEqual(len(result["observed_language_counts"]), 6)
         self.assertEqual(len(result["observed_task_category_counts"]), 6)
         self.assertEqual(len(result["observed_language_task_counts"]), 36)
