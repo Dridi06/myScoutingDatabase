@@ -90,7 +90,7 @@ class MessinhoPretrainingPipelineTests(unittest.TestCase):
             approval_reference="FIXTURE-APPROVAL-001" if rights_status == RightsStatus.APPROVED else "",
             record_level_rights_required=True,
         )
-        save_manifest(manifest, self.manifest)
+        save_manifest(manifest, self.manifest, overwrite=True)
 
     def _prepare(self, **kwargs):
         options = {
