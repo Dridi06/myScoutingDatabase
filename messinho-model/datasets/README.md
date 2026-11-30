@@ -6,6 +6,8 @@ This package manages metadata and authorization gates only. It does not collect,
 
 Each dataset records identity/version, source and provenance, license and evidence URI, SHA-256 content hash, record count, declared language tags, personal-data flag, rights status, and explicit approver/reference when approved.
 
+Manifest writes through `save_manifest()` are create-only by default and use a flushed, same-directory temporary file plus atomic no-clobber installation. Replacing an existing manifest requires the explicit `overwrite=True` argument; replacement swaps the destination entry itself and does not follow a symbolic link. Manifest loading rejects duplicate JSON keys, missing required fields, and unsupported extra fields. Keep finalized manifests immutable after their content hash and approvals have been reviewed.
+
 ## Required per-record metadata
 
 Every record intended for training must include exactly these fields:
