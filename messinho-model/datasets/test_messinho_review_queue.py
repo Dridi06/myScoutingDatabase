@@ -161,11 +161,11 @@ class ReviewQueueTests(unittest.TestCase):
                 {
                     "text": '=HYPERLINK("https://example.invalid","open")',
                     "review_notes": "   +SUM(1,1)",
-                    "source_attribution": "\\t@SUM(1,1)",
+                    "source_attribution": "\t@SUM(1,1)",
                 },
                 {
                     "text": "-cmd-like text",
-                    "review_notes": "\\r=1+1",
+                    "review_notes": "\r=1+1",
                     "source_attribution": "ordinary attribution",
                 },
             ]
