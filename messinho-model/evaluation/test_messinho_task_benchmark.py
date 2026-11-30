@@ -250,7 +250,6 @@ class TaskBenchmarkTests(unittest.TestCase):
         self.assertIn("Original zweite Frage", second_input)
         self.assertNotIn("MUTATED", second_input)
         self.assertNotIn("Original zweite Antwort", second_input)
-        self.assertNotIn("Original", second_input)
 
     def test_evaluate_cases_rejects_oversized_generator_output(self):
         from messinho_live_benchmark import evaluate_cases
