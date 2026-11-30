@@ -4654,3 +4654,51 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Keine Render-Änderung oder Deploy-Aktion.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung.
 - Keine Änderung an Production.
+
+
+## 192. UTF-8-sichere Chat-Kontextgrenzen und trainierbare Chat-Konfiguration — 2026-11-30
+
+### Implementierte Härtung
+- messinho-model/inference/messinho_chat.py: format_message weist nicht-string Rollen kontrolliert mit ValueError zurück.
+- _fit_context schneidet bei einem zu langen neuesten User-Turn keine beliebigen Byte-Token mehr ab. Da der eigene Tokenizer byte-basiert ist, prüft die Routine den behaltenen Suffix auf gültiges UTF-8 und entfernt nur unvollständige führende Bytes. Das schützt unter anderem Arabisch, tunesische Derja und Emoji vor ungültigen Textsequenzen.
+- Wenn das Kontextfenster nicht mindestens einen vollständigen User-Charakter plus Assistant-Protokoll aufnehmen kann, bricht MESSINHO kontrolliert ab. Es wird keine leere oder irreführende User-Nachricht an das Modell weitergegeben.
+- messinho-model/inference/messinho_scratch_worker.py: Der lokale Chat-Worker akzeptiert nur noch Checkpoints mit mindestens 32 Kontext-Tokens. Zu kleine Konfigurationen werden bereits bei der Modellvalidierung abgewiesen.
+- messinho-model/training/messinho_train_run.py und messinho_pretraining_run.py verwenden dieselbe Chat-Kontextprüfung. Ein zu kleines Kontextfenster wird vor Tokenizer-Erzeugung und Checkpoint-Schreiben blockiert.
+- Die isolierten Trainings-/Pretraining-Testfixtures wurden auf 32 Kontext-Tokens ausgerichtet. Die Testfixtures bleiben synthetische, temporäre Tests und sind kein freigegebener Produktivkorpus.
+
+### Regressionstests und CI-Nachweise
+- Chat-Protokolltests ergänzen nicht-string Rollen, UTF-8-Grenzen, deterministische Byte-Tokenizer-Fälle und den Fail-closed-Fall, wenn kein vollständiger User-Charakter passt.
+- Worker-Tests prüfen die Ablehnung eines Kontextfensters unter 32 Tokens.
+- Governed-Training- und Pretraining-Tests prüfen, dass ein Kontextfenster unter 32 Tokens vor jeglicher Tokenizer-/Checkpoint-Erzeugung blockiert wird.
+- Aktueller Code-HEAD dieses Checkpoints: e978d8e558e15e1a0ddcfe87df49885d5e90447b.
+- Push Node Tests Run 46335624812, Job 141575188218: completed/success; 1.062/1.062 Tests bestanden, 0 fehlgeschlagen, 0 übersprungen.
+- Push Backend Syntax Run 46335624811, Job 141575188904: completed/success.
+- Push Staging Branch CI Run 46335624849, Job 141575226401: completed/success; Regression Suite, Backend-Syntax und Vite-Production-Build bestanden.
+- Push From-scratch Model Tests Run 46335624802: alle drei Jobs completed/success. Architektur-/Inference-/Worker-Suite 170 Tests, Dataset-Governance 43 Tests, Review-Queue 9 Tests, Tokenizer 9 Tests.
+- Push Governed Pretraining Tests Run 46335624796, Job 141575188212: completed/success; 63 Tests einschließlich beider neuen Chat-Kontext-Gates.
+- Die vier PR-Checks auf demselben Code-HEAD — Node Tests Run 46335630823, Backend Syntax Run 46335630820, Linguistic Context Contract Run 46335630802 und Staging Branch CI Run 46335630796 — sind jeweils completed/success.
+- Damit sind für diesen Code-HEAD 1.062 Node-Tests und 294 Python-Tests grün. Die isolierte Engineering-Sandbox Run 46335624805 befindet sich noch im Docker-Image-Build; für diesen Run wird kein Job-Payload übergeben und der Staging-Callback bleibt dadurch übersprungen. Der zuvor dokumentierte Sandbox-Baseline-Lauf aus Abschnitt 191 bleibt der letzte abgeschlossene Sandbox-Nachweis. Der neue Sandbox-Lauf wird nicht als abgeschlossen ausgegeben.
+
+### Aktueller Trainingskorpus — erneuter Readiness-Audit
+- Geprüft wurde messinho-model/datasets/synthetic_dialogue_v0_1.jsonl mit Manifest synthetic_dialogue_v0_1.manifest.json.
+- Der tatsächliche Datensatz enthält 17 Records und ungefähr 639 Whitespace-Tokens gegenüber dem Mindestumfang von 5.000.000 Tokens.
+- Manifeststatus bleibt rights_status: pending; license_evidence_uri steht weiterhin auf PENDING_OWNER_REVIEW. Es gibt keine Owner-Freigabe und keinen freigegebenen Trainingslauf.
+- Der Audit findet derzeit keine auswertbaren language_profile- oder task_category-Metadaten in den Records: die beobachteten Sprach- und Aufgaben-Zählungen sind leer, alle sechs Sprachprofile und alle sechs Aufgabenbereiche fehlen im beobachteten Korpus; damit fehlen auch alle 36 Sprach-/Aufgaben-Kombinationen.
+- Die 17 Originaltexte wurden nicht umgeschrieben, nicht automatisch klassifiziert und nicht als freigegeben markiert. Es wurden keine Trainingsdaten ergänzt oder Freigaben erfunden.
+- Kein echtes Pretraining, kein echtes SFT, kein freigegebener Tokenizer und kein eigener Modellcheckpoint sind daraus entstanden. Erfolgreiche CI-Trainingsläufe verwenden ausschließlich temporäre synthetische Testfixtures.
+
+### Runtime- und Sicherheitsgrenzen
+- Ziel bleibt ausschließlich das eigene MESSINHO-Scratch-Modell. Kein OpenAI-Modell, kein Qwen-Modell und kein externer Ersatzdienst wurde als Runtime aktiviert oder für die Tests verwendet.
+- Die Änderungen betreffen nur lokale Modell-/Trainingslogik und Tests im Staging-Branch. Es gab keinen Deploy.
+- Kein Render-Service wurde gelesen oder geändert, weil die Workspace-Auswahl My Workspace (tea-dboagk9srm7s73bdor10) weiterhin nicht ausdrücklich durch den Owner bestätigt ist.
+- Die geschützte Chat-Route backend/server.js wurde nicht geändert. Die gesonderte Zustimmung zur read-only Übergabe bereits rechtegeprüfter Wissensquellen an Cognitive Router und Natural Composer fehlt weiterhin.
+- Kein freigegebener authentifizierter Staging-Testzugang liegt vor. Ein Chat-Smoke mit HTTP 401 wäre kein Modellnachweis und wurde nicht als erfolgreicher Chat ausgegeben.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+### Nächste sichere Schritte
+1. Owner bestätigt den Render-Workspace ausdrücklich; danach ausschließlich read-only Service-, Ressourcen- und Live-Commit-Prüfung.
+2. Owner gibt die gezielte Änderung an backend/server.js für die read-only, rechtegeprüfte Wissensübergabe frei.
+3. Der vorhandene 17-Record-Kandidat benötigt eine Owner-Rechtefreigabe sowie echte Sprach-, Inhalts- und Privacy-Reviews. Die fehlenden Sprach-/Aufgabenmetadaten müssen fachlich geprüft werden; keine automatische Freigabe.
+4. Ein konsolidierter, rechtegeprüfter Korpus muss die Mindestanforderung von 5 Millionen Tokens und alle sechs Sprachprofile sowie alle sechs Aufgabenbereiche erfüllen.
+5. Ein eigener MESSINHO-Checkpoint muss lokal trainiert, mit passendem Tokenizer geprüft und über den 100-Fälle-Benchmark bewertet werden.
+6. Erst danach: bestätigter Workspace, grüner CI-/Sandbox-Stand, genehmigter Testzugang und Staging-Deploy. Anschließend tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke verifizieren. Production bleibt unangetastet.
