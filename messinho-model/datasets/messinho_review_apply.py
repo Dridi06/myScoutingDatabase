@@ -11,6 +11,7 @@ import argparse
 import csv
 from datetime import datetime
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -331,14 +332,26 @@ def apply_review_worksheet(
         json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n"
         for record in updated_records
     )
+    descriptor: int | None = None
+    created = False
     try:
-        with output.open("x", encoding="utf-8", newline="\n") as stream:
+        descriptor = os.open(output, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        created = True
+        stream = os.fdopen(descriptor, "w", encoding="utf-8", newline="\n")
+        descriptor = None
+        with stream:
             stream.write(payload)
     except Exception:
-        try:
-            output.unlink(missing_ok=True)
-        except OSError:
-            pass
+        if descriptor is not None:
+            try:
+                os.close(descriptor)
+            except OSError:
+                pass
+        if created:
+            try:
+                output.unlink(missing_ok=True)
+            except OSError:
+                pass
         raise
     report["candidate_output"] = output.as_posix()
     report["source_dataset_modified"] = False
