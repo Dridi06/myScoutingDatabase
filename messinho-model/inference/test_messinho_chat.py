@@ -86,6 +86,36 @@ class ChatProtocolTests(unittest.TestCase):
         self.assertTrue(decoded.endswith("\n<|assistant|>\n"))
         self.assertNotIn("\\n", decoded)
 
+    def test_format_message_rejects_non_string_roles_and_content(self):
+        with self.assertRaises(ValueError):
+            format_message(["user"], "Hallo")
+        with self.assertRaises(ValueError):
+            format_message("user", ["Hallo"])
+
+    def test_multilingual_context_truncation_never_splits_utf8_code_points(self):
+        messages = [{"role": "user", "content": "A😀B"}]
+        full_length = len(self.tokenizer.encode(serialize_chat(messages), add_bos=True))
+        successful_contexts = 0
+        for context_length in range(4, full_length):
+            try:
+                ids = _fit_context(self.tokenizer, messages, context_length)
+            except ValueError:
+                continue
+            decoded = self.tokenizer.decode(ids, skip_special=True)
+            self.assertIn("<|user|>", decoded)
+            self.assertIn("<|assistant|>", decoded)
+            user_text = decoded.split("<|user|>\\n", 1)[1].split("\\n<|assistant|>\\n", 1)[0]
+            self.assertTrue(user_text)
+            successful_contexts += 1
+        self.assertGreater(successful_contexts, 0)
+
+    def test_context_too_small_to_preserve_user_text_fails_closed(self):
+        messages = [{"role": "user", "content": "😀"}]
+        header = self.tokenizer.encode("<|user|>\\n", add_bos=True)
+        suffix = self.tokenizer.encode("\\n<|assistant|>\\n")
+        with self.assertRaisesRegex(ValueError, "complete user character"):
+            _fit_context(self.tokenizer, messages, len(header) + len(suffix) + 1)
+
     def test_linguistic_context_is_optional_and_validated(self):
         messages = [{"role": "user", "content": "Hallo"}]
         context = {
