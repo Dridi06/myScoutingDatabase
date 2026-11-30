@@ -128,6 +128,36 @@ class ReviewQueueTests(unittest.TestCase):
             write_csv([], output, overwrite=True)
             self.assertNotEqual(output.read_text(encoding="utf-8"), "reviewer work must survive\\n")
 
+    def test_export_refuses_existing_and_broken_symlink_destinations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "protected.txt"
+            target.write_text("do not replace\\n", encoding="utf-8")
+            linked = root / "review-linked.csv"
+            broken = root / "review-broken.csv"
+            try:
+                linked.symlink_to(target)
+                broken.symlink_to(root / "not-created.txt")
+            except (OSError, NotImplementedError):
+                self.skipTest("symbolic links are not supported in this environment")
+
+            for destination, overwrite in ((linked, False), (linked, True), (broken, False), (broken, True)):
+                with self.subTest(destination=destination.name, overwrite=overwrite):
+                    with self.assertRaisesRegex(ValueError, "symbolic link"):
+                        write_csv([], destination, overwrite=overwrite)
+
+            self.assertEqual(target.read_text(encoding="utf-8"), "do not replace\\n")
+            self.assertFalse((root / "not-created.txt").exists())
+
+    def test_export_default_mode_is_no_clobber_even_for_a_preexisting_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            output = root / "review.csv"
+            output.write_text("reviewer data\\n", encoding="utf-8")
+            with self.assertRaisesRegex(FileExistsError, "refusing to overwrite"):
+                write_csv([], output)
+            self.assertEqual(output.read_text(encoding="utf-8"), "reviewer data\\n")
+
     def test_invalid_jsonl_fails_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "broken.jsonl"
