@@ -96,6 +96,30 @@ Add `--require-trainable` to make the command exit non-zero unless every gate pa
 - This batch does not replace the German/English draft. Both batches remain review queues and neither is approved.
 
 
+## Validating and applying a completed review worksheet
+
+Use `messinho_review_apply.py` after qualified reviewers have completed the exported CSV. The default command is read-only and validates that every worksheet row still refers to the exact source record:
+
+```bash
+python messinho_review_apply.py \
+  --dataset authored_dialogue_draft_v0_1.jsonl \
+  --worksheet review_queue.csv
+```
+
+Only after a human has completed and checked the worksheet, an operator may explicitly request a separate candidate copy:
+
+```bash
+python messinho_review_apply.py \
+  --dataset authored_dialogue_draft_v0_1.jsonl \
+  --worksheet review_queue.csv \
+  --apply \
+  --output authored_dialogue_reviewed_candidate_v0_1.jsonl
+```
+
+The importer rejects stale/edited record identities, changed review text, duplicate or missing rows, unsupported status values, partial reviewer evidence, timezone-naive timestamps, and source-rights approvals without complete provenance and one license from the current allowlist. It applies only review metadata; it never changes the source text, provenance fields, original JSONL, or manifest. The output must be a new path and existing files are never overwritten.
+
+The imported reviewer names and references are human-entered audit metadata, not cryptographic identity verification or a legal opinion. This operation does not approve the dataset manifest, prove the reviewer's authority, make the corpus trainable, or start tokenizer fitting/training. After review, the owner must separately inspect the candidate, complete source-specific rights approval, finalize the manifest hash and record count, and run the complete readiness audit. Do not copy candidate files into the training path before those separate gates pass.
+
 ## Human language review protocol
 
 See `LANGUAGE_REVIEW_GUIDE.md` for record-level review evidence, shared acceptance criteria, profile-specific checks for German, English, French, Spanish, Modern Standard Arabic and Tunisian Derja, task-specific checks and the release rule. The guide is a review protocol only; it does not approve any record.
