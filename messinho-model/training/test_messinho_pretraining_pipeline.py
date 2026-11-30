@@ -344,8 +344,15 @@ class MessinhoPretrainingPipelineTests(unittest.TestCase):
         self.assertFalse(self.tokenizer.exists())
 
     def test_invalid_split_and_vocabulary_bounds_are_blocked(self):
-        with self.assertRaisesRegex(ValueError, "validation_fraction"):
-            self._prepare(validation_fraction=0)
+        invalid_fractions = (0, float("nan"), float("inf"), 10 ** 400, True, "0.5")
+        for fraction in invalid_fractions:
+            with self.subTest(validation_fraction=fraction):
+                with self.assertRaisesRegex(ValueError, "validation_fraction"):
+                    self._prepare(validation_fraction=fraction)
+        for seed in (True, 1.5, "17"):
+            with self.subTest(seed=seed):
+                with self.assertRaisesRegex(ValueError, "seed"):
+                    self._prepare(seed=seed)
         with self.assertRaisesRegex(ValueError, "tokenizer vocabulary"):
             self._prepare(vocab_size=300, model_vocab_size=259)
 
