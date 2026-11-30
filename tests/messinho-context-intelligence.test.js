@@ -184,3 +184,92 @@ test('new topic suppresses a stale pending question still present in dialogue st
   assert.deepEqual(result.open_questions, []);
   assert.deepEqual(result.user_constraint_candidates, []);
 });
+
+test('sensitive historical candidates are filtered across every derived context channel', () => {
+  const marker = 'CTX_PRIVATE_SENTINEL_98241';
+  const sensitive = 'Mein Passwort lautet ' + marker;
+  const result = buildMessinhoContextIntelligence({
+    message: 'Weiter bitte',
+    dialogueState: { continuity: {
+      prior_user_goal_candidate: sensitive,
+      pending_question: { text: sensitive },
+      pending_assistant_question: sensitive
+    } },
+    clarificationContinuity: {
+      status: 'candidate_answer',
+      question: sensitive,
+      applied_answers: [sensitive]
+    },
+    conversationContinuityContext: {
+      relation: 'follow_up',
+      active_topic_candidate: sensitive
+    },
+    conversationMemoryContext: {
+      active_frame: {
+        active_topic_candidate: sensitive,
+        pending_question: { question: sensitive }
+      }
+    },
+    entityResolution: {
+      status: 'resolved',
+      reference_type: 'player',
+      entity: { entity_type: 'player', name: sensitive, id: 17 },
+      candidates: [{ entity_type: 'player', name: sensitive, id: 18 }],
+      confidence: 0.9,
+      reason: sensitive
+    },
+    discourseReferences: {
+      status: 'reference_candidates_found',
+      links: [{
+        reference: { phrase: sensitive, kind: 'pronoun_reference_candidate', segment_index: 1, language_id: 'de' },
+        antecedent_candidates: [{ phrase: sensitive, segment_index: 0, language_id: 'de' }],
+        status: 'single_antecedent_candidate',
+        identity_resolved: true
+      }]
+    }
+  });
+
+  const serialized = JSON.stringify(result);
+  assert.equal(serialized.includes(marker), false);
+  assert.doesNotMatch(serialized, /Passwort/);
+  assert.equal(result.current_turn.message, 'Weiter bitte');
+  assert.equal(result.conversation.active_topic_candidate, 'Weiter bitte');
+  assert.equal(result.conversation.pending_question, null);
+  assert.deepEqual(result.open_questions, []);
+  assert.deepEqual(result.user_constraint_candidates, []);
+  assert.equal(result.entity_reference.entity.name, '');
+  assert.equal(result.entity_reference.candidates[0].name, '');
+  assert.equal(result.entity_reference.reason, '');
+  assert.equal(result.discourse_reference_candidates.links[0].reference.phrase, '');
+  assert.equal(result.discourse_reference_candidates.links[0].antecedent_candidates[0].phrase, '');
+});
+
+test('non-sensitive derived clarification and entity candidates remain available', () => {
+  const result = buildMessinhoContextIntelligence({
+    message: 'Regionalliga',
+    dialogueState: { continuity: { follow_up_likely: true } },
+    clarificationContinuity: {
+      status: 'likely_answer',
+      question: 'Welche Liga soll ich prüfen?',
+      applied_answers: ['Regionalliga']
+    },
+    conversationContinuityContext: {
+      relation: 'follow_up',
+      active_topic_candidate: 'Suche einen schnellen Stürmer'
+    },
+    entityResolution: {
+      status: 'resolved',
+      reference_type: 'player',
+      entity: { entity_type: 'player', name: 'Spieler Beispiel', id: 17 },
+      candidates: [],
+      confidence: 0.9,
+      reason: 'single_supported_candidate'
+    }
+  });
+
+  assert.equal(result.conversation.active_topic_candidate, 'Suche einen schnellen Stürmer');
+  assert.equal(result.conversation.pending_question, 'Welche Liga soll ich prüfen?');
+  assert.equal(result.open_questions[0].status, 'answer_candidate_received');
+  assert.deepEqual(result.user_constraint_candidates.map(item => item.text), ['Regionalliga']);
+  assert.equal(result.entity_reference.entity.name, 'Spieler Beispiel');
+});
