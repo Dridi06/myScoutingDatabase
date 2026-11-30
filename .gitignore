@@ -11,3 +11,7 @@ inference/models/
 
 # Local model benchmark outputs (may contain generated responses)
 inference/benchmark-results/
+
+# Local Qwen CPU runtime and open model weights must never enter Git.
+.runtime/
+models/

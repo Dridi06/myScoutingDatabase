@@ -114,6 +114,37 @@ test('natural reply forwards only rights-cleared active project knowledge to the
   assert.ok(!JSON.stringify(payload.project_knowledge_context).includes('Nicht freigegebener Eintrag'));
 });
 
+test('natural composer can use the explicitly selected local Qwen language runtime', async () => {
+  let scratchCalls = 0;
+  let qwenPayload;
+  const result = await generateMessinhoNaturalConversationReply({
+    message: 'Explain a simple matrix in English.',
+    projectKnowledgeSources: {
+      knowledge_graph: [{
+        concept_key: 'mathematics.matrix',
+        domain: 'mathematics',
+        title: 'Matrix',
+        definition: 'A rectangular arrangement of values.',
+        knowledge_status: 'active',
+        rights: { status: 'verified_permitted', ai_tdm: true }
+      }]
+    },
+    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.5' },
+    scratchReplyImpl: async () => { scratchCalls += 1; throw new Error('no scratch fallback'); },
+    qwenReplyImpl: async payload => {
+      qwenPayload = payload;
+      return { status: 'completed', content: 'A matrix is a rectangular arrangement of values.' };
+    }
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.model, 'Qwen3.5-2B-Q4_K_M');
+  assert.equal(result.provider, 'qwen-local');
+  assert.equal(result.runtime, 'local-llama.cpp-cpu');
+  assert.equal(result.provider_independent, true);
+  assert.equal(scratchCalls, 0);
+  assert.ok(JSON.stringify(qwenPayload.messages).includes('mathematics.matrix'));
+});
+
 test('natural reply always uses the local model even when a hosted endpoint is configured',async()=>{
  let providerCalls=0,workerPayload;
  const result=await generateMessinhoNaturalConversationReply({message:'Ich sehe das anders.',env:{MESSINHO_CONVERSATION_ENGINE:'hosted',MESSINHO_MODEL_BASE_URL:'https://provider.example/v1',MESSINHO_MODEL_NAME:'external-model',MESSINHO_ANTHROPIC_ENABLED:'true',ANTHROPIC_API_KEY:'test-secret',ANTHROPIC_MODEL:'external-model'},fetchImpl:async()=>{providerCalls++;throw new Error('hosted model must never be called');},scratchReplyImpl:async payload=>{workerPayload=payload;return {status:'completed',content:'Das ist ein fairer Einwand. Lass uns den Punkt noch einmal prüfen.'};}});
@@ -212,46 +243,4 @@ test('scratch conversation mode fails closed without provider fallback', async (
   assert.equal(result.error_code, 'scratch_model_artifacts_missing');
   assert.equal(result.provider_independent, true);
   assert.equal(providerCalled, false);
-});
-
-
-test('natural composer uses Qwen3.5 when explicitly enabled on a private inference service', async () => {
-  let scratchCalls = 0;
-  let request;
-  const env = {
-    MESSINHO_QWEN_ENABLED: 'true',
-    MESSINHO_QWEN_BASE_URL: 'http://vllm:8000/v1',
-    MESSINHO_QWEN_API_KEY: 'test-secret',
-    MESSINHO_QWEN_MODEL: 'Qwen/Qwen3.5-2B'
-  };
-  const result = await generateMessinhoNaturalConversationReply({
-    message: 'Hallo MESSINHO',
-    env,
-    scratchReplyImpl: async () => { scratchCalls += 1; throw new Error('must not fall back'); },
-    fetchImpl: async (url, options) => {
-      request = { url, body: JSON.parse(options.body) };
-      return { ok: true, json: async () => ({ choices: [{ message: { content: 'Hallo! Ich bin da.' } }] }) };
-    }
-  });
-  assert.equal(result.status, 'completed');
-  assert.equal(result.model, 'Qwen/Qwen3.5-2B');
-  assert.equal(result.provider, 'qwen3.5-self-hosted');
-  assert.equal(result.runtime, 'private-vllm');
-  assert.equal(request.url, 'http://vllm:8000/v1/chat/completions');
-  assert.equal(request.body.messages[0].role, 'system');
-  assert.equal(scratchCalls, 0);
-});
-
-test('natural composer fails closed when Qwen is enabled but unavailable', async () => {
-  let scratchCalls = 0;
-  const result = await generateMessinhoNaturalConversationReply({
-    message: 'Hallo',
-    env: { MESSINHO_QWEN_ENABLED: 'true', MESSINHO_QWEN_BASE_URL: 'http://vllm:8000/v1', MESSINHO_QWEN_API_KEY: 'test-secret' },
-    scratchReplyImpl: async () => { scratchCalls += 1; return { status: 'completed', content: 'Fallback' }; },
-    fetchImpl: async () => { throw new Error('inference down'); }
-  });
-  assert.equal(result.status, 'unavailable');
-  assert.equal(result.error_code, 'qwen_connection_failed');
-  assert.equal(result.provider, 'qwen3.5-self-hosted');
-  assert.equal(scratchCalls, 0);
 });

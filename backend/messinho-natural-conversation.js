@@ -5,7 +5,7 @@
  * change permissions, or authorize application actions.
  */
 import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
-import { generateMessinhoQwenReply, resolveMessinhoQwenConfig } from './messinho-qwen-runtime.js';
+import { generateMessinhoLanguageReply } from './messinho-language-runtime.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 import { buildMessinhoProjectKnowledgeContext } from './messinho-project-knowledge-context.js';
@@ -132,7 +132,7 @@ export async function generateMessinhoNaturalConversationReply({
   conversationMemoryContext=null,reasoningContext=null,pragmaticContext=null,
   responseCompositionContext=null,responseIntelligenceContext=null,reasoningIntelligenceContext=null,
   dialogueAdaptationContext=null,verificationFeedback=null,conversationContinuityContext=null,
-  userRole='scout',timeoutMs=18000,scratchReplyImpl=generateMessinhoScratchReply,env=process.env,fetchImpl=globalThis.fetch,qwenReplyImpl=generateMessinhoQwenReply
+  userRole='scout',timeoutMs=18000,scratchReplyImpl=generateMessinhoScratchReply,qwenReplyImpl,languageReplyImpl=generateMessinhoLanguageReply,env=process.env
 }={}){
   const messages=buildMessinhoNaturalConversationMessages({
     message,history,linguisticContext,linguisticKnowledgeContext,projectKnowledgeSources,
@@ -140,15 +140,20 @@ export async function generateMessinhoNaturalConversationReply({
     responseCompositionContext,responseIntelligenceContext,reasoningIntelligenceContext,
     dialogueAdaptationContext,verificationFeedback,conversationContinuityContext,userRole
   });
-  // Qwen is used only when explicitly enabled and configured for a private self-hosted endpoint.
-  // If enabled but unavailable, fail closed; never silently fall back to another model.
-  const qwenEnabled = resolveMessinhoQwenConfig(env).enabled;
-  const completion = qwenEnabled
-    ? await qwenReplyImpl({ messages, env, fetchImpl })
-    : await scratchReplyImpl({ messages, linguisticContext: buildMessinhoScratchLinguisticContext(message, history, userRole), maxNewTokens:256,timeoutMs,env });
-  const provider = qwenEnabled ? 'qwen3.5-self-hosted' : 'messinho-scratch';
-  const model = qwenEnabled ? (completion?.model || 'Qwen/Qwen3.5-2B') : 'messinho-scratch';
-  const runtimeName = qwenEnabled ? 'private-vllm' : 'local-python';
+  // Qwen is an explicitly selected local open-weight runtime; the default remains
+  // the project Scratch worker. No hosted provider is used by either path.
+  const completion = await languageReplyImpl({
+    messages,
+    linguisticContext: buildMessinhoScratchLinguisticContext(message, history, userRole),
+    maxNewTokens:256,
+    timeoutMs,
+    env,
+    scratchReplyImpl,
+    qwenReplyImpl
+  });
+  const provider = completion?.provider || 'messinho-scratch';
+  const model = completion?.model || 'messinho-scratch';
+  const runtimeName = completion?.runtime || 'local-python';
   if (completion?.status !== 'completed') {
     return {
       status: completion?.status || 'unavailable',
@@ -157,12 +162,12 @@ export async function generateMessinhoNaturalConversationReply({
       provider,
       model,
       runtime: runtimeName,
-      provider_independent: true
+      provider_independent: completion?.provider_independent !== false
     };
   }
   const reply = safeReply(completion.content, 5000);
   if (!reply || reply.trimStart().startsWith('{') || /^\x60\x60\x60(?:json)?/iu.test(reply.trimStart())) {
-    return { status: 'invalid_output', reply: null, error_code: 'invalid_conversation_reply', provider, model, runtime: runtimeName, provider_independent: true };
+    return { status: 'invalid_output', reply: null, error_code: 'invalid_conversation_reply', provider, model, runtime: runtimeName, provider_independent: completion?.provider_independent !== false };
   }
-  return { status: 'completed', reply, provider, model, runtime: runtimeName, provider_independent: true };
+  return { status: 'completed', reply, provider, model, runtime: runtimeName, provider_independent: completion?.provider_independent !== false };
 }

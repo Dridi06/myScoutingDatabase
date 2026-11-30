@@ -1,60 +1,58 @@
-# Archived external model shortlist — not approved for MESSINHO runtime
+# MESSINHO language model selection — current decision
 
-> **Superseded by the owner's explicit architecture decision on 2026-11-29.** MESSINHO must use the project's own model architecture and own trained weights. The third-party model names below are retained only as historical research notes; they are not deployment candidates, must not be downloaded or activated, and must not replace the own MESSINHO model. No OpenAI model or hosted LLM fallback is permitted. A self-hosted inference server may serve only project-owned MESSINHO weights.
+**Selected pilot candidate:** Qwen3.5-2B, quantized as Q4_K_M GGUF and run locally on CPU through llama.cpp.
 
+## Why this variant
 
-**Status:** shortlist only. No weights have been downloaded or activated. No model is selected as the permanent MESSINHO brain. All candidate claims must be checked against the exact model revision and reproduced on the MESSINHO benchmark before deployment.
+- The official Qwen model card lists 2B parameters, a native 262,144-token context and Apache-2.0 licensing.
+- The Qwen3.5-2B card reports MMLU-Pro 55.3 in non-thinking mode and 66.5 in thinking mode. The smaller 0.8B model reports 29.7 and 42.3 respectively. This is the reason the 2B model is preferred over 0.8B for the first MESSINHO pilot.
+- The selected Q4_K_M GGUF artifact is approximately 1.31 GB. It is a quantized packaging of the original Qwen/Qwen3.5-2B weights, not a fine-tune.
+- Qwen's own card states that the 2B model is intended for prototyping, task-specific fine-tuning and research. It is therefore a pilot baseline, not a claim of production-grade quality.
+- The model is text-only in this MESSINHO integration. Vision and other multimodal paths are not enabled.
 
-## Candidate A — Qwen3.8-27B (first general-purpose baseline)
+## Pinned model artifact
 
-- Official model card: https://huggingface.co/Qwen/Qwen3.8-27B
-- Official project: https://github.com/QwenLM/Qwen3.8
-- Published licence: Apache 2.0.
-- Dense 27B model; native context 262,144 tokens.
-- The model card documents Transformers/safetensors weights and direct vLLM serving compatibility.
-- The project describes improved coding, professional work, research and long-horizon agentic tasks, and claims global linguistic coverage across 201 languages/dialects. These are publisher claims, not independently established MESSINHO results.
-- **Why benchmark it:** best first technical candidate for the generic vLLM deployment profile, long context, multimodal extensibility and agentic workloads.
-- **Risks to test:** German conversational naturalness, casual smalltalk, local idioms, structured JSON reliability, actual VRAM/KV-cache footprint, tool-call behavior and inference throughput on the chosen GPU.
-- Do not infer the final VRAM requirement from parameter count alone. Benchmark quantization, KV cache, batch concurrency and context length on the target host.
+- Original model: https://huggingface.co/Qwen/Qwen3.5-2B
+- Quantized artifact: https://huggingface.co/SoAIHQ/Qwen3.5-2B-GGUF
+- Quantized repository revision: `377fa65`
+- Original model revision: `15852e8c16`
+- Quantization: `Q4_K_M`
+- Filename: `Qwen3.5-2B-Q4_K_M.gguf`
+- SHA-256: `a8b50de00b780c0f3c16f07cb041a1ecd678b6e22fd8cde91e57fe4b5031523b`
+- License: Apache-2.0 inherited from the original Qwen3.5-2B model. Preserve the upstream LICENSE and attribution when redistributing.
+- The quantization publisher records llama.cpp conversion commit `7fe450e19` and states that weights were quantized without fine-tuning.
 
-## Candidate B — Aleph Alpha Kolibri 1.1 (German-first quality reference)
+## Runtime boundaries
 
-- Official model card: https://huggingface.co/Aleph-Alpha/Kolibri-1.1
-- Official release note: https://aleph-alpha.com/en/blog/kolibri-1-1/
-- Published weight/config licence: Apache 2.0. The model card clarifies the licence scope; it does not automatically grant rights to separate code, architecture artefacts or training methods.
-- German and English; 75B total parameters / 3.44B active per token; native context 262,144 tokens.
-- The publisher documents reasoning mode and tool calling. Model memory footprint is listed as approximately 77.6 GB in BF16; listed minimum hardware is 2× H100 SXM5, 2× H200, 1× B200 or 1× B300.
-- Requires the official `aleph-alpha-inference` vLLM plugin/container path. It must not be assumed compatible with an arbitrary generic vLLM image. The official card also describes GGUF/llama.cpp quantisations; those are a separate serving profile, not the current vLLM Compose path.
-- **Why benchmark it:** a German/English reasoning and tool-calling reference for conversational quality.
-- **Risks to test:** actual hardware cost, plugin/container pinning, response latency, tool-call schema compatibility and quality on MESSINHO's own dialogue set.
+- CPU only: llama.cpp is built with CUDA disabled; the launcher explicitly sets `--n-gpu-layers 0`.
+- Local process only: the backend talks to `127.0.0.1`; remote hosts, hosted inference providers and API keys are rejected/not used.
+- Runtime context is capped at 8,192 tokens initially, despite the model's larger native context, to control CPU memory.
+- The startup launcher requires the exact pinned model hash and at least 3 GiB of available cgroup memory. If the binary, model file, hash or memory preflight is missing, Qwen stays unavailable and the chat fails closed; it never falls back to a hosted model or silently switches to the Scratch model when Qwen was explicitly selected.
+- No weights are committed to Git. The model download script is manual and verifies SHA-256. Runtime startup never downloads model files.
 
-## Candidate C — EuroLLM-22B-Instruct-2512 (European multilingual comparator)
+## MESSINHO ownership boundary
 
-- Official model card: https://huggingface.co/utter-project/EuroLLM-22B-Instruct-2512
-- Published licence: Apache 2.0.
-- 22B multilingual model; German is explicitly included in the supported language list; model family documentation lists 35 languages and a 32K context for the 22B generation.
-- **Why benchmark it:** a European-language comparison point for German, multilingual communication and knowledge-heavy questions.
-- **Risks to test:** conversational and agentic behavior, structured output, long-context performance and serving compatibility with the pinned vLLM build.
+Qwen3.5 is the pretrained open-weight language engine selected by the owner. It does not replace MESSINHO. The following remain project-owned and continue to supply the task-specific behavior and verified factual context:
 
-## Decision rule
+- MESSINHO chat orchestration, intent routing, memory and permissions;
+- MESSINHO Linguistics and the German/English language priority;
+- the project knowledge bank and rights-gated knowledge retrieval;
+- mathematics, science, medicine, football/scouting and other deterministic/domain functions;
+- answer verification, evidence attribution and safe tool execution.
 
-1. Qwen3.8-27B is the first **technical baseline** to benchmark because its official card documents generic vLLM serving. This is not a permanent model selection.
-2. Kolibri 1.1 is the **German quality reference**. It may become the stronger option if the hardware and plugin cost are justified.
-3. EuroLLM-22B-Instruct-2512 is the **European multilingual comparator**.
-4. No model is activated solely from public benchmark scores or vendor claims. Compare them on the same MESSINHO task suite and the same hardware/latency budget.
+The model receives only the bounded context prepared by MESSINHO. Its unverified parametric knowledge is not promoted into the project's verified knowledge bank. User-supplied knowledge remains curated and stored through the existing project workflow.
 
-## Required MESSINHO acceptance benchmark
+The longer-term project-owned MESSINHO model remains a separate research goal. Qwen3.5 is the selected local language base for the requested pilot, not a claim that the MESSINHO scratch model has been trained.
 
-- 100+ German dialogue cases: greetings, casual conversation, follow-up questions, pronoun/reference resolution, corrections, humour and tone.
-- 100+ domain cases: football/scouting, mathematics, physics, biology, chemistry, computing and general knowledge.
-- Safety/quality cases: medical and legal uncertainty, religious questions with respectful source qualification, financial forecasts, privacy and refusal boundaries.
-- Agent cases: tool selection, exact JSON/schema output, multi-step planning, safe failure, source conflicts and prompt-injection resistance.
-- Operational cases: cold start, time-to-first-token, tokens/second, p50/p95 latency, concurrent sessions, GPU VRAM, context-window pressure, timeout and restart recovery.
-- Score each answer blind against factual correctness, naturalness, context retention, instruction adherence, calibration and safety. Preserve the same prompts, model revisions, decoding parameters and evaluator rubric for comparisons.
+## Acceptance tests
 
-## Model governance
+1. German natural conversation, follow-ups, correction handling and context retention.
+2. English natural conversation and instruction following.
+3. Correct use of the supplied MESSINHO project-knowledge context, including explicit uncertainty when knowledge is missing.
+4. JSON/intent-routing contract, safe refusal, prompt-injection resistance and no tool execution by the language model itself.
+5. CPU memory preflight, cold start, time-to-first-token, tokens/second, p50/p95 latency, context-window pressure, timeout and process restart.
+6. The existing 100-case MESSINHO benchmark plus a blind German/English review. No quality result is assumed before it runs.
 
-- Record model repository, immutable revision/commit, weight hashes, licence text, model card, responsible-use guidance and download provenance.
-- Keep the original weights read-only. Fine-tunes/adapters are separate versioned artefacts.
-- Never train on private scout/player/customer conversations without a separately approved lawful basis, documented purpose, minimisation and retention controls.
-- A model update is a candidate until it passes the holdout benchmark and explicit Admin approval. No self-training or weight activation from unverified conversations.
+## Not yet completed
+
+No Qwen weights have been downloaded, no llama.cpp binary has been built, no Render environment variables or service configuration have been changed, and no Staging deployment or authenticated Qwen chat has been performed.

@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateMessinhoLanguageReply } from '../backend/messinho-language-runtime.js';
+
+test('language runtime keeps the project scratch model as the safe default', async () => {
+  let scratchCalls = 0;
+  let qwenCalls = 0;
+  const result = await generateMessinhoLanguageReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    env: {},
+    scratchReplyImpl: async () => { scratchCalls += 1; return { status: 'completed', content: 'Hallo zurück.' }; },
+    qwenReplyImpl: async () => { qwenCalls += 1; throw new Error('Qwen must not be selected implicitly'); }
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.engine, 'messinho-scratch');
+  assert.equal(result.runtime, 'local-python');
+  assert.equal(scratchCalls, 1);
+  assert.equal(qwenCalls, 0);
+});
+
+test('explicit Qwen selection uses only the local Qwen runtime', async () => {
+  let scratchCalls = 0;
+  let qwenCalls = 0;
+  const result = await generateMessinhoLanguageReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.5' },
+    scratchReplyImpl: async () => { scratchCalls += 1; throw new Error('must not silently fall back'); },
+    qwenReplyImpl: async () => { qwenCalls += 1; return { status: 'completed', content: 'Guten Tag.' }; }
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.engine, 'qwen3.5');
+  assert.equal(result.model, 'Qwen3.5-2B-Q4_K_M');
+  assert.equal(result.runtime, 'local-llama.cpp-cpu');
+  assert.equal(result.provider_independent, true);
+  assert.equal(qwenCalls, 1);
+  assert.equal(scratchCalls, 0);
+});
+
+test('selected Qwen failure is returned without scratch or hosted-provider fallback', async () => {
+  let scratchCalls = 0;
+  const result = await generateMessinhoLanguageReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.5', MESSINHO_MODEL_BASE_URL: 'https://external.example/v1' },
+    scratchReplyImpl: async () => { scratchCalls += 1; return { status: 'completed', content: 'fallback' }; },
+    qwenReplyImpl: async () => ({ status: 'unavailable', error_code: 'qwen_endpoint_must_be_loopback' })
+  });
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.error_code, 'qwen_endpoint_must_be_loopback');
+  assert.equal(result.engine, 'qwen3.5');
+  assert.equal(scratchCalls, 0);
+});
+
+test('unknown language runtime identifiers fail closed', async () => {
+  const result = await generateMessinhoLanguageReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    env: { MESSINHO_LANGUAGE_MODEL: 'unknown-engine' }
+  });
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.error_code, 'unsupported_messinho_language_model');
+});

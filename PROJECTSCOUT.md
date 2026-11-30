@@ -4576,3 +4576,42 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Die Render-Workspace-Auswahl ausdrücklich bestätigen lassen; bis dahin keine Render-API-Aktion.
 4. Rechte- und Sprachreviews der Trainingsdaten abwarten; keine der vorhandenen Drafts umdeklarieren.
 5. Erst nach vollständiger grüner CI, freigegebenem eigenen Modellartefakt und autorisiertem Staging-Zugang kontrolliert deployen und Live-Commit, Health sowie authentifizierten Modellchat prüfen. Production bleibt unangetastet.
+
+
+## 190. Qwen3.5-2B als lokale CPU-Sprachbasis vorbereitet — 2026-11-30
+
+### Modellentscheidung
+- Auf ausdrücklichen Wunsch des Owners wird Qwen3.5 als Sprachmodell für den MESSINHO-Pilot vorbereitet; Priorität sind Deutsch und Englisch.
+- Gewählte Variante: `Qwen3.5-2B-Q4_K_M.gguf`, ca. 1,31 GB, Apache-2.0 auf Basis des offiziellen Qwen/Qwen3.5-2B-Modells.
+- Gepinnte Quantisierungsquelle: `SoAIHQ/Qwen3.5-2B-GGUF`, Revision `377fa65`; ursprüngliche Qwen-Modellrevision `15852e8c16`; SHA-256 `a8b50de00b780c0f3c16f07cb041a1ecd678b6e22fd8cde91e57fe4b5031523b`.
+- CPU-Laufzeit mit llama.cpp; CUDA/GPU ist deaktiviert. Runtime-Kontext zunächst 8.192 Tokens, parallele Requests zunächst 1.
+- Qwen wird als lokal gespeicherte Open-Weight-Sprachbasis verwendet, nicht als gehostete API. MESSINHO-Wissensbank, Linguistik, Kontext, Rechte, Scouting, Mathematik-/Fachfunktionen, Verifikation und Aktionsberechtigungen bleiben projekt-eigene Komponenten. Das langfristige Ziel eigener MESSINHO-Gewichte bleibt getrennt dokumentiert.
+- Der offizielle 2B-Modellkartenhinweis zur Prototyping-/Research-Ausrichtung wird berücksichtigt: Es wird keine Produktionsqualität behauptet, bevor die MESSINHO-Deutsch-/Englisch-Benchmarks bestanden sind.
+
+### Code auf `feature/messinho-conversation-engine`
+- Neuer lokaler Adapter `backend/messinho-qwen35-runtime.js`: akzeptiert ausschließlich Loopback-HTTP, begrenzt Eingaben/Ausgaben, verwendet keine API-Schlüssel und prüft beim Readiness-Test den exakten Modellalias.
+- Neuer Dispatcher `backend/messinho-language-runtime.js`: Qwen wird nur bei explizitem `MESSINHO_LANGUAGE_MODEL=qwen3.5` gewählt. Ist Qwen nicht verfügbar, schlägt der Turn geschlossen fehl; kein stiller Rückfall auf Scratch oder einen Hosted Provider. Ohne Auswahl bleibt der bisherige Scratch-Pfad Standard.
+- Cognitive Router und Natural Composer verwenden denselben Dispatcher; die bestehenden Scratch-Injection-Tests bleiben möglich.
+- Neuer Start-Launcher startet `llama-server` ausschließlich auf `127.0.0.1`, mit `--n-gpu-layers 0`. Vor dem Start werden Modellgröße, exakter SHA-256 und mindestens 3 GiB verfügbarer cgroup-Speicher geprüft.
+- Neue manuelle Build-/Download-Skripte: CPU-Build von llama.cpp auf gepinntem Commit und separater Modell-Download mit SHA-256-Prüfung. Es gibt keinen automatischen Download im normalen Startpfad.
+- `npm start` verwendet den neuen Launcher. Das Qwen-Modell bleibt bis zur expliziten Konfiguration deaktiviert; keine Render-Environment-Variablen wurden geändert.
+- Die alte `backend/messinho-model-runtime.js`-Legacy-Sperre für Hosted-LLM-Transporte bleibt unverändert. Qwen wird ausschließlich über den lokalen llama.cpp-Prozess angesprochen.
+
+### Kosten- und Ressourcen-Grenze
+- Es wurde keine kostenpflichtige API und kein GPU-Dienst aktiviert. Es wurde kein neuer Server gemietet oder angelegt.
+- Qwen-Gewichte wurden nicht heruntergeladen und llama.cpp wurde nicht gebaut. Die Modell-Datei ist nicht in Git.
+- Der lokale CPU-Pfad ist nur dann 0 € betreibbar, wenn der bereits vorhandene Staging-Service mindestens 3 GiB verfügbaren cgroup-Speicher und ausreichend deployment-stabilen Plattenspeicher bietet. Das ist noch nicht geprüft und wird nicht behauptet.
+- Hugging Face/SoAIHQ dient nur als manuelle Quelle für die offene Modell-Datei; die Runtime selbst kommuniziert ausschließlich mit Loopback.
+
+### Verifikation und offene Freigaben
+- Node-Tests und CI für diesen neuen Qwen-Integrationscommit stehen nach dem Push noch aus; bis dahin keine Erfolgsaussage.
+- Kein Render-Deploy, kein Live-Commit-Abgleich, kein authentifizierter Qwen-Chat-Smoke. Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) ist weiterhin nicht ausdrücklich bestätigt.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+- Die bestehende geschützte `backend/server.js`-Datei wurde nicht geändert. Die Qwen-spezifische Health-Anzeige und die dynamische Datenbank-Wissensübergabe bleiben separate, genehmigungspflichtige Aufgaben.
+
+### Nächste Schritte
+1. Neue Node-/Backend-/Staging-CI vollständig auslesen und jeden konkreten Fehler beheben.
+2. Nach ausdrücklicher Workspace-Bestätigung den bestehenden Staging-Service ausschließlich read-only prüfen: RAM/cgroup, Disk/Persistent-Disk, Service-Typ, Build-/Startbefehle und Live-Commit.
+3. Erst bei ausreichenden kostenlosen Ressourcen und separater Zustimmung die Staging-Variablen/Modelldatei konfigurieren. Bei nicht ausreichenden Ressourcen bleibt Qwen deaktiviert; kein Upgrade und keine Kosten.
+4. Nach grüner CI und genehmigter Konfiguration Qwen lokal laden, Health/Modellalias, deutschen und englischen Chat sowie 100-Fälle-Benchmark testen.
+5. Production bleibt unangetastet.

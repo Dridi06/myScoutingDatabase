@@ -1,12 +1,12 @@
 import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
-import { generateMessinhoQwenReply, resolveMessinhoQwenConfig } from './messinho-qwen-runtime.js';
+import { generateMessinhoLanguageReply } from './messinho-language-runtime.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { validateMessinhoReasoning } from './messinho-reasoning-validation.js';
 import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 import { buildMessinhoProjectKnowledgeContext } from './messinho-project-knowledge-context.js';
 export { isSensitiveMessinhoMemoryText };
 
-export const MESSINHO_COGNITIVE_ROUTER_VERSION='1.7.0';
+export const MESSINHO_COGNITIVE_ROUTER_VERSION='1.8.0';
 
 export const MESSINHO_INTENTS=Object.freeze([
   'conversation','clarify','memory_save','memory_recall','scouting','general_research','engineering'
@@ -129,33 +129,29 @@ export async function classifyMessinhoTurn({
   responseCompositionContext=null,conversationContinuityContext=null,intentEvidenceContext=null,
   contextIntelligenceContext=null,responseIntelligenceContext=null,reasoningIntelligenceContext=null,
   dialogueAdaptationContext=null,userRole='scout',timeoutMs=18000,
-  scratchReplyImpl=generateMessinhoScratchReply,env=process.env,fetchImpl=globalThis.fetch,qwenReplyImpl=generateMessinhoQwenReply
+  scratchReplyImpl=generateMessinhoScratchReply,qwenReplyImpl,languageReplyImpl=generateMessinhoLanguageReply,env=process.env
 }={}){
-  // The cognitive router is part of MESSINHO's own model runtime. It must never
-  // switch to a hosted model when local artifacts are missing or misconfigured.
-  const messages=buildMessinhoCognitiveRouterMessages({
+  // Both the project Scratch model and Qwen run locally. Qwen is selected only
+  // explicitly; a missing Qwen runtime never falls back to another model.
+  const local=await languageReplyImpl({
+    messages:buildMessinhoCognitiveRouterMessages({
       message,history,memory,linguisticContext,linguisticKnowledgeContext,projectKnowledgeSources,
       conversationMemoryContext,reasoningContext,pragmaticContext,responseCompositionContext,
       conversationContinuityContext,intentEvidenceContext,contextIntelligenceContext,
       responseIntelligenceContext,reasoningIntelligenceContext,dialogueAdaptationContext,userRole
-    });
-  const qwenEnabled=resolveMessinhoQwenConfig(env).enabled;
-  const local=qwenEnabled
-    ? await qwenReplyImpl({messages,env,fetchImpl})
-    : await scratchReplyImpl({
-      messages,
-      linguisticContext:buildMessinhoScratchLinguisticContext(message,history,userRole),
-      maxNewTokens:256,timeoutMs,env
-    });
-  const modelRuntime=qwenEnabled?'qwen3.5-self-hosted':'messinho-scratch';
+    }),
+    linguisticContext:buildMessinhoScratchLinguisticContext(message,history,userRole),
+    maxNewTokens:256,timeoutMs,env,scratchReplyImpl,qwenReplyImpl
+  });
+  const modelRuntime=local?.engine || 'messinho-scratch';
   if(local?.status!=='completed'){
-    return {status:local?.status||'unavailable',decision:null,error_code:local?.error_code||'scratch_conversation_unavailable',provider_independent:true,model_runtime:modelRuntime};
+    return {status:local?.status||'unavailable',decision:null,error_code:local?.error_code||'conversation_runtime_unavailable',provider_independent:local?.provider_independent!==false,model_runtime:modelRuntime};
   }
   try{
     const decision=validateMessinhoCognitiveDecision(JSON.parse(local.content));
-    if(!decision)return {status:'invalid_output',decision:null,error_code:'invalid_decision_schema',provider_independent:true,model_runtime:'messinho-scratch'};
+    if(!decision)return {status:'invalid_output',decision:null,error_code:'invalid_decision_schema',provider_independent:local?.provider_independent!==false,model_runtime:modelRuntime};
     const reasoningValidation=validateMessinhoReasoning({intent:decision.intent,reply:decision.reply,userMessage:message,reasoningContext});
-    if(!reasoningValidation.ok)return {status:'completed',decision:{...decision,reply:reasoningValidation.reply,memory_items:[]},reasoning_validation:{status:'guarded',code:reasoningValidation.code},model_runtime:modelRuntime,provider_independent:true};
-    return {status:'completed',decision,reasoning_validation:{status:'accepted',code:reasoningValidation.code},model_runtime:modelRuntime,provider_independent:true};
-  }catch{return {status:'invalid_output',decision:null,error_code:'invalid_decision_json',provider_independent:true,model_runtime:'messinho-scratch'};}
+    if(!reasoningValidation.ok)return {status:'completed',decision:{...decision,reply:reasoningValidation.reply,memory_items:[]},reasoning_validation:{status:'guarded',code:reasoningValidation.code},model_runtime:modelRuntime,provider_independent:local?.provider_independent!==false};
+    return {status:'completed',decision,reasoning_validation:{status:'accepted',code:reasoningValidation.code},model_runtime:modelRuntime,provider_independent:local?.provider_independent!==false};
+  }catch{return {status:'invalid_output',decision:null,error_code:'invalid_decision_json',provider_independent:local?.provider_independent!==false,model_runtime:modelRuntime};}
 }
