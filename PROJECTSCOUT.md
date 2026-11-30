@@ -5830,13 +5830,14 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Der optionale Kontext ist auf `MAX_TEXT_CHARS` begrenzt. Nicht-JSON-kompatible und nicht-endliche Werte werden fail-closed abgewiesen.
 - Der Live-Benchmark verwirft Generatorausgaben oberhalb desselben zentralen `MAX_TEXT_CHARS`-Limits, bevor Scoring oder Report-Erstellung erfolgen.
 - Der Benchmark-Kontext wird jetzt JSON-quotiert in einer einzelnen `user`-Nachricht übergeben. Er wird nicht mehr als `system`-Nachricht hochgestuft. Die aktuelle Frage steht nach dem Kontext und bleibt dadurch der neueste User-Turn.
+- Zusätzlich werden eingebettete role-artige Markerpaare `<|` und `|>` innerhalb des zitierten Kontexts als JSON-Unicode-Escapes `\\u003c|` und `|\\u003e` dargestellt. Dadurch erscheinen Zeichenfolgen wie `<|system|>` nicht mehr wörtlich im serialisierten User-Inhalt.
 - Der Live-Benchmark importiert das gemeinsame Textlimit statt einen zweiten Zahlenwert zu pflegen.
 
 ### Regressionstests
 - Ein Generator-Callback verändert über eine Closure den ursprünglichen zweiten Testfall. Der Evaluator muss trotzdem den vorab validierten Snapshot und den unveränderten ursprünglichen zweiten Prompt verwenden.
 - Unbekannte Benchmarkfelder und übergroße Kontextfelder werden vor dem ersten Generatoraufruf abgewiesen.
 - Überlange Generatorausgaben werden vor Aufnahme in den Report abgewiesen.
-- Der Prompt-Injection-Test enthält eine eingebettete `<|system|>`-Sequenz. Er prüft, dass der gesamte Kontext in einer User-Nachricht bleibt, als JSON-String zitiert wird und die aktuelle Frage am Ende steht.
+- Der Prompt-Injection-Test enthält eine eingebettete `<|system|>`-Sequenz. Er prüft, dass der gesamte Kontext in einer User-Nachricht bleibt, role-artige Marker escaped werden, kein wörtliches `<|system|>` im User-Inhalt verbleibt und die aktuelle Frage am Ende steht.
 
 ### Code- und Test-Commits
 - In-Memory-Snapshot und striktes Benchmark-Schema: `5b62d5032ede55bde6afc5d8eb6198acf262be9a`.
@@ -5846,6 +5847,7 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Kontext aus der Systemrolle entfernen: `f681285873fb2aeeb8227b04bef329fce1363665`.
 - Rollenvertrag und Prompt-Injection-Regression: `706b1bbd2db77eaa1f1c2d0e4f2d2d9182fb4481`, `c9a7f5642e5571be08c9a5ca5f235bf8dca88bfa`.
 - Gemeinsames Textlimit und korrigierte Newline-Assertion: `d3a80fe81fb552a4a08b3688d67cb30094625fb0`, `ba0aab7e85bc9cdaac7e1eb2cd2e896269b145ca`.
+- Role-Marker-Escaping und Regressionstest: `f28949da6229af0078a558f26c989cf1899c5af9`, `d55715401a0d0bef758df0ee452908cf6075e1a4`, `60d16e4893cb1df11743da84538e154998b9866d`.
 
 ### CI und Fehlerbehandlung
 - From-scratch-Modelltests Run `46498268380` auf Code-HEAD `706b1bbd`: completed/success. Architektur-/Trainings-/Checkpoint-/Evaluation-/Inferenz-/Worker-Jobs: 208 Tests; Tokenizer: 18 Tests; Dataset-Governance: 62 Tests; Review-Queue/-Import: 28 Tests. Gesamt: 316 Python-Tests bestanden.
@@ -5891,3 +5893,16 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Die oben genannten Änderungen betreffen ausschließlich die lokale Offline-Evaluierung und deren Tests. Kein Server-Runtime-Code wurde geändert. Der Safe-Smoke prüft nur Health und die unauthentifizierte Auth-Grenze; er ist kein authentifizierter Modell-Chat-Test und kein Render-Live-Commit-Abgleich.
 - Kein Render-Deploy. Die Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) bleibt unbestätigt; ebenso fehlen die gesonderte Zustimmung zur begrenzten `backend/server.js`-Wissensübergabe und ein bereits autorisierter authentifizierter Staging-Testzugang.
 - Korpus-Audit bleibt unverändert: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 Sprach-/Task-Kombinationen, null freigegebene Trainingsrecords; Rechte-/Inhalts-/Sprach-/Privacy-Reviews fehlen, zwei Draft-Manifeste haben Content-Hash-Abweichungen. Kein eigenes Produktcheckpoint und kein Projekttraining.
+
+
+### Follow-up: Role-Marker-Escaping und finale Python-Verifikation — Code-HEAD `60d16e4893cb1df11743da84538e154998b9866d`
+
+- Der Benchmark-Kontext escaped jetzt wörtliche role-artige Sequenzen zusätzlich zur User-Rollen-Isolation. Die Regression enthält `<|system|>` und bestätigt, dass die serialisierte Nachricht stattdessen `\\u003c|system|\\u003e` enthält.
+- From-scratch-Modelltests Run `46499830091`: completed/success. Architektur-/Trainings-/Checkpoint-/Evaluation-/Inferenz-/Worker-Jobs: 209 Tests; Tokenizer: 18 Tests; Dataset-Governance: 62 Tests; Review-Queue/-Import: 28 Tests. Gesamt: 317 Python-Tests bestanden. Der neue Role-Marker-Test wurde erfolgreich ausgeführt.
+- Node Tests Run `46499829993`: completed/success, 1.065/1.065 bestanden.
+- Backend Syntax Run `46499829865`: completed/success.
+- Staging Branch CI Run `46499831076`: completed/success, einschließlich Regression-Suite, Backend-Syntax und Vite-Production-Build.
+- Isolated Engineering Sandbox Run `46499829950` für Code-HEAD `60d16e48` ist beim letzten Abruf noch beim Build des dedizierten Compiler-Images. Er wird nicht als bestanden gewertet. Der vorherige Sandbox-Nachweis auf `ba0aab7e` bleibt erfolgreich, deckt aber das zusätzliche Role-Marker-Escaping nicht ab.
+- Read-only Staging Safe-Smoke Run `46499663887` auf dem vorherigen Dokumentations-HEAD `1042e0cc`: completed/success. Health HTTP 200, Datenbank ok, Authentifizierung ready, `local_model_status=not_configured`, unauthentifizierter Chat HTTP 401, keine Datenmutation; authentifizierte Modellgenerierung nicht getestet. Der seitdem geänderte Code betrifft nur die Offline-Evaluierung, nicht den Server.
+- Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) weiterhin nicht bestätigt. Keine Freigabe zur begrenzten `backend/server.js`-Wissensübergabe und kein bereits autorisierter authentifizierter Staging-Testzugang vorhanden.
+- Trainingsdatenstatus unverändert: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, null freigegebene Trainingsrecords, ausstehende Rechte-/Inhalts-/Sprach-/Privacy-Reviews und zwei Content-Hash-Abweichungen. Kein Projekttraining und kein eigener Produktcheckpoint.
