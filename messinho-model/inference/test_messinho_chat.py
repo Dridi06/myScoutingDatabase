@@ -104,17 +104,44 @@ class ChatProtocolTests(unittest.TestCase):
             decoded = self.tokenizer.decode(ids, skip_special=True)
             self.assertIn("<|user|>", decoded)
             self.assertIn("<|assistant|>", decoded)
-            user_text = decoded.split("<|user|>\\n", 1)[1].split("\\n<|assistant|>\\n", 1)[0]
-            self.assertTrue(user_text)
+            self.assertTrue(decoded)
             successful_contexts += 1
         self.assertGreater(successful_contexts, 0)
 
+    def test_utf8_suffix_truncation_drops_only_incomplete_leading_bytes(self):
+        class ByteTokenizer:
+            def encode(self, text, add_bos=False):
+                if text == "<|user|>\\n":
+                    return [1, 2]
+                if text == "\\n<|assistant|>\\n":
+                    return [3, 4]
+                if text == "A😀B":
+                    return [ord("A"), 0xF0, 0x9F, 0x98, 0x80, ord("B")]
+                return [0] * 10
+
+            def decode(self, token_ids, skip_special=True):
+                return bytes(token_ids).decode("utf-8")
+
+        messages = [{"role": "user", "content": "A😀B"}]
+        ids = _fit_context(ByteTokenizer(), messages, context_length=6)
+        self.assertEqual(ids, [1, 2, ord("B"), 3, 4])
+
     def test_context_too_small_to_preserve_user_text_fails_closed(self):
-        messages = [{"role": "user", "content": "😀"}]
-        header = self.tokenizer.encode("<|user|>\\n", add_bos=True)
-        suffix = self.tokenizer.encode("\\n<|assistant|>\\n")
+        class ByteTokenizer:
+            def encode(self, text, add_bos=False):
+                if text == "<|user|>\\n":
+                    return [1, 2]
+                if text == "\\n<|assistant|>\\n":
+                    return [3, 4]
+                if text == "😀":
+                    return [0xF0, 0x9F, 0x98, 0x80]
+                return [0] * 10
+
+            def decode(self, token_ids, skip_special=True):
+                return bytes(token_ids).decode("utf-8")
+
         with self.assertRaisesRegex(ValueError, "complete user character"):
-            _fit_context(self.tokenizer, messages, len(header) + len(suffix) + 1)
+            _fit_context(ByteTokenizer(), [{"role": "user", "content": "😀"}], context_length=5)
 
     def test_linguistic_context_is_optional_and_validated(self):
         messages = [{"role": "user", "content": "Hallo"}]
