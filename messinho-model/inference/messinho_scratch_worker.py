@@ -5,6 +5,7 @@ fallback, pretrained model, external provider, network access, or auto-download.
 """
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import math
@@ -30,12 +31,49 @@ def emit(payload: dict, exit_code: int = 0) -> None:
     raise SystemExit(exit_code)
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+MAX_TOKENIZER_FILE_BYTES = 8 * 1024 * 1024
+
+
+def read_tokenizer_snapshot(path: Path) -> tuple[bytes, str]:
+    """Read, hash and return one bounded tokenizer snapshot from the same inode."""
+    target = Path(path)
+    try:
+        path_stat = target.lstat()
+    except FileNotFoundError:
+        raise
+    if not stat.S_ISREG(path_stat.st_mode):
+        raise ValueError("tokenizer must be a regular non-symlink file")
+
+    flags = (os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+             | getattr(os, "O_NONBLOCK", 0))
+    try:
+        descriptor = os.open(str(target), flags)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise ValueError("tokenizer must be a regular non-symlink file") from exc
+        raise
+    try:
+        initial = os.fstat(descriptor)
+        if not stat.S_ISREG(initial.st_mode):
+            raise ValueError("tokenizer must be a regular non-symlink file")
+        if (path_stat.st_dev, path_stat.st_ino) != (initial.st_dev, initial.st_ino):
+            raise ValueError("tokenizer path changed before open")
+        if initial.st_size > MAX_TOKENIZER_FILE_BYTES:
+            raise ValueError("tokenizer exceeds size limit")
+        with os.fdopen(descriptor, "rb") as stream:
+            descriptor = -1
+            raw_payload = stream.read(MAX_TOKENIZER_FILE_BYTES + 1)
+            final = os.fstat(stream.fileno())
+        if len(raw_payload) > MAX_TOKENIZER_FILE_BYTES:
+            raise ValueError("tokenizer exceeds size limit")
+        signature = lambda item: (item.st_dev, item.st_ino, item.st_size,
+                                  item.st_mtime_ns, item.st_ctime_ns)
+        if signature(initial) != signature(final) or len(raw_payload) != initial.st_size:
+            raise ValueError("tokenizer changed during read")
+        return raw_payload, hashlib.sha256(raw_payload).hexdigest()
+    finally:
+        if descriptor >= 0:
+            os.close(descriptor)
 
 
 def _read_integer(path: Path) -> int | None:
@@ -288,7 +326,12 @@ def main() -> None:
         linguistic_context = validate_linguistic_context(linguistic_context)
 
     manifest = verify_checkpoint(checkpoint)
-    tokenizer_hash = sha256_file(tokenizer_path)
+    try:
+        tokenizer_snapshot, tokenizer_hash = read_tokenizer_snapshot(tokenizer_path)
+    except FileNotFoundError:
+        emit({"status": "unavailable", "error_code": "scratch_model_artifacts_missing"})
+    except (OSError, ValueError):
+        emit({"status": "unavailable", "error_code": "scratch_model_artifacts_invalid"})
     if manifest.get("tokenizer_sha256") != tokenizer_hash:
         emit({"status": "unavailable", "error_code": "scratch_tokenizer_hash_mismatch"})
     config_data = manifest.get("model_config")
@@ -296,13 +339,13 @@ def main() -> None:
         config = validate_model_config(config_data)
     except (TypeError, ValueError):
         emit({"status": "unavailable", "error_code": "scratch_checkpoint_config_invalid"})
-    tokenizer = MessinhoTokenizer.load(tokenizer_path)
+    tokenizer = MessinhoTokenizer.from_bytes(tokenizer_snapshot)
     if tokenizer.vocab_size > config.vocab_size:
         emit({"status": "unavailable", "error_code": "scratch_tokenizer_vocab_mismatch"})
 
     try:
         ensure_inference_memory_budget(
-            config, checkpoint.stat().st_size, available_memory_bytes()
+            config, manifest["size_bytes"], available_memory_bytes()
         )
     except ValueError as exc:
         emit({"status": "unavailable", "error_code": str(exc)})
