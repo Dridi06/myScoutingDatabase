@@ -82,6 +82,13 @@ class TrainingTests(unittest.TestCase):
             manifest = verify_checkpoint(checkpoint)
             self.assertEqual(result["steps_completed"], 2)
             self.assertEqual(manifest["step"], result["steps_completed"])
+            restored = MessinhoTransformer(self.model_config, seed=99)
+            restored_optimizer = torch.optim.AdamW(restored.parameters(), lr=0.01)
+            state = load_training_state(checkpoint, restored, restored_optimizer)
+            self.assertEqual(state["extra_metadata"]["training_status"], "completed")
+            self.assertTrue(torch.isfinite(torch.tensor(
+                state["extra_metadata"]["best_validation_loss"]
+            )))
 
     def test_training_config_rejects_invalid_numeric_types_and_non_finite_values(self):
         invalid_configs = (
