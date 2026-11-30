@@ -183,16 +183,16 @@ def _validate_source_rights(row: dict[str, str], record: dict[str, Any], record_
         if len(value) > limit:
             raise ValueError(f"{record_id}: {field} exceeds {limit} characters")
 
+    missing = [
+        field for field in SOURCE_PROVENANCE_FIELDS
+        if field not in record or record[field] in (None, "", [])
+    ]
+    if missing:
+        raise ValueError(
+            f"{record_id}: source rights review requires complete provenance fields: "
+            + ", ".join(missing)
+        )
     if status == "approved":
-        missing = [
-            field for field in SOURCE_PROVENANCE_FIELDS
-            if field not in record or record[field] in (None, "", [])
-        ]
-        if missing:
-            raise ValueError(
-                f"{record_id}: source rights cannot be approved without provenance fields: "
-                + ", ".join(missing)
-            )
         licenses = record.get("source_license_identifiers")
         if (
             not isinstance(licenses, list)
