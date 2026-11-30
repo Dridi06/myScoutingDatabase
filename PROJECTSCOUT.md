@@ -5964,3 +5964,34 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Der Test für eine neue Frage nach einer offenen Scouting-Klärung prüft jetzt zusätzlich, dass keine alte Frage mehr als offen ausgegeben wird und der Zustand weiterhin schema-valide ist.
 - Die vollständigen Branch-Workflows laufen nach dem Commit. Ergebnisse werden erst nach Abschluss eingetragen.
 - Keine Änderungen an `backend/server.js`, Supabase, Staging-Service, Daten oder Secrets; kein Training und kein Render-Deploy.
+
+## 219. Verifikationsnachtrag zu den Dialoggrenzen und Korrektur des Integrationsstatus — 2026-11-30
+
+### Exakter Code-HEAD
+- `b25c61bd7363e488263b4e5ed5c909987540e7cb` auf `feature/messinho-conversation-engine`.
+
+### Abgeschlossene Prüfungen auf diesem Code-HEAD
+- Node Tests Run `46503151600`: completed/success, **1.067/1.067** bestanden.
+- Backend Syntax Run `46503151595`: completed/success.
+- Staging Branch CI Run `46503151608`: completed/success, einschließlich Regression-Suite, Backend-Syntax und Vite-Production-Build.
+- Linguistic Context Python Contract Run `46503167788`: completed/success.
+- From-scratch Model Tests Run `46503151666`: completed/success; 209 Architektur-/Training-/Evaluation-/Inferenz-/Worker-Tests, 18 Tokenizer-Tests, 62 Dataset-Governance-Tests und 28 Review-Queue-/Import-Tests, insgesamt **317 Python-Tests**.
+- Read-only Staging Safe-Smoke Run `46503151598`: completed/success gegen `myscoutingdatabase-messinho-staging.onrender.com`; Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, `local_model_status=not_configured`; unauthentifizierter Chat HTTP 401; keine Datenmutation; authentifizierte Modellgenerierung `not_tested`.
+- Isolated Engineering Sandbox Run `46503151892` für Code-HEAD `b25c61bd`: beim letzten Statusabruf noch im Schritt `Build dedicated compiler image`; kein Sandbox-Erfolg behauptet. Der vorherige Code-HEAD `2b917a4d` hat Sandbox Run `46502734681` erfolgreich bestanden: Baseline Exit 0, `toolchain_smoke_passed`, rund 139 MB von 3 GiB, 3 von 128 Prozessen, Engineering-Memory-Vertrag erfolgreich.
+
+### Korpus-Audit im selben From-scratch-Lauf
+- Drei Draft-Datasets, insgesamt **65 Records** und **2.576 geschätzte Whitespace-Tokens**; kein exakter Tokenizer-Count.
+- Freigegebene Trainingsrecords: **0**. Rechtefreigaben aller drei Datasets weiterhin `pending`; zwei Datasets melden `content_sha256_mismatch`. Kein Projekttraining und kein Produktcheckpoint.
+
+### Integrationsstatus korrigiert
+- Der bestehende read-only Sprachwissenspfad ist im aktuellen `backend/server.js` bereits integriert: `findMessinhoLanguageKnowledge()` und `formatMessinhoLanguageKnowledge()` laden ausschließlich aktive, first-party-authored Einträge; `linguisticKnowledgeContext` wird an `classifyMessinhoTurn()` (Cognitive Router) und `generateMessinhoNaturalConversationReply()` (Natural Composer) übergeben.
+- Die Integration ist im aktuellen Node-Testlauf enthalten und erfolgreich geprüft. Für genau diesen bereits vorhandenen Sprachwissenspfad ist keine zusätzliche `backend/server.js`-Änderung und damit keine neue Zustimmung erforderlich. Jede zusätzliche, darüber hinausgehende Runtime-/Datenquellenänderung bleibt gesondert freigabepflichtig.
+- `backend/server.js` wurde in dieser Arbeitsphase nicht verändert.
+
+### Weiterhin offene Pilot-Voraussetzungen
+- Eigener MESSINHO-Produktcheckpoint fehlt; Staging meldet `local_model_status=not_configured`.
+- Render-Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) ist nicht ausdrücklich bestätigt; deshalb kein Render-Service-Metadatenzugriff, kein Live-Commit-Abgleich und kein Deploy.
+- Ein bereits autorisierter authentifizierter Staging-Testzugang ist nicht vorhanden.
+- Rechte-, Inhalts-, Sprach- und Privacy-Reviews der Draft-Datasets fehlen; erst danach darf der eigene Tokenizer auf freigegebenem Material gefittet und trainiert werden.
+- Der 100-Fälle-Produktbenchmark wurde nicht ausgeführt; die CI prüft nur den Benchmark-Harness, nicht ein nicht vorhandenes Produktmodell.
+- Kein Deploy, kein Production-Zugriff, keine Supabase-/RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Environment-Änderung.
