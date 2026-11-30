@@ -61,6 +61,14 @@ class MessinhoTokenizerTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             MessinhoTokenizer.train(["hello", None], vocab_size=300)
 
+    def test_from_bytes_loads_the_exact_serialized_tokenizer(self):
+        tokenizer = MessinhoTokenizer.train(["MESSINHO spricht Deutsch"] * 5, vocab_size=300)
+        raw_payload = json.dumps(tokenizer.to_dict(), ensure_ascii=False).encode("utf-8")
+        loaded = MessinhoTokenizer.from_bytes(raw_payload)
+        self.assertEqual(loaded.to_dict(), tokenizer.to_dict())
+        with self.assertRaisesRegex(TypeError, "payload must be bytes"):
+            MessinhoTokenizer.from_bytes(bytearray(raw_payload))
+
     def test_save_reload_preserves_encoding(self):
         tokenizer = MessinhoTokenizer.train(["Hallo MESSINHO", "Hallo Fußball"] * 5,
                                              vocab_size=300)
