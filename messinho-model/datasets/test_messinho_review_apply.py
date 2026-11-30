@@ -223,6 +223,8 @@ class ReviewApplyTests(unittest.TestCase):
                 {"text": "Second", "language_profile": "en", "task_category": "smalltalk"},
             ])
             worksheet, rows = self.export_worksheet(dataset, root)
+            self.complete_reviews(rows[0])
+            self.complete_reviews(rows[1])
             self.save_worksheet(worksheet, [rows[0], rows[0]])
             with self.assertRaisesRegex(ValueError, "duplicate worksheet"):
                 validate_review_worksheet(dataset, worksheet)
