@@ -4798,3 +4798,25 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 4. Erst danach die sechs Sprachprofile de, en, fr, es, ar und ar-tn mit identischen Benchmarkfällen bewerten.
 5. Vor Übermittlung von Spieler-, Organisations- oder vertraulichen Nutzerdaten Datenschutz, Datenminimierung und vertragliche Grundlage prüfen.
 6. Provider erst nach bestandenen Tests und gesonderter Freigabe auf Staging aktivieren. Production bleibt unangetastet.
+
+
+## 196. Verbindlicher Cloudflare-Kosten-Hardstop — 2026-11-30
+
+### Sicherheitsziel
+- Der Kosten-Hardstop ist standardmäßig **EIN**. Die Cloudflare-Qwen-Runtime darf selbst bei ausgewähltem Modell und vorhandenen gültigen Zugangsdaten keine externe Anfrage senden.
+- Der Hardstop wird sowohl im zentralen Sprach-Dispatcher als auch direkt im Provider-Adapter geprüft. Damit blockiert er vor dem Aufruf eines Providers und unmittelbar vor jedem Netzwerkzugriff.
+- Standardfehler: `qwen_cloudflare_cost_hardstop_active`. Ein blockierter Request erzeugt keine Cloudflare-Inferenz und damit keine von diesem Request verursachten Workers-AI-Inferenzkosten.
+
+### Zweifache Freigabesperre
+- Eine Anfrage ist technisch nur möglich, wenn beide Bedingungen explizit gesetzt sind:
+  1. `MESSINHO_CLOUDFLARE_COST_HARDSTOP=false`
+  2. `MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED=true`
+- Fehlt eine der beiden Freigaben, bleibt die Runtime geschlossen. Die Werte sind in `.env.example` auf Hardstop `true` und Free-Bestätigung `false` voreingestellt.
+- Diese beiden Variablen sind keine automatische Tarifprüfung: Der Adapter kann nicht feststellen, ob Cloudflare das Konto tatsächlich als Workers Free abrechnet. Die Free-Bestätigung muss vor einer späteren Freigabe im Cloudflare-Dashboard geprüft werden. Eine Fehlkonfiguration oder spätere Tarifänderung kann trotz Guard-Konfiguration Kosten verursachen.
+- Daher bleibt die verbindliche Nullkosten-Einstellung: Hardstop eingeschaltet lassen, keine Cloudflare-Secrets auf Staging hinterlegen und keinen Live-Test ausführen. Für absolut garantierte Null-Inferenzkosten darf der Hardstop nicht deaktiviert werden.
+
+### Tests und Nachweisgrenzen
+- Neue Tests prüfen gültige Zugangsdaten bei Standardkonfiguration, Blockade im Dispatcher vor Provider-Aufruf, fehlende Free-Bestätigung und den ausdrücklich freigegebenen Testpfad.
+- Der freigegebene Testpfad dient nur der späteren kontrollierten Prüfung; er ist keine Zusicherung kostenfreier Nutzung.
+- CI muss nach diesem Checkpoint vollständig abgeschlossen sein. Bis dahin sind die Tests als hinzugefügt, nicht als bestanden zu werten.
+- Kein Cloudflare-Request, keine Secret-/Environment-Änderung, kein Render-Deploy, kein Supabase-Eingriff, kein Merge und kein Production-Eingriff durch diesen Hardstop-Commit.
