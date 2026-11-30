@@ -117,9 +117,6 @@ def _read_verified_checkpoint(
         initial_stat = os.fstat(checkpoint_stream.fileno())
         if initial_stat.st_size > MAX_CHECKPOINT_BYTES:
             raise ValueError("checkpoint exceeds size limit")
-        if initial_stat.st_size != manifest["size_bytes"]:
-            raise ValueError("checkpoint size mismatch")
-
         if keep_snapshot:
             snapshot = tempfile.SpooledTemporaryFile(
                 max_size=CHECKPOINT_SPOOL_MEMORY_BYTES,
@@ -137,8 +134,6 @@ def _read_verified_checkpoint(
                     snapshot.write(chunk)
 
             final_stat = os.fstat(checkpoint_stream.fileno())
-            if total_bytes != manifest["size_bytes"]:
-                raise ValueError("checkpoint size mismatch")
             if (initial_stat.st_dev, initial_stat.st_ino, initial_stat.st_size,
                     initial_stat.st_mtime_ns, initial_stat.st_ctime_ns) != (
                     final_stat.st_dev, final_stat.st_ino, final_stat.st_size,
@@ -146,6 +141,8 @@ def _read_verified_checkpoint(
                 raise ValueError("checkpoint changed during verification")
             if digest.hexdigest() != manifest["sha256"]:
                 raise ValueError("checkpoint SHA-256 mismatch")
+            if total_bytes != manifest["size_bytes"]:
+                raise ValueError("checkpoint size mismatch")
             if snapshot is not None:
                 snapshot.flush()
                 snapshot.seek(0)
