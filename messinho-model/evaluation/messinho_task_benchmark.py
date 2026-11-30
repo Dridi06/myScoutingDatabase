@@ -6,7 +6,6 @@ general language competence.
 """
 from __future__ import annotations
 
-import copy
 import errno
 import hashlib
 import json
