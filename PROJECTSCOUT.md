@@ -4768,3 +4768,46 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Den rechtengeprüften Korpus konsolidieren und erneut gegen 5-Millionen-Token-Ziel, sechs Sprachprofile und 36 Sprach-/Aufgaben-Kombinationen prüfen.
 4. Danach eigenes Scratch-Modell trainieren, Checkpoint/Tokenizer verifizieren und 100-Fälle-Benchmark ausführen.
 5. Für Render-Service-Lesezugriff und geschützte Chat-Routenänderung bleiben die separat erforderlichen Freigaben offen. Bis dahin kein Render-Deploy. Production bleibt unangetastet.
+
+
+## 195. Aggregierte mehrsprachige Corpus-Readiness ohne Freigabe-Bypass — 2026-11-30
+
+### Implementierung
+- Neuer read-only Auditor `messinho-model/datasets/messinho_corpus_collection_readiness.py`: mehrere getrennte JSONL-/Manifest-Paare können für die Gesamt-Corpus-Abdeckung ausgewertet werden, ohne ihre Einzelprüfungen für Rechte, Provenienz, Datenschutz, Hash, Reviewstatus oder Record-Metadaten abzuschwächen.
+- Nur die globalen Abdeckungs- und Mindestumfangsprüfungen werden über die Teilbatches aggregiert. Der Auditor verlangt weiterhin alle sechs Sprachprofile, alle sechs Aufgabenbereiche und alle 36 Sprach-/Aufgaben-Kombinationen sowie mindestens 5.000.000 geschätzte Whitespace-Tokens.
+- Doppelte Dataset-IDs, Duplikate innerhalb eines Batches und identische normalisierte Texte über mehrere Batches werden blockiert.
+- Der Auditor verändert keine Quelldatei und erzeugt keinen zusammengeführten Trainingskorpus. Der bestehende Trainingslauf erwartet weiterhin einen einzelnen eingefrorenen, eigenständig freigegebenen Dataset-/Manifest-Satz. Eine spätere Zusammenführung braucht deshalb eine neue Hash-/Recordcount-Festschreibung und eigene Rechte-/Owner-Freigabe.
+- Sechs neue Tests prüfen vollständige Abdeckung aus partiellen Sprachbatches, fortbestehende Rechteblockaden, Duplikate, doppelte Dataset-IDs, den globalen Token-Mindestwert und den unveränderten Ist-Bestand.
+- CI führt jetzt sowohl die neuen Tests als auch den kombinierten, reinen Readiness-Bericht für die drei primären Projektbatches aus. Die duplizierte Legacy-Review-Queue wird nicht zusätzlich gezählt.
+
+### Tatsächlicher aggregierter Projektbestand
+- Drei primäre Batches: 17 ursprüngliche Curriculum-Beispiele, 24 deutsch-/englische Drafts und 24 mehrsprachige Drafts; insgesamt **65 Records und 2.576 geschätzte Whitespace-Tokens**.
+- Die 48 neueren Drafts liefern beobachtete Abdeckung für alle sechs Profile: `de=11`, `en=13`, `fr=6`, `es=6`, `ar=6`, `ar-tn=6`. Alle sechs Task-Kategorien sind vorhanden; alle **36/36 Sprach-/Task-Paare** sind mindestens einmal vertreten.
+- Der Auditor fand 0 Duplikate innerhalb der Batches und 0 über Batchgrenzen.
+- Der Bestand ist ausdrücklich **nicht trainierbar**: alle drei Manifest-Rechtezustände sind `pending`; approver/approval reference fehlen; die 48 neueren Drafts haben keine abgeschlossenen menschlichen Reviews und keine Reviewer-Nachweise; die 17 Legacy-Records haben noch keine erforderlichen Sprach-/Task-/Review-Metadaten. Die beiden neueren Draft-Manifeste haben weiterhin nicht finalisierte Content-Hashes.
+- Bis zum 5-Millionen-Whitespace-Token-Planungsziel fehlen rechnerisch **4.997.424 geschätzte Whitespace-Tokens**. Das ist keine Messung mit dem noch nicht gefitteten MESSINHO-Tokenizer und kein Qualitätsnachweis.
+
+### CI-Nachweise für Code-HEAD `ba19fb985b3dc47a70c0d4e0d43b4043cf091d92`
+- Node Tests Run `46347365458`: completed/success, **1.062/1.062** bestanden.
+- Staging Branch CI Run `46347365490`: completed/success; Regression Suite und Vite-Production-Build bestanden.
+- Backend Syntax Run `46347369694`: completed/success.
+- Python Linguistic Context Contract Run `46347370113`: completed/success.
+- From-scratch Model Tests Run `46347365482`: completed/success; Dataset-/Manifest-/Corpus-Suite 49 Tests, Review-Queue 10 Tests, Tokenizer 9 Tests, Architektur-/Inference-/Worker-Suite 170 Tests.
+- Governed Pretraining Run `46347365441`: completed/success, **63 Tests**.
+- Damit sind in diesem Code-HEAD 1.062 Node-Tests und 301 Python-Tests erfolgreich. Die dazugehörigen PR-Checks für Node, Backend-Syntax, Linguistikvertrag und Staging Branch CI sind ebenfalls completed/success.
+- Isolated Engineering Sandbox Run `46347365496` war beim Erstellen dieses Checkpoints noch in Ausführung: Dependency-Installation abgeschlossen, dediziertes Compiler-Image im Build. Ein Baseline-Ergebnis wird erst nach Abschluss dokumentiert; kein Staging-Evidence-Callback wurde ausgelöst.
+
+### Runtime-, Staging- und Sicherheitsstatus
+- Verbindliches Runtime-Ziel bleibt das eigene, aus freigegebenem MESSINHO-Korpus trainierte Modell. Kein OpenAI-Modell und kein gehosteter externer Ersatzdienst wurde integriert oder aktiviert. Abschnitt 193 bleibt historische Cloudflare-Recherche, keine Runtime-Freigabe.
+- Kein Modelltraining, Tokenizer-Fit, Checkpoint-Release oder 100-Fälle-Live-Benchmark wurde ausgeführt; die Test-Checkpoints stammen ausschließlich aus temporären synthetischen Fixtures.
+- Render-Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) ist weiterhin nicht ausdrücklich bestätigt. Deshalb keine Render-Service-Leseaktion, keine Ressourcen-/Live-Commit-Prüfung und kein Deploy.
+- Die geschützte Chat-Route `backend/server.js` blieb unverändert; die gezielte read-only Wissensübergabe wartet weiterhin auf die gesonderte Zustimmung.
+- Kein freigegebener authentifizierter Staging-Testzugang ist vorhanden. Kein Health-/401-Safe-Smoke wird als authentifizierter Modell-Chat ausgegeben.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung, kein Render-Deploy und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Isolated Engineering Sandbox für den aktuellen Code-HEAD vollständig abwarten und einen Fehler nur anhand seiner konkreten Logs korrigieren.
+2. Echte Rechte-/Privacy- und menschliche Sprach-/Inhaltsreviews der Drafts durchführen lassen; Manifest-Hashes erst nach inhaltlicher Finalisierung neu berechnen. Keine Reviews oder Freigaben automatisch erzeugen.
+3. Einen ausreichend großen, rechtengeprüften Korpus aufbauen und die Sammlung erneut gegen 5 Millionen Whitespace-Tokens, sechs Sprachprofile und 36 Paare prüfen. Danach einen einzigen konsolidierten Dataset-/Manifest-Satz mit separater Owner-Rechtefreigabe bereitstellen.
+4. Render-Workspace ausdrücklich bestätigen lassen; die Änderung an `backend/server.js` und einen bereits freigegebenen Staging-Testzugang gesondert autorisieren.
+5. Erst nach eigenem trainiertem Checkpoint/Tokenizer, grüner CI/Sandbox, bestätigtem Workspace und Testzugang den Staging-Service deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
