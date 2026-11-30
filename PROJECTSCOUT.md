@@ -4690,7 +4690,8 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 ### Runtime- und Sicherheitsgrenzen
 - Ziel bleibt ausschließlich das eigene MESSINHO-Scratch-Modell. Kein OpenAI-Modell, kein Qwen-Modell und kein externer Ersatzdienst wurde als Runtime aktiviert oder für die Tests verwendet.
 - Die Änderungen betreffen nur lokale Modell-/Trainingslogik und Tests im Staging-Branch. Es gab keinen Deploy.
-- Kein Render-Service wurde gelesen oder geändert, weil die Workspace-Auswahl My Workspace (tea-dboagk9srm7s73bdor10) weiterhin nicht ausdrücklich durch den Owner bestätigt ist.
+- Kein Render-API-Aufruf zum Lesen oder Ändern der Service-Konfiguration, Ressourcen oder Deployment-Metadaten erfolgte, weil die Workspace-Auswahl My Workspace (tea-dboagk9srm7s73bdor10) weiterhin nicht ausdrücklich durch den Owner bestätigt ist.
+- Der automatische read-only Safe-Smoke Run 46335901511, Job 141576049942, prüfte ausschließlich den bestehenden Staging-HTTP-Endpunkt: Health HTTP 200, database ok, authentication ready, messinho_core provider_independent, local_model_status not_configured; unauthentifizierter Chat HTTP 401 wurde korrekt abgewiesen, database_mutation_attempted=false. authenticated_model_generation bleibt not_tested. Das ist kein Deploy und kein Live-Commit-Nachweis.
 - Die geschützte Chat-Route backend/server.js wurde nicht geändert. Die gesonderte Zustimmung zur read-only Übergabe bereits rechtegeprüfter Wissensquellen an Cognitive Router und Natural Composer fehlt weiterhin.
 - Kein freigegebener authentifizierter Staging-Testzugang liegt vor. Ein Chat-Smoke mit HTTP 401 wäre kein Modellnachweis und wurde nicht als erfolgreicher Chat ausgegeben.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
