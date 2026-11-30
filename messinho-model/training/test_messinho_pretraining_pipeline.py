@@ -117,6 +117,16 @@ class MessinhoPretrainingPipelineTests(unittest.TestCase):
         self.assertTrue(prepared.metadata["split_before_tokenization"])
         self.assertTrue(prepared.metadata["language_stratified_split"])
         self.assertEqual(prepared.metadata["tokenizer_trained_on"], "train_split_only")
+        expected_exact_tokens = sum(
+            len(sequence) - 2
+            for sequence in prepared.train_sequences + prepared.validation_sequences
+        )
+        self.assertEqual(prepared.metadata["exact_token_count"], expected_exact_tokens)
+        self.assertEqual(prepared.metadata["minimum_exact_tokens"], 1)
+        self.assertEqual(
+            sum(prepared.metadata["exact_token_counts_by_language"].values()),
+            expected_exact_tokens,
+        )
 
     def test_split_and_tokenizer_preparation_are_deterministic(self):
         first = self._prepare(seed=29)
@@ -124,6 +134,19 @@ class MessinhoPretrainingPipelineTests(unittest.TestCase):
         self.assertEqual(first.train_sequences, second.train_sequences)
         self.assertEqual(first.validation_sequences, second.validation_sequences)
         self.assertEqual(first.metadata["tokenizer_sha256"], second.metadata["tokenizer_sha256"])
+
+    def test_minimum_gate_uses_exact_tokenizer_count_and_precedes_artifact_write(self):
+        prepared = self._prepare()
+        exact_tokens = prepared.metadata["exact_token_count"]
+        with self.assertRaisesRegex(
+            PermissionError, "minimum exact MESSINHO tokenizer-token gate"
+        ):
+            self._prepare(min_tokens=exact_tokens + 1, tokenizer_path=self.tokenizer)
+        self.assertFalse(self.tokenizer.exists())
+
+        accepted = self._prepare(min_tokens=exact_tokens, tokenizer_path=self.tokenizer)
+        self.assertEqual(accepted.metadata["exact_token_count"], exact_tokens)
+        self.assertTrue(self.tokenizer.is_file())
 
     def test_tokenizer_is_written_once_and_never_overwritten(self):
         prepared = self._prepare(tokenizer_path=self.tokenizer)
@@ -281,7 +304,9 @@ class MessinhoPretrainingPipelineTests(unittest.TestCase):
             self._prepare()
 
     def test_corpus_size_floor_blocks_before_tokenizer_creation(self):
-        with self.assertRaises(PermissionError):
+        with self.assertRaisesRegex(
+            PermissionError, "minimum exact MESSINHO tokenizer-token gate"
+        ):
             self._prepare(min_tokens=10_000, tokenizer_path=self.tokenizer)
         self.assertFalse(self.tokenizer.exists())
 
