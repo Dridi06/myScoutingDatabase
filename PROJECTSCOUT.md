@@ -4581,7 +4581,7 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 ## 190. Qwen3.5-2B als lokale CPU-Sprachbasis vorbereitet — 2026-11-30
 
 ### Modellentscheidung
-- Auf ausdrücklichen Wunsch des Owners wird Qwen3.5 als Sprachmodell für den MESSINHO-Pilot vorbereitet; Priorität sind Deutsch und Englisch.
+- Als kostenloser, lokal betreibbarer Open-Weight-Kandidat für die Sprachfunktion wurde Qwen3.5-2B zur technischen Evaluierung vorbereitet. Der Owner hatte Gemini als Wunschmodell genannt, Qwen3.5 aber nicht ausdrücklich ausgewählt; deshalb bleibt Qwen optional und standardmäßig deaktiviert. MESSINHOs eigene Wissensbank, Linguistik und Fachfunktionen bleiben getrennt, und das langfristige Ziel eigener MESSINHO-Gewichte bleibt bestehen.
 - Gewählte Variante: `Qwen3.5-2B-Q4_K_M.gguf`, ca. 1,31 GB, Apache-2.0 auf Basis des offiziellen Qwen/Qwen3.5-2B-Modells.
 - Gepinnte Quantisierungsquelle: `SoAIHQ/Qwen3.5-2B-GGUF`, Revision `377fa65`; ursprüngliche Qwen-Modellrevision `15852e8c16`; SHA-256 `a8b50de00b780c0f3c16f07cb041a1ecd678b6e22fd8cde91e57fe4b5031523b`.
 - CPU-Laufzeit mit llama.cpp; CUDA/GPU ist deaktiviert. Runtime-Kontext zunächst 8.192 Tokens, parallele Requests zunächst 1.
@@ -4604,13 +4604,13 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Hugging Face/SoAIHQ dient nur als manuelle Quelle für die offene Modell-Datei; die Runtime selbst kommuniziert ausschließlich mit Loopback.
 
 ### Verifikation und offene Freigaben
-- Nach Korrektur des Regex-Escapings im lokalen Qwen-Adapter und der Router-Test-Payload: Node-Tests **1.062/1.062 bestanden**, Backend-Syntax erfolgreich, Staging-Branch-CI erfolgreich und Python-Linguistikvertrag erfolgreich (Commit `40cbb923683914e5b3d6c02abb32193a2b5867c1`). Der separate Isolated-Toolchain-/Sandbox-Lauf `46330905197` war bei der Dokumentation noch in Arbeit; dessen Ergebnis wird nicht vorweggenommen.
+- Nach Korrektur des Regex-Escapings im lokalen Qwen-Adapter und der Router-Test-Payload: Node-Tests **1.062/1.062 bestanden**, Backend-Syntax erfolgreich, Staging-Branch-CI erfolgreich und Python-Linguistikvertrag erfolgreich (Commit `40cbb923683914e5b3d6c02abb32193a2b5867c1`). Isolated-Toolchain-/Sandbox-Lauf `46330905197`, Job `141560315679`: completed/success; Compiler-Image und isolierter Baseline-Lauf erfolgreich, `MESSINHO_BASELINE_EXIT=0`, `MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed`; kein Staging-Callback ausgeführt.
 - Kein Render-Deploy, kein Live-Commit-Abgleich, kein authentifizierter Qwen-Chat-Smoke. Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) ist weiterhin nicht ausdrücklich bestätigt.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
 - Die bestehende geschützte `backend/server.js`-Datei wurde nicht geändert. Die Qwen-spezifische Health-Anzeige und die dynamische Datenbank-Wissensübergabe bleiben separate, genehmigungspflichtige Aufgaben.
 
 ### Nächste Schritte
-1. Neue Node-/Backend-/Staging-CI vollständig auslesen und jeden konkreten Fehler beheben.
+1. Render-Workspace ausdrücklich bestätigen lassen und den bestehenden Staging-Service ausschließlich read-only auf RAM/cgroup, Disk/Persistent-Disk, Service-Typ, Build-/Startbefehle und Live-Commit prüfen.
 2. Nach ausdrücklicher Workspace-Bestätigung den bestehenden Staging-Service ausschließlich read-only prüfen: RAM/cgroup, Disk/Persistent-Disk, Service-Typ, Build-/Startbefehle und Live-Commit.
 3. Erst bei ausreichenden kostenlosen Ressourcen und separater Zustimmung die Staging-Variablen/Modelldatei konfigurieren. Bei nicht ausreichenden Ressourcen bleibt Qwen deaktiviert; kein Upgrade und keine Kosten.
 4. Nach grüner CI und genehmigter Konfiguration Qwen lokal laden, Health/Modellalias, deutschen und englischen Chat sowie 100-Fälle-Benchmark testen.
