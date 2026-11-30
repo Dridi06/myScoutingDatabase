@@ -5686,3 +5686,17 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 2. Die vollständige CI auf dem nachfolgenden Dokumentations-HEAD prüfen.
 3. Render-Service-Metadaten erst nach bestätigter Workspace-Auswahl lesen; keine Deploy-Aktion ohne vollständige Pilotfreigaben.
 4. Rechte-/Provenienzfreigabe und menschliche Inhalts-, Sprach- und Privacy-Reviews für den Korpus abwarten.
+
+
+### Follow-up-Verifikation zu Meilenstein 212 — Dokumentations-HEAD 8fb00d55002a781e2fc8ec64fc263fc8cfee4507
+
+- From-scratch-Modelltests Run 46465567147: completed/success, 304 Python-Tests bestanden (197 Architektur-/Trainings-/Checkpoint-/Evaluation-/Inferenz-/Worker-Tests, 90 Dataset-Governance-/Review-Tests, 17 Tokenizer-Tests).
+- Node-Tests Run 46465566536: completed/success, 1.065/1.065 bestanden, 0 fehlgeschlagen.
+- Backend-Syntax Run 46465566436: completed/success.
+- Staging Branch CI Run 46465566216: completed/success.
+- Staging Safe-Smoke Run 46465566263: completed/success. Health HTTP 200, Datenbank ok, Authentifizierung ready, MESSINHO Core provider-independent, external research ready, local_model_status not_configured. Unauthentifizierter Chat HTTP 401, keine Datenmutation, authentifizierte Modellgenerierung nicht getestet.
+- Linguistic Context Python Contract Run 46465577233: completed/success.
+- PR Node Tests Run 46465577293, PR Staging Branch CI Run 46465577347 und PR Backend Syntax Run 46465577342: beim letzten Statusabruf noch in Bearbeitung; keine Ergebnisse vorweggenommen.
+- Isolated Engineering Sandbox Run 46465566630: pending hinter einem älteren Sandbox-Lauf. Der vorherige Sandbox-Lauf 46465352736 bleibt in_progress beim Build des dedizierten Compiler-Images. Kein Sandbox-Ergebnis wird als bestanden gewertet.
+- Der Dokumentations-HEAD enthält keine neue Runtime- oder Datenbankänderung gegenüber dem zuvor getesteten Code-HEAD ad02d98. Die vollständigen Python- und Node-Tests wurden dennoch erneut auf 8fb00d55 ausgeführt.
+- Kein Deploy und kein Render-Live-Commit-Abgleich. Das eigene Modell ist weiterhin nicht konfiguriert; kein eigener Produktcheckpoint und null freigegebene Trainingsrecords.
