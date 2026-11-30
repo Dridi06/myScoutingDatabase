@@ -150,6 +150,75 @@ class CheckpointTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "must include a timezone"):
                 verify_checkpoint(path)
 
+    def test_checkpoint_save_is_create_only_and_preserves_existing_pair(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.pt"
+            save_checkpoint(path, model, 1)
+            checkpoint_before = path.read_bytes()
+            manifest_path = path.with_suffix(path.suffix + ".json")
+            manifest_before = manifest_path.read_bytes()
+
+            changed = MessinhoTransformer(self.config(), seed=2)
+            with self.assertRaisesRegex(FileExistsError, "refusing to overwrite existing checkpoint"):
+                save_checkpoint(path, changed, 2)
+
+            self.assertEqual(path.read_bytes(), checkpoint_before)
+            self.assertEqual(manifest_path.read_bytes(), manifest_before)
+            self.assertEqual(verify_checkpoint(path)["step"], 1)
+
+    def test_checkpoint_create_only_rejects_dangling_symlink(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "state.pt"
+            missing_target = root / "not-created.pt"
+            path.symlink_to(missing_target)
+            with self.assertRaises(FileExistsError):
+                save_checkpoint(path, model, 1)
+            self.assertTrue(path.is_symlink())
+            self.assertFalse(missing_target.exists())
+
+    def test_explicit_overwrite_replaces_symlink_without_following_target(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            protected = root / "protected.bin"
+            protected.write_bytes(b"keep this target unchanged")
+            path = root / "state.pt"
+            path.symlink_to(protected)
+
+            save_checkpoint(path, model, 2, overwrite=True)
+
+            self.assertFalse(path.is_symlink())
+            self.assertEqual(protected.read_bytes(), b"keep this target unchanged")
+            self.assertEqual(verify_checkpoint(path)["step"], 2)
+
+    def test_verify_rejects_checkpoint_and_manifest_symlinks(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "state.pt"
+            save_checkpoint(path, model, 1)
+            manifest_path = path.with_suffix(path.suffix + ".json")
+            other_manifest = root / "other.json"
+            other_manifest.write_bytes(manifest_path.read_bytes())
+
+            checkpoint_alias = root / "checkpoint-alias.pt"
+            checkpoint_alias.symlink_to(path)
+            alias_manifest = checkpoint_alias.with_suffix(checkpoint_alias.suffix + ".json")
+            alias_manifest.write_text(
+                json.dumps({**json.loads(manifest_path.read_text()), "file": checkpoint_alias.name}),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "regular non-symlink"):
+                verify_checkpoint(checkpoint_alias)
+
+            manifest_path.unlink()
+            manifest_path.symlink_to(other_manifest)
+            with self.assertRaisesRegex(ValueError, "manifest must be a regular non-symlink"):
+                verify_checkpoint(path)
+
 
 if __name__ == "__main__":
     unittest.main()
