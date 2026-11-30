@@ -121,6 +121,7 @@ def save_training_state(path: str | Path, model: MessinhoTransformer,
         path, model, step, optimizer=optimizer, training_config=config,
         tokenizer_sha256=tokenizer_sha256,
         extra_metadata={"best_validation_loss": float(best_validation_loss)},
+        overwrite=True,
     )
 
 
