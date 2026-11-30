@@ -124,6 +124,14 @@ class DatasetManifestTests(unittest.TestCase):
             sample(RightsStatus.APPROVED, approved_by=["reviewer"]).validate_metadata()
 
 
+
+    def test_save_manifest_creates_missing_parent_directories(self):
+        manifest = sample()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "nested" / "manifests" / "manifest.json"
+            save_manifest(manifest, path)
+            self.assertEqual(load_manifest(path), manifest)
+
     def test_save_manifest_is_create_only_by_default(self):
         manifest = sample()
         with tempfile.TemporaryDirectory() as tmp:
