@@ -273,3 +273,66 @@ test('non-sensitive derived clarification and entity candidates remain available
   assert.deepEqual(result.user_constraint_candidates.map(item => item.text), ['Regionalliga']);
   assert.equal(result.entity_reference.entity.name, 'Spieler Beispiel');
 });
+
+test('derived entity and intent metadata is allowlisted before it enters model context', () => {
+  const secret = 'api_key: CONTEXT_METADATA_SECRET_91827';
+  const result = buildMessinhoContextIntelligence({
+    message: 'Vergleiche Spieler A.',
+    entityResolution: {
+      status: 'resolved',
+      reference_type: secret,
+      entity: { entity_type: secret, name: secret, id: secret },
+      candidates: [
+        { entity_type: 'player', name: 'Spieler B', id: 'player-22' },
+        { entity_type: secret, name: secret, id: secret }
+      ],
+      confidence: 0.9,
+      reason: secret
+    },
+    intentEvidenceContext: {
+      status: secret,
+      suggested_intent: secret,
+      domains: [secret, 'football', 'science', { value: 'software' }, 'unknown-domain'],
+      conflict: false
+    }
+  });
+
+  const serialized = JSON.stringify(result);
+  assert.equal(serialized.includes('CONTEXT_METADATA_SECRET_91827'), false);
+  assert.equal(result.entity_reference.reference_type, null);
+  assert.equal(result.entity_reference.entity.entity_type, null);
+  assert.equal(result.entity_reference.entity.name, '');
+  assert.equal(result.entity_reference.entity.id, null);
+  assert.deepEqual(result.entity_reference.candidates, [
+    { entity_type: 'player', name: 'Spieler B', id: 'player-22' },
+    { entity_type: null, name: '', id: null }
+  ]);
+  assert.equal(result.entity_reference.reason, '');
+  assert.equal(result.current_turn.intent_candidate.status, null);
+  assert.equal(result.current_turn.intent_candidate.candidate, null);
+  assert.deepEqual(result.current_turn.intent_candidate.domains, ['football', 'science']);
+});
+
+test('preserves known intent and entity metadata while rejecting unknown identifiers', () => {
+  const result = buildMessinhoContextIntelligence({
+    message: 'Analysiere Spieler A.',
+    entityResolution: {
+      status: 'resolved',
+      reference_type: 'player',
+      entity: { entity_type: 'player', name: 'Spieler A', id: 'player:123' },
+      candidates: [],
+      confidence: 0.99,
+      reason: 'explicit_known_entity_mention'
+    },
+    intentEvidenceContext: {
+      status: 'candidate_detected',
+      suggested_intent: 'scouting',
+      domains: ['football', 'software'],
+      conflict: false
+    }
+  });
+  assert.equal(result.entity_reference.entity.id, 'player:123');
+  assert.equal(result.entity_reference.entity.name, 'Spieler A');
+  assert.equal(result.current_turn.intent_candidate.candidate, 'scouting');
+  assert.deepEqual(result.current_turn.intent_candidate.domains, ['football', 'software']);
+});

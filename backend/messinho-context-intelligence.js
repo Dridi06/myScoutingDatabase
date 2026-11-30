@@ -79,16 +79,24 @@ export function buildMessinhoContextIntelligence({
     .slice(-MAX_CANDIDATES).map(item => ({ text: item.text, source: 'assistant_message', authority: 'assistant_claim_not_user_fact' }));
   const explicitAnswers = Array.isArray(clarificationContinuity?.applied_answers)
     ? clarificationContinuity.applied_answers.slice(-4).map(text => safeCandidate(text, 120)).filter(Boolean) : [];
+  const safeEntityType = value => ['player','club','team'].includes(value) ? value : null;
+  const safeEntityId = value => {
+    if (Number.isSafeInteger(value) && value >= 0) return value;
+    if (typeof value !== 'string') return null;
+    const id = value.trim();
+    return /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/u.test(id) ? id : null;
+  };
   const entity = entityResolution && typeof entityResolution === 'object' ? {
     status: ['resolved','ambiguous','unresolved','not_applicable'].includes(entityResolution.status) ? entityResolution.status : 'not_applicable',
-    reference_type: clean(entityResolution.reference_type, 40) || null,
+    reference_type: ['player','club','team','multiple','club_or_team','unknown'].includes(entityResolution.reference_type)
+      ? entityResolution.reference_type : null,
     entity: entityResolution.entity ? {
-      entity_type: clean(entityResolution.entity.entity_type, 20),
+      entity_type: safeEntityType(entityResolution.entity.entity_type),
       name: safeCandidate(entityResolution.entity.name, 100) || '',
-      id: entityResolution.entity.id ?? null
+      id: safeEntityId(entityResolution.entity.id)
     } : null,
     candidates: Array.isArray(entityResolution.candidates) ? entityResolution.candidates.slice(0, 4).map(item => ({
-      entity_type: clean(item?.entity_type, 20), name: safeCandidate(item?.name, 100) || '', id: item?.id ?? null
+      entity_type: safeEntityType(item?.entity_type), name: safeCandidate(item?.name, 100) || '', id: safeEntityId(item?.id)
     })) : [],
     confidence: Number.isFinite(entityResolution.confidence) ? Math.max(0, Math.min(1, entityResolution.confidence)) : 0,
     reason: safeCandidate(entityResolution.reason, 100) || ''
@@ -122,9 +130,13 @@ export function buildMessinhoContextIntelligence({
     source_text_preserved: true
   } : null;
   const intent = intentEvidenceContext && typeof intentEvidenceContext === 'object' ? {
-    status: clean(intentEvidenceContext.status, 40),
-    candidate: clean(intentEvidenceContext.suggested_intent, 40) || null,
-    domains: Array.isArray(intentEvidenceContext.domains) ? intentEvidenceContext.domains.slice(0, 4) : [],
+    status: ['conflicting_candidates','clarification_pending','candidate_detected','conversation_default'].includes(intentEvidenceContext.status)
+      ? intentEvidenceContext.status : null,
+    candidate: ['memory_save','memory_recall','engineering','scouting','general_research','conversation'].includes(intentEvidenceContext.suggested_intent)
+      ? intentEvidenceContext.suggested_intent : null,
+    domains: Array.isArray(intentEvidenceContext.domains)
+      ? [...new Set(intentEvidenceContext.domains.filter(value => ['football','science','finance','software'].includes(value)))].slice(0, 4)
+      : [],
     conflict: intentEvidenceContext.conflict === true
   } : null;
   const correction = relation === 'correction' ? {

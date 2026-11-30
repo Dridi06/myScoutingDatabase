@@ -6038,3 +6038,30 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Der letzte dokumentierte Read-only-Staging-Smoke gehört zu einem älteren Code-Stand und ersetzt keinen Test des neuen Codes. Kein authentifizierter Modell-Chat-Smoke wurde ausgeführt.
 - Keine Änderung an `backend/server.js`, Supabase-Schema, RLS, Grants, Daten, Testkonten, Secrets oder Umgebungsvariablen. Production bleibt unangetastet.
 - Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime.
+
+## 221. Strikte Allowlist für abgeleitete Entity- und Intent-Metadaten — 2026-11-30
+
+### Gefundene Integritätslücke
+- Die Datenschutzprüfung aus Meilenstein 220 schützte bereits historische Texte und die meisten abgeleiteten Kandidaten.
+- Zwei strukturierte Metadatenkanäle wurden jedoch noch mit allgemeiner Textbereinigung übernommen: `entityResolution.reference_type` sowie `intentEvidenceContext.status`, `suggested_intent` und `domains`.
+- Entity-IDs wurden ungeprüft in den Modellkontext kopiert. Ein fehlerhaftes oder manipuliertes internes Objekt konnte dadurch Freitext, Kontrollmaterial oder übergroße/ungültige Kennungen als Metadaten einschleusen.
+
+### Umsetzung
+- Entity-Typen werden auf `player`, `club` und `team` begrenzt.
+- Entity-Referenztypen werden auf die vom Resolver unterstützten Werte `player`, `club`, `team`, `multiple`, `club_or_team` und `unknown` begrenzt.
+- Entity-IDs akzeptieren nur sichere nichtnegative Integer oder kurze Kennungen aus ASCII-Buchstaben, Ziffern, Punkt, Unterstrich, Doppelpunkt und Bindestrich.
+- Intent-Status, Intent-Kandidat und Domain-Tags werden ausschließlich aus den tatsächlich vom Intent-Evidence-Builder erzeugten Enumerationen übernommen.
+- Unbekannte Werte werden verworfen; gültige Spieler-IDs, Scouting-Intents und unterstützte Domains bleiben erhalten.
+- Keine Änderung an Berechtigungen, Persistenz, Datenbank, Modell-Runtime oder externen Providern.
+
+### Regressionstests
+- Sentinel-Test speist einen synthetischen API-Key-Marker über Entity-Namen, IDs, Referenztyp, Begründung, Intent-Status, Intent-Kandidat und Domain-Liste ein und prüft, dass der Marker nicht in der Context-Intelligence-Ausgabe erscheint.
+- Positivtest stellt sicher, dass gültige Spielerreferenzen, Scouting-Intent und erlaubte Domains unverändert erhalten bleiben.
+
+### Branch- und Verifikationsstatus
+- Ausgangs-HEAD: `85e04596101bad0e8bb1622c77af67959fdf46d7`.
+- Änderungen ausschließlich in `backend/messinho-context-intelligence.js`, `tests/messinho-context-intelligence.test.js` und dieser Dokumentation.
+- Die Code-/Regression-CI für den neuen Commit wird nach dem Push ausgeführt; bis zum terminalen Workflow-Status werden keine Testergebnisse vorweggenommen.
+- Isolated Engineering Sandbox Run `46515517894` für den vorherigen Code-HEAD `7a7d5137d8c6237021659a45498c7686861b4782` ist inzwischen completed/success: Compiler-Image und Baseline erfolgreich. Das ist kein Sandbox-Nachweis für den neuen Commit.
+- Kein Render-Deploy; kein Render-Metadatenzugriff ohne ausdrückliche Workspace-Auswahl.
+- Keine Supabase-Migration, RLS-/Grant-Änderung, Datenmutation, Testkonto-Erstellung oder Secret-/Environment-Änderung. Production bleibt unangetastet.
