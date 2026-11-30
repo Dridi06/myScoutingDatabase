@@ -114,7 +114,7 @@ class GovernedTrainingRunTests(unittest.TestCase):
 
     def test_minimum_corpus_gate_blocks_before_tokenizer_or_checkpoint_creation(self):
         model_config, training_config = self._configs()
-        with self.assertRaisesRegex(PermissionError, "below_minimum_tokens"):
+        with self.assertRaisesRegex(PermissionError, "minimum exact MESSINHO tokenizer-token gate"):
             run_governed_training(
                 self.dataset, self.manifest, self.tokenizer, self.checkpoint,
                 min_tokens=10_000, model_config=model_config,
@@ -137,6 +137,8 @@ class GovernedTrainingRunTests(unittest.TestCase):
         self.assertEqual(report["dataset"]["approved_by"], "test-fixture-reviewer")
         self.assertEqual(report["dataset"]["license_name"], "Project-authored test fixture")
         self.assertEqual(report["dataset"]["record_count"], 36)
+        self.assertGreater(report["dataset"]["exact_token_count"], 0)
+        self.assertEqual(report["dataset"]["minimum_exact_tokens"], 1)
         self.assertTrue(report["dataset"]["split_before_tokenization"])
         self.assertEqual(report["checkpoint"]["tokenizer_sha256"], report["tokenizer"]["sha256"])
         self.assertTrue(Path(report["run_report_path"]).is_file())
@@ -333,6 +335,19 @@ class GovernedPretrainingRunTests(unittest.TestCase):
         self.assertFalse(self.tokenizer.exists())
         self.assertFalse(self.checkpoint.exists())
 
+    def test_exact_token_floor_blocks_before_pretraining_artifacts(self):
+        model_config, training_config = self._configs()
+        with self.assertRaisesRegex(
+            PermissionError, "minimum exact MESSINHO tokenizer-token gate"
+        ):
+            run_governed_pretraining(
+                self.dataset, self.manifest, self.tokenizer, self.checkpoint,
+                min_tokens=100_000, model_config=model_config,
+                training_config=training_config,
+            )
+        self.assertFalse(self.tokenizer.exists())
+        self.assertFalse(self.checkpoint.exists())
+
     def test_pending_rights_block_before_any_pretraining_artifact(self):
         self._write_manifest(RightsStatus.PENDING)
         model_config, training_config = self._configs()
@@ -368,6 +383,11 @@ class GovernedPretrainingRunTests(unittest.TestCase):
             sum(report["dataset"]["language_token_counts"].values()),
             report["dataset"]["approximate_whitespace_tokens"],
         )
+        self.assertEqual(
+            sum(report["dataset"]["exact_token_counts_by_language"].values()),
+            report["dataset"]["exact_token_count"],
+        )
+        self.assertEqual(report["dataset"]["minimum_exact_tokens"], 1)
         self.assertEqual(
             report["checkpoint"]["tokenizer_sha256"],
             report["tokenizer"]["sha256"],
