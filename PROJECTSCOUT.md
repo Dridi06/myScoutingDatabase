@@ -5995,3 +5995,46 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Rechte-, Inhalts-, Sprach- und Privacy-Reviews der Draft-Datasets fehlen; erst danach darf der eigene Tokenizer auf freigegebenem Material gefittet und trainiert werden.
 - Der 100-Fälle-Produktbenchmark wurde nicht ausgeführt; die CI prüft nur den Benchmark-Harness, nicht ein nicht vorhandenes Produktmodell.
 - Kein Deploy, kein Production-Zugriff, keine Supabase-/RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Environment-Änderung.
+
+## 220. Einheitliche Datenschutzgrenze für abgeleitete Gesprächskandidaten und mehrsprachige Sensitivitätsmarker — 2026-11-30
+
+### Gefundene Lücken
+- `buildMessinhoContextIntelligence()` filterte rohe historische Gesprächszeilen bereits über `safeTurn()`, vertraute aber mehreren separat übergebenen, abgeleiteten Kontextkanälen: Active-Topic-Kandidaten, offene Klärungsfragen, angewandte Antwortkandidaten, Entity-Namen/Begründungen sowie Diskursreferenz-Phrasen.
+- Ein sensibler historischer Text konnte deshalb trotz sauber gefilterter Rohhistorie über einen dieser bereits abgeleiteten Kanäle erneut in den Modellkontext gelangen.
+- Der gemeinsame Sensitivitätsfilter deckte die vorhandenen deutschen und englischen Begriffe ab, war für französische, spanische, arabische und tunesisch-arabische Formulierungen aber lückenhaft.
+
+### Umsetzung
+- Neue zentrale Funktion `safeCandidate()` prüft abgeleitete Textkandidaten auf String-Typ, Längenlimit, Steuerzeichenbereinigung und dieselbe Sensitivitätsklassifikation wie die Rohhistorie.
+- Die Prüfung wird auf geerbte Active-Topic-Kandidaten, offene Fragen, angewandte Antwortkandidaten, Entity-Namen/Begründungen sowie Diskursreferenz- und Antezedenzphrasen angewendet.
+- Nicht-Textwerte werden nicht als Textkontext übernommen. Sensible Kandidaten werden verworfen; harmlose Kandidaten bleiben erhalten.
+- Die aktuelle Nutzernachricht bleibt für die angeforderte aktuelle Runde verfügbar. Die neue Regel betrifft ausschließlich abgeleitete/historische Kandidaten und ändert nicht die Verarbeitung der aktuellen Eingabe.
+- Der gemeinsame Sensitivitätsfilter wurde um französische, spanische, arabische und tunesisch-arabische Marker für Gesundheit, Religion, politische Zugehörigkeit/Meinung, Ethnie, sexuelle Orientierung und Strafhistorie erweitert.
+- Die Derja-Erweiterung berücksichtigt unter anderem gebräuchliche Formen für Fasten/Gebet und Wahlhandlung. Es wurde keine zusätzliche Datenbank- oder Persistenzlogik eingeführt.
+
+### Regressionstests
+- Sentinel-Test speist denselben synthetischen sensiblen Marker absichtlich über sämtliche abgeleiteten Kontextkanäle ein und prüft, dass er in der serialisierten Context-Intelligence-Ausgabe nicht vorkommt.
+- Positivtest stellt sicher, dass nicht-sensitive Liga-, Spieler- und Klärungskandidaten weiterhin erhalten bleiben.
+- Mehrsprachige Tests decken Französisch, Spanisch, Hocharabisch und tunesische Derja ab; gewöhnliche Fußballanfragen in diesen Sprachen müssen weiterhin als nicht sensibel gelten.
+
+### Exakte Branch- und CI-Verifikation
+- Branch: `feature/messinho-conversation-engine`.
+- Code-/Test-HEAD: `7a7d5137d8c6237021659a45498c7686861b4782`.
+- Implementierung der abgeleiteten Kandidatenprüfung: Commit `a82366b73839b412b799cb6173d42b637dbeff6e`.
+- Regressionen für die Kontextkanäle: Commit `e01d6ec4a9aa0f12046bfbc6a4b9304a86c33dec`.
+- Mehrsprachiger Sensitivitätsfilter: Commits `d551aabea1cd85ef0c9d34b08fad4dd67a09f4ce`, `afc3bdcc1757a97d42346bbf111d790cf1a367d8` und `178c578b3fc2fd7b04db1457bbe63658750a3cc3`.
+- Mehrsprachige und Derja-Regressionen: Commit `7a7d5137d8c6237021659a45498c7686861b4782`.
+- Node-Tests Run `46515517764`: completed/success, **1.070/1.070** bestanden.
+- Staging Branch CI Run `46515517750`: completed/success, **1.070/1.070** Tests bestanden; Vite-Production-Build erfolgreich (1.643 Module transformiert).
+- Backend-Syntax Run `46515532943`: completed/success.
+- Linguistic Context Python Contract Run `46515533182`: completed/success.
+- Ein weiterer PR-bezogener Staging-CI-Lauf auf demselben HEAD war bei der Dokumentation noch in Bearbeitung; der abgeschlossene Push-Lauf oben ist der verifizierte grüne Build-/Regression-Nachweis.
+- Isolated Engineering Sandbox Run `46515517894`: pending; kein Sandbox-Erfolg für diesen HEAD behauptet.
+
+### Grenzen und Pilotstatus
+- Die Änderung betrifft Context-Intelligence und den gemeinsamen historischen Sensitivitätsfilter. Sie erzeugt weder Trainingsdaten noch Modellgewichte.
+- Der Korpus bleibt laut letztem verifizierten Audit bei 65 Draft-Records, ungefähr 2.576 geschätzten Whitespace-Tokens und null freigegebenen Trainingsrecords. Rechte-/Inhalts-/Sprach-/Privacy-Reviews fehlen; zwei Draft-Manifeste weisen weiterhin Content-Hash-Abweichungen auf.
+- Kein Tokenizer-Fit auf Projektmaterial, kein Projekttraining, kein eigener Produktcheckpoint und kein 100-Fälle-Produktbenchmark.
+- Kein Render-Deploy und kein Live-Commit-Abgleich. Der Render-Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) ist weiterhin nicht ausdrücklich ausgewählt/bestätigt; daher bleibt der Render-Metadatenzugriff gesperrt.
+- Der letzte dokumentierte Read-only-Staging-Smoke gehört zu einem älteren Code-Stand und ersetzt keinen Test des neuen Codes. Kein authentifizierter Modell-Chat-Smoke wurde ausgeführt.
+- Keine Änderung an `backend/server.js`, Supabase-Schema, RLS, Grants, Daten, Testkonten, Secrets oder Umgebungsvariablen. Production bleibt unangetastet.
+- Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime.
