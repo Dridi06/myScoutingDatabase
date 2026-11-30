@@ -4820,3 +4820,15 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Der freigegebene Testpfad dient nur der späteren kontrollierten Prüfung; er ist keine Zusicherung kostenfreier Nutzung.
 - CI muss nach diesem Checkpoint vollständig abgeschlossen sein. Bis dahin sind die Tests als hinzugefügt, nicht als bestanden zu werten.
 - Kein Cloudflare-Request, keine Secret-/Environment-Änderung, kein Render-Deploy, kein Supabase-Eingriff, kein Merge und kein Production-Eingriff durch diesen Hardstop-Commit.
+
+
+## 197. Qwen-Dispatcher an den echten MESSINHO-Chat angebunden — 2026-11-30
+
+- Der echte Chat-Endpunkt `POST /api/agent/chat` verwendet im freien Sprachdialog jetzt den zentralen `generateMessinhoLanguageReply`-Dispatcher statt die Scratch-Runtime direkt aufzurufen.
+- Der Dispatcher erhält weiterhin den vom Projekt aufgebauten Dialogverlauf und linguistischen Kontext. Die lokale Scratch-Runtime bleibt Standard; Qwen 3.8 wird nur bei expliziter Provider-Auswahl und nach Freigabe beider Kostengates aufgerufen.
+- Der Kosten-Hardstop wird im Dispatcher vor jedem Adapter-Aufruf und nochmals im Cloudflare-Adapter unmittelbar vor dem Netzwerkzugriff geprüft. Mit Standardwerten führt ein Chatturn zu keinem Cloudflare-Request.
+- Die Chat-HTTP-Regression setzt Qwen als ausgewählten Provider, lässt den Hardstop aktiv und entfernt Account-ID/Token. Sie erwartet den Sperrfehler und prüft, dass kein externer Provideraufruf erfolgt.
+- Erfolgreiche Modellantworten melden Runtime und Provider dynamisch, statt stets fälschlich `messinho-scratch` auszugeben.
+- Die ASI-Spielersuche und Spieleranalyse bleiben vorerst bewusst auf der bisherigen eigenen Runtime. Diese Datenflüsse werden erst nach separater Datenschutz-/Datenübermittlungsprüfung an einen externen Anbieter angebunden.
+- Aktueller Branch: `feature/messinho-cloudflare-qwen38`; PR #60 bleibt Draft und offen. Der neueste CI-Lauf muss vollständig abgeschlossen sein.
+- Kein Secret, keine Cloudflare-Anfrage, keine Tarifänderung, kein Render-/Supabase-Eingriff, kein Deploy, kein Merge und kein Production-Eingriff.
