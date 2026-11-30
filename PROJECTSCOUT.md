@@ -4913,3 +4913,26 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Workers Free im Cloudflare-Dashboard des Owners bestätigen; kein Workers Paid und keine AI-Gateway-Prepaid-Credits aktivieren.
 - Bis zur ausdrücklichen Testfreigabe bleibt `MESSINHO_CLOUDFLARE_COST_HARDSTOP=true`; keine Account-ID/Token als Staging-Secrets setzen und keine Modellanfrage ausführen.
 - Vor Staging-Deploy zuerst die Environment-Variablen nur lesend/ohne Secret-Ausgabe prüfen und sicherstellen, dass der Hardstop aktiv ist. Production bleibt unangetastet.
+
+
+## 201. Vollständige CI-Abnahme des aktuellen Qwen-Branches — 2026-11-30
+
+### Ergebnis auf dem aktuellen PR-Head
+- Geprüfter Branch: `feature/messinho-cloudflare-qwen38`.
+- PR #60 Head: `9e7c64441f7ca1253d05042577d86b7b53935120`.
+- GitHub Actions Run `46343754188`: completed/success.
+- Job `Tests, backend syntax and production build`: completed/success.
+- Erfolgreich durchlaufen: Checkout, Node-Setup, Dependency-Installation, Regressionstests, Backend-Syntaxprüfungen, Skript-Syntaxprüfungen und Vite-Produktionsbuild über `npm run build`.
+- Damit ist der zuvor noch laufende vollständige CI-Lauf für den aktuellen Dokumentations-/Branch-Head nun ebenfalls erfolgreich abgeschlossen. Der vorherige erfolgreiche Build auf `522bba3501c0e75575c336b0e04d123e46a25a69` bleibt ein zusätzlicher Nachweis.
+
+### PR- und Sicherheitsstatus
+- PR #60 ist weiterhin Draft, offen und nicht gemerged; Basis bleibt `feature/messinho-conversation-engine`.
+- Die CI-Prüfung ist eine Build-/Regressionvalidierung, keine Laufzeitabnahme und kein Deployment.
+- Cloudflare-Kosten-Hardstop bleibt standardmäßig aktiv. Es wurden keine Cloudflare-Secrets eingerichtet und kein echter Cloudflare-Request ausgeführt.
+- Render-Staging, Supabase und Production wurden in diesem Schritt nicht verändert.
+
+### Nächste technische Schranken
+1. Vor einem Staging-Branchwechsel muss der Hardstop-Zustand der Render-Environment-Konfiguration sicher verifiziert werden, ohne Secret-Werte offenzulegen.
+2. Workers-Free-Tarif und Kontingent müssen vom Owner im Cloudflare-Dashboard geprüft werden; der Code kann den Tarif nicht selbst verifizieren.
+3. Vor jeder echten Modellanfrage ist eine separate ausdrückliche Freigabe für einen begrenzten, nicht vertraulichen Test erforderlich. Für garantiert 0 EUR bleibt der Hardstop eingeschaltet und es erfolgt kein Modellaufruf.
+4. Erst nach Staging-Laufzeittest und Datenschutzprüfung kann der PR zur Review-Reife gebracht werden. Kein Merge und kein Production-Deploy ohne gesonderte Freigabe.
