@@ -7,7 +7,10 @@ from unittest.mock import patch
 import torch
 
 from messinho_transformer import MessinhoTransformer, ModelConfig
-from messinho_checkpoints import load_checkpoint, save_checkpoint, verify_checkpoint
+from messinho_checkpoints import (
+    load_checkpoint, save_checkpoint, validate_completed_training_checkpoint,
+    verify_checkpoint,
+)
 
 
 class CheckpointTests(unittest.TestCase):
@@ -30,6 +33,42 @@ class CheckpointTests(unittest.TestCase):
             self.assertEqual(state["step"], 1)
             self.assertEqual(state["extra_metadata"]["purpose"], "synthetic-test")
             self.assertTrue(torch.equal(original, restored.token_embedding.weight))
+
+    def test_completed_training_checkpoint_contract_rejects_untrained_or_invalid_metadata(self):
+        config = {
+            "seed": 17, "batch_size": 2, "learning_rate": 0.001,
+            "weight_decay": 0.01, "max_steps": 8, "validation_interval": 1,
+            "checkpoint_interval": 2, "gradient_accumulation_steps": 1,
+            "gradient_clip_norm": 1.0, "warmup_steps": 1,
+            "min_learning_rate_ratio": 0.1, "patience": 3,
+        }
+        valid = {
+            "step": 2,
+            "training_config": config,
+            "extra_metadata": {
+                "training_status": "completed",
+                "best_validation_loss": 1.25,
+            },
+        }
+        validate_completed_training_checkpoint(valid)
+
+        invalid_states = (
+            {**valid, "step": 0},
+            {**valid, "step": True},
+            {**valid, "step": 9},
+            {**valid, "training_config": None},
+            {**valid, "training_config": {**config, "max_steps": True}},
+            {**valid, "extra_metadata": {"training_status": "in_progress",
+                                         "best_validation_loss": 1.25}},
+            {**valid, "extra_metadata": {"training_status": "completed",
+                                         "best_validation_loss": float("nan")}},
+            {**valid, "extra_metadata": {"training_status": "completed",
+                                         "best_validation_loss": 10 ** 400}},
+        )
+        for state in invalid_states:
+            with self.subTest(state=state):
+                with self.assertRaisesRegex(ValueError, "completed trained"):
+                    validate_completed_training_checkpoint(state)
 
     def test_corruption_is_detected_before_deserialization(self):
         model = MessinhoTransformer(self.config(), seed=1)
