@@ -1,6 +1,7 @@
-"""Governed dataset manifests for MESSINHO model training.
+"""Governed dataset manifests and safe local snapshots for MESSINHO training.
 
-This module validates metadata only. It never downloads, scrapes, or opens datasets.
+This module never downloads or scrapes data. It validates manifests and can
+snapshot caller-supplied local files so hashes and parsed bytes remain identical.
 A dataset is trainable only when its rights status is explicitly approved and
 its provenance, license evidence, and content hash are present.
 """
@@ -205,13 +206,6 @@ def sha256_file(path: str | Path) -> str:
         description="file",
     ) as (_snapshot, digest, _size):
         return digest
-
-
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def save_manifest(
