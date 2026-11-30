@@ -97,7 +97,7 @@ class DatasetPipelineTests(unittest.TestCase):
             approval_reference="synthetic-fixture-only",
             record_level_rights_required=record_level_rights_required,
         )
-        save_manifest(manifest, self.manifest_path)
+        save_manifest(manifest, self.manifest_path, overwrite=True)
 
     def test_prepares_rights_approved_documents_and_saves_matching_tokenizer(self):
         prepared = prepare_training_dataset(
@@ -442,7 +442,7 @@ class PretrainingDatasetPipelineTests(unittest.TestCase):
             approval_reference="FIXTURE-APPROVAL-001" if rights_status == "approved" else "",
             record_level_rights_required=record_level_rights_required,
         )
-        save_manifest(manifest, self.manifest_path)
+        save_manifest(manifest, self.manifest_path, overwrite=True)
 
     def test_prepares_rights_cleared_multilingual_pretraining_split(self):
         prepared = prepare_pretraining_dataset(
