@@ -39,6 +39,12 @@ class GovernedTrainingRunTests(unittest.TestCase):
                     "review_status": "approved",
                     "reviewed_by": f"fixture-reviewer-{index}",
                     "review_reference": f"FIXTURE-{index:03d}",
+                    "language_review_status": "approved",
+                    "language_reviewed_by": f"native-reviewer-{language}",
+                    "language_review_reference": f"LANG-FIXTURE-{index:03d}",
+                    "privacy_review_status": "cleared",
+                    "privacy_reviewed_by": "fixture-privacy-reviewer",
+                    "privacy_review_reference": f"PRIVACY-FIXTURE-{index:03d}",
                 })
                 index += 1
         self.dataset.write_text(
