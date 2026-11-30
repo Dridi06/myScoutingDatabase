@@ -5558,3 +5558,69 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 3. Rechte-/Provenienzfreigabe und menschliche Inhalts-, Sprach- und Privacy-Reviews abwarten; keine automatische Freigabe und keine Hash-Korrektur ohne Prüfung.
 4. Erst nach Freigabe den Korpus ausreichend erweitern, den eigenen Tokenizer fitten, exakt zählen und das eigene Modell trainieren.
 5. Staging erst mit verifiziertem Produktcheckpoint, vollständiger grüner CI/Sandbox und geklärten Render-/Chat-Testfreigaben deployen. Danach Live-Commit, Health und authentifizierten Chat-Smoke prüfen.
+
+
+## 211. Tokenizer-Hash und tatsächlich geladene Inferenzbytes gegen TOCTOU-Austausch binden — 2026-11-30
+
+### Gefundene Integritätslücke
+- Der Scratch-Worker prüfte bisher den Tokenizer-Hash mit sha256_file(tokenizer_path) und öffnete den Pfad danach ein zweites Mal über MessinhoTokenizer.load().
+- Zwischen Hashprüfung und Parseröffnung konnte der Tokenizerpfad auf eine andere reguläre Datei ausgetauscht werden. O_NOFOLLOW verhinderte zwar Symlink-Folgen beim zweiten Öffnen, band aber die geladenen Bytes nicht an den zuvor geprüften Hash.
+- Die Node-seitige Readiness-Prüfung verwendete stat() und folgte damit Symlinks. Das konnte einen verlinkten Artefaktpfad fälschlich als vorhandene reguläre Modellartefaktdatei melden.
+
+### Umsetzung
+- MessinhoTokenizer.from_bytes() validiert nun dieselben strikten JSON-, Format-, Versions-, Special-Token-, Byte-Vokabular- und Merge-Tabellenregeln wie der Dateilader, nimmt aber bereits eingelesene unveränderliche Bytes entgegen.
+- read_tokenizer_snapshot() im Scratch-Worker:
+  - prüft den Pfad mit lstat() auf eine reguläre Nicht-Symlink-Datei;
+  - öffnet mit O_NOFOLLOW und O_NONBLOCK (soweit vom Betriebssystem unterstützt);
+  - bindet den geöffneten Deskriptor über Geräte-/Inode-Prüfung an den zuvor geprüften Pfad;
+  - begrenzt den Snapshot auf MAX_TOKENIZER_FILE_BYTES (8 MiB);
+  - vergleicht fstat()-Signaturen vor und nach dem Lesen und weist In-place-Änderungen zurück;
+  - berechnet SHA-256 direkt über die zurückgegebenen Bytes.
+- Der Worker vergleicht diesen Snapshot-Hash mit tokenizer_sha256 aus dem verifizierten Checkpoint-Manifest und lädt anschließend exakt denselben Bytepuffer über MessinhoTokenizer.from_bytes(). Der Tokenizerpfad wird zwischen Hashprüfung und Parser nicht erneut geöffnet.
+- Die Speicher-Vorprüfung verwendet jetzt die bereits aus dem verifizierten Checkpoint-Manifest gelesene size_bytes statt eines erneuten, pfadabhängigen stat().
+- inspectMessinhoScratchArtifacts() verwendet jetzt lstat() statt stat(). Symlinks auf Checkpoint, Tokenizer oder Manifest werden in der Readiness-Prüfung als ungültig gemeldet.
+- Die historische Qwen3.5-Kandidatenbeschreibung wurde ausdrücklich als archiviert/nicht für den aktuellen Pilot freigegeben gekennzeichnet. Die Inference-Dokumentation verbietet jetzt auch einen Rollback auf einen temporären Drittanbieter-Provider; zulässig ist nur der letzte verifizierte projekt-eigene MESSINHO-Checkpoint, andernfalls fail-closed.
+
+### Regressionstests
+- Tokenizer-Byte-Lader: Round-trip aus einem bereits verifizierten Bytepuffer sowie Ablehnung nicht unterstützter Payload-Typen.
+- Scratch-Worker: Hash und Parser verwenden denselben Snapshot, selbst wenn der Dateipfad nach dem Snapshot auf einen anderen Tokenizer zeigt.
+- Scratch-Worker: Symlink-Abweisung und Erkennung einer In-place-Änderung während des Lesens.
+- Node-Readiness: Symlink-Checkpoint, Symlink-Tokenizer und Symlink-Manifest dürfen nicht als vorhandene reguläre Artefakte erscheinen.
+- Alle neuen Fixtures sind temporär und synthetisch. Kein echter Checkpoint, Tokenizer, Projektkorpus oder Review-Datensatz wurde verändert.
+
+### Code-, Test- und Dokumentations-Commits
+- Tokenizer-Byte-Lader: 318505bcef3e4055c1ca82feecca3717fe30d716.
+- Scratch-Worker-Snapshot: d9c6230f89b2dcd9f77743d24e7655013dc2b308.
+- Tokenizer-Regressionstest: ad5fa12427dfb8dc201b504ec9e0e176e9566449.
+- Worker-Regressionstests: 7ea21022bde2bf442a0b2f85f252005572e7101b.
+- Node-Readiness-Symlinkschutz: 902655f9848cec0b61a9337b5515191c0d62260f.
+- Node-Regressionstest: 90f3248550c4453d32e545dfca95afd3d4abf28c.
+- Historische Modellkandidaten-Dokumentation: 3858b6a1463b20950cf4bfdc14e0ebe948ef425a.
+- Inference-Rollback-Grenze: 2cbd5a95f58028e05f9e98bac5ca6e849ae3e639.
+
+### CI-Nachweise und Abgrenzung
+- From-scratch-Modelltests Run 46464238541 auf 7ea2102: completed/success; Tokenizer- und Dataset-Governance-Jobs sowie Architektur-/Trainings-/Checkpoint-/Evaluation-/Inferenz-/Scratch-Worker-Tests abgeschlossen.
+- Governed Pretraining Run 46464233537 auf ad5fa12: completed/success.
+- Node-Tests Run 46464238853 auf 7ea2102: completed/success.
+- Backend-Syntax Run 46464238537 auf 7ea2102: completed/success.
+- Node-Tests Run 46464254792 auf 90f3248: completed/success.
+- Staging Branch CI Run 46464254491 auf 90f3248: completed/success.
+- Backend-Syntax Run 46464254800 auf 90f3248: completed/success.
+- PR-Läufe auf 90f3248: Linguistic Context Python Run 46464277017, Backend Syntax Run 46464277340, Node Tests Run 46464277193 und Staging Branch CI Run 46464277190 — alle completed/success.
+- Der isolierte Sandbox-Lauf auf 90f3248 wurde abgebrochen, bevor ein Job erstellt wurde. Ein älterer Sandbox-Lauf auf 318505b war noch in Bearbeitung und ist kein Nachweis für den vollständigen späteren Worker-Code. Der aktuelle Code-HEAD benötigt daher weiterhin einen eigenen terminalen Sandbox-Nachweis.
+- Die Dokumentationsänderung löst neue Branch-Workflows aus; deren Ergebnisse werden im Follow-up ergänzt. Kein vollständiges Sandbox-Grün wird vorweggenommen.
+
+### Staging-, Daten- und Sicherheitsgrenzen
+- Kein Render-Deploy, kein Live-Commit-Abgleich und kein authentifizierter Chat-Smoke. Die Änderung an der Node-Bridge ist noch nicht auf Render ausgerollt.
+- Der letzte erfolgreiche Safe-Smoke vor diesem Meilenstein war Run 46450361278 auf dem älteren HEAD 8de886d; er ist kein Live-Nachweis für diesen Code-Stand.
+- Der zuletzt dokumentierte Trainingskorpus bleibt bei 65 Draft-Records, ca. 2.576 geschätzten Whitespace-Tokens, 36 strukturellen Sprach-/Task-Paaren und null freigegebenen Trainingsrecords. Rechte-, Inhalts-, Sprach- und Privacy-Reviews bleiben offen; es wurde nichts freigegeben oder trainiert.
+- Kein eigener Produktcheckpoint und kein freigegebener Tokenizer-Fit vorhanden.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+- Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime. Der aktuelle Pilotpfad bleibt das eigene MESSINHO-Scratch-Modell; bei fehlendem Checkpoint wird fail-closed geantwortet.
+
+### Nächste Schritte
+1. Die nach diesem Dokumentationscommit gestarteten From-scratch-/Governed-Pretraining- und isolierten Sandbox-Läufe bis zum terminalen Ergebnis prüfen.
+2. Bei einem fehlgeschlagenen Test ausschließlich die konkrete Regression korrigieren und den betroffenen Lauf wiederholen.
+3. Render-Workspace-Auswahl und authentifizierten Staging-Testzugang bleiben vor jeder Service-Aktion ausdrücklich freigabepflichtig.
+4. Rechte-/Provenienzfreigabe sowie menschliche Inhalts-, Sprach- und Privacy-Reviews abwarten. Erst danach den Korpus erweitern, den eigenen Tokenizer fitten, exakt zählen und das eigene Modell trainieren.
+5. Mit eigenem verifiziertem Checkpoint, vollständiger grüner CI und Sandbox sowie autorisiertem Staging-Zugang den Pilot deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
