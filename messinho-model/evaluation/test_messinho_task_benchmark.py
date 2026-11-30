@@ -6,8 +6,8 @@ from unittest.mock import patch
 from pathlib import Path
 
 from messinho_task_benchmark import (
-    evaluate_benchmark, evaluate_response, load_benchmark,
-    load_benchmark_with_sha256,
+    MAX_TEXT_CHARS, evaluate_benchmark, evaluate_response, load_benchmark,
+    load_benchmark_with_sha256, validate_benchmark_cases,
 )
 
 BENCHMARK = Path(__file__).parent / "benchmarks" / "dialogue_task_benchmark_v1.jsonl"
@@ -180,6 +180,91 @@ class TaskBenchmarkTests(unittest.TestCase):
         ]
         with self.assertRaisesRegex(ValueError, "too many cases"):
             evaluate_benchmark(cases, {})
+
+    def test_in_memory_validation_returns_a_detached_json_snapshot(self):
+        cases = [{
+            "id": "snapshot-case",
+            "dimension": "uncertainty",
+            "language": "de",
+            "prompt": "Original prompt",
+            "target_answer": "Original answer",
+            "rubric": {"required_any": ["Original"]},
+        }]
+        snapshot = validate_benchmark_cases(cases)
+        self.assertIsNot(snapshot, cases)
+        self.assertIsNot(snapshot[0], cases[0])
+        snapshot[0]["rubric"]["required_any"].append("Changed")
+        self.assertEqual(cases[0]["rubric"]["required_any"], ["Original"])
+
+    def test_validation_rejects_unknown_fields_and_oversized_context(self):
+        base = {
+            "id": "bounded-case",
+            "dimension": "uncertainty",
+            "language": "de",
+            "prompt": "Frage",
+            "target_answer": "Antwort",
+            "rubric": {},
+        }
+        invalid_cases = [
+            {**base, "review_notes": "not part of the benchmark schema"},
+            {**base, "context": "x" * (MAX_TEXT_CHARS + 1)},
+        ]
+        for invalid in invalid_cases:
+            with self.subTest(keys=tuple(invalid)):
+                with self.assertRaises(ValueError):
+                    validate_benchmark_cases([invalid])
+
+    def test_evaluate_cases_snapshot_is_not_mutated_by_generator_callback(self):
+        from messinho_live_benchmark import evaluate_cases
+
+        cases = [
+            {
+                "id": "first",
+                "dimension": "conversation_understanding",
+                "language": "de",
+                "prompt": "Erste Frage",
+                "target_answer": "Erste Antwort",
+                "rubric": {},
+            },
+            {
+                "id": "second",
+                "dimension": "conversation_understanding",
+                "language": "de",
+                "prompt": "Original zweite Frage",
+                "target_answer": "Original zweite Antwort",
+                "rubric": {"required_any": ["Original"]},
+            },
+        ]
+        seen = []
+
+        def generate(messages):
+            seen.append(messages)
+            if len(seen) == 1:
+                cases[1]["prompt"] = "MUTATED prompt"
+                cases[1]["target_answer"] = "MUTATED target answer"
+                cases[1]["rubric"]["required_any"] = ["MUTATED rubric"]
+            return "Antwort ohne besondere Kriterien."
+
+        evaluate_cases(cases, generate)
+        second_input = "\n".join(message["content"] for message in seen[1])
+        self.assertIn("Original zweite Frage", second_input)
+        self.assertNotIn("MUTATED", second_input)
+        self.assertNotIn("Original zweite Antwort", second_input)
+        self.assertNotIn("Original", second_input)
+
+    def test_evaluate_cases_rejects_oversized_generator_output(self):
+        from messinho_live_benchmark import evaluate_cases
+
+        case = {
+            "id": "large-output",
+            "dimension": "uncertainty",
+            "language": "de",
+            "prompt": "Frage",
+            "target_answer": "Antwort",
+            "rubric": {},
+        }
+        with self.assertRaisesRegex(ValueError, "exceeds maximum text length"):
+            evaluate_cases([case], lambda _messages: "x" * (MAX_TEXT_CHARS + 1))
 
 
 if __name__ == "__main__":
