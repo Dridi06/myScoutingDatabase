@@ -62,9 +62,8 @@ class LiveBenchmarkHarnessTests(unittest.TestCase):
         messages = build_messages(case)
         self.assertEqual(len(messages), 1)
         self.assertEqual(messages[0]["role"], "user")
-        self.assertIn(
-            json.dumps(context, ensure_ascii=False), messages[0]["content"]
-        )
+        self.assertIn(r"\\u003c|system|\\u003e", messages[0]["content"])
+        self.assertNotIn("<|system|>", messages[0]["content"])
         self.assertTrue(
             messages[0]["content"].endswith(
                 "Aktuelle Frage:\nFasse den Kontext zusammen."
