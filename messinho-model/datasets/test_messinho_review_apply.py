@@ -178,7 +178,7 @@ class ReviewApplyTests(unittest.TestCase):
             })
             self.save_worksheet(worksheet, rows)
 
-            with self.assertRaisesRegex(ValueError, "without provenance fields"):
+            with self.assertRaisesRegex(ValueError, "requires complete provenance fields"):
                 validate_review_worksheet(dataset, worksheet)
 
     def test_source_rights_approval_rejects_unknown_or_multiple_licenses(self):
