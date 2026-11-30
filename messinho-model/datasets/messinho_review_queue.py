@@ -9,7 +9,9 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -169,26 +171,61 @@ def write_csv(
     *,
     overwrite: bool = False,
 ) -> None:
-    if output and output.exists() and not overwrite:
+    safe_rows = (
+        {
+            field: _spreadsheet_safe_cell(row.get(field, ""))
+            for field in FIELDS
+        }
+        for row in rows
+    )
+
+    if output is None:
+        writer = csv.DictWriter(sys.stdout, fieldnames=FIELDS, lineterminator="\\n")
+        writer.writeheader()
+        writer.writerows(safe_rows)
+        return
+
+    target = Path(output)
+    if target.is_symlink():
+        raise ValueError(f"refusing to write through a symbolic link: {target}")
+    if target.exists() and not overwrite:
         raise FileExistsError(
-            f"refusing to overwrite existing review worksheet: {output}; "
+            f"refusing to overwrite existing review worksheet: {target}; "
             "pass overwrite=True or --overwrite to replace it"
         )
-    stream = output.open("w", encoding="utf-8", newline="") if output else sys.stdout
+    if not target.parent.is_dir():
+        raise FileNotFoundError(f"output directory does not exist: {target.parent}")
+
+    # Stage in the same directory. os.replace atomically replaces the destination
+    # itself (never follows a destination symlink); os.link provides atomic
+    # no-clobber creation for the default mode, including broken-symlink targets.
+    temporary_path: Path | None = None
     try:
-        writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
-        writer.writeheader()
-        safe_rows = (
-            {
-                field: _spreadsheet_safe_cell(row.get(field, ""))
-                for field in FIELDS
-            }
-            for row in rows
-        )
-        writer.writerows(safe_rows)
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="",
+            dir=target.parent,
+            prefix=f".{target.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as stream:
+            temporary_path = Path(stream.name)
+            os.chmod(temporary_path, 0o600)
+            writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\\n")
+            writer.writeheader()
+            writer.writerows(safe_rows)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+        if overwrite:
+            os.replace(temporary_path, target)
+            temporary_path = None
+        else:
+            os.link(temporary_path, target)
     finally:
-        if output:
-            stream.close()
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
 
 
 def main() -> int:
