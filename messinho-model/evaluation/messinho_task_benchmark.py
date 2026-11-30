@@ -6,6 +6,7 @@ general language competence.
 """
 from __future__ import annotations
 
+import copy
 import errno
 import hashlib
 import json
@@ -31,6 +32,10 @@ ALLOWED_RUBRIC_KEYS = {
 MAX_BENCHMARK_BYTES = 2 * 1024 * 1024
 MAX_CASES = 500
 MAX_TEXT_CHARS = 20_000
+ALLOWED_CASE_KEYS = {
+    "id", "dimension", "language", "prompt", "target_answer", "rubric",
+    "context", "difficulty",
+}
 
 
 def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -128,6 +133,9 @@ def load_benchmark(path: str | Path) -> list[dict[str, Any]]:
 def _validate_case(case: Any, line_number: int) -> None:
     if not isinstance(case, dict):
         raise ValueError(f"benchmark line {line_number} must be an object")
+    if (any(not isinstance(key, str) for key in case)
+            or set(case) - ALLOWED_CASE_KEYS):
+        raise ValueError(f"benchmark line {line_number} has unknown field")
     for field in ("id", "dimension", "language", "prompt", "target_answer", "rubric"):
         if field not in case:
             raise ValueError(f"benchmark line {line_number} is missing {field}")
@@ -137,7 +145,10 @@ def _validate_case(case: Any, line_number: int) -> None:
         raise ValueError(f"benchmark line {line_number} has unknown dimension")
     if not isinstance(case["language"], str) or not case["language"].strip():
         raise ValueError(f"benchmark line {line_number} has invalid language")
-    if "context" in case and not isinstance(case["context"], str):
+    if "context" in case and (
+        not isinstance(case["context"], str)
+        or len(case["context"]) > MAX_TEXT_CHARS
+    ):
         raise ValueError(f"benchmark line {line_number} has invalid context")
     if "difficulty" in case and (
         not isinstance(case["difficulty"], str)
@@ -171,20 +182,38 @@ def _validate_case(case: Any, line_number: int) -> None:
 
 
 def validate_benchmark_cases(cases: Any) -> list[dict[str, Any]]:
-    """Validate a complete in-memory benchmark before any model is invoked."""
+    """Validate and detach a complete JSON-compatible benchmark snapshot."""
     if not isinstance(cases, list) or not cases:
         raise ValueError("cases must be a non-empty list")
     if len(cases) > MAX_CASES:
         raise ValueError("benchmark contains too many cases")
 
+    try:
+        # A JSON round-trip creates a detached tree containing only the data
+        # model accepted from the on-disk JSONL loader. It prevents a generator
+        # callback or its caller from changing later cases after preflight.
+        snapshot_payload = json.dumps(
+            cases, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+        )
+        snapshot = json.loads(snapshot_payload)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(
+            "cases must contain only finite JSON-compatible benchmark data"
+        ) from exc
+
+    if not isinstance(snapshot, list) or not snapshot:
+        raise ValueError("cases must be a non-empty list")
+    if len(snapshot) > MAX_CASES:
+        raise ValueError("benchmark contains too many cases")
+
     seen: set[str] = set()
-    for line_number, case in enumerate(cases, start=1):
+    for line_number, case in enumerate(snapshot, start=1):
         _validate_case(case, line_number)
         case_id = case["id"]
         if case_id in seen:
             raise ValueError("benchmark case IDs must be unique")
         seen.add(case_id)
-    return cases
+    return snapshot
 
 
 def _numeric_candidates(response: str) -> list[float]:
@@ -264,7 +293,7 @@ def evaluate_benchmark(
     cases: list[dict[str, Any]], predictions: dict[str, str]
 ) -> dict[str, Any]:
     """Score only supplied outputs; never calls a model or retrieves data."""
-    validate_benchmark_cases(cases)
+    cases = validate_benchmark_cases(cases)
 
     if not isinstance(predictions, dict):
         raise ValueError("predictions must map case IDs to response strings")
