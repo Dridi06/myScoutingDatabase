@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 import tempfile
@@ -289,6 +290,22 @@ class DatasetManifestTests(unittest.TestCase):
                         path, max_bytes=1024, description="test dataset"
                     ):
                         self.fail("A mutated source file must not yield a snapshot")
+
+
+    def test_snapshot_is_read_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "dataset.jsonl"
+            original = b'{"text":"approved"}\\n'
+            path.write_bytes(original)
+            with open_file_snapshot(
+                path, max_bytes=1024, description="test dataset"
+            ) as (snapshot, digest, size):
+                with self.assertRaises(io.UnsupportedOperation):
+                    snapshot.write(b'{"text":"tampered"}\\n')
+                self.assertEqual(snapshot.read(), original)
+                self.assertEqual(digest, hashlib.sha256(original).hexdigest())
+                self.assertEqual(size, len(original))
+
 
 if __name__ == "__main__":
     unittest.main()
