@@ -107,3 +107,32 @@ test('the direct server scratch fallback and linguistic context use filtered his
   const dialogueEngine = await readFile(new URL('../backend/messinho-dialogue-engine.js', import.meta.url), 'utf8');
   assert.match(dialogueEngine, /!isSensitiveMessinhoMemoryText\(item\.text\)/);
 });
+
+test('sensitive memory filtering covers French, Spanish, Arabic and Tunisian Arabic signals', () => {
+  const sensitiveValues = [
+    'Je suis musulmane.',
+    'Soy musulmana.',
+    'أنا مسلم.',
+    'عندي مرض السكري.',
+    'J\'ai un diagnostic de diabète.',
+    'Tengo diabetes.',
+    'Mon vote concerne un parti politique.',
+    'Mi partido político participa en las elecciones.',
+    'هذه معلومات عن التوجه الجنسي.',
+    'Mon casier judiciaire est privé.',
+    'Tengo antecedentes penales.',
+    'سجل جنائي خاص.'
+  ];
+  for (const value of sensitiveValues) {
+    assert.equal(isSensitiveMessinhoMemoryText(value), true, value);
+  }
+
+  const ordinaryFootballValues = [
+    'Je cherche un attaquant rapide en Ligue 1.',
+    'Busco un extremo rápido en LaLiga.',
+    'نلوج على جناح سريع في البطولة.'
+  ];
+  for (const value of ordinaryFootballValues) {
+    assert.equal(isSensitiveMessinhoMemoryText(value), false, value);
+  }
+});
