@@ -318,7 +318,9 @@ def main() -> None:
 
     from messinho_tokenizer import MessinhoTokenizer
     from messinho_transformer import MessinhoTransformer
-    from messinho_checkpoints import load_checkpoint, verify_checkpoint
+    from messinho_checkpoints import (
+    load_checkpoint, validate_completed_training_checkpoint, verify_checkpoint,
+)
     from messinho_chat import generate_chat
     from messinho_linguistic_context import validate_linguistic_context
 
@@ -352,26 +354,9 @@ def main() -> None:
 
     model = MessinhoTransformer(config)
     checkpoint_state = load_checkpoint(checkpoint, model, map_location="cpu")
-    metadata = checkpoint_state.get("extra_metadata")
-    training_config = checkpoint_state.get("training_config")
-    best_validation_loss = metadata.get("best_validation_loss") if isinstance(metadata, dict) else None
-    best_validation_loss_valid = False
-    if type(best_validation_loss) in (int, float):
-        try:
-            best_validation_loss_valid = (
-                math.isfinite(best_validation_loss) and best_validation_loss >= 0
-            )
-        except (OverflowError, TypeError, ValueError):
-            best_validation_loss_valid = False
-    if (
-        type(checkpoint_state.get("step")) is not int
-        or checkpoint_state["step"] < 1
-        or not isinstance(training_config, dict)
-        or not training_config
-        or not isinstance(metadata, dict)
-        or metadata.get("training_status") != "completed"
-        or not best_validation_loss_valid
-    ):
+    try:
+        validate_completed_training_checkpoint(checkpoint_state)
+    except ValueError:
         emit({"status": "unavailable", "error_code": "scratch_checkpoint_not_trained"})
     model.eval()
     reply = generate_chat(
