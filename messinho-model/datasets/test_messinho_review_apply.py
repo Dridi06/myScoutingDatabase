@@ -374,6 +374,37 @@ class ReviewApplyTests(unittest.TestCase):
             self.assertEqual(updated[1]["source_rights_status"], "approved")
             self.assertEqual(updated[1]["source_record_id"], "row-02")
 
+    def test_formula_safe_provenance_identity_fields_round_trip_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            record = {
+                "text": "TASK: football_scouting.evidence\\nA source-backed example.",
+                "language_profile": "en",
+                "task_category": "football_scouting",
+                "source_dataset_id": "+dataset-01",
+                "source_record_id": "@source-record-01",
+                "source_uri": "https://example.invalid/source",
+                "source_license_identifiers": ["CC0-1.0"],
+                "source_license_evidence_uri": "https://spdx.org/licenses/CC0-1.0.html",
+                "source_attribution": "=HYPERLINK(\\"https://example.invalid\\",\\"source\\")",
+                "source_rights_status": "pending",
+                "source_approved_by": "",
+                "source_approval_reference": "",
+            }
+            dataset = self.write_dataset(root, "provenance.jsonl", [record])
+            worksheet, rows = self.export_worksheet(dataset, root)
+            self.assertEqual(rows[0]["source_dataset_id"], "'+dataset-01")
+            self.assertEqual(rows[0]["source_record_id"], "'@source-record-01")
+            self.assertTrue(rows[0]["source_attribution"].startswith("'=HYPERLINK"))
+            self.complete_reviews(rows[0])
+            self.save_worksheet(worksheet, rows)
+
+            _, updated = validate_review_worksheet(dataset, worksheet)
+
+            self.assertEqual(updated[0]["source_dataset_id"], "+dataset-01")
+            self.assertEqual(updated[0]["source_record_id"], "@source-record-01")
+            self.assertEqual(updated[0]["source_attribution"], record["source_attribution"])
+
     def test_formula_safe_review_text_round_trips_without_changing_original_text(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
