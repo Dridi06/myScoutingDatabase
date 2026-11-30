@@ -85,7 +85,7 @@ This benchmark deliberately does not pretend subjective conversation quality can
 - Rotate keys after suspected exposure. Never log Authorization headers, prompts containing personal data, raw model outputs containing secrets or environment variables.
 - Monitor GPU memory, utilization, queue depth, latency, context-window usage, restarts, disk space and inference errors.
 - Model output is untrusted input. Existing MESSINHO authorization, RLS, tool allowlists, proposal-only restrictions and confirmation gates remain authoritative.
-- Keep a rollback path to the temporary provider until staging acceptance is complete.
+- Keep rollback limited to the last verified project-owned MESSINHO checkpoint. If no such checkpoint is available, fail closed; do not route requests to a temporary, hosted or third-party model.
 
 ## Not yet completed
 
