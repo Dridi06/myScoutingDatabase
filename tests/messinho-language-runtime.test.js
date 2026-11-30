@@ -58,3 +58,38 @@ test('unknown language runtime identifiers fail closed', async () => {
   assert.equal(result.status, 'unavailable');
   assert.equal(result.error_code, 'unsupported_messinho_language_model');
 });
+
+test('explicit Cloudflare Qwen 3.8 selection uses the hosted adapter without local fallback', async () => {
+  let scratchCalls = 0;
+  let cloudflareCalls = 0;
+  const result = await generateMessinhoLanguageReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.8-cloudflare' },
+    scratchReplyImpl: async () => { scratchCalls += 1; throw new Error('must not fall back'); },
+    cloudflareQwenReplyImpl: async () => {
+      cloudflareCalls += 1;
+      return { status: 'completed', content: 'Hallo.', model: '@cf/qwen/qwen3.8-27b' };
+    }
+  });
+  assert.equal(result.status, 'completed');
+  assert.equal(result.engine, 'qwen3.8-cloudflare');
+  assert.equal(result.provider, 'cloudflare-workers-ai');
+  assert.equal(result.runtime, 'remote-cloudflare-rest');
+  assert.equal(result.model, '@cf/qwen/qwen3.8-27b');
+  assert.equal(cloudflareCalls, 1);
+  assert.equal(scratchCalls, 0);
+});
+
+test('Cloudflare Qwen 3.8 failure remains closed without local or alternate-provider fallback', async () => {
+  let scratchCalls = 0;
+  const result = await generateMessinhoLanguageReply({
+    messages: [{ role: 'user', content: 'Hallo' }],
+    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.8-cloudflare' },
+    scratchReplyImpl: async () => { scratchCalls += 1; return { status: 'completed', content: 'fallback' }; },
+    cloudflareQwenReplyImpl: async () => ({ status: 'unavailable', error_code: 'qwen_cloudflare_token_missing' })
+  });
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.error_code, 'qwen_cloudflare_token_missing');
+  assert.equal(result.engine, 'qwen3.8-cloudflare');
+  assert.equal(scratchCalls, 0);
+});
