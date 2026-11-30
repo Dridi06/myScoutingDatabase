@@ -5700,3 +5700,13 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Isolated Engineering Sandbox Run 46465566630: pending hinter einem älteren Sandbox-Lauf. Der vorherige Sandbox-Lauf 46465352736 bleibt in_progress beim Build des dedizierten Compiler-Images. Kein Sandbox-Ergebnis wird als bestanden gewertet.
 - Der Dokumentations-HEAD enthält keine neue Runtime- oder Datenbankänderung gegenüber dem zuvor getesteten Code-HEAD ad02d98. Die vollständigen Python- und Node-Tests wurden dennoch erneut auf 8fb00d55 ausgeführt.
 - Kein Deploy und kein Render-Live-Commit-Abgleich. Das eigene Modell ist weiterhin nicht konfiguriert; kein eigener Produktcheckpoint und null freigegebene Trainingsrecords.
+
+
+### Sandbox-Follow-up zu Meilenstein 211/212 — erfolgreicher Toolchain-Nachweis
+
+- Isolated Engineering Sandbox Run 46464688159 auf dem Code-/Dokumentationsstand f5ff63e346b0c6a319f56ac8d41e7204d2ea66ee: completed/success.
+- Das dedizierte Compiler-Image wurde gebaut; der Baseline-Lauf endete mit MESSINHO_BASELINE_EXIT=0 und MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed.
+- Der disposable PostgreSQL-/Engineering-Memory-Vertrag wurde erfolgreich geprüft: erster Ergebnisdatensatz akzeptiert, Wiederholung korrekt als Duplikat erkannt, abschließender Vertrag engineering_memory_contract_ok.
+- Ressourcen nach Baseline: 138.903.552 Bytes von 3.221.225.472 Bytes, 3 von 128 Prozessen.
+- Abgrenzung: Dieser Sandbox-Lauf basiert auf f5ff63e und enthält den späteren Node-only Privacy-Frame-Fix aus ad02d98 nicht. Der spätere Fix wurde separat durch 1.065/1.065 Node-Tests, Backend-Syntax und Staging Branch CI erfolgreich geprüft. Ein zusätzlicher Sandbox-Lauf auf ad02d98 ist weiterhin in_progress beim Build des Compiler-Images und wird nicht als abgeschlossen gewertet.
+- Kein Render-Deploy, keine Live-Commit-Verifikation und kein authentifizierter Chat-Smoke. Das Sandbox-Ergebnis ist ausschließlich ein Toolchain-/Engineering-Memory-Nachweis.
