@@ -6,11 +6,13 @@ its provenance, license evidence, and content hash are present.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import MISSING, asdict, dataclass, fields
 from enum import Enum
 import hashlib
 import json
+import os
 from pathlib import Path
+import tempfile
 from typing import Iterable
 
 from messinho_dataset_schema import LANGUAGE_PROFILES, loads_json_strict
@@ -107,24 +109,96 @@ def sha256_file(path: str | Path) -> str:
     return digest.hexdigest()
 
 
-def save_manifest(manifest: DatasetManifest, path: str | Path) -> None:
+def save_manifest(
+    manifest: DatasetManifest,
+    path: str | Path,
+    *,
+    overwrite: bool = False,
+) -> None:
+    """Atomically save a manifest; replacing an existing entry requires opt-in.
+
+    The default is create-only. A same-directory temporary file is flushed and
+    fsynced before installation. Explicit overwrite replaces the directory
+    entry itself (including a symlink), never follows a symlink to its target.
+    """
     manifest.validate_metadata()
+    if not isinstance(overwrite, bool):
+        raise ValueError("overwrite must be a boolean")
     target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
+    if not target.parent.is_dir():
+        raise FileNotFoundError(f"manifest directory does not exist: {target.parent}")
+
     data = asdict(manifest)
     data["rights_status"] = manifest.rights_status.value
     data["language_tags"] = list(manifest.language_tags)
-    target.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
-                      encoding="utf-8")
+    payload = (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=target.name + ".", suffix=".tmp", dir=str(target.parent)
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+
+        if overwrite:
+            # os.replace swaps the symlink entry itself; it does not follow it.
+            os.replace(temporary, target)
+        else:
+            # A hard-link install provides atomic no-clobber semantics, including
+            # when the destination is a dangling symlink.
+            os.link(temporary, target)
+            temporary.unlink()
+
+        try:
+            directory_fd = os.open(target.parent, os.O_RDONLY)
+            try:
+                os.fsync(directory_fd)
+            finally:
+                os.close(directory_fd)
+        except OSError:
+            # Some filesystems do not support directory fsync. The file itself
+            # has already been flushed and atomically installed.
+            pass
+    except Exception:
+        try:
+            temporary.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 def load_manifest(path: str | Path) -> DatasetManifest:
     data = loads_json_strict(Path(path).read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("dataset manifest must be a JSON object")
-    data["rights_status"] = RightsStatus(data["rights_status"])
+
+    manifest_fields = {item.name: item for item in fields(DatasetManifest)}
+    unknown = sorted(set(data) - set(manifest_fields))
+    if unknown:
+        raise ValueError("unsupported dataset manifest fields: " + ", ".join(unknown))
+    missing = sorted(
+        name for name, item in manifest_fields.items()
+        if item.default is MISSING and item.default_factory is MISSING and name not in data
+    )
+    if missing:
+        raise ValueError("missing required dataset manifest fields: " + ", ".join(missing))
+
+    if not isinstance(data.get("rights_status"), str):
+        raise ValueError("rights_status must be a string")
+    if not isinstance(data.get("language_tags"), list):
+        raise ValueError("language_tags must be a JSON array")
+    try:
+        data["rights_status"] = RightsStatus(data["rights_status"])
+    except ValueError as exc:
+        raise ValueError("rights_status must be a known RightsStatus value") from exc
     data["language_tags"] = tuple(data["language_tags"])
-    manifest = DatasetManifest(**data)
+    try:
+        manifest = DatasetManifest(**data)
+    except TypeError as exc:
+        raise ValueError("dataset manifest fields have an invalid shape") from exc
     manifest.validate_metadata()
     return manifest
 
