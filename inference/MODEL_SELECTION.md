@@ -1,8 +1,10 @@
-# MESSINHO language model selection — current decision
+# MESSINHO — historical third-party model candidate assessment (superseded)
 
-**Selected pilot candidate:** Qwen3.5-2B, quantized as Q4_K_M GGUF and run locally on CPU through llama.cpp.
+**Status:** ARCHIVED / NOT APPROVED FOR THE CURRENT PILOT. Qwen3.5-2B was evaluated as a historical candidate only; it is not the active MESSINHO runtime and must not be downloaded, configured or activated for this pilot.
 
-## Why this variant
+> **Verbindliche aktuelle Runtime-Grenze (30.11.2026):** Der Pilot darf ausschließlich das projekt-eigene MESSINHO-Scratch-Modell mit einem tatsächlich freigegebenen und verifizierten MESSINHO-Checkpoint verwenden. Drittanbieter-Gewichte, OpenAI-Modelle und gehostete Ersatzdienste sind keine Runtime-Option. Fehlt der eigene Checkpoint, muss die Chatgenerierung geschlossen als nicht verfügbar antworten. Diese Datei dokumentiert nur die frühere Qwen-Kandidatenprüfung; sie ist keine Freigabe und keine Download-/Deploy-Anweisung. Maßgeblich ist [inference/README.md](./README.md).
+
+## Historical evaluation notes
 
 - The official Qwen model card lists 2B parameters, a native 262,144-token context and Apache-2.0 licensing.
 - The Qwen3.5-2B card reports MMLU-Pro 55.3 in non-thinking mode and 66.5 in thinking mode. The smaller 0.8B model reports 29.7 and 42.3 respectively. This is the reason the 2B model is preferred over 0.8B for the first MESSINHO pilot.
