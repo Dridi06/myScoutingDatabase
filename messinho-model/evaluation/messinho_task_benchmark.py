@@ -7,6 +7,7 @@ general language competence.
 from __future__ import annotations
 
 import errno
+import hashlib
 import json
 import math
 import os
@@ -46,13 +47,12 @@ def _loads_benchmark_json(payload: str) -> Any:
     return json.loads(payload, object_pairs_hook=_reject_duplicate_json_keys)
 
 
-def load_benchmark(path: str | Path) -> list[dict[str, Any]]:
+def load_benchmark_with_sha256(path: str | Path) -> tuple[list[dict[str, Any]], str]:
+    """Parse and hash the exact same bounded bytes from one stable file snapshot."""
     file_path = Path(path)
     if file_path.is_symlink():
         raise ValueError("benchmark must not be a symbolic link")
 
-    # Validate the opened descriptor to avoid a stat/open race. O_NOFOLLOW
-    # also refuses symlink traversal on platforms that support it.
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
     try:
         descriptor = os.open(file_path, flags)
@@ -62,43 +62,68 @@ def load_benchmark(path: str | Path) -> list[dict[str, Any]]:
         raise
 
     try:
-        metadata = os.fstat(descriptor)
-        if not stat.S_ISREG(metadata.st_mode):
+        initial_stat = os.fstat(descriptor)
+        if not stat.S_ISREG(initial_stat.st_mode):
             raise ValueError("benchmark must be a regular file")
-        if metadata.st_size > MAX_BENCHMARK_BYTES:
+        if initial_stat.st_size > MAX_BENCHMARK_BYTES:
             raise ValueError("benchmark exceeds size limit")
+
+        with os.fdopen(descriptor, "rb") as stream:
+            descriptor = -1
+            raw_payload = stream.read(MAX_BENCHMARK_BYTES + 1)
+            final_stat = os.fstat(stream.fileno())
+
+        if len(raw_payload) > MAX_BENCHMARK_BYTES:
+            raise ValueError("benchmark exceeds size limit")
+        if (
+            initial_stat.st_dev, initial_stat.st_ino, initial_stat.st_size,
+            initial_stat.st_mtime_ns, initial_stat.st_ctime_ns,
+        ) != (
+            final_stat.st_dev, final_stat.st_ino, final_stat.st_size,
+            final_stat.st_mtime_ns, final_stat.st_ctime_ns,
+        ):
+            raise ValueError("benchmark changed during reading")
+
+        try:
+            text_payload = raw_payload.decode("utf-8", errors="strict")
+        except UnicodeDecodeError as exc:
+            raise ValueError("benchmark must contain valid UTF-8") from exc
 
         cases: list[dict[str, Any]] = []
         seen: set[str] = set()
-        with os.fdopen(descriptor, "r", encoding="utf-8", errors="strict") as stream:
-            descriptor = -1
-            for line_number, line in enumerate(stream, start=1):
-                if not line.strip():
-                    continue
-                try:
-                    case = _loads_benchmark_json(line)
-                except json.JSONDecodeError as exc:
-                    raise ValueError(
-                        f"invalid benchmark JSONL at line {line_number}"
-                    ) from exc
-                except ValueError as exc:
-                    raise ValueError(
-                        f"invalid benchmark JSONL at line {line_number}: {exc}"
-                    ) from exc
-                _validate_case(case, line_number)
-                if case["id"] in seen:
-                    raise ValueError(f"duplicate benchmark case id: {case['id']}")
-                seen.add(case["id"])
-                cases.append(case)
-                if len(cases) > MAX_CASES:
-                    raise ValueError("benchmark contains too many cases")
+        for line_number, line in enumerate(text_payload.splitlines(), start=1):
+            if not line.strip():
+                continue
+            try:
+                case = _loads_benchmark_json(line)
+            except json.JSONDecodeError as exc:
+                raise ValueError(
+                    f"invalid benchmark JSONL at line {line_number}"
+                ) from exc
+            except ValueError as exc:
+                raise ValueError(
+                    f"invalid benchmark JSONL at line {line_number}: {exc}"
+                ) from exc
+            _validate_case(case, line_number)
+            if case["id"] in seen:
+                raise ValueError(f"duplicate benchmark case id: {case['id']}")
+            seen.add(case["id"])
+            cases.append(case)
+            if len(cases) > MAX_CASES:
+                raise ValueError("benchmark contains too many cases")
         if not cases:
             raise ValueError("benchmark must contain at least one case")
-        return cases
+
+        return cases, hashlib.sha256(raw_payload).hexdigest()
     finally:
         if descriptor >= 0:
             os.close(descriptor)
 
+
+def load_benchmark(path: str | Path) -> list[dict[str, Any]]:
+    """Load a benchmark while preserving the original list-only API."""
+    cases, _digest = load_benchmark_with_sha256(path)
+    return cases
 
 def _validate_case(case: Any, line_number: int) -> None:
     if not isinstance(case, dict):
