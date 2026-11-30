@@ -156,7 +156,10 @@ def _validate_source_rights(row: dict[str, str], record: dict[str, Any], record_
     )
     evidence = tuple(_cell(row, field) for field in evidence_fields)
     if status == "missing":
-        if any(value.strip() for value in evidence):
+        extra_evidence = [
+            _cell(row, field) for field in SOURCE_RIGHTS_UPDATE_FIELDS[1:]
+        ]
+        if any(value.strip() for value in extra_evidence):
             raise ValueError(f"{record_id}: source-rights evidence cannot be supplied while status is missing")
         return False
 
@@ -206,6 +209,8 @@ def validate_review_worksheet(
     dataset = Path(dataset_path)
     worksheet = Path(worksheet_path)
     records = _load_dataset(dataset)
+    if not records:
+        raise ValueError("source dataset is empty")
     expected_rows = build_rows([dataset])
     expected_by_id = {row["record_id"]: row for row in expected_rows}
     record_index_by_id = {row["record_id"]: index for index, row in enumerate(expected_rows)}
