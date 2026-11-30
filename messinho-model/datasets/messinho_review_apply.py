@@ -249,7 +249,10 @@ def validate_review_worksheet(
             raise ValueError(f"worksheet contains an unknown or stale record_id: {record_id}")
 
         for field in IDENTITY_FIELDS:
-            expected_value = _spreadsheet_safe_cell(expected[field]) if field == "review_text" else str(expected[field])
+            # The exporter protects every text cell, not only the long review text.
+            # Compare against the same spreadsheet-safe representation for all identity
+            # fields so formula-like provenance strings can round-trip unchanged.
+            expected_value = str(_spreadsheet_safe_cell(expected[field]))
             if _cell(row, field) != expected_value:
                 raise ValueError(
                     f"{record_id}: stale or edited identity field {field}; re-export the worksheet"
