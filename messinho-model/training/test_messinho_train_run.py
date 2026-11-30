@@ -74,7 +74,7 @@ class GovernedTrainingRunTests(unittest.TestCase):
             approved_by="test-fixture-reviewer" if status == RightsStatus.APPROVED else "",
             approval_reference="TEST-FIXTURE-APPROVAL" if status == RightsStatus.APPROVED else "",
         )
-        save_manifest(manifest, self.manifest)
+        save_manifest(manifest, self.manifest, overwrite=True)
 
     def _configs(self):
         return (
@@ -303,7 +303,7 @@ class GovernedPretrainingRunTests(unittest.TestCase):
             approval_reference="FIXTURE-APPROVAL-001" if status == RightsStatus.APPROVED else "",
             record_level_rights_required=True,
         )
-        save_manifest(manifest, self.manifest)
+        save_manifest(manifest, self.manifest, overwrite=True)
 
     def _configs(self):
         return (
