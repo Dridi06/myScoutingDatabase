@@ -20,17 +20,31 @@ function safeText(value, max) {
 function buildActiveFrame({ history, currentMessage, dialogueState, continuityContext }) {
   const turns = (Array.isArray(history) ? history : []).slice(-60)
     .filter(item => ['user', 'assistant'].includes(item?.role))
-    .map(item => ({ role: item.role, text: safeText(item.text, MAX_FRAME_TEXT) }))
-    .filter(item => item.text);
-  const current = safeText(currentMessage, MAX_FRAME_TEXT);
-  const currentIsTopicChange = Boolean(current && TOPIC_CHANGE.test(current));
-  const currentIsCorrection = Boolean(current && CORRECTION.test(current));
+    .map(item => {
+      const raw = clean(item.text, MAX_FRAME_TEXT);
+      return {
+        role: item.role,
+        text: safeText(raw, MAX_FRAME_TEXT),
+        // Preserve only a boolean boundary signal when the content itself is
+        // sensitive; never retain or expose the sensitive text.
+        topic_change: item.role === 'user' && TOPIC_CHANGE.test(raw)
+      };
+    })
+    .filter(item => item.text || item.topic_change);
+  const currentRaw = clean(currentMessage, MAX_FRAME_TEXT);
+  const current = safeText(currentRaw, MAX_FRAME_TEXT);
+  // Detect control-flow markers before privacy filtering. A sensitive topic
+  // switch/correction must still prevent the previous goal from leaking into
+  // the next turn, while its content remains excluded from the frame.
+  const currentIsTopicChange = Boolean(currentRaw && TOPIC_CHANGE.test(currentRaw));
+  const currentIsCorrection = Boolean(currentRaw && CORRECTION.test(currentRaw));
   let boundary = -1;
   for (let index = 0; index < turns.length; index += 1) {
-    if (turns[index].role === 'user' && TOPIC_CHANGE.test(turns[index].text)) boundary = index;
+    if (turns[index].role === 'user' && turns[index].topic_change) boundary = index;
   }
   const inScope = turns.slice(boundary + 1);
-  const priorGoal = [...inScope].reverse().find(item => item.role === 'user' && item.text.length > 12 && !SHORT_REPLY.test(item.text))?.text || null;
+  const priorGoal = [...inScope].reverse().find(item => item.role === 'user' && typeof item.text === 'string'
+    && item.text.length > 12 && !SHORT_REPLY.test(item.text))?.text || null;
   const isFollowUp = Boolean(current && (SHORT_REPLY.test(current) || CONTINUATION.test(current)));
   const activeTopic = currentIsTopicChange
     ? current
