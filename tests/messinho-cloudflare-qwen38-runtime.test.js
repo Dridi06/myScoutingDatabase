@@ -9,7 +9,9 @@ import {
 const env = {
   MESSINHO_LANGUAGE_MODEL: 'qwen3.8-cloudflare',
   CLOUDFLARE_ACCOUNT_ID: '74ca6eb919000d7e2992831d38f89ab8',
-  CLOUDFLARE_WORKERS_AI_TOKEN: 'test-secret-token'
+  CLOUDFLARE_WORKERS_AI_TOKEN: 'test-secret-token',
+  MESSINHO_CLOUDFLARE_COST_HARDSTOP: 'false',
+  MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED: 'true'
 };
 
 test('Cloudflare Qwen 3.8 is opt-in and defaults to disabled', () => {
@@ -17,6 +19,30 @@ test('Cloudflare Qwen 3.8 is opt-in and defaults to disabled', () => {
   assert.equal(config.selected, false);
   assert.equal(config.model, MESSINHO_CLOUDFLARE_QWEN38_MODEL);
   assert.equal(config.errorCode, 'qwen_cloudflare_not_selected');
+});
+
+test('Cloudflare Qwen 3.8 cost hardstop blocks even valid credentials by default', async () => {
+  let calls = 0;
+  const guardedEnv = { ...env };
+  delete guardedEnv.MESSINHO_CLOUDFLARE_COST_HARDSTOP;
+  delete guardedEnv.MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED;
+  const config = resolveMessinhoCloudflareQwen38Config(guardedEnv);
+  assert.equal(config.costHardstopEnabled, true);
+  assert.equal(config.requestsAllowed, false);
+  assert.equal(config.errorCode, 'qwen_cloudflare_cost_hardstop_active');
+  const result = await requestMessinhoCloudflareQwen38Completion({
+    messages: [{ role: 'user', content: 'Hallo' }], env: guardedEnv,
+    fetchImpl: async () => { calls += 1; throw new Error('hardstop must block'); }
+  });
+  assert.equal(result.status, 'unavailable');
+  assert.equal(result.error_code, 'qwen_cloudflare_cost_hardstop_active');
+  assert.equal(calls, 0);
+});
+
+test('Cloudflare Qwen 3.8 requires explicit Free-tier confirmation after hardstop override', () => {
+  const config = resolveMessinhoCloudflareQwen38Config({ ...env, MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED: 'false' });
+  assert.equal(config.requestsAllowed, false);
+  assert.equal(config.errorCode, 'qwen_cloudflare_free_tier_not_confirmed');
 });
 
 test('Cloudflare Qwen 3.8 resolves the exact model and server-side credentials', () => {
