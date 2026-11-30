@@ -4703,3 +4703,31 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 4. Ein konsolidierter, rechtegeprüfter Korpus muss die Mindestanforderung von 5 Millionen Tokens und alle sechs Sprachprofile sowie alle sechs Aufgabenbereiche erfüllen.
 5. Ein eigener MESSINHO-Checkpoint muss lokal trainiert, mit passendem Tokenizer geprüft und über den 100-Fälle-Benchmark bewertet werden.
 6. Erst danach: bestätigter Workspace, grüner CI-/Sandbox-Stand, genehmigter Testzugang und Staging-Deploy. Anschließend tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke verifizieren. Production bleibt unangetastet.
+
+
+## 193. Cloudflare Workers AI: kostenlose Machbarkeit und Modellwahl — 2026-11-30
+
+### Entscheidung und aktueller Modellkatalog
+- Der Projektinhaber hat zugestimmt, Cloudflare Workers AI zunächst als mögliche kostenfreie externe Sprachmodell-Inferenz für MESSINHO zu prüfen. Die bestehende lokale Qwen-/Scratch-Konfiguration bleibt unverändert; es wird kein Provider automatisch aktiviert.
+- Cloudflare stellt eine OpenAI-kompatible Chat-Completions-API unter `/accounts/{ACCOUNT_ID}/ai/v1/chat/completions` bereit. Authentifizierung erfolgt serverseitig mit einem Cloudflare API-Token; Account-ID und Token dürfen nicht in den Client, Git oder Chat gelangen.
+- Der zuvor betrachtete Katalogeintrag `@cf/qwen/qwen3-30b-a3b-fp8` wurde laut Cloudflare am 20.11.2026 deprecated und ist kein gültiger Kandidat mehr.
+- Aktueller Qwen-Kandidat laut Modellkatalog: `@cf/qwen/qwen3.8-27b` (Qwen 3.8, 27B; ausdrücklich nicht Qwen 3.5). Dokumentierte Fähigkeiten: 262.144 Token Kontext, Function Calling, Reasoning, Vision und Zero Data Retention.
+- Cloudflare weist für dieses Modell reguläre Einheitenpreise von 0,45 USD je 1 Mio. Input-Tokens, 3,20 USD je 1 Mio. Output-Tokens und 0,05 USD je 1 Mio. gecachte Input-Tokens aus. Es ist daher nicht pauschal kostenlos und darf nicht als unbegrenzt kostenlose Inferenz beworben werden.
+
+### Kostenbegrenzung
+- Workers AI Free umfasst laut Cloudflare 10.000 Neurons pro Tag; das Kontingent wird täglich um 00:00 UTC zurückgesetzt. Auf Workers Free schlagen weitere Inferenzanfragen nach Ausschöpfung des kostenlosen Kontingents fehl. Auf Workers Paid wird Mehrverbrauch mit 0,011 USD je 1.000 Neurons berechnet.
+- Für das vereinbarte Nullkosten-Ziel darf das Cloudflare-Konto nicht auf Workers Paid hochgestuft und keine kostenpflichtige Abrechnung aktiviert werden. Das Free-Limit ist ein Tageskontingent, keine Zusage unbegrenzter Modellnutzung. Die tatsächliche Neuron-Verbrauchsrate von Qwen 3.8 muss mit kleinen, begrenzten Testanfragen im Cloudflare-Konto gemessen werden.
+- Cloudflare dokumentiert einige Modelle mit verpflichtender kostenpflichtiger Abrechnung; Qwen 3.8 steht in der aktuell geprüften Liste dieser Ausnahmen nicht. Vor Live-Nutzung ist die konkrete Verfügbarkeit im Free-Konto trotzdem zu verifizieren.
+
+### Datenschutz, Integration und Freigabegrenzen
+- Vor einem echten MESSINHO-Test sind Datenminimierung, Cloudflare-Vertrags-/Datenschutzbedingungen, zulässige Verarbeitung von Spieler-/Personendaten und die konkrete Zero-Data-Retention-Eigenschaft zu prüfen. Keine vertraulichen Spieler-, Nutzer- oder Organisationsdaten an einen externen Provider senden, bevor diese Prüfung abgeschlossen und freigegeben ist.
+- Vorgesehene Architektur: austauschbarer, serverseitiger Provider-Adapter; MESSINHO behält Linguistik, Kontext, Gedächtnis, Wissensbasis, Scoutinglogik, Berechtigungen und deterministische Prüfungen. Provider-Aufruf bleibt ausdrücklich opt-in und fail-closed. Kein automatischer Wechsel zu kostenpflichtigen Modellen und kein stiller Fallback.
+- Nächster Schritt ist zunächst ein begrenzter, nicht produktiver Modell-/Sprachqualitätstest für de, en, fr, es, ar und ar-tn. Qwen 3.8 wird mit denselben Benchmarkfällen bewertet; die Benchmark-Referenzantworten bleiben vom Modellprompt getrennt. Nur bei bestandener Qualitäts- und Datenschutzprüfung wird ein separater Integrationsschritt vorgeschlagen.
+- Erforderliche Zugangsdaten (Cloudflare Account-ID und eng begrenztes API-Token) werden ausschließlich als serverseitige Secrets im vorgesehenen Cloudflare-/Staging-Secret-Store verwaltet. Der Nutzer soll keine Tokens im Chat übermitteln.
+
+### Tatsächlicher Stand dieses Checkpoints
+- Dokumentations-/Rechercheprüfung abgeschlossen; keine Cloudflare-API-Anfrage mit Nutzerkonto ausgeführt, da keine Cloudflare-Verbindung oder freigegebenen Zugangsdaten vorliegen.
+- Keine Runtime-Datei, Sprachmodell-Auswahl, `.env`-Datei oder Abhängigkeit geändert.
+- Kein Cloudflare-Token erstellt oder gespeichert; keine Kostenpflicht aktiviert.
+- Kein Render-Zugriff, keine Render-Environment-Änderung, kein Deploy, keine Supabase-Änderung und kein Production-Eingriff.
+- Die bestehende Qwen3.5-lokale Implementierung bleibt unverändert und inaktiv, bis eine getrennte Entscheidung nach dem Cloudflare-Test getroffen wird.
