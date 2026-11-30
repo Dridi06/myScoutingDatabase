@@ -49,6 +49,8 @@ Das allgemeine Sprachgrundlagen-Corpus und das Dialog-/Instruction-Curriculum bl
 
 Diese Größenordnungen sind technische Planungswerte, keine wissenschaftlich garantierten Mindestmengen und kein Versprechen, dass ein kleines Transformer-Modell damit bereits frei und zuverlässig sprechen kann. Das Modell muss nach jedem Trainingslauf auf unabhängigen, nicht zum Training verwendeten Daten evaluiert werden.
 
+**Messdefinition für den 5-Millionen-Pilot-Gate:** Der verbindliche Mindestwert wird mit dem tatsächlich gefitteten MESSINHO-Tokenizer über alle Corpus-Dokumente gezählt. Pro Dokument werden die Inhalts-Tokens gezählt; die technischen BOS-/EOS-Rahmentokens werden nicht mitgerechnet. Whitespace-Schätzungen bleiben ausschließlich Inventar-/Vorprüfungswerte und dürfen den exakten Tokenizer-Count weder ersetzen noch als gleichwertig ausgeben. Der Tokenizer wird weiterhin ausschließlich auf dem Trainingssplit gefittet und anschließend für die Zählung von Trainings- und Validierungsdokumenten verwendet.
+
 ## 5. Zulässige Datenquellen und Rechte
 
 Priorität:
