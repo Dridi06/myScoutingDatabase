@@ -15,11 +15,11 @@ test('chat display removes an orphan closing brace but preserves code with balan
  assert.equal(cleanMyKiMessageText('```js\nif (ok) {\n  run();\n}\n```'),'```js\nif (ok) {\n  run();\n}\n```');
 });
 
-test('server routes simple greetings through local cognition before deterministic fallback',async()=>{
+test('server routes simple greetings through the guarded language dispatcher before deterministic fallback',async()=>{
  const source=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
  const authorization=source.indexOf("if(profile.role==='scout'&&isMessinhoAdminOnlyCommand(interpretedMessage))");
  const cognitive=source.indexOf('const cognitiveResult=await classifyMessinhoTurn');
- const localModel=source.indexOf('const localReply=await generateMessinhoScratchReply',cognitive);
+ const localModel=source.indexOf('const localReply=await generateMessinhoLanguageReply',cognitive);
  const social=source.indexOf('const socialReply=getMessinhoSocialReply',localModel);
  assert.ok(authorization>=0);
  assert.ok(cognitive>authorization);

@@ -60,6 +60,7 @@ import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 import { generateMessinhoNaturalConversationReply } from './messinho-natural-conversation.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { generateMessinhoScratchReply, inspectMessinhoScratchArtifacts } from './messinho-scratch-runtime-bridge.js';
+import { generateMessinhoLanguageReply } from './messinho-language-runtime.js';
 import { buildMessinhoDialogueState, buildMessinhoSafeDialogueHistory } from './messinho-dialogue-engine.js';
 import { buildMessinhoDialogueAdaptationContext } from './messinho-dialogue-adaptation.js';
 import { buildMessinhoConversationContinuityContext } from './messinho-conversation-continuity.js';
@@ -2537,11 +2538,12 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
         {role:'user',content:interpretedMessage}
       ];
       const scratchContext=buildMessinhoScratchLinguisticContext(interpretedMessage,history,profile.role);
-      const localReply=await generateMessinhoScratchReply({messages:scratchMessages,linguisticContext:scratchContext,maxNewTokens:128,timeoutMs:45000});
+      const localReply=await generateMessinhoLanguageReply({messages:scratchMessages,linguisticContext:scratchContext,maxNewTokens:128,timeoutMs:45000,env:process.env});
       if(localReply.status==='completed'&&typeof localReply.content==='string'&&localReply.content.trim()){
         return respond({
           reply:localReply.content.trim(),intent:'conversation_local_model',items:[],
-          model_runtime:'messinho-scratch',cognitive_routing:{status:'local_conversation',actions_dispatched:false,provider_required:false}
+          model_runtime:localReply.engine||'messinho-scratch',model_provider:localReply.provider||'messinho-scratch',
+          cognitive_routing:{status:'language_runtime',engine:localReply.engine||'messinho-scratch',provider:localReply.provider||'messinho-scratch',actions_dispatched:false,provider_required:false}
         });
       }
       // Deterministic conversation handlers are a last-resort fallback only.
@@ -2573,7 +2575,9 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
       }
       console.warn('MESSINHO own local model unavailable:',localReply.error_code||localReply.status);
       return respond({
-        reply:'Mein eigenes Sprachmodell ist noch nicht einsatzbereit. Ich verwende keinen externen Ersatzdienst. Deine Nachricht ist gespeichert; bitte versuche es erneut, sobald das lokale Modell bereitgestellt wurde.',
+        reply:localReply.error_code==='qwen_cloudflare_cost_hardstop_active'||localReply.error_code==='qwen_cloudflare_free_tier_not_confirmed'
+          ?'Der Qwen-Zugriff ist durch die Kosten- und Tarifschutzsperre deaktiviert. Deine Nachricht wurde gespeichert; es wurde keine externe Modellanfrage gesendet.'
+          :'Mein eigenes Sprachmodell ist noch nicht einsatzbereit. Es wurde kein nicht freigegebener Modellanbieter verwendet. Deine Nachricht ist gespeichert; bitte versuche es erneut, sobald ein Modell freigegeben und bereitgestellt wurde.',
         intent:'conversation_local_model_unavailable',items:[],
         cognitive_routing:{status:'local_model_unavailable',error_code:localReply.error_code||'unknown',actions_dispatched:false,provider_required:false}
       });

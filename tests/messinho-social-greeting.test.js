@@ -9,11 +9,11 @@ test('plain German greetings are recognized as social conversation',()=>{
  assert.equal(classifyMessinhoSocialIntent('Hi!'),'greeting');
 });
 
-test('social greetings reach local cognitive routing before the deterministic fallback while admin authorization remains first',async()=>{
+test('social greetings reach the guarded language dispatcher before deterministic fallback while admin authorization remains first',async()=>{
  const server=await readFile(new URL('../backend/server.js',import.meta.url),'utf8');
  const authorization=server.indexOf("if(profile.role==='scout'&&isMessinhoAdminOnlyCommand(interpretedMessage))");
  const semantic=server.indexOf('const cognitiveResult=await classifyMessinhoTurn');
- const localModel=server.indexOf('const localReply=await generateMessinhoScratchReply',semantic);
+ const localModel=server.indexOf('const localReply=await generateMessinhoLanguageReply',semantic);
  const social=server.indexOf('const socialReply=getMessinhoSocialReply',localModel);
  assert.ok(authorization>=0);
  assert.ok(semantic>authorization);

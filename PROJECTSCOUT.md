@@ -4768,3 +4768,203 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Den rechtengeprüften Korpus konsolidieren und erneut gegen 5-Millionen-Token-Ziel, sechs Sprachprofile und 36 Sprach-/Aufgaben-Kombinationen prüfen.
 4. Danach eigenes Scratch-Modell trainieren, Checkpoint/Tokenizer verifizieren und 100-Fälle-Benchmark ausführen.
 5. Für Render-Service-Lesezugriff und geschützte Chat-Routenänderung bleiben die separat erforderlichen Freigaben offen. Bis dahin kein Render-Deploy. Production bleibt unangetastet.
+
+
+## 195. Owner-Entscheidung: Cloudflare Qwen 3.8 als austauschbarer Sprach-Provider anbinden — 2026-11-30
+
+### Entscheidung und Vorrang
+- Der Owner hat nach Abschnitt 194 ausdrücklich klargestellt: **Qwen anbinden**. Gemeint ist der im Cloudflare-Workers-AI-Katalog bestätigte Kandidat `@cf/qwen/qwen3.8-27b`, nicht das lokale Qwen3.5-2B-Modell.
+- Diese neuere ausdrückliche Entscheidung hebt die frühere Runtime-Grenze aus Abschnitt 194 insoweit auf, wie sie eine Cloudflare-Qwen-Integration ausschloss. Sie hebt keine Kosten-, Datenschutz-, Staging- oder Produktionsschutzregeln auf.
+- Qwen 3.8 wird als austauschbarer serverseitiger Sprach-/Reasoning-Provider eingesetzt. MESSINHOs eigene Linguistik, Kontextverarbeitung, Memory, Wissensbasis, Scoutinglogik, Rechte-/Aktionskontrollen und deterministische Verifikation bleiben projekt-eigene Schichten.
+
+### Implementierung auf isoliertem Branch
+- Neuer Branch: `feature/messinho-cloudflare-qwen38`, Ausgangs-HEAD `241c816ad09efe7fdef6fcf36856f95d0fe07b2a`.
+- Neuer Adapter: `backend/messinho-cloudflare-qwen38-runtime.js`. Er verwendet Cloudflares OpenAI-kompatiblen, synchronen REST-Chat-Completions-Endpunkt, exakt das Modell `@cf/qwen/qwen3.8-27b`, begrenzte Nachrichten-/Ausgabelängen, Timeout und HTTPS-Host-Allowlist.
+- Der gemeinsame Sprach-Dispatcher kennt nun den expliziten Selektor `MESSINHO_LANGUAGE_MODEL=qwen3.8-cloudflare`. Bei Providerfehlern erfolgt kein stiller Scratch-, lokaler-Qwen- oder Fremdprovider-Fallback.
+- Tests decken Opt-in-Auswahl, exakte Modell-ID, REST-Request, Token-/Account-Fehler, Endpunkt-Allowlist, Eingabegrenzen und Dispatcher-Fail-closed-Verhalten ab.
+- `.env.example` dokumentiert ausschließlich leere Secret-Platzhalter und begrenzte Ausgabe-/Timeout-Einstellungen. Echte Zugangsdaten gehören ausschließlich in einen serverseitigen Secret-Store, niemals in Git, Frontend, Issue oder Chat.
+
+### Aktivierungs- und Kosten-Gates
+- Provider ist standardmäßig deaktiviert. Ohne explizite Runtime-Auswahl, gültige Account-ID und serverseitiges Token wird keine Cloudflare-Anfrage ausgeführt.
+- Der Adapter sendet nicht streamend und führt keine automatischen Wiederholungen durch. Das verhindert keine nutzungsabhängigen Gebühren für erfolgreiche Anfragen.
+- Das Cloudflare-Konto muss auf Workers Free bleiben; kein Paid-Upgrade und keine kostenpflichtige Abrechnungsfreigabe. Das Tageslimit ist keine unbegrenzte kostenlose Nutzung.
+- Der neue API-Token wurde vom Owner im Dashboard neu erstellt, aber nicht an den Agenten übermittelt. Er wurde nicht gespeichert oder in einen Secret-Store geschrieben.
+- Noch kein Live-API-Aufruf, keine echte Modellantwort, kein Qualitätsbenchmark, keine Datenschutz-/Datenübermittlungsfreigabe und kein Deploy. Der frühere Playground-WebSocket-Fehler ist kein Modellqualitätsbefund.
+
+### Schutzgrenzen und nächste Schritte
+1. Änderungen und Tests auf diesem separaten Branch vollständig durch CI prüfen; keine Merge- oder Deploy-Aktion.
+2. Owner richtet `CLOUDFLARE_ACCOUNT_ID` und `CLOUDFLARE_WORKERS_AI_TOKEN` ausschließlich als serverseitige Staging-Secrets ein; keine Tokenübermittlung im Chat.
+3. Vor dem ersten echten Chat-Test einen kleinen nicht vertraulichen Sprachtest durchführen und Neuron-/Kostenverbrauch im Cloudflare-Dashboard kontrollieren.
+4. Erst danach die sechs Sprachprofile de, en, fr, es, ar und ar-tn mit identischen Benchmarkfällen bewerten.
+5. Vor Übermittlung von Spieler-, Organisations- oder vertraulichen Nutzerdaten Datenschutz, Datenminimierung und vertragliche Grundlage prüfen.
+6. Provider erst nach bestandenen Tests und gesonderter Freigabe auf Staging aktivieren. Production bleibt unangetastet.
+
+
+## 196. Verbindlicher Cloudflare-Kosten-Hardstop — 2026-11-30
+
+### Sicherheitsziel
+- Der Kosten-Hardstop ist standardmäßig **EIN**. Die Cloudflare-Qwen-Runtime darf selbst bei ausgewähltem Modell und vorhandenen gültigen Zugangsdaten keine externe Anfrage senden.
+- Der Hardstop wird sowohl im zentralen Sprach-Dispatcher als auch direkt im Provider-Adapter geprüft. Damit blockiert er vor dem Aufruf eines Providers und unmittelbar vor jedem Netzwerkzugriff.
+- Standardfehler: `qwen_cloudflare_cost_hardstop_active`. Ein blockierter Request erzeugt keine Cloudflare-Inferenz und damit keine von diesem Request verursachten Workers-AI-Inferenzkosten.
+
+### Zweifache Freigabesperre
+- Eine Anfrage ist technisch nur möglich, wenn beide Bedingungen explizit gesetzt sind:
+  1. `MESSINHO_CLOUDFLARE_COST_HARDSTOP=false`
+  2. `MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED=true`
+- Fehlt eine der beiden Freigaben, bleibt die Runtime geschlossen. Die Werte sind in `.env.example` auf Hardstop `true` und Free-Bestätigung `false` voreingestellt.
+- Diese beiden Variablen sind keine automatische Tarifprüfung: Der Adapter kann nicht feststellen, ob Cloudflare das Konto tatsächlich als Workers Free abrechnet. Die Free-Bestätigung muss vor einer späteren Freigabe im Cloudflare-Dashboard geprüft werden. Eine Fehlkonfiguration oder spätere Tarifänderung kann trotz Guard-Konfiguration Kosten verursachen.
+- Daher bleibt die verbindliche Nullkosten-Einstellung: Hardstop eingeschaltet lassen, keine Cloudflare-Secrets auf Staging hinterlegen und keinen Live-Test ausführen. Für absolut garantierte Null-Inferenzkosten darf der Hardstop nicht deaktiviert werden.
+
+### Tests und Nachweisgrenzen
+- Neue Tests prüfen gültige Zugangsdaten bei Standardkonfiguration, Blockade im Dispatcher vor Provider-Aufruf, fehlende Free-Bestätigung und den ausdrücklich freigegebenen Testpfad.
+- Der freigegebene Testpfad dient nur der späteren kontrollierten Prüfung; er ist keine Zusicherung kostenfreier Nutzung.
+- CI muss nach diesem Checkpoint vollständig abgeschlossen sein. Bis dahin sind die Tests als hinzugefügt, nicht als bestanden zu werten.
+- Kein Cloudflare-Request, keine Secret-/Environment-Änderung, kein Render-Deploy, kein Supabase-Eingriff, kein Merge und kein Production-Eingriff durch diesen Hardstop-Commit.
+
+
+## 197. Qwen-Dispatcher an den echten MESSINHO-Chat angebunden — 2026-11-30
+
+- Der echte Chat-Endpunkt `POST /api/agent/chat` verwendet im freien Sprachdialog jetzt den zentralen `generateMessinhoLanguageReply`-Dispatcher statt die Scratch-Runtime direkt aufzurufen.
+- Der Dispatcher erhält weiterhin den vom Projekt aufgebauten Dialogverlauf und linguistischen Kontext. Die lokale Scratch-Runtime bleibt Standard; Qwen 3.8 wird nur bei expliziter Provider-Auswahl und nach Freigabe beider Kostengates aufgerufen.
+- Der Kosten-Hardstop wird im Dispatcher vor jedem Adapter-Aufruf und nochmals im Cloudflare-Adapter unmittelbar vor dem Netzwerkzugriff geprüft. Mit Standardwerten führt ein Chatturn zu keinem Cloudflare-Request.
+- Die Chat-HTTP-Regression setzt Qwen als ausgewählten Provider, lässt den Hardstop aktiv und entfernt Account-ID/Token. Sie erwartet den Sperrfehler und prüft, dass kein externer Provideraufruf erfolgt.
+- Erfolgreiche Modellantworten melden Runtime und Provider dynamisch, statt stets fälschlich `messinho-scratch` auszugeben.
+- Die ASI-Spielersuche und Spieleranalyse bleiben vorerst bewusst auf der bisherigen eigenen Runtime. Diese Datenflüsse werden erst nach separater Datenschutz-/Datenübermittlungsprüfung an einen externen Anbieter angebunden.
+- Aktueller Branch: `feature/messinho-cloudflare-qwen38`; PR #60 bleibt Draft und offen. Der neueste CI-Lauf muss vollständig abgeschlossen sein.
+- Kein Secret, keine Cloudflare-Anfrage, keine Tarifänderung, kein Render-/Supabase-Eingriff, kein Deploy, kein Merge und kein Production-Eingriff.
+
+
+
+## 198. Kosten-Hardstop- und CI-Nachprüfung — 2026-11-30
+
+### Read-only Codeprüfung
+- Geprüfter PR: #60, Branch `feature/messinho-cloudflare-qwen38`, Head `9bc0509115c359edad4417a2f3b9e1227cff51f4`; weiterhin Draft und offen, Basis `feature/messinho-conversation-engine`.
+- Der Adapter `backend/messinho-cloudflare-qwen38-runtime.js` prüft Modellwahl, Hardstop, Free-Tier-Bestätigung, Account-ID, Token und HTTPS-Host-Allowlist vor dem Netzwerkaufruf. Ausgabe ist begrenzt; der Request ist nicht streamend und enthält keine automatische Retry-Schleife.
+- Der zentrale Dispatcher blockiert Qwen 3.8, solange Hardstop aktiv oder Free-Tier-Bestätigung nicht ausdrücklich gesetzt ist. Der Adapter prüft dieselben Gates nochmals unmittelbar vor `fetch`.
+- `.env.example` enthält Hardstop `true`, Free-Bestätigung `false` und leere Account-/Token-Platzhalter.
+- Der Chat-Endpunkt verwendet den zentralen Dispatcher für den freien Sprachdialog. ASI-Spielersuche und Spieleranalyse bleiben von Cloudflare getrennt.
+- Die Runtime-Tests prüfen ausdrücklich, dass bei Standard-Hardstop trotz gültiger Test-Zugangsdaten kein `fetch` ausgeführt wird. Der HTTP-Regressionstest setzt Qwen als ausgewählt, lässt den Hardstop aktiv und entfernt Credentials.
+
+### CI-Nachweis auf dem aktuellen Head
+- GitHub Actions Run `46342769457`, Job `backend-syntax`: completed/success auf Head `9bc0509115c359edad4417a2f3b9e1227cff51f4`.
+- Der Job hat Syntaxprüfungen und `npm test` erfolgreich abgeschlossen.
+- Ein vorheriger Lauf `46342729866` auf einem Zwischenstand schlug im Schritt `npm test` fehl; der nachfolgende Lauf auf dem aktuellen Head ist erfolgreich. Den Zwischenstandsfehler nicht als aktuellen Fehler werten.
+- Für den aktuellen Head wurde in der abgefragten Check-Run-Liste nur dieser eine Check gefunden. Eine vollständige CI-/Sandbox-Freigabe ist damit nicht nachgewiesen.
+
+### Kosten- und Freigabegrenze
+- Es wurde kein echter Cloudflare-Request ausgeführt. Die Testantworten stammen ausschließlich aus gemockten `fetch`-Implementierungen.
+- Das Environment-Gate `MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED=true` ist nur eine manuelle Behauptung und keine technische Prüfung des Cloudflare-Tarifs. Der Adapter kann eine spätere Tarifänderung oder ein Paid-Upgrade nicht erkennen.
+- Für verbindliche 0-Euro-Inferenz bleibt deshalb Hardstop `true`; keine Cloudflare-Secrets hinterlegen, keine Gate-Deaktivierung, keine Live-Anfrage. Selbst ein bestätigter Free-Tarif bedeutet nur Nutzung innerhalb der tatsächlichen Gratisgrenze, nicht unbegrenzte Nutzung.
+- Kein Merge, kein Render-/Supabase-Zugriff, kein Deploy, keine Änderung von Secrets/Environment und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Alle branch-spezifischen CI-/Sandbox-Workflows und den aktuellen PR-Status erneut vollständig erfassen.
+2. Kosten-Hardstop bis zu einer ausdrücklich freigegebenen, separat budgetierten Testphase dauerhaft aktiv lassen.
+3. Erst nach dokumentierter Tarif-/Datenschutzprüfung und ausdrücklich erteilter Testfreigabe einen minimalen, nicht vertraulichen Modelltest planen. Ohne diese Freigaben kein Cloudflare-Netzwerkaufruf.
+
+
+
+## 199. Vollständige Staging-Build-Prüfung für Qwen-Branch aktiviert — 2026-11-30
+
+- Audit der Workflows zeigte: Der bisherige PR-Workflow `messinho-backend-syntax.yml` prüft Syntax und `npm test`, aber nicht den Frontend-/Vite-Build.
+- `messinho-staging-ci.yml` war für den neuen Qwen-Branch nicht als Push-Workflow aktiviert und enthielt `feature/messinho-conversation-engine` nicht als PR-Ziel. Dadurch wurde der umfassendere Build für PR #60 nicht automatisch ausgeführt.
+- Workflow korrigiert: Push auf `feature/messinho-cloudflare-qwen38` startet jetzt den vollständigen Build; PRs mit Basis `feature/messinho-conversation-engine` starten denselben Workflow ebenfalls.
+- Der Workflow führt `npm run build` aus. Laut `package.json` umfasst dies `npm test`, Backend-Syntaxprüfungen, Skript-Syntaxprüfungen und den Vite-Produktionsbuild. Das ist CI-Buildvalidierung, kein Deployment.
+- Keine Cloudflare-Secrets werden benötigt oder gelesen; kein Cloudflare-Netzwerkaufruf wird ausgelöst.
+- Branch-Schutz ist für den Qwen-Branch aktuell nicht aktiviert (`protected=false`, erforderliche Statuschecks aus). PR #60 bleibt Draft/offen; kein Merge und kein Deploy.
+- Änderung auf dem isolierten Qwen-Branch; Production, Render und Supabase unangetastet.
+
+### Nächste Prüfschritte
+1. Den durch diese Workflow-Änderung ausgelösten vollständigen Build auf dem aktuellen Branch-Head abwarten und alle Jobs kontrollieren.
+2. Falls der Build fehlschlägt, Ursache isoliert beheben und erneut prüfen.
+3. Danach den Cloudflare-Tarif ausschließlich im Dashboard des Owners verifizieren. Bis dahin Kosten-Hardstop EIN, keine Secrets, keine Live-Anfragen.
+4. Vor Merge oder Staging-Deploy gesonderte Freigabe und unabhängige Sicherheits-/Datenschutzprüfung einholen.
+
+
+
+## 200. Offizielle Cloudflare-Tarifprüfung und Render-Staging-Status — 2026-11-30
+
+### Offizielle Workers-AI-Konditionen (Cloudflare-Dokumentation, Stand 18.11.2026)
+- Modell `@cf/qwen/qwen3.8-27b` ist im offiziellen Workers-AI-Modellkatalog aufgeführt.
+- Preis: 0,45 USD je 1 Mio. Input-Tokens; 3,20 USD je 1 Mio. Output-Tokens; 0,05 USD je 1 Mio. gecachte Input-Tokens.
+- Interne Abrechnungseinheit: Neurons. Für Qwen 3.8 nennt Cloudflare 40.909 Neurons je 1 Mio. Input-Tokens und 290.909 Neurons je 1 Mio. Output-Tokens.
+- Workers Free umfasst 10.000 Neurons pro Tag. Das Kontingent wird um 00:00 UTC zurückgesetzt. Auf Workers Free schlagen weitere Operationen nach Überschreitung des Kontingents fehl; es gibt dort keinen kostenpflichtigen Mehrverbrauch innerhalb dieses Free-Plans.
+- Workers Paid enthält ebenfalls 10.000 Neurons/Tag; Mehrverbrauch wird mit 0,011 USD je 1.000 Neurons berechnet. Deshalb ist ein Paid-Plan nicht mit der Null-Euro-Vorgabe vereinbar.
+- Cloudflare nennt einzelne Modelle mit notwendiger Paid-Abrechnung; Qwen 3.8 ist in der aktuellen Ausnahmeliste nicht aufgeführt. Die konkrete Verfügbarkeit im individuellen Konto muss der Owner im Dashboard prüfen.
+- Quellen: https://developers.cloudflare.com/workers-ai/platform/pricing/ und https://developers.cloudflare.com/workers-ai/models/qwen3.8-27b/
+
+### Kapazitätsorientierung (theoretische Näherung)
+- Bei alleiniger Input-Nutzung entsprächen 10.000 Neurons rechnerisch ca. 244.445 Qwen-Input-Tokens/Tag.
+- Bei alleiniger Output-Nutzung entsprächen 10.000 Neurons rechnerisch ca. 34.375 Qwen-Output-Tokens/Tag.
+- Beispiel mit 1.000 Input- und 256 Output-Tokens pro Dialogturn: ca. 115,38 Neurons/Turn, theoretisch rund 86 Turns/Tag bei vollständig ungenutztem Kontingent.
+- Das ist keine garantierte Kapazität: Das Kontingent gilt konto-/Workers-AI-weit, andere Modelle/Anwendungen verbrauchen es mit; Tokenlängen und tatsächliche Abrechnung variieren.
+- Konsequenz: Free-Tier ist für begrenzte Tests geeignet, aber nicht als unbegrenzte Produktionsgrundlage.
+
+### Render-Status (read-only geprüft)
+- Workspace: `My Workspace`.
+- Staging-Service: `myscoutingdatabase-messinho-staging`, Free-Plan, Frankfurt, URL `https://myscoutingdatabase-messinho-staging.onrender.com`.
+- Staging verfolgt aktuell `feature/messinho-conversation-engine`; Auto-Deploy ist ausgeschaltet.
+- Letzter Live-Deploy: Commit `572f42645453b3b12c85d4d15a5963f447d537f5` vom 29.11.2026.
+- Production-Service `myscoutingdatabase` verfolgt `main` mit Auto-Deploy. Er wurde nur gelesen und nicht verändert.
+- Der Qwen-Branch ist noch nicht auf Render-Staging deployed. Keine Branch-Umschaltung, keine Environment-/Secret-Änderung, kein Deploy.
+- Der GitHub-Workflow `MESSINHO staging branch CI` lief für Head `522bba3501c0e75575c336b0e04d123e46a25a69` erfolgreich durch: Regressionstests, Backend-Syntax, Skript-Syntax und Vite-Build.
+
+### Verbindliche nächste Schranke
+- Workers Free im Cloudflare-Dashboard des Owners bestätigen; kein Workers Paid und keine AI-Gateway-Prepaid-Credits aktivieren.
+- Bis zur ausdrücklichen Testfreigabe bleibt `MESSINHO_CLOUDFLARE_COST_HARDSTOP=true`; keine Account-ID/Token als Staging-Secrets setzen und keine Modellanfrage ausführen.
+- Vor Staging-Deploy zuerst die Environment-Variablen nur lesend/ohne Secret-Ausgabe prüfen und sicherstellen, dass der Hardstop aktiv ist. Production bleibt unangetastet.
+
+
+## 201. Vollständige CI-Abnahme des aktuellen Qwen-Branches — 2026-11-30
+
+### Ergebnis auf dem aktuellen PR-Head
+- Geprüfter Branch: `feature/messinho-cloudflare-qwen38`.
+- PR #60 Head: `9e7c64441f7ca1253d05042577d86b7b53935120`.
+- GitHub Actions Run `46343754188`: completed/success.
+- Job `Tests, backend syntax and production build`: completed/success.
+- Erfolgreich durchlaufen: Checkout, Node-Setup, Dependency-Installation, Regressionstests, Backend-Syntaxprüfungen, Skript-Syntaxprüfungen und Vite-Produktionsbuild über `npm run build`.
+- Damit ist der zuvor noch laufende vollständige CI-Lauf für den aktuellen Dokumentations-/Branch-Head nun ebenfalls erfolgreich abgeschlossen. Der vorherige erfolgreiche Build auf `522bba3501c0e75575c336b0e04d123e46a25a69` bleibt ein zusätzlicher Nachweis.
+
+### PR- und Sicherheitsstatus
+- PR #60 ist weiterhin Draft, offen und nicht gemerged; Basis bleibt `feature/messinho-conversation-engine`.
+- Die CI-Prüfung ist eine Build-/Regressionvalidierung, keine Laufzeitabnahme und kein Deployment.
+- Cloudflare-Kosten-Hardstop bleibt standardmäßig aktiv. Es wurden keine Cloudflare-Secrets eingerichtet und kein echter Cloudflare-Request ausgeführt.
+- Render-Staging, Supabase und Production wurden in diesem Schritt nicht verändert.
+
+### Nächste technische Schranken
+1. Vor einem Staging-Branchwechsel muss der Hardstop-Zustand der Render-Environment-Konfiguration sicher verifiziert werden, ohne Secret-Werte offenzulegen.
+2. Workers-Free-Tarif und Kontingent müssen vom Owner im Cloudflare-Dashboard geprüft werden; der Code kann den Tarif nicht selbst verifizieren.
+3. Vor jeder echten Modellanfrage ist eine separate ausdrückliche Freigabe für einen begrenzten, nicht vertraulichen Test erforderlich. Für garantiert 0 EUR bleibt der Hardstop eingeschaltet und es erfolgt kein Modellaufruf.
+4. Erst nach Staging-Laufzeittest und Datenschutzprüfung kann der PR zur Review-Reife gebracht werden. Kein Merge und kein Production-Deploy ohne gesonderte Freigabe.
+
+
+## 202. Token-Expositionsschutz und erneute CI-Abnahme — 2026-11-30
+
+### Sicherheitsänderung
+- Bei der erneuten Prüfung des Cloudflare-Qwen-Adapters wurde festgestellt, dass die Konfigurationsauflösung zuvor den API-Token als Feld des zurückgegebenen Konfigurationsobjekts enthielt.
+- Behoben: Das Konfigurationsobjekt gibt nur noch `hasApiToken` als booleschen Status zurück. Der Token wird erst beim Aufbau des serverseitigen Authorization-Headers direkt aus der Environment-Variable gelesen.
+- Der Token wird weder in Provider-Metadaten noch in Fehlerantworten zurückgegeben.
+- Regressionstest ergänzt: `apiToken` darf keine eigene Property der Konfiguration sein; serialisierte Konfiguration darf den Test-Token nicht enthalten.
+- Der Adapter bleibt serverseitig, HTTPS-only, host-allowlisted, begrenzt Eingabe-/Ausgabelängen, nutzt Timeout und führt keine automatischen Retries aus.
+
+### CI-Ergebnis des aktuellen Heads
+- Aktueller PR-Head: `e1e940e888bbdb731b261a189cfd5a344e0c4f76`.
+- Workflow `MESSINHO backend syntax`, Run `46344428496`: completed/success.
+- Workflow `MESSINHO staging branch CI`, Runs `46344428447` und `46344423738`: completed/success.
+- Damit sind Backend-Syntax, Regressionstests und der vollständige Vite-Produktionsbuild auf dem aktuellen Sicherheitsstand erfolgreich.
+
+### Render-Staging erneut read-only geprüft
+- Service: `myscoutingdatabase-messinho-staging`, ID `srv-dc3chlqjnfac73acd6ig`.
+- Plan: Free; Region: Frankfurt.
+- Verfolgt weiterhin `feature/messinho-conversation-engine`; Auto-Deploy bleibt ausgeschaltet.
+- URL: `https://myscoutingdatabase-messinho-staging.onrender.com`.
+- Der Qwen-Branch ist weiterhin nicht deployed. Keine Branch-Umschaltung, kein Deploy, keine Environment-/Secret-Änderung.
+- Production bleibt unangetastet.
+
+### Betriebs- und Kostenfreigabe
+- Nutzer hat Workers Free im Cloudflare-Dashboard als aktiv bestätigt; eine hinterlegte Karte allein belegt keinen Paid-Tarif.
+- Der Code kann den Tarif nicht selbst verifizieren; die Environment-Bestätigung bleibt eine manuelle Angabe.
+- `MESSINHO_CLOUDFLARE_COST_HARDSTOP=true) bleibt verbindlich. `MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED=false) bleibt Standard.
+- Keine Cloudflare-Secrets eingerichtet, keine echte Modellanfrage, keine externe Übertragung von Chat-/Spielerdaten.
+- Der Qwen-Provider ist in der aktuellen Implementierung über den zentralen Sprach-Runtime-Dispatcher erreichbar, einschließlich des kognitiven Dialog-Routers. Die Auswahl erfolgt ausschließlich über `MESSINHO_LANGUAGE_MODEL=qwen3.8-cloudflare`; durch den Hardstop bleibt die Ausführung gesperrt.
+- Nächste Schritte: Environment-Hardstop für Staging ohne Ausgabe von Secret-Werten sicher verifizieren; Datenschutz-/Datenminimierungsprüfung abschließen; anschließend separate Freigabe für Branch-Umschaltung und Staging-Deploy einholen. Für garantierte 0 EUR bleibt der Hardstop eingeschaltet und es gibt keine Modellanfrage.
