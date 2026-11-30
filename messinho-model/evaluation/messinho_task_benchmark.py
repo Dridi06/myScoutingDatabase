@@ -145,6 +145,23 @@ def _validate_case(case: Any, line_number: int) -> None:
         raise ValueError(f"benchmark line {line_number} has unsupported required_script")
 
 
+def validate_benchmark_cases(cases: Any) -> list[dict[str, Any]]:
+    """Validate a complete in-memory benchmark before any model is invoked."""
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("cases must be a non-empty list")
+    if len(cases) > MAX_CASES:
+        raise ValueError("benchmark contains too many cases")
+
+    seen: set[str] = set()
+    for line_number, case in enumerate(cases, start=1):
+        _validate_case(case, line_number)
+        case_id = case["id"]
+        if case_id in seen:
+            raise ValueError("benchmark case IDs must be unique")
+        seen.add(case_id)
+    return cases
+
+
 def _numeric_candidates(response: str) -> list[float]:
     """Extract plausible numeric values, including locale-style thousands groups."""
     pattern = r"(?<![\w])[-+]?(?:\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)(?![\w])"
@@ -222,18 +239,11 @@ def evaluate_benchmark(
     cases: list[dict[str, Any]], predictions: dict[str, str]
 ) -> dict[str, Any]:
     """Score only supplied outputs; never calls a model or retrieves data."""
-    if not isinstance(cases, list) or not cases:
-        raise ValueError("cases must be a non-empty list")
-    if len(cases) > MAX_CASES:
-        raise ValueError("benchmark contains too many cases")
-    for line_number, case in enumerate(cases, start=1):
-        _validate_case(case, line_number)
+    validate_benchmark_cases(cases)
 
     if not isinstance(predictions, dict):
         raise ValueError("predictions must map case IDs to response strings")
     expected_ids = {case["id"] for case in cases}
-    if len(expected_ids) != len(cases):
-        raise ValueError("benchmark case IDs must be unique")
     unknown = set(predictions) - expected_ids
     if unknown:
         raise ValueError("predictions contain unknown case IDs")

@@ -1,7 +1,12 @@
+import json
+import os
+import tempfile
 import unittest
+from pathlib import Path
+from unittest import mock
 
 from messinho_live_benchmark import (
-    build_messages, evaluate_cases, resolve_benchmark_version,
+    build_messages, evaluate_cases, resolve_benchmark_version, write_report,
 )
 
 
@@ -105,6 +110,92 @@ class LiveBenchmarkHarnessTests(unittest.TestCase):
         self.assertEqual(report["difficulty_bands"]["hard"]["pass_rate"], 0.0)
         self.assertEqual(report["difficulty_bands"]["medium"]["pass_rate"], 1.0)
         self.assertTrue(report["human_review_required"])
+
+    def test_evaluate_cases_rejects_invalid_inputs_before_generation(self):
+        valid = {
+            "id": "case-1",
+            "dimension": "conversation_understanding",
+            "language": "de",
+            "prompt": "Frage?",
+            "target_answer": "Antwort.",
+            "rubric": {},
+        }
+        generated = []
+
+        def generate(messages):
+            generated.append(messages)
+            return "Antwort."
+
+        invalid_collections = [
+            [],
+            (),
+            [{"id": "invalid"}],
+            [valid, dict(valid)],
+        ]
+        for cases in invalid_collections:
+            with self.subTest(cases=cases):
+                with self.assertRaises(ValueError):
+                    evaluate_cases(cases, generate)
+        self.assertEqual(generated, [])
+
+    def test_evaluate_cases_rejects_non_text_generator_output(self):
+        case = {
+            "id": "case-1",
+            "dimension": "conversation_understanding",
+            "language": "de",
+            "prompt": "Frage?",
+            "target_answer": "Antwort.",
+            "rubric": {},
+        }
+        with self.assertRaisesRegex(TypeError, "must return text"):
+            evaluate_cases([case], lambda _messages: {"answer": "Antwort"})
+
+    def test_write_report_creates_complete_file_and_refuses_overwrite(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "report.json"
+            write_report(output, {"status": "complete", "count": 2})
+            self.assertEqual(
+                json.loads(output.read_text(encoding="utf-8")),
+                {"status": "complete", "count": 2},
+            )
+            with self.assertRaisesRegex(FileExistsError, "choose a new path"):
+                write_report(output, {"status": "replacement"})
+            self.assertEqual(
+                json.loads(output.read_text(encoding="utf-8"))["status"],
+                "complete",
+            )
+            self.assertEqual(list(Path(folder).glob("report.json.*.tmp")), [])
+
+    def test_write_report_refuses_dangling_symlink_destination(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            output = root / "report.json"
+            missing_target = root / "not-created.json"
+            output.symlink_to(missing_target)
+            with self.assertRaises(FileExistsError):
+                write_report(output, {"status": "must-not-replace"})
+            self.assertTrue(output.is_symlink())
+            self.assertFalse(missing_target.exists())
+            self.assertEqual(list(root.glob("report.json.*.tmp")), [])
+
+    def test_write_report_does_not_overwrite_a_concurrent_destination(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "report.json"
+            real_link = os.link
+
+            def create_racing_file(source, destination):
+                Path(destination).write_text("concurrent evidence", encoding="utf-8")
+                return real_link(source, destination)
+
+            with mock.patch(
+                "messinho_live_benchmark.os.link",
+                side_effect=create_racing_file,
+            ):
+                with self.assertRaisesRegex(FileExistsError, "choose a new path"):
+                    write_report(output, {"status": "must-not-replace"})
+
+            self.assertEqual(output.read_text(encoding="utf-8"), "concurrent evidence")
+            self.assertEqual(list(Path(folder).glob("report.json.*.tmp")), [])
 
     def test_failed_response_is_reported_by_dimension(self):
         cases = [{

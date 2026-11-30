@@ -25,7 +25,9 @@ sys.path[:0] = [
     str(MODEL_ROOT / "inference"),
 ]
 
-from messinho_task_benchmark import evaluate_response, load_benchmark
+from messinho_task_benchmark import (
+    evaluate_response, load_benchmark, validate_benchmark_cases,
+)
 
 
 DEFAULT_BENCHMARK = HERE / "benchmarks" / "dialogue_task_benchmark_v2.jsonl"
@@ -89,10 +91,16 @@ def evaluate_cases(
     generate: Callable[[list[dict[str, str]]], str],
 ) -> dict[str, Any]:
     """Generate one response per case and score it without semantic overclaiming."""
+    validate_benchmark_cases(cases)
+    if not callable(generate):
+        raise ValueError("generate must be callable")
+
     results = []
     for case in cases:
         messages = build_messages(case)
         response = generate(messages)
+        if not isinstance(response, str):
+            raise TypeError("generation function must return text")
         scored = evaluate_response(case, response)
         results.append({**scored, "language": case["language"],
                         "difficulty": case.get("difficulty", "unspecified"),
@@ -165,9 +173,10 @@ def load_local_model(checkpoint_path: Path, tokenizer_path: Path):
 
 
 def write_report(path: Path, report: dict[str, Any]) -> None:
-    """Write a report atomically and refuse accidental overwrite."""
-    if path.exists():
-        raise FileExistsError("output exists; choose a new path to preserve prior evidence")
+    """Atomically publish a complete report without replacing any existing path."""
+    path = Path(path)
+    if not isinstance(report, dict):
+        raise ValueError("report must be a JSON object")
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temporary_name = tempfile.mkstemp(
         prefix=path.name + ".", suffix=".tmp", dir=str(path.parent)
@@ -178,13 +187,22 @@ def write_report(path: Path, report: dict[str, Any]) -> None:
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary_name, path)
-    except Exception:
+
+        # A same-filesystem hard link is an atomic no-replace operation:
+        # it fails if the destination is a file, directory, or even a dangling
+        # symlink. Unlike os.replace(), it cannot silently replace evidence
+        # created by another process after an earlier existence check.
+        try:
+            os.link(temporary_name, path)
+        except FileExistsError as exc:
+            raise FileExistsError(
+                "output exists; choose a new path to preserve prior evidence"
+            ) from exc
+    finally:
         try:
             os.unlink(temporary_name)
         except FileNotFoundError:
             pass
-        raise
 
 
 def main() -> int:
