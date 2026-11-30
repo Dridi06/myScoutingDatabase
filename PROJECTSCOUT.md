@@ -4936,3 +4936,35 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 2. Workers-Free-Tarif und Kontingent müssen vom Owner im Cloudflare-Dashboard geprüft werden; der Code kann den Tarif nicht selbst verifizieren.
 3. Vor jeder echten Modellanfrage ist eine separate ausdrückliche Freigabe für einen begrenzten, nicht vertraulichen Test erforderlich. Für garantiert 0 EUR bleibt der Hardstop eingeschaltet und es erfolgt kein Modellaufruf.
 4. Erst nach Staging-Laufzeittest und Datenschutzprüfung kann der PR zur Review-Reife gebracht werden. Kein Merge und kein Production-Deploy ohne gesonderte Freigabe.
+
+
+## 202. Token-Expositionsschutz und erneute CI-Abnahme — 2026-11-30
+
+### Sicherheitsänderung
+- Bei der erneuten Prüfung des Cloudflare-Qwen-Adapters wurde festgestellt, dass die Konfigurationsauflösung zuvor den API-Token als Feld des zurückgegebenen Konfigurationsobjekts enthielt.
+- Behoben: Das Konfigurationsobjekt gibt nur noch `hasApiToken` als booleschen Status zurück. Der Token wird erst beim Aufbau des serverseitigen Authorization-Headers direkt aus der Environment-Variable gelesen.
+- Der Token wird weder in Provider-Metadaten noch in Fehlerantworten zurückgegeben.
+- Regressionstest ergänzt: `apiToken` darf keine eigene Property der Konfiguration sein; serialisierte Konfiguration darf den Test-Token nicht enthalten.
+- Der Adapter bleibt serverseitig, HTTPS-only, host-allowlisted, begrenzt Eingabe-/Ausgabelängen, nutzt Timeout und führt keine automatischen Retries aus.
+
+### CI-Ergebnis des aktuellen Heads
+- Aktueller PR-Head: `e1e940e888bbdb731b261a189cfd5a344e0c4f76`.
+- Workflow `MESSINHO backend syntax`, Run `46344428496`: completed/success.
+- Workflow `MESSINHO staging branch CI`, Runs `46344428447` und `46344423738`: completed/success.
+- Damit sind Backend-Syntax, Regressionstests und der vollständige Vite-Produktionsbuild auf dem aktuellen Sicherheitsstand erfolgreich.
+
+### Render-Staging erneut read-only geprüft
+- Service: `myscoutingdatabase-messinho-staging`, ID `srv-dc3chlqjnfac73acd6ig`.
+- Plan: Free; Region: Frankfurt.
+- Verfolgt weiterhin `feature/messinho-conversation-engine`; Auto-Deploy bleibt ausgeschaltet.
+- URL: `https://myscoutingdatabase-messinho-staging.onrender.com`.
+- Der Qwen-Branch ist weiterhin nicht deployed. Keine Branch-Umschaltung, kein Deploy, keine Environment-/Secret-Änderung.
+- Production bleibt unangetastet.
+
+### Betriebs- und Kostenfreigabe
+- Nutzer hat Workers Free im Cloudflare-Dashboard als aktiv bestätigt; eine hinterlegte Karte allein belegt keinen Paid-Tarif.
+- Der Code kann den Tarif nicht selbst verifizieren; die Environment-Bestätigung bleibt eine manuelle Angabe.
+- `MESSINHO_CLOUDFLARE_COST_HARDSTOP=true) bleibt verbindlich. `MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED=false) bleibt Standard.
+- Keine Cloudflare-Secrets eingerichtet, keine echte Modellanfrage, keine externe Übertragung von Chat-/Spielerdaten.
+- Der Qwen-Provider ist in der aktuellen Implementierung über den zentralen Sprach-Runtime-Dispatcher erreichbar, einschließlich des kognitiven Dialog-Routers. Die Auswahl erfolgt ausschließlich über `MESSINHO_LANGUAGE_MODEL=qwen3.8-cloudflare`; durch den Hardstop bleibt die Ausführung gesperrt.
+- Nächste Schritte: Environment-Hardstop für Staging ohne Ausgabe von Secret-Werten sicher verifizieren; Datenschutz-/Datenminimierungsprüfung abschließen; anschließend separate Freigabe für Branch-Umschaltung und Staging-Deploy einholen. Für garantierte 0 EUR bleibt der Hardstop eingeschaltet und es gibt keine Modellanfrage.
