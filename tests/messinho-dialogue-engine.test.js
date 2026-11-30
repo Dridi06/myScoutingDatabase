@@ -98,7 +98,7 @@ test('long conversations retain a small extractive context window beyond the rec
 
 test('sensitive historical messages are excluded from every dialogue-state context field',()=>{
   const state=buildMessinhoDialogueState({message:'Weiter mit dem Spieler.',history:[
-    {role:'user',text:'Ich bin Muslim und möchte eine private religiöse Frage stellen.'},
+    {role:'user',text:'Mein Passwort lautet geheim.'},
     {role:'assistant',text:'Gerne, ich kann dir dabei helfen.'},
     {role:'user',text:'Suche einen schnellen Flügelspieler unter 21 Jahren.'}
   ]});
