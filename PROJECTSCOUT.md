@@ -5175,7 +5175,7 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Staging Branch CI Push Run `46394847817`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build erfolgreich.
 - Staging Branch CI PR Run `46394856626`: completed/success.
 - Linguistic Context Contract PR Run `46394856650`: completed/success.
-- Isolated Engineering Sandbox Run `46394847855` für den exakten Code-HEAD `53f25c6`: bei der letzten Prüfung noch `in_progress`; der dedizierte Compiler-Image-Build lief, Baseline-Containerlauf war noch nicht gestartet. **Kein Sandbox-Erfolg für diesen HEAD behauptet.**
+- Isolated Engineering Sandbox Run `46394847855` für den exakten Code-HEAD `53f25c6`: completed/success. Dedizierter Compiler-Image-Build und isolierter Baseline-Lauf bestanden; `MESSINHO_BASELINE_EXIT=0`, `MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed`. Ressourcen: vor Validierung 132.886.528 Bytes, nach Baseline 138.764.288 Bytes bei 3.221.225.472 Bytes Limit; 3/128 PIDs, 19 CPU-throttled periods. Evidence-Callback übersprungen; kein Staging-Write und kein authentifizierter Chat-Smoke.
 - Python-Modell-/Pretraining-Workflows wurden durch diese ausschließlich JavaScript-/Testdateien betreffende Änderung nicht neu ausgelöst; die zuvor dokumentierten Python-Ergebnisse bleiben Nachweise ihrer jeweiligen früheren Code-HEADs und werden nicht auf `53f25c6` übertragen.
 
 ### Modell-, Korpus- und Staging-Grenzen
@@ -5202,6 +5202,7 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Kombinierte Sammlung: **3 Datasets, 65 Records, 2.576 geschätzte Whitespace-Tokens** gegenüber mindestens **5.000.000 Tokens**. Dies ist ausdrücklich kein exakter MESSINHO-Tokenizer-Count.
 - Sprachabdeckung in den Metadaten: `de=11`, `en=13`, `fr=6`, `es=6`, `ar=6`, `ar-tn=6`. Alle sechs Task-Kategorien sind vorhanden (je 8 Records); alle 36 Sprach-/Task-Paare sind vertreten.
 - Der kombinierte Audit meldet keine Duplikate innerhalb oder zwischen den drei Datasets. Diese strukturelle Abdeckung ist keine Qualitäts- oder Rechtefreigabe.
+- Der Regressionstest wurde nach dem Code-Commit in einem reinen Testfixture-Cleanup-Commit `3605edb1995704ab51061bf207d910ed73dfaf52` auf einen neutralen Passwort-Beispieltext umgestellt; die Erkennung sensibler Inhalte und die Testaussage blieben unverändert.
 
 ### Einzelbefunde
 - `messinho-synthetic-dialogue-curriculum`: 17 Records / 639 Whitespace-Tokens; `rights_status=pending`. Alle 17 Records benötigen unter anderem noch gültige Sprachprofile, Task-Kategorien und die erforderlichen Inhalts-, Sprach- und Privacy-Review-Nachweise. Kein Record ist freigegeben.
@@ -5221,7 +5222,7 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Linguistic Context Contract Run `46395104104`: completed/success.
 - From-scratch Model Tests Run `46395095432`: alle drei Jobs erfolgreich; Tokenizer **15 Tests**, Architektur/Training/Checkpoint/Evaluation/Benchmark/Inferenz/Worker **179 Tests** über die Teil-Suites, Dataset-Governance **54 Tests**, Review-Queue/Review-Apply **28 Tests**.
 - Read-only Staging Safe Smoke Run `46395095847`: completed/success. Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, `local_model_status=not_configured`; unauthentifizierter Chat HTTP 401, `database_mutation_attempted=false`; authentifizierte Modellgenerierung `not_tested`.
-- Isolated Engineering Sandbox Run `46395095513` ist in der Queue hinter dem Sandbox-Run für Code-HEAD `53f25c6`; kein Sandbox-Ergebnis für Dokumentations-HEAD `a33f035` behauptet.
+- Isolated Engineering Sandbox Run `46395095513` für Dokumentations-HEAD `a33f035` wurde nach einem nachfolgenden Push als `cancelled` beendet, nicht als fehlgeschlagen gewertet. Für Dokumentations-HEAD `7894b3a` lief Run `46395324663` zuletzt im dedizierten Compiler-Image-Build; für den aktuellen Test-only-HEAD `3605edb` war Run `46395375946` zuletzt `pending`. Der erfolgreiche Sandbox-Nachweis für den Anwendungscode-HEAD `53f25c6` ist oben separat dokumentiert; der neueste Test-only-HEAD wird nicht fälschlich als sandbox-geprüft bezeichnet.
 
 ### Weiterhin offene Pilot-Voraussetzungen
 1. Explizite Auswahl des Render-Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) für read-only Zugriff auf `myscoutingdatabase-messinho-staging` (`srv-dc3chlqjnfac73acd6ig`). Eine solche Nutzerfreigabe ist in den bisherigen Gesprächen nicht belegt.
