@@ -32,7 +32,7 @@ jobs:
         run: python -m unittest -v test_messinho_dataset_manifest.py test_messinho_corpus_readiness.py test_messinho_corpus_collection_readiness.py
       - name: Run deterministic human review queue tests
         working-directory: messinho-model/datasets
-        run: python -m unittest -v test_messinho_review_queue.py
+        run: python -m unittest -v test_messinho_review_queue.py test_messinho_review_apply.py
       - name: Audit current training corpus readiness (report only)
         working-directory: messinho-model/datasets
         run: >-
