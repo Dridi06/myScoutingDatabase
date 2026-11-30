@@ -199,6 +199,7 @@ def validate_review_worksheet(
     records = _load_dataset(dataset)
     expected_rows = build_rows([dataset])
     expected_by_id = {row["record_id"]: row for row in expected_rows}
+    record_index_by_id = {row["record_id"]: index for index, row in enumerate(expected_rows)}
     if len(expected_by_id) != len(expected_rows):
         raise ValueError("source dataset contains duplicate review identities")
 
@@ -238,7 +239,7 @@ def validate_review_worksheet(
 
         _validate_row_review_metadata(row, record_id)
         source_rights_present = _validate_source_rights(
-            row, records[int(expected["line_number"]) - 1], record_id
+            row, records[record_index_by_id[record_id]], record_id
         )
         updates = {field: _cell(row, field) for field in REVIEW_UPDATE_FIELDS}
         if source_rights_present:
