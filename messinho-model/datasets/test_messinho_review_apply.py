@@ -215,6 +215,44 @@ class ReviewApplyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unknown or stale"):
                 validate_review_worksheet(dataset, worksheet)
 
+    def test_provenance_fields_cannot_be_edited_in_the_review_worksheet(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dataset = self.write_dataset(root, "licensed.jsonl", [{
+                "text": "Source-backed text",
+                "language_profile": "en",
+                "task_category": "smalltalk",
+                "source_dataset_id": "source-01",
+                "source_record_id": "row-01",
+                "source_uri": "https://example.invalid/original",
+                "source_license_identifiers": ["CC0-1.0"],
+                "source_license_evidence_uri": "https://spdx.org/licenses/CC0-1.0.html",
+                "source_attribution": "Original attribution",
+                "source_rights_status": "pending",
+                "source_approved_by": "",
+                "source_approval_reference": "",
+            }])
+            worksheet, rows = self.export_worksheet(dataset, root)
+            self.complete_reviews(rows[0])
+            rows[0]["source_uri"] = "https://example.invalid/changed"
+            self.save_worksheet(worksheet, rows)
+
+            with self.assertRaisesRegex(ValueError, "identity field source_uri"):
+                validate_review_worksheet(dataset, worksheet)
+
+    def test_empty_source_dataset_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dataset = root / "empty.jsonl"
+            dataset.write_text("", encoding="utf-8")
+            worksheet = root / "empty.csv"
+            with worksheet.open("w", encoding="utf-8", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=FIELDS)
+                writer.writeheader()
+
+            with self.assertRaisesRegex(ValueError, "source dataset is empty"):
+                validate_review_worksheet(dataset, worksheet)
+
     def test_duplicate_and_missing_worksheet_rows_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
