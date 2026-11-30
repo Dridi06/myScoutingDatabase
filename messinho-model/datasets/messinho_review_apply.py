@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from messinho_dataset_schema import loads_json_strict
+from messinho_dataset_schema import loads_json_strict, normalize_source_license_identifier
 from messinho_review_queue import FIELDS, _spreadsheet_safe_cell, build_rows
 
 CONTENT_STATUSES = frozenset({"pending_review", "approved", "rejected"})
@@ -185,6 +185,15 @@ def _validate_source_rights(row: dict[str, str], record: dict[str, Any], record_
             raise ValueError(
                 f"{record_id}: source rights cannot be approved without provenance fields: "
                 + ", ".join(missing)
+            )
+        licenses = record.get("source_license_identifiers")
+        if (
+            not isinstance(licenses, list)
+            or len(licenses) != 1
+            or normalize_source_license_identifier(licenses[0]) is None
+        ):
+            raise ValueError(
+                f"{record_id}: source rights approval requires exactly one currently allowed SPDX license"
             )
     return True
 
