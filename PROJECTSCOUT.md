@@ -4904,7 +4904,7 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Staging Branch CI Run 46358606721, Job 141648455985: completed/success; Regression-Suite und Vite-Production-Build bestanden.
 - Insgesamt auf diesem Code-HEAD: 330 Python-Tests und 1.062 Node-Tests erfolgreich.
 - Ein Zwischenlauf auf Commit 3a37725cbee3d45e44e0b811921277466fbe54f3 deckte eine veraltete Testassertion auf, nachdem die Source-Rights-Fehlermeldung bewusst verschärft worden war. Die Assertion wurde auf den neuen, präziseren Fehlercode angepasst; der vollständige Modelltestlauf auf c086fb2 war anschließend erfolgreich.
-- Isolated Engineering Sandbox Run 46358598876 war beim Erstellen dieses Checkpoints noch im Build-Schritt des dedizierten Compiler-Images; Baseline-/Candidate-Ausführung war noch nicht gestartet. Er wird nicht als bestanden gewertet. Kein Staging-Evidence-Callback wurde durch einen Push-Lauf ausgeführt.
+- Isolated Engineering Sandbox Run 46358598876, Job 141648613103: completed/success. Der dedizierte Compiler-Image-Build und der isolierte Baseline-Lauf waren erfolgreich; MESSINHO_BASELINE_EXIT=0 und MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed. Ressourcenmessung nach Baseline: 138.706.944 von 3.221.225.472 Memory-Bytes, 3 von 128 PIDs. Die gelegentlichen github_http_503-Logzeilen stammen aus abgedeckten negativen Engineering-Testpfaden; der vollständige Sandbox-Prozess endete mit Exit 0. Da es ein Push-Lauf war, wurde kein Staging-Evidence-Callback ausgeführt.
 
 ### Tatsächlicher Korpus-, Modell- und Runtime-Stand
 - Unverändert 65 Projekt-Draftrecords mit ungefähr 2.576 geschätzten Whitespace-Tokens; alle 36 Sprach-/Task-Paare sind in den Draft-Metadaten vertreten.
@@ -4916,7 +4916,7 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Kein Render-Workspace wurde ausdrücklich bestätigt; deshalb kein Render-Service-Metadatenzugriff, kein Ressourcen-/Live-Commit-Abgleich und kein Deploy.
 - Die geschützte Chat-Route backend/server.js blieb unverändert. Die gesonderte Zustimmung zur read-only Übergabe bereits rechtegeprüfter Wissensquellen an Cognitive Router und Natural Composer fehlt weiterhin.
 - Ein bereits freigegebener authentifizierter Staging-Testzugang ist nicht vorhanden. Ein unauthentifizierter 401-Test ist kein Modell-Chat-Nachweis.
-- Die letzte dokumentierte Staging-Prüfung bleibt der Safe-Smoke aus Abschnitt 196: Health HTTP 200, Datenbank ok, Auth ready, lokales Modell not_configured, unauthentifizierter Chat HTTP 401. Kein authentifizierter Modellaufruf und kein Live-Commit-Nachweis.
+- Neuer read-only Safe-Smoke Run 46358930172, Job 141649407641, ausgelöst durch den Dokumentations-Push: gegen exakt https://myscoutingdatabase-messinho-staging.onrender.com Health HTTP 200, Datenbank ok, Authentifizierung ready, local_model_status not_configured; unauthentifizierter POST /api/agent/chat HTTP 401; database_mutation_attempted=false. authenticated_model_generation=not_tested. Der Lauf bestätigt Erreichbarkeit und Auth-Guard, nicht das eigene Modell, keinen authentifizierten Chat und keinen tatsächlichen Live-Git-Commit.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung, kein Render-Deploy und kein Production-Eingriff.
 
 ### Nächste Schritte
