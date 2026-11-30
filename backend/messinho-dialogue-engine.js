@@ -30,7 +30,10 @@ function safeHistory(history, limit = MAX_TURNS) {
 }
 export function buildMessinhoSafeDialogueHistory(history, {limit = 10} = {}) {
   const safeLimit = Math.max(1, Math.min(MAX_HISTORY_WINDOW, Number.isInteger(limit) ? limit : 10));
-  return (Array.isArray(history) ? history : [])
+  // Bound the raw input before filtering. Otherwise sensitive turns can be
+  // removed first and cause older, out-of-window messages to re-enter context.
+  const boundedHistory = (Array.isArray(history) ? history : []).slice(-MAX_HISTORY_WINDOW);
+  return boundedHistory
     .map(item => ({
       role: item?.role === 'assistant' ? 'assistant' : item?.role === 'user' ? 'user' : null,
       text: cleanText(item?.text, MAX_TEXT)

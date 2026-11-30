@@ -298,3 +298,15 @@ test('safe model history rejects unsupported roles and bounds text length',()=>{
   assert.equal(result[0].role,'user');
   assert.equal(result[0].text.length,900);
 });
+
+test('safe model history applies the raw-turn ceiling before filtering sensitive turns',()=>{
+  const history=[
+    {role:'user',text:'Suche einen Flügelspieler unter 21 Jahren.'},
+    ...Array.from({length:60},(_,index)=>({
+      role:index%2?'assistant':'user',
+      text:'Ich bin Muslim und möchte eine private religiöse Frage stellen.'
+    }))
+  ];
+  const result=buildMessinhoSafeDialogueHistory(history,{limit:60});
+  assert.deepEqual(result,[]);
+});
