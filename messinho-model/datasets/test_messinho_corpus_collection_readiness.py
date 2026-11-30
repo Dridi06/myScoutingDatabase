@@ -27,6 +27,12 @@ def write_dataset(root, dataset_id, languages, *, rights_status="approved", reco
                     "review_status": "approved",
                     "reviewed_by": f"reviewer-{language}",
                     "review_reference": f"REVIEW-{dataset_id}-{index:03d}",
+                    "language_review_status": "approved",
+                    "language_reviewed_by": f"native-reviewer-{language}",
+                    "language_review_reference": f"LANG-{dataset_id}-{index:03d}",
+                    "privacy_review_status": "cleared",
+                    "privacy_reviewed_by": "privacy-reviewer",
+                    "privacy_review_reference": f"PRIVACY-{dataset_id}-{index:03d}",
                 })
                 index += 1
     dataset_path.write_text(
