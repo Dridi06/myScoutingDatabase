@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import os
+import stat
 from pathlib import Path
 import tempfile
 from typing import Any
@@ -43,7 +44,7 @@ def _unique_manifest_object(pairs):
     return result
 
 
-def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
+def _atomic_json(path: Path, payload: dict[str, Any], *, overwrite: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, temp_name = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp",
                                      dir=str(path.parent))
@@ -53,7 +54,13 @@ def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temp_name, path)
+        if overwrite:
+            os.replace(temp_name, path)
+        else:
+            # A same-directory hard link gives create-only installation: it
+            # cannot follow a symlink or replace a file created concurrently.
+            os.link(temp_name, path)
+            os.unlink(temp_name)
     except Exception:
         try:
             os.unlink(temp_name)
@@ -67,14 +74,27 @@ def save_checkpoint(path: str | Path, model: torch.nn.Module, step: int,
                     scheduler: Any | None = None,
                     training_config: Any | None = None,
                     tokenizer_sha256: str | None = None,
-                    extra_metadata: dict[str, Any] | None = None) -> dict[str, Any]:
+                    extra_metadata: dict[str, Any] | None = None,
+                    *, overwrite: bool = False) -> dict[str, Any]:
+    """Save a checkpoint without clobbering existing artifacts by default.
+
+    overwrite=True is reserved for an intentional in-place training update.
+    New released checkpoints should use a fresh, versioned path.
+    """
     if isinstance(step, bool) or not isinstance(step, int) or step < 0:
         raise ValueError("step must be a non-negative integer")
     if tokenizer_sha256 is not None and not _is_sha256(tokenizer_sha256):
         raise ValueError("tokenizer_sha256 must be a lowercase SHA-256 hex digest")
+    if type(overwrite) is not bool:
+        raise ValueError("overwrite must be a boolean")
 
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path = target.with_suffix(target.suffix + ".json")
+    if not overwrite:
+        for label, artifact in (("checkpoint", target), ("checkpoint manifest", manifest_path)):
+            if os.path.lexists(str(artifact)):
+                raise FileExistsError(f"refusing to overwrite existing {label}: {artifact}")
     config = getattr(model, "config", None)
     model_config = asdict(config) if config is not None else None
     train_config = (asdict(training_config) if training_config is not None
@@ -98,36 +118,58 @@ def save_checkpoint(path: str | Path, model: torch.nn.Module, step: int,
                                      dir=str(target.parent))
     os.close(fd)
     temp_path = Path(temp_name)
+    checkpoint_installed = False
     try:
         torch.save(payload, temp_path)
         with temp_path.open("rb") as stream:
             os.fsync(stream.fileno())
         digest = _sha256(temp_path)
-        os.replace(temp_path, target)
-    except Exception:
-        temp_path.unlink(missing_ok=True)
-        raise
+        if overwrite:
+            os.replace(temp_path, target)
+        else:
+            # Keep the temporary inode until the sidecar is installed so a
+            # failed sidecar write can safely roll back only our own new file.
+            os.link(temp_path, target)
+            checkpoint_installed = True
 
-    manifest = {
-        "format": CHECKPOINT_FORMAT,
-        "file": target.name,
-        "sha256": digest,
-        "size_bytes": target.stat().st_size,
-        "step": step,
-        "created_at": payload["created_at"],
-        "model_config": model_config,
-        "tokenizer_sha256": tokenizer_sha256,
-    }
-    manifest_path = target.with_suffix(target.suffix + ".json")
-    _atomic_json(manifest_path, manifest)
-    return manifest
+        manifest = {
+            "format": CHECKPOINT_FORMAT,
+            "file": target.name,
+            "sha256": digest,
+            "size_bytes": target.stat().st_size,
+            "step": step,
+            "created_at": payload["created_at"],
+            "model_config": model_config,
+            "tokenizer_sha256": tokenizer_sha256,
+        }
+        _atomic_json(manifest_path, manifest, overwrite=overwrite)
+        return manifest
+    except Exception:
+        if checkpoint_installed:
+            try:
+                target_stat = target.lstat()
+                temp_stat = temp_path.lstat()
+                if (target_stat.st_dev, target_stat.st_ino) == (temp_stat.st_dev, temp_stat.st_ino):
+                    target.unlink()
+            except FileNotFoundError:
+                pass
+        raise
+    finally:
+        temp_path.unlink(missing_ok=True)
 
 
 def verify_checkpoint(path: str | Path) -> dict[str, Any]:
     target = Path(path)
     manifest_path = target.with_suffix(target.suffix + ".json")
-    if not target.is_file() or not manifest_path.is_file():
-        raise FileNotFoundError("checkpoint or its manifest is missing")
+    try:
+        target_mode = target.lstat().st_mode
+        manifest_mode = manifest_path.lstat().st_mode
+    except FileNotFoundError as exc:
+        raise FileNotFoundError("checkpoint or its manifest is missing") from exc
+    if not stat.S_ISREG(target_mode):
+        raise ValueError("checkpoint must be a regular non-symlink file")
+    if not stat.S_ISREG(manifest_mode):
+        raise ValueError("checkpoint manifest must be a regular non-symlink file")
     manifest = json.loads(
         manifest_path.read_text(encoding="utf-8"),
         object_pairs_hook=_unique_manifest_object,
@@ -179,7 +221,7 @@ def load_checkpoint(path: str | Path, model: torch.nn.Module,
     target = Path(path)
     manifest = verify_checkpoint(target)
     # Only load trusted project-created files: torch serialization uses pickle.
-    payload = torch.load(target, map_location=map_location, weights_only=False)
+    payload = torch.load(target, map_location=map_location, weights_only=True)
     if not isinstance(payload, dict) or payload.get("format") != CHECKPOINT_FORMAT:
         raise ValueError("unsupported checkpoint payload")
     # The sidecar is independently editable. Bind every loader-relevant field
