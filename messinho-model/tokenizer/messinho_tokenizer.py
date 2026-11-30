@@ -7,6 +7,7 @@ Learned merge tokens are appended deterministically from a supplied corpus.
 from __future__ import annotations
 
 import errno
+import hashlib
 import json
 import os
 import stat
@@ -311,7 +312,8 @@ class MessinhoTokenizer:
         return tokenizer
 
     @classmethod
-    def load(cls, path: str | Path) -> "MessinhoTokenizer":
+    def load_with_sha256(cls, path: str | Path) -> tuple["MessinhoTokenizer", str]:
+        """Load and hash the exact same bounded bytes from one regular-file snapshot."""
         target = Path(path)
         try:
             target_mode = target.lstat().st_mode
@@ -330,17 +332,34 @@ class MessinhoTokenizer:
                 ) from exc
             raise
         try:
-            file_stat = os.fstat(descriptor)
-            if not stat.S_ISREG(file_stat.st_mode):
+            initial_stat = os.fstat(descriptor)
+            if not stat.S_ISREG(initial_stat.st_mode):
                 raise ValueError("Tokenizer file must be a regular non-symlink file")
-            if file_stat.st_size > MAX_TOKENIZER_FILE_BYTES:
+            if initial_stat.st_size > MAX_TOKENIZER_FILE_BYTES:
                 raise ValueError("Tokenizer file exceeds the size limit")
             with os.fdopen(descriptor, "rb") as stream:
                 descriptor = -1
                 raw_payload = stream.read(MAX_TOKENIZER_FILE_BYTES + 1)
+                final_stat = os.fstat(stream.fileno())
         finally:
             if descriptor >= 0:
                 os.close(descriptor)
+
         if len(raw_payload) > MAX_TOKENIZER_FILE_BYTES:
             raise ValueError("Tokenizer file exceeds the size limit")
-        return cls.from_bytes(raw_payload)
+        if (
+            initial_stat.st_dev, initial_stat.st_ino, initial_stat.st_size,
+            initial_stat.st_mtime_ns, initial_stat.st_ctime_ns,
+        ) != (
+            final_stat.st_dev, final_stat.st_ino, final_stat.st_size,
+            final_stat.st_mtime_ns, final_stat.st_ctime_ns,
+        ):
+            raise ValueError("Tokenizer file changed during reading")
+
+        tokenizer = cls.from_bytes(raw_payload)
+        return tokenizer, hashlib.sha256(raw_payload).hexdigest()
+
+    @classmethod
+    def load(cls, path: str | Path) -> "MessinhoTokenizer":
+        tokenizer, _digest = cls.load_with_sha256(path)
+        return tokenizer
