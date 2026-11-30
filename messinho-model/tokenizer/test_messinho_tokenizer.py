@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import unittest
@@ -68,6 +69,39 @@ class MessinhoTokenizerTests(unittest.TestCase):
         self.assertEqual(loaded.to_dict(), tokenizer.to_dict())
         with self.assertRaisesRegex(TypeError, "payload must be bytes"):
             MessinhoTokenizer.from_bytes(bytearray(raw_payload))
+
+    def test_load_with_sha256_binds_digest_to_the_exact_loaded_bytes(self):
+        original_tokenizer = MessinhoTokenizer.train(
+            ["MESSINHO spricht Deutsch"] * 5, vocab_size=300
+        )
+        replacement_tokenizer = MessinhoTokenizer.train(
+            ["A different tokenizer snapshot"] * 5, vocab_size=300
+        )
+        original_payload = json.dumps(
+            original_tokenizer.to_dict(), ensure_ascii=False
+        ).encode("utf-8")
+        replacement_payload = json.dumps(
+            replacement_tokenizer.to_dict(), ensure_ascii=False
+        ).encode("utf-8")
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "tokenizer.json"
+            path.write_bytes(original_payload)
+            real_from_bytes = MessinhoTokenizer.from_bytes
+
+            def replace_path_after_snapshot(raw_payload):
+                path.write_bytes(replacement_payload)
+                return real_from_bytes(raw_payload)
+
+            with patch(
+                "messinho_tokenizer.MessinhoTokenizer.from_bytes",
+                side_effect=replace_path_after_snapshot,
+            ):
+                loaded, digest = MessinhoTokenizer.load_with_sha256(path)
+
+            self.assertEqual(loaded.to_dict(), original_tokenizer.to_dict())
+            self.assertEqual(digest, hashlib.sha256(original_payload).hexdigest())
+            self.assertEqual(path.read_bytes(), replacement_payload)
 
     def test_save_reload_preserves_encoding(self):
         tokenizer = MessinhoTokenizer.train(["Hallo MESSINHO", "Hallo Fußball"] * 5,
