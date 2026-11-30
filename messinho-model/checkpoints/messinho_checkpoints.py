@@ -335,11 +335,16 @@ def validate_completed_training_checkpoint(checkpoint_state: dict[str, Any]) -> 
     step = checkpoint_state.get("step")
     training_config = checkpoint_state.get("training_config")
     metadata = checkpoint_state.get("extra_metadata")
+    required_training_fields = {
+        "seed", "batch_size", "learning_rate", "weight_decay", "max_steps",
+        "validation_interval", "checkpoint_interval", "gradient_accumulation_steps",
+        "gradient_clip_norm", "warmup_steps", "min_learning_rate_ratio", "patience",
+    }
     if (
         type(step) is not int
         or step < 1
         or not isinstance(training_config, dict)
-        or not training_config
+        or not required_training_fields.issubset(training_config)
         or type(training_config.get("max_steps")) is not int
         or training_config["max_steps"] < 1
         or step > training_config["max_steps"]
