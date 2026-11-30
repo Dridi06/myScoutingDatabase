@@ -6078,3 +6078,47 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Dataset-Audit aus demselben Python-Lauf: kombinierte Sammlung weiterhin **2.576 geschätzte Whitespace-Tokens** gegenüber dem technischen Mindest-Gate von 5.000.000; alle drei Teil-Datasets melden `governance_passed=false`. Der Audit ist read-only und hat keine Records oder Manifeste verändert.
 - Die Python-Tests meldeten eine optionale PyTorch-Warnung, dass NumPy in der Testumgebung nicht installiert ist; die betreffenden Tests liefen dennoch erfolgreich. Keine Änderung an Dependencies allein aufgrund dieser Warnung.
 - Die erfolgreichen Prüfungen belegen Code-/Pipeline-Verträge und synthetische Tests, nicht ein trainiertes Produktmodell.
+
+
+## 222. Human Review Queue: Dataset- und Worksheet-Identität an unveränderliche Snapshots binden — 2026-12-01
+
+### Gefundene Integritätslücke
+- `validate_review_worksheet()` las die Quelldatei bisher zweimal: zuerst für die zu aktualisierenden Records und anschließend erneut über `build_rows()` für die Review-Identitäten.
+- Bei einem Austausch der JSONL-Datei zwischen diesen Lesevorgängen konnten Identitätsprüfung und Zielrecords aus unterschiedlichen Dateiversionen stammen. Damit war die Zuordnung menschlicher Reviews nicht an einen einzigen, nachweisbaren Datenstand gebunden.
+- Review-Queue-Export und Worksheet-Import verwendeten außerdem unbeschränktes `Path.read_text()` bzw. reguläres `open()`; Symlink- und Größenlimits waren an diesen Eingabepunkten nicht einheitlich.
+
+### Umsetzung
+- Neue Funktion `load_dataset_snapshot()` in `messinho_review_queue.py` liest die JSONL-Quelldatei über `open_file_snapshot()` genau einmal, begrenzt auf 64 MiB, verweigert Symlinks und liefert die aus denselben geprüften Bytes geparsten Records samt SHA-256 und Dateigröße.
+- Neue Funktion `build_rows_from_records()` erstellt die Review-Identitäten direkt aus diesen bereits geparsten Snapshot-Records. Export und Apply verwenden damit denselben deterministischen Identitätsaufbau.
+- `validate_review_worksheet()` nutzt für Datensatz, Review-Identitäten und zu aktualisierende Records denselben Snapshot. Ein späterer Austausch des ursprünglichen Dateipfads kann die Zuordnung innerhalb eines Validierungslaufs nicht mehr zwischen zwei Dateiversionen verschieben.
+- Auch die Review-CSV wird jetzt als begrenzter, unveränderlicher Snapshot eingelesen (64 MiB, UTF-8/UTF-8-BOM, Symlink-Schutz).
+- Der Validierungsreport enthält zusätzlich SHA-256 und Byte-Größe des exakt geprüften Datensatz-Snapshots und des Worksheets. Quelldatei und Manifest werden weiterhin nicht verändert; die Funktion erstellt keine Trainingsfreigabe und startet kein Training.
+
+### Regressionstests
+- Simulierter Austausch der Dataset-Datei unmittelbar nach dem einmaligen Snapshot-Lesen: Die Review bleibt an die ursprünglichen Bytes gebunden; der Report weist deren SHA-256 aus.
+- Symlink-Quelldataset wird abgewiesen.
+- Symlink-Review-Worksheet wird abgewiesen.
+- Dataset oberhalb des konfigurierten Größenlimits wird vor dem Parsing abgewiesen.
+- Bestehende Tests für doppelte JSON-Schlüssel, stale worksheets, vollständige Record-Zuordnung, Formelneutralisierung, getrennte Review-Gates und no-clobber-Ausgabe bleiben Bestandteil der Suite.
+
+### Branch- und CI-Verifikation
+- Branch: `feature/messinho-conversation-engine`.
+- Code-/Test-HEAD: `f5c04755b581d056e9745e77b999f5178162c0d5`.
+- Implementierung: `e70e011c3b3fee3c046ba152fdbe25cb15fb0326`.
+- Test-Fixture-Korrektur und unbenutzten Import entfernt: `f5c04755b581d056e9745e77b999f5178162c0d5`.
+- MESSINHO Node Tests Run `46538576566`: completed/success, **1.072/1.072**.
+- Staging Branch CI Run `46538576512`: completed/success, einschließlich Regression-Suite, Backend-Syntax und Vite-Production-Build.
+- Backend Syntax Run `46538576447`: completed/success.
+- From-scratch Model Tests Run `46538576547`: completed/success; Dataset Governance/Review **94 Tests** (62 Governance + 32 Review Queue/Apply), Tokenizer **18 Tests**, Architektur/Training/Checkpoint/Evaluation/Inferenz/Worker **209 Tests**, insgesamt **321 Python-Tests**.
+- Governed Pretraining Run `46538576480`: completed/success, **72 Tests**.
+- Linguistic Context Python Contract Run `46538585989`: completed/success, **8 Tests**.
+- Die isolierte Engineering-Sandbox für den vorherigen Commit `e70e011` (Run `46538491732`) war beim letzten Abruf noch im Compiler-Image-Build; der Sandbox-Lauf für den aktuellen Test-HEAD `f5c04755` (Run `46538576485`) stand auf pending. Für den aktuellen HEAD wird deshalb **kein Sandbox-Erfolg** behauptet.
+- CI-Warnung: PyTorch meldete in der Runner-Umgebung, dass NumPy nicht installiert ist. Die betreffenden Testjobs liefen erfolgreich; es wurde keine zusätzliche Dependency aktiviert.
+
+### Weiterhin offene Pilot-Voraussetzungen
+- Read-only Dataset-Audit aus dem aktuellen Lauf: 65 Draft-Records, ca. **2.576 geschätzte Whitespace-Tokens**, null freigegebene Trainingsrecords; alle drei Teil-Datasets bleiben governance-blockiert, zwei melden weiterhin `content_sha256_mismatch`. Der Mindestumfang von 5.000.000 Tokens wird nicht erreicht. Die Audit-Ausgabe ist rein lesend; keine Daten oder Manifeste wurden geändert.
+- Kein freigegebener Korpus, kein Projekt-Tokenizer-Fit, kein eigenes trainiertes Produktcheckpoint und kein 100-Fälle-Produktbenchmark.
+- Der aktuelle Code-Commit verändert ausschließlich die Review-Queue-/Apply-Werkzeuge und deren Tests. Kein Render-Deploy und kein aktueller Live-Commit-Abgleich.
+- Render-Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) bleibt unbestätigt; daher kein Render-Metadatenzugriff. Ein bereits autorisierter authentifizierter Staging-Testzugang ist ebenfalls weiterhin nicht vorhanden.
+- Kein Supabase-/RLS-/Grant-Eingriff, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung. Production bleibt unangetastet.
+- Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime.
