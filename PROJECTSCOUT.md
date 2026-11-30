@@ -4879,3 +4879,37 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 2. Falls der Build fehlschlägt, Ursache isoliert beheben und erneut prüfen.
 3. Danach den Cloudflare-Tarif ausschließlich im Dashboard des Owners verifizieren. Bis dahin Kosten-Hardstop EIN, keine Secrets, keine Live-Anfragen.
 4. Vor Merge oder Staging-Deploy gesonderte Freigabe und unabhängige Sicherheits-/Datenschutzprüfung einholen.
+
+
+
+## 200. Offizielle Cloudflare-Tarifprüfung und Render-Staging-Status — 2026-11-30
+
+### Offizielle Workers-AI-Konditionen (Cloudflare-Dokumentation, Stand 18.11.2026)
+- Modell `@cf/qwen/qwen3.8-27b` ist im offiziellen Workers-AI-Modellkatalog aufgeführt.
+- Preis: 0,45 USD je 1 Mio. Input-Tokens; 3,20 USD je 1 Mio. Output-Tokens; 0,05 USD je 1 Mio. gecachte Input-Tokens.
+- Interne Abrechnungseinheit: Neurons. Für Qwen 3.8 nennt Cloudflare 40.909 Neurons je 1 Mio. Input-Tokens und 290.909 Neurons je 1 Mio. Output-Tokens.
+- Workers Free umfasst 10.000 Neurons pro Tag. Das Kontingent wird um 00:00 UTC zurückgesetzt. Auf Workers Free schlagen weitere Operationen nach Überschreitung des Kontingents fehl; es gibt dort keinen kostenpflichtigen Mehrverbrauch innerhalb dieses Free-Plans.
+- Workers Paid enthält ebenfalls 10.000 Neurons/Tag; Mehrverbrauch wird mit 0,011 USD je 1.000 Neurons berechnet. Deshalb ist ein Paid-Plan nicht mit der Null-Euro-Vorgabe vereinbar.
+- Cloudflare nennt einzelne Modelle mit notwendiger Paid-Abrechnung; Qwen 3.8 ist in der aktuellen Ausnahmeliste nicht aufgeführt. Die konkrete Verfügbarkeit im individuellen Konto muss der Owner im Dashboard prüfen.
+- Quellen: https://developers.cloudflare.com/workers-ai/platform/pricing/ und https://developers.cloudflare.com/workers-ai/models/qwen3.8-27b/
+
+### Kapazitätsorientierung (theoretische Näherung)
+- Bei alleiniger Input-Nutzung entsprächen 10.000 Neurons rechnerisch ca. 244.445 Qwen-Input-Tokens/Tag.
+- Bei alleiniger Output-Nutzung entsprächen 10.000 Neurons rechnerisch ca. 34.375 Qwen-Output-Tokens/Tag.
+- Beispiel mit 1.000 Input- und 256 Output-Tokens pro Dialogturn: ca. 115,38 Neurons/Turn, theoretisch rund 86 Turns/Tag bei vollständig ungenutztem Kontingent.
+- Das ist keine garantierte Kapazität: Das Kontingent gilt konto-/Workers-AI-weit, andere Modelle/Anwendungen verbrauchen es mit; Tokenlängen und tatsächliche Abrechnung variieren.
+- Konsequenz: Free-Tier ist für begrenzte Tests geeignet, aber nicht als unbegrenzte Produktionsgrundlage.
+
+### Render-Status (read-only geprüft)
+- Workspace: `My Workspace`.
+- Staging-Service: `myscoutingdatabase-messinho-staging`, Free-Plan, Frankfurt, URL `https://myscoutingdatabase-messinho-staging.onrender.com`.
+- Staging verfolgt aktuell `feature/messinho-conversation-engine`; Auto-Deploy ist ausgeschaltet.
+- Letzter Live-Deploy: Commit `572f42645453b3b12c85d4d15a5963f447d537f5` vom 29.11.2026.
+- Production-Service `myscoutingdatabase` verfolgt `main` mit Auto-Deploy. Er wurde nur gelesen und nicht verändert.
+- Der Qwen-Branch ist noch nicht auf Render-Staging deployed. Keine Branch-Umschaltung, keine Environment-/Secret-Änderung, kein Deploy.
+- Der GitHub-Workflow `MESSINHO staging branch CI` lief für Head `522bba3501c0e75575c336b0e04d123e46a25a69` erfolgreich durch: Regressionstests, Backend-Syntax, Skript-Syntax und Vite-Build.
+
+### Verbindliche nächste Schranke
+- Workers Free im Cloudflare-Dashboard des Owners bestätigen; kein Workers Paid und keine AI-Gateway-Prepaid-Credits aktivieren.
+- Bis zur ausdrücklichen Testfreigabe bleibt `MESSINHO_CLOUDFLARE_COST_HARDSTOP=true`; keine Account-ID/Token als Staging-Secrets setzen und keine Modellanfrage ausführen.
+- Vor Staging-Deploy zuerst die Environment-Variablen nur lesend/ohne Secret-Ausgabe prüfen und sicherstellen, dass der Hardstop aktiv ist. Production bleibt unangetastet.
