@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -72,6 +73,76 @@ class TaskBenchmarkTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(ValueError, "duplicate"):
                 load_benchmark(path)
+
+
+    def test_loader_rejects_unhashable_dimension_and_difficulty_values(self):
+        valid = {
+            "id": "strict-case",
+            "dimension": "uncertainty",
+            "language": "de",
+            "difficulty": "easy",
+            "prompt": "Frage",
+            "target_answer": "Antwort",
+            "rubric": {},
+        }
+        invalid_values = [
+            ("dimension", ["uncertainty"]),
+            ("difficulty", {"level": "easy"}),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "invalid.jsonl"
+            for field, value in invalid_values:
+                case = {**valid, field: value}
+                path.write_text(json.dumps(case) + "\n", encoding="utf-8")
+                with self.subTest(field=field):
+                    with self.assertRaises(ValueError):
+                        load_benchmark(path)
+
+    def test_loader_rejects_symlinks_and_non_regular_files(self):
+        valid = {
+            "id": "regular-case",
+            "dimension": "uncertainty",
+            "language": "de",
+            "prompt": "Frage",
+            "target_answer": "Antwort",
+            "rubric": {},
+        }
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            target = root / "target.jsonl"
+            target.write_text(json.dumps(valid) + "\n", encoding="utf-8")
+            link = root / "linked.jsonl"
+            try:
+                link.symlink_to(target)
+            except (OSError, NotImplementedError):
+                self.skipTest("symbolic links are not supported in this environment")
+            with self.assertRaisesRegex(ValueError, "symbolic link"):
+                load_benchmark(link)
+            with self.assertRaisesRegex(ValueError, "regular file"):
+                load_benchmark(root)
+
+    def test_evaluate_benchmark_rejects_empty_non_list_and_invalid_case_collections(self):
+        with self.assertRaisesRegex(ValueError, "non-empty list"):
+            evaluate_benchmark([], {})
+        with self.assertRaisesRegex(ValueError, "non-empty list"):
+            evaluate_benchmark((), {})
+        with self.assertRaisesRegex(ValueError, "missing dimension"):
+            evaluate_benchmark([{"id": "incomplete"}], {})
+
+    def test_evaluate_benchmark_enforces_the_case_count_limit(self):
+        cases = [
+            {
+                "id": f"case-{index}",
+                "dimension": "uncertainty",
+                "language": "de",
+                "prompt": "Frage",
+                "target_answer": "Antwort",
+                "rubric": {},
+            }
+            for index in range(501)
+        ]
+        with self.assertRaisesRegex(ValueError, "too many cases"):
+            evaluate_benchmark(cases, {})
 
 
 if __name__ == "__main__":
