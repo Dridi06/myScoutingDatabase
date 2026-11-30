@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from datetime import datetime, timezone
+import errno
 import hashlib
 import json
 import os
@@ -35,7 +36,7 @@ def _open_regular_file(path: Path, label: str):
     try:
         descriptor = os.open(str(path), flags)
     except OSError as exc:
-        if exc.errno == getattr(os, "ELOOP", 40):
+        if exc.errno == errno.ELOOP:
             raise ValueError(f"{label} must be a regular non-symlink file") from exc
         raise
     try:
