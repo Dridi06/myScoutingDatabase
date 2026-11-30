@@ -355,6 +355,14 @@ def main() -> None:
     metadata = checkpoint_state.get("extra_metadata")
     training_config = checkpoint_state.get("training_config")
     best_validation_loss = metadata.get("best_validation_loss") if isinstance(metadata, dict) else None
+    best_validation_loss_valid = False
+    if type(best_validation_loss) in (int, float):
+        try:
+            best_validation_loss_valid = (
+                math.isfinite(best_validation_loss) and best_validation_loss >= 0
+            )
+        except (OverflowError, TypeError, ValueError):
+            best_validation_loss_valid = False
     if (
         type(checkpoint_state.get("step")) is not int
         or checkpoint_state["step"] < 1
@@ -362,9 +370,7 @@ def main() -> None:
         or not training_config
         or not isinstance(metadata, dict)
         or metadata.get("training_status") != "completed"
-        or type(best_validation_loss) not in (int, float)
-        or not math.isfinite(best_validation_loss)
-        or best_validation_loss < 0
+        or not best_validation_loss_valid
     ):
         emit({"status": "unavailable", "error_code": "scratch_checkpoint_not_trained"})
     model.eval()
