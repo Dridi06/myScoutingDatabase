@@ -11,7 +11,7 @@ ALLOWED_ROLES = {"system", "user", "assistant"}
 
 
 def format_message(role: str, content: str) -> str:
-    if role not in ALLOWED_ROLES:
+    if not isinstance(role, str) or role not in ALLOWED_ROLES:
         raise ValueError(f"unsupported chat role: {role}")
     if not isinstance(content, str) or not content.strip():
         raise ValueError("message content must be a non-empty string")
@@ -67,8 +67,22 @@ def _fit_context(tokenizer, messages, context_length: int):
         header = tokenizer.encode(f"<|{only['role']}|>\n", add_bos=True)
         suffix = tokenizer.encode("\n<|assistant|>\n")
         content_ids = tokenizer.encode(only["content"].strip())
-        budget = max(0, context_length - len(header) - len(suffix))
-        return header + content_ids[-budget:] + suffix if budget else header[:context_length]
+        budget = context_length - len(header) - len(suffix)
+        if budget < 1:
+            raise ValueError("context window cannot preserve the newest user message and assistant prefix")
+        candidate = content_ids[-budget:]
+        # The tokenizer is byte-level: a token slice can begin in the middle
+        # of a UTF-8 code point (Arabic, emoji, etc.). Drop only the incomplete
+        # leading bytes until the retained suffix is valid UTF-8.
+        while candidate:
+            try:
+                tokenizer.decode(candidate, skip_special=True)
+                break
+            except UnicodeDecodeError:
+                candidate = candidate[1:]
+        if not candidate:
+            raise ValueError("context window cannot preserve a complete user character")
+        return header + candidate + suffix
     raise ValueError("no messages fit model context")
 
 
