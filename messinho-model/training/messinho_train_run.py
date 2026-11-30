@@ -96,8 +96,8 @@ def run_governed_training(
     """Audit rights and corpus readiness, then prepare and train one new checkpoint.
 
     Existing tokenizer, checkpoint, checkpoint-manifest, or run-report paths are never overwritten.
-    The minimum-token gate uses the corpus auditor's documented whitespace
-    estimate; it is a readiness threshold, not the model tokenizer's token count.
+    The minimum-token gate is applied to the exact count produced by the fitted
+    MESSINHO tokenizer; whitespace estimates remain diagnostic only.
     """
     dataset = Path(dataset_path)
     manifest = Path(manifest_path)
@@ -105,13 +105,15 @@ def run_governed_training(
     checkpoint_file = Path(checkpoint_path)
     report_file = checkpoint_file.with_suffix(checkpoint_file.suffix + ".run.json")
 
-    if min_tokens < 1:
-        raise ValueError("min_tokens must be positive")
+    if type(min_tokens) is not int or min_tokens < 1:
+        raise ValueError("min_tokens must be a positive integer")
     _assert_safe_artifact_targets(
         dataset, manifest, tokenizer_file, checkpoint_file, report_file
     )
 
-    readiness = audit(dataset, manifest, min_tokens=min_tokens)
+    # The corpus auditor supplies governance and coverage diagnostics. Its
+    # whitespace estimate must not decide the exact model-token threshold.
+    readiness = audit(dataset, manifest, min_tokens=0)
     if not readiness.get("trainable"):
         reasons = "; ".join(readiness.get("blocking_reasons", []))
         raise PermissionError("MESSINHO corpus is not trainable: " + reasons)
@@ -128,6 +130,7 @@ def run_governed_training(
         seed=train_config.seed,
         vocab_size=config.vocab_size,
         model_vocab_size=config.vocab_size,
+        min_tokens=min_tokens,
     )
     model = MessinhoTransformer(config, seed=train_config.seed)
     result = train_model(
@@ -156,7 +159,8 @@ def run_governed_training(
             "split_before_tokenization": prepared.metadata["split_before_tokenization"],
             "tokenizer_trained_on": prepared.metadata["tokenizer_trained_on"],
             "approximate_whitespace_tokens": readiness["approximate_whitespace_tokens"],
-            "minimum_approximate_tokens": min_tokens,
+            "exact_token_count": prepared.metadata["exact_token_count"],
+            "minimum_exact_tokens": prepared.metadata["minimum_exact_tokens"],
             "rights_status": readiness["rights_status"],
             "personal_data": prepared.metadata["personal_data"],
             "source_name": approved_manifest.source_name,
