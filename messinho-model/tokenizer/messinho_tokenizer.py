@@ -264,36 +264,10 @@ class MessinhoTokenizer:
                 pass
 
     @classmethod
-    def load(cls, path: str | Path) -> "MessinhoTokenizer":
-        target = Path(path)
-        try:
-            target_mode = target.lstat().st_mode
-        except FileNotFoundError as exc:
-            raise FileNotFoundError("Tokenizer file does not exist") from exc
-        if not stat.S_ISREG(target_mode):
-            raise ValueError("Tokenizer file must be a regular non-symlink file")
-
-        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-        try:
-            descriptor = os.open(str(target), flags)
-        except OSError as exc:
-            if exc.errno == errno.ELOOP:
-                raise ValueError(
-                    "Tokenizer file must be a regular non-symlink file"
-                ) from exc
-            raise
-        try:
-            file_stat = os.fstat(descriptor)
-            if not stat.S_ISREG(file_stat.st_mode):
-                raise ValueError("Tokenizer file must be a regular non-symlink file")
-            if file_stat.st_size > MAX_TOKENIZER_FILE_BYTES:
-                raise ValueError("Tokenizer file exceeds the size limit")
-            with os.fdopen(descriptor, "rb") as stream:
-                descriptor = -1
-                raw_payload = stream.read(MAX_TOKENIZER_FILE_BYTES + 1)
-        finally:
-            if descriptor >= 0:
-                os.close(descriptor)
+    def from_bytes(cls, raw_payload: bytes) -> "MessinhoTokenizer":
+        """Load a tokenizer from immutable bytes already verified by the caller."""
+        if not isinstance(raw_payload, bytes):
+            raise TypeError("Tokenizer payload must be bytes")
         if len(raw_payload) > MAX_TOKENIZER_FILE_BYTES:
             raise ValueError("Tokenizer file exceeds the size limit")
         try:
@@ -335,3 +309,38 @@ class MessinhoTokenizer:
         if tokenizer.vocab_size != data["vocab_size"]:
             raise ValueError("Tokenizer vocabulary size mismatch")
         return tokenizer
+
+    @classmethod
+    def load(cls, path: str | Path) -> "MessinhoTokenizer":
+        target = Path(path)
+        try:
+            target_mode = target.lstat().st_mode
+        except FileNotFoundError as exc:
+            raise FileNotFoundError("Tokenizer file does not exist") from exc
+        if not stat.S_ISREG(target_mode):
+            raise ValueError("Tokenizer file must be a regular non-symlink file")
+
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        try:
+            descriptor = os.open(str(target), flags)
+        except OSError as exc:
+            if exc.errno == errno.ELOOP:
+                raise ValueError(
+                    "Tokenizer file must be a regular non-symlink file"
+                ) from exc
+            raise
+        try:
+            file_stat = os.fstat(descriptor)
+            if not stat.S_ISREG(file_stat.st_mode):
+                raise ValueError("Tokenizer file must be a regular non-symlink file")
+            if file_stat.st_size > MAX_TOKENIZER_FILE_BYTES:
+                raise ValueError("Tokenizer file exceeds the size limit")
+            with os.fdopen(descriptor, "rb") as stream:
+                descriptor = -1
+                raw_payload = stream.read(MAX_TOKENIZER_FILE_BYTES + 1)
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
+        if len(raw_payload) > MAX_TOKENIZER_FILE_BYTES:
+            raise ValueError("Tokenizer file exceeds the size limit")
+        return cls.from_bytes(raw_payload)
