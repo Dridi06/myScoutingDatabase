@@ -8,6 +8,11 @@ process.env.MESSINHO_CONVERSATION_ENGINE = 'hosted';
 process.env.MESSINHO_MODEL_BASE_URL = 'https://provider.example/v1';
 process.env.MESSINHO_MODEL_NAME = 'external-model';
 process.env.MESSINHO_MODEL_API_KEY = 'test-only-not-used';
+process.env.MESSINHO_LANGUAGE_MODEL = 'qwen3.8-cloudflare';
+process.env.MESSINHO_CLOUDFLARE_COST_HARDSTOP = 'true';
+delete process.env.MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED;
+delete process.env.CLOUDFLARE_ACCOUNT_ID;
+delete process.env.CLOUDFLARE_WORKERS_AI_TOKEN;
 delete process.env.MESSINHO_SCRATCH_CHECKPOINT;
 delete process.env.MESSINHO_SCRATCH_TOKENIZER;
 
@@ -127,6 +132,8 @@ test('real Express chat route authenticates, stores both turns, fails closed loc
     assert.equal(payload.intent, 'conversation_local_model_unavailable');
     assert.equal(payload.cognitive_routing.status, 'local_model_unavailable');
     assert.equal(payload.cognitive_routing.provider_required, false);
+    assert.equal(payload.cognitive_routing.error_code, 'qwen_cloudflare_cost_hardstop_active');
+    assert.match(payload.reply, /Kosten- und Tarifschutzsperre/);
     assert.equal(payload.conversation_id, CONVERSATION_ID);
 
     assert.equal(fakeDb.insertedMessages.length, 2);
