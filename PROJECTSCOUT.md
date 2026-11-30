@@ -5770,3 +5770,47 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Der Safe-Smoke prüft nur Health und die unauthentifizierte Auth-Grenze; er ist kein authentifizierter Chat- oder Modellnachweis.
 - Die Codeänderungen sind weiterhin auf Trainingskonfiguration, Trainingsstatus, Checkpoint-Provenienz, lokalen Worker, Live-Benchmark und deren Tests begrenzt. Keine Runtime- oder Datenbankänderung am laufenden Staging-Service.
 - Korpusstand unverändert: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 strukturelle Sprach-/Task-Paare, null freigegebene Trainingsrecords und kein eigener Produktcheckpoint.
+
+
+## 214. Live-Evaluation: Tokenizer-, Benchmark- und Checkpoint-Provenienz an dieselben Bytes binden — 2026-11-30
+
+### Gefundene Integritätslücken
+- Der Live-Benchmark berechnete den Tokenizer-SHA-256 über einen separaten Dateizugriff und lud den Tokenizer anschließend erneut. Ein Austausch zwischen Hashbildung und Laden konnte dazu führen, dass der Report einen anderen Tokenizer-Hash als die tatsächlich verwendete Tokenizer-Instanz auswies.
+- Benchmark-Fälle wurden über einen geöffneten Dateideskriptor gelesen; der Report-Hash wurde danach über einen zweiten Pfadzugriff berechnet. Bei einem Dateiaustausch zwischen diesen Zugriffen konnte der Report die Evaluation fälschlich einer anderen Benchmark-Datei zuordnen.
+- Der Live-Benchmark verifizierte zunächst das Checkpoint-Manifest und lud das Checkpoint-Artefakt anschließend erneut. Der zweite Ladevorgang war selbst integritätsgeprüft, aber die Metadaten des Reports waren nicht ausdrücklich an das Manifest des tatsächlich geladenen Checkpoints gebunden.
+
+### Umsetzung
+- `MessinhoTokenizer.load_with_sha256()` liest eine begrenzte reguläre Datei ohne Symlink-Folgen über einen einzelnen Dateideskriptor, prüft Dateimetadaten vor/nach dem Lesen, baut die Tokenizer-Instanz aus genau diesen Bytes und gibt deren SHA-256 zurück. Die bestehende `load()`-API delegiert an diese Funktion.
+- `load_benchmark_with_sha256()` liest die JSONL-Benchmarkdatei einmalig und größenbegrenzt, prüft den Dateideskriptor auf Änderungen, dekodiert und validiert dieselben Bytes und gibt neben den Fällen den SHA-256 dieser exakt ausgewerteten Bytes zurück. Die bisherige `load_benchmark()`-API bleibt kompatibel.
+- Der Live-Benchmark verwendet den Snapshot-Hash des tatsächlich geladenen Tokenizers und den Snapshot-Hash der tatsächlich ausgewerteten Benchmarkfälle.
+- Nach dem Checkpoint-Ladevorgang wird das vom Loader zurückgegebene Manifest vollständig mit dem vorher verifizierten Manifest verglichen. Ein Wechsel des Checkpoint-/Manifestpaares zwischen Prüfung und Laden führt zu `checkpoint changed between verification and loading` und verhindert den Report.
+- Der separate ungebundene `sha256_file()`-Pfad wurde aus dem Live-Benchmark entfernt.
+
+### Regressionstests
+- Tokenizer-Test ersetzt die Datei unmittelbar nach dem Lesen des Snapshots, aber vor dem Parsen. Die geladene Tokenizer-Instanz und der zurückgegebene Digest müssen weiterhin exakt den ursprünglichen Snapshot repräsentieren.
+- Benchmark-Test ersetzt die Quelldatei während der anschließenden Fallvalidierung. Die zurückgegebenen Fälle und der Digest müssen weiterhin aus denselben zuvor eingelesenen Bytes stammen.
+- Live-Benchmark-Tests prüfen, dass ein abweichendes Manifest nach dem tatsächlichen Checkpoint-Ladevorgang fail-closed abgewiesen wird und ein identisches Manifest akzeptiert wird.
+- Alle neuen Test-Fixtures verwenden ausschließlich temporäre synthetische Dateien; kein Projektkorpus und kein Modellcheckpoint wurde verändert.
+
+### CI auf dem Code-HEAD `5867726e5f4cb6928ea28a488e2929bd500b1481`
+- MESSINHO Node Tests Run `46484794069`: completed/success; Job-Log weist `# pass 1065` und `# fail 0` aus.
+- Backend Syntax Run `46484794024`: completed/success; Backend-Syntaxprüfungen und `npm test` erfolgreich.
+- Staging Branch CI Run `46484794012`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build erfolgreich.
+- Linguistic Context Python Contract Run `46484794021`: completed/success.
+- Diese Workflows prüfen JavaScript-/Backend- und Linguistic-Context-Verträge. Ein vollständiger Lauf der Python-Tokenizer-, Benchmark- und From-scratch-Modellsuite auf diesem Code-HEAD ist in diesem Durchlauf nicht nachgewiesen; die neuen Python-Regressionstests werden deshalb nicht als bereits ausgeführt ausgegeben.
+- Eine isolierte Engineering-Sandbox für diesen Code-HEAD ist ebenfalls nicht als abgeschlossen nachgewiesen.
+
+### Staging, Trainingsdaten und Sicherheitsgrenzen
+- Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Der Render-Workspace ist für diesen Durchlauf nicht bestätigt; es wurde kein Render-Service-Metadatenzugriff vorgenommen.
+- Kein neuer Safe-Smoke in dieser Arbeitsphase. Der zuletzt dokumentierte Safe-Smoke aus Meilenstein 213 bleibt ein früherer Read-only-Nachweis und ist kein Nachweis für den aktuellen Code-HEAD.
+- Korpusstand unverändert gemäß letztem Read-only-Audit: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 strukturelle Sprach-/Task-Paare, null freigegebene Trainingsrecords und kein eigener Produktcheckpoint. Es wurde kein Projekttraining gestartet.
+- Keine Rechte-, Inhalts-, Sprach- oder Privacy-Freigabe wurde erzeugt oder fingiert. Keine Trainingsdatei, kein Manifest und kein Freigabestatus wurde mutiert.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+- Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime. Die Änderung betrifft ausschließlich die Integritätsbindung im eigenen MESSINHO-Tokenizer und in der lokalen Evaluation.
+
+### Nächste Schritte
+1. Die Python-From-scratch-Tests einschließlich der neuen Tokenizer- und Benchmark-Regressionen auf dem aktuellen Code-HEAD ausführen, sobald der dafür vorgesehene Test-Runner verfügbar ist.
+2. Danach die isolierte Engineering-Sandbox für den aktuellen Code-HEAD separat abschließen.
+3. Weiterhin keine Trainingsfreigabe ohne tatsächliche Rechte-/Provenienzfreigabe und menschliche Inhalts-, Sprach- und Privacy-Reviews.
+4. Erst nach einem real freigegebenen und ausreichend großen Korpus den exakten Tokenizer-Token-Gate, das eigene Training, die Checkpoint-Verifikation und den 100-Fälle-Benchmark durchführen.
+5. Staging erst nach vollständiger Pilotfreigabe und grüner erforderlicher CI kontrolliert deployen; anschließend Live-Commit, Health und authentifizierten Chat-Smoke nachweisen.
