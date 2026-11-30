@@ -2,9 +2,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from messinho_tokenizer import (
-    BASE_VOCAB_SIZE, BOS_ID, BYTE_OFFSET, EOS_ID, PAD_ID, MessinhoTokenizer
+    BASE_VOCAB_SIZE, BOS_ID, BYTE_OFFSET, EOS_ID, MAX_TOKENIZER_FILE_BYTES,
+    PAD_ID, MessinhoTokenizer
 )
 
 
@@ -111,6 +113,87 @@ class MessinhoTokenizerTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "expanded token exceeds"):
             MessinhoTokenizer(merges)
 
+
+
+    def test_save_is_create_only_and_preserves_existing_tokenizer(self):
+        first = MessinhoTokenizer.train(["first tokenizer"] * 4, vocab_size=280)
+        second = MessinhoTokenizer.train(["different tokenizer"] * 4, vocab_size=280)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "tokenizer.json"
+            first.save(path)
+            original = path.read_bytes()
+            with self.assertRaises(FileExistsError):
+                second.save(path)
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(list(Path(directory).iterdir()), [path])
+
+    def test_save_rejects_existing_and_dangling_symlinks(self):
+        tokenizer = MessinhoTokenizer()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            victim = root / "victim.json"
+            victim.write_text("do not change", encoding="utf-8")
+            linked = root / "linked.json"
+            linked.symlink_to(victim)
+            with self.assertRaises(FileExistsError):
+                tokenizer.save(linked)
+            self.assertTrue(linked.is_symlink())
+            self.assertEqual(victim.read_text(encoding="utf-8"), "do not change")
+
+            dangling = root / "dangling.json"
+            dangling.symlink_to(root / "missing.json")
+            with self.assertRaises(FileExistsError):
+                tokenizer.save(dangling)
+            self.assertTrue(dangling.is_symlink())
+
+    def test_explicit_overwrite_replaces_symlink_without_following_it(self):
+        tokenizer = MessinhoTokenizer.train(["replacement tokenizer"] * 4, vocab_size=280)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            victim = root / "victim.json"
+            victim.write_text("do not change", encoding="utf-8")
+            target = root / "tokenizer.json"
+            target.symlink_to(victim)
+
+            tokenizer.save(target, overwrite=True)
+
+            self.assertFalse(target.is_symlink())
+            self.assertEqual(MessinhoTokenizer.load(target).to_dict(), tokenizer.to_dict())
+            self.assertEqual(victim.read_text(encoding="utf-8"), "do not change")
+
+    def test_load_rejects_regular_and_dangling_symlink_targets(self):
+        tokenizer = MessinhoTokenizer.train(["valid tokenizer"] * 4, vocab_size=280)
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            valid = root / "valid.json"
+            tokenizer.save(valid)
+
+            linked = root / "linked.json"
+            linked.symlink_to(valid)
+            with self.assertRaisesRegex(ValueError, "non-symlink"):
+                MessinhoTokenizer.load(linked)
+
+            dangling = root / "dangling.json"
+            dangling.symlink_to(root / "missing.json")
+            with self.assertRaisesRegex(ValueError, "non-symlink"):
+                MessinhoTokenizer.load(dangling)
+
+    def test_save_cleans_temporary_file_when_atomic_install_fails(self):
+        tokenizer = MessinhoTokenizer.train(["atomic install"] * 4, vocab_size=280)
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "tokenizer.json"
+            with patch("messinho_tokenizer.os.link", side_effect=OSError("link failed")):
+                with self.assertRaisesRegex(OSError, "link failed"):
+                    tokenizer.save(target)
+            self.assertFalse(target.exists())
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
+    def test_load_rejects_oversized_tokenizer_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "oversized.json"
+            path.write_bytes(b" " * (MAX_TOKENIZER_FILE_BYTES + 1))
+            with self.assertRaisesRegex(ValueError, "size limit"):
+                MessinhoTokenizer.load(path)
 
 if __name__ == "__main__":
     unittest.main()
