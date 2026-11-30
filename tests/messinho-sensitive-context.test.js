@@ -113,6 +113,8 @@ test('sensitive memory filtering covers French, Spanish, Arabic and Tunisian Ara
     'Je suis musulmane.',
     'Soy musulmana.',
     'أنا مسلم.',
+    'نصوم في رمضان.',
+    'ننتخب حزب سياسي.',
     'عندي مرض السكري.',
     'J\'ai un diagnostic de diabète.',
     'Tengo diabetes.',
