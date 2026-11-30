@@ -4795,14 +4795,15 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - From-scratch Model Tests Run `46347365482`: completed/success; Dataset-/Manifest-/Corpus-Suite 49 Tests, Review-Queue 10 Tests, Tokenizer 9 Tests, Architektur-/Inference-/Worker-Suite 170 Tests.
 - Governed Pretraining Run `46347365441`: completed/success, **63 Tests**.
 - Damit sind in diesem Code-HEAD 1.062 Node-Tests und 301 Python-Tests erfolgreich. Die dazugehörigen PR-Checks für Node, Backend-Syntax, Linguistikvertrag und Staging Branch CI sind ebenfalls completed/success.
-- Isolated Engineering Sandbox Run `46347365496` war beim Erstellen dieses Checkpoints noch in Ausführung: Dependency-Installation abgeschlossen, dediziertes Compiler-Image im Build. Ein Baseline-Ergebnis wird erst nach Abschluss dokumentiert; kein Staging-Evidence-Callback wurde ausgelöst.
+- Isolated Engineering Sandbox Run `46347365496`, Job `141613660703`: completed/success. Dediziertes Compiler-Image und isolierter Baseline-Lauf erfolgreich; `MESSINHO_BASELINE_EXIT=0`, `MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed`. Gemessener Runner-Verbrauch: 138.522.624 von 3.221.225.472 Memory-Bytes, 3 von 128 PIDs. Das sind ausschließlich Sandbox-Runner-Messwerte und keine Render-Staging-Ressourcenmessung. Der optionale Staging-Evidence-Callback wurde übersprungen; keine Staging-Mutation.
 
 ### Runtime-, Staging- und Sicherheitsstatus
 - Verbindliches Runtime-Ziel bleibt das eigene, aus freigegebenem MESSINHO-Korpus trainierte Modell. Kein OpenAI-Modell und kein gehosteter externer Ersatzdienst wurde integriert oder aktiviert. Abschnitt 193 bleibt historische Cloudflare-Recherche, keine Runtime-Freigabe.
 - Kein Modelltraining, Tokenizer-Fit, Checkpoint-Release oder 100-Fälle-Live-Benchmark wurde ausgeführt; die Test-Checkpoints stammen ausschließlich aus temporären synthetischen Fixtures.
 - Render-Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) ist weiterhin nicht ausdrücklich bestätigt. Deshalb keine Render-Service-Leseaktion, keine Ressourcen-/Live-Commit-Prüfung und kein Deploy.
 - Die geschützte Chat-Route `backend/server.js` blieb unverändert; die gezielte read-only Wissensübergabe wartet weiterhin auf die gesonderte Zustimmung.
-- Kein freigegebener authentifizierter Staging-Testzugang ist vorhanden. Kein Health-/401-Safe-Smoke wird als authentifizierter Modell-Chat ausgegeben.
+- Read-only Safe-Smoke Run `46347883420`, Job `141614395561`, gegen den bestehenden Staging-HTTP-Endpunkt: Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, MESSINHO Core `provider_independent`, `local_model_status: not_configured`; unauthentifizierter Chat HTTP 401, `database_mutation_attempted=false`. `authenticated_model_generation: not_tested`. Das ist weder ein Deploy noch ein Render-API-Live-Commit-Nachweis und kein authentifizierter Modell-Chat.
+- Kein freigegebener authentifizierter Staging-Testzugang ist vorhanden.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung, kein Render-Deploy und kein Production-Eingriff.
 
 ### Nächste Schritte
