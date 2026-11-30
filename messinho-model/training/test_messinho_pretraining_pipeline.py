@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest import mock
 
+import messinho_pretraining_pipeline
 from messinho_dataset_manifest import DatasetManifest, RightsStatus, save_manifest
 from messinho_pretraining_pipeline import prepare_pretraining_dataset
 
@@ -297,6 +299,37 @@ class MessinhoPretrainingPipelineTests(unittest.TestCase):
         self._write_dataset_and_manifest()
         with self.assertRaisesRegex(ValueError, "at least two records"):
             self._prepare()
+
+    def test_pretraining_records_are_parsed_from_the_hashed_snapshot(self):
+        original_bytes = self.dataset.read_bytes()
+        original_reader = messinho_pretraining_pipeline._read_pretraining_records
+
+        def replace_path_then_parse(snapshot, *, required_languages):
+            replacement = self.root / "replacement-pretraining.jsonl"
+            replacement.write_text('{"text":"unapproved replacement"}\\n', encoding="utf-8")
+            replacement.replace(self.dataset)
+            return original_reader(snapshot, required_languages=required_languages)
+
+        with mock.patch.object(
+            messinho_pretraining_pipeline,
+            "_read_pretraining_records",
+            side_effect=replace_path_then_parse,
+        ):
+            prepared = self._prepare()
+
+        self.assertEqual(
+            prepared.metadata["dataset_sha256"],
+            hashlib.sha256(original_bytes).hexdigest(),
+        )
+        self.assertEqual(prepared.metadata["record_count"], len(self.rows))
+
+    def test_symlink_pretraining_dataset_is_rejected(self):
+        target = self.root / "real-pretraining.jsonl"
+        self.dataset.replace(target)
+        self.dataset.symlink_to(target)
+        with self.assertRaisesRegex(ValueError, "regular non-symlink"):
+            self._prepare()
+        self.assertFalse(self.tokenizer.exists())
 
     def test_manifest_hash_mismatch_is_blocked(self):
         self.dataset.write_text(self.dataset.read_text(encoding="utf-8") + "\n", encoding="utf-8")
