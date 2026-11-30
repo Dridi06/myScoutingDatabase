@@ -5642,3 +5642,47 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Isolated Engineering Sandbox Run 46464688159 ist noch in_progress und baut das dedizierte Compiler-Image. Er wird ausdrücklich nicht als bestanden gewertet; der Sandbox-Nachweis bleibt offen, bis dieser exakte Lauf terminal erfolgreich abgeschlossen ist.
 - Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Der Safe-Smoke prüft Health und die unauthentifizierte Auth-Grenze, nicht die authentifizierte Modellgenerierung.
 - Korpus-, Freigabe- und Checkpoint-Status unverändert: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 strukturelle Sprach-/Task-Paare, null freigegebene Trainingsrecords und kein eigener Produktcheckpoint.
+
+
+## 212. Sensible Themenwechsel als datensparsame Dialoggrenze erhalten — 2026-11-30
+
+### Gefundene Datenschutz-/Kontextlücke
+- buildActiveFrame() entfernte sensible Nachrichten vollständig, bevor Themenwechsel erkannt wurden.
+- Wenn ein Nutzer beispielsweise nach einer vorherigen Scouting-Aufgabe mit einer sensiblen Nachricht ausdrücklich das Thema wechselte, verschwand auch das Themenwechsel-Signal. Ein späteres kurzes Follow-up konnte dadurch fälschlich das ältere, nicht mehr aktuelle Nutzerziel wieder aufnehmen.
+- Das ist besonders relevant, weil der gemeinsame Sensitive-Context-Filter unter anderem Zugangsdaten sowie bestimmte private, medizinische und andere sensible Inhalte absichtlich aus dem historischen Kontext entfernt.
+
+### Umsetzung
+- Die Dialogspeicherung und die ausgegebenen Memory-Felder behalten weiterhin keinerlei sensiblen Nachrichtentext.
+- Vor der Inhaltsfilterung wird nur ein boolesches topic_change-Signal für User-Turns erkannt.
+- Der Active-Frame behält einen solchen Marker auch dann, wenn safeText() den Nachrichtentext wegen Sensitivität verwirft.
+- Die Scope-Grenze wird anhand des booleschen Markers gesetzt. Ältere Ziele vor dem sensiblen Themenwechsel werden dadurch nicht erneut als prior_user_goal_candidate verwendet.
+- Für die aktuelle Nachricht werden Themenwechsel- und Korrekturmarker vor der Privacy-Filterung erkannt. Der Inhalt bleibt weiterhin null, wenn er sensibel ist; die Dialogrelation und das Zurücksetzen des alten Ziels bleiben trotzdem korrekt.
+- Die Prior-Goal-Suche prüft zusätzlich explizit auf String-Inhalt, sodass reine Kontrollmarker ohne Text keinen Null-Zugriff auslösen.
+
+### Regressionstest
+- Ein sensibler historischer Themenwechsel nach einer Scouting-Aufgabe wird als reine boolesche Grenze erhalten. Ein späteres kurzes Follow-up erhält weder das alte Ziel noch den sensiblen Inhalt.
+- Ein sensibler aktueller Themenwechsel setzt die alte Aufgabe und eine offene Klärungsfrage zurück, ohne den sensiblen Nachrichtentext auszugeben.
+- Der Test prüft explizit, dass die Beispielpasswörter nicht in der resultierenden Memory-Struktur vorkommen.
+- Node-Testlauf auf dem Test-HEAD ad02d98: 1.065/1.065 bestanden, 0 fehlgeschlagen.
+
+### Commits und CI
+- Active-Frame-Fix: 1185a9296dec1e89ef65db4518613153b9f95d13.
+- Regressionstest: ad02d98dc4abd6ee96f50298309f94b38eec203c.
+- Node Tests Run 46465353058: completed/success, 1.065 Tests bestanden.
+- Backend Syntax Run 46465352886: completed/success.
+- Staging Branch CI Run 46465352776: completed/success.
+- PR Node Tests Run 46465369580: completed/success.
+- Der isolierte Sandbox-Lauf auf dem vorherigen Dokumentationsstand f5ff63e ist weiterhin in_progress beim Build des dedizierten Compiler-Images; der Sandbox-Lauf auf ad02d98 ist pending. Kein Sandbox-Ergebnis wird vorweggenommen.
+
+### Grenzen
+- Keine Datenbank- oder Persistenzänderung; die Memory-Struktur bleibt derived-per-request und nicht persistent.
+- Kein Render-Deploy, kein Live-Commit-Abgleich und kein authentifizierter Chat-Smoke.
+- Korpus- und Freigabestatus unverändert: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 strukturelle Sprach-/Task-Paare, null freigegebene Trainingsrecords und kein eigener Produktcheckpoint.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+- Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime. Der Pilot bleibt auf das eigene MESSINHO-Scratch-Modell festgelegt; ohne freigegebenen Checkpoint fail-closed.
+
+### Nächste Schritte
+1. Den aktuellen isolierten Sandbox-Lauf bis zum terminalen Ergebnis verfolgen.
+2. Die vollständige CI auf dem nachfolgenden Dokumentations-HEAD prüfen.
+3. Render-Service-Metadaten erst nach bestätigter Workspace-Auswahl lesen; keine Deploy-Aktion ohne vollständige Pilotfreigaben.
+4. Rechte-/Provenienzfreigabe und menschliche Inhalts-, Sprach- und Privacy-Reviews für den Korpus abwarten.
