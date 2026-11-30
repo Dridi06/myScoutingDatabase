@@ -50,6 +50,8 @@ test('Cloudflare Qwen 3.8 resolves the exact model and server-side credentials',
   assert.equal(config.selected, true);
   assert.equal(config.accountId, env.CLOUDFLARE_ACCOUNT_ID);
   assert.equal(config.hasApiToken, true);
+  assert.equal(Object.hasOwn(config, 'apiToken'), false);
+  assert.equal(JSON.stringify(config).includes(env.CLOUDFLARE_WORKERS_AI_TOKEN), false);
   assert.equal(config.model, '@cf/qwen/qwen3.8-27b');
   assert.equal(config.runtime, 'remote-cloudflare-rest');
 });
