@@ -4926,3 +4926,49 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 4. Danach eigenen Tokenizer fitten, eigenes MESSINHO-Modell trainieren, Checkpoint/Tokenizer-Integrität prüfen und den vollständigen 100-Fälle-Benchmark auf einem echten Projektcheckpoint ausführen.
 5. Für den Live-Pilot bleiben die ausdrückliche Render-Workspace-Auswahl, die Zustimmung zur gezielten read-only Wissensübergabe in backend/server.js und ein bereits freigegebener authentifizierter Staging-Testzugang erforderlich.
 6. Erst nach grüner CI und Sandbox, freigegebenem eigenen Checkpoint und geklärten Zugriffsfreigaben Staging deployen; danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
+
+
+## 198. Formula-safe Review-Worksheet Round-trip und atomarer CSV-Export — 2026-11-30
+
+### Gefundene Fehler
+- Der Review-Queue-Exporter neutralisierte Formeleingaben in allen Textspalten durch ein vorangestelltes Apostroph. Der Importer verglich bisher jedoch nur `review_text` mit dieser geschützten Darstellung. Formelartig beginnende Provenienz-Identitäten (zum Beispiel `source_dataset_id` mit `+`, `source_record_id` mit `@` oder eine Attribution mit `=`) wurden deshalb trotz unverändertem Export beim Round-trip fälschlich als bearbeitete Identität abgewiesen.
+- Der CSV-Exporter prüfte vor dem Öffnen nur `Path.exists()`. Ein Broken Symlink kann dabei `exists() == false` liefern; mit explizitem Overwrite hätte ein Symlink-Ziel außerdem als Pfadreferenz behandelt werden können. Der bisherige direkte Schreibmodus war zudem nicht atomar.
+
+### Umsetzung
+- `messinho_review_apply.py` vergleicht jetzt jede Identitätsspalte mit derselben spreadsheet-sicheren Zellrepräsentation, die der Exporter für alle Textfelder verwendet. Das Apostroph dient ausschließlich der CSV-Darstellung; die importierte Kandidatenkopie erhält unverändert den ursprünglichen Provenienztext.
+- `messinho_review_queue.py` verweigert symbolische Link-Ziele ausdrücklich, einschließlich Broken Symlinks.
+- CSV-Dateien werden im selben Verzeichnis in einer temporären Datei mit restriktiven Berechtigungen geschrieben und vor Installation geflusht/fsynced. Der Standardmodus installiert über einen atomaren Hardlink ohne Clobber; explizites Overwrite ersetzt den Zielverzeichniseintrag atomar. Ein Symlink wird nicht verfolgt.
+- Die Quell-JSONL, Review-Daten und Manifeste werden nicht verändert. Der Importer bleibt standardmäßig read-only; der Kandidatenimport schreibt nur mit explizitem `--apply` auf einen neuen Pfad.
+
+### Regressionstests
+- Neuer Round-trip-Test mit formelartig beginnender Dataset-ID, Record-ID und Source-Attribution: Export ist spreadsheet-sicher, Import gelingt, Originalwerte bleiben exakt erhalten.
+- Neue Exporttests für vorhandene und defekte Symlink-Ziele, auch bei explizitem Overwrite, sowie für den No-Clobber-Standardmodus.
+- Alle neuen Tests verwenden ausschließlich temporäre synthetische Dateien.
+
+### CI-Nachweise für Code-HEAD `378f8765a37d476448ac232a86bd6945afba5814`
+- Node Tests Run `46362940206`: completed/success, **1.062/1.062**.
+- Staging Branch CI Run `46362940247`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build bestanden.
+- Backend Syntax Run `46362940244`: completed/success.
+- Linguistic Context Contract Run `46362940246`: completed/success, **8 Tests**.
+- From-scratch Model Tests Run `46362937058`: completed/success; Dataset-Governance **49 Tests**, Review-Queue/Review-Apply **28 Tests**, Tokenizer **9 Tests**, Architektur/Training/Checkpoint/Evaluation/Inference/Worker **173 Tests**.
+- Governed Pretraining Run `46362936994`: completed/success, **66 Tests**.
+- Insgesamt auf dem Code-HEAD: **1.062 Node-Tests und 333 Python-Tests** erfolgreich.
+- Die Dataset-Governance- und Review-Tests enthalten die neuen Regressionen; die Readiness-Berichte zeigen weiterhin den bestehenden nicht freigegebenen Korpus und blockieren Training korrekt.
+
+### Isolated Engineering Sandbox
+- Run `46362936976` für den aktuellen Code-HEAD blieb im Status `pending`; er wurde noch nicht gestartet, weil der ältere Sandbox-Run `46362870699` für Commit `c049e4d` weiterhin im Docker-Image-Build als `in_progress` gemeldet wird.
+- Der ältere Run hat seit seinem letzten Statusupdate keine neuen Step-Ergebnisse geliefert. Logs waren über die Actions-Logschnittstelle nicht abrufbar. Das ist ein offener CI-/Runner-Blocker, kein fehlgeschlagener Test und kein Sandbox-Erfolgsnachweis für den neuen Code-HEAD.
+- Ein früherer Sandbox-Erfolg für einen älteren Commit ist kein Ersatz für die aktuelle Prüfung.
+
+### Modell-, Korpus- und Staging-Grenzen
+- Kein Datensatz wurde freigegeben, verändert oder trainiert. Der tatsächliche Draftbestand bleibt bei 65 Records und ca. 2.576 geschätzten Whitespace-Tokens; alle 36 Sprach-/Task-Paare sind in den Metadaten vertreten, aber die Rechte-, Inhalts-, Sprach- und Privacy-Gates bleiben offen. Es gibt weiterhin 0 freigegebene Projekt-Trainingsrecords und keinen eigenen Produktcheckpoint.
+- Die zuletzt dokumentierte read-only Staging-Prüfung bestätigte nur Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, `local_model_status: not_configured` und unauthentifizierten Chat HTTP 401. Keine authentifizierte Modellgenerierung und kein Live-Commit-Abgleich wurden nachgewiesen.
+- Render-Workspace-Auswahl und Freigabe zur geschützten Chat-Routenänderung fehlen weiterhin. Deshalb kein Render-Metadatenzugriff und kein Deploy.
+- Kein OpenAI- oder anderer externer Modellprovider wurde aktiviert. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Den hängenden älteren Sandbox-Docker-Build und den aktuellen Sandbox-Queue-Status erneut prüfen; aktuellen HEAD-Sandbox-Erfolg erst nach tatsächlichem Abschluss dokumentieren.
+2. Review-Workbooks an befugte menschliche Reviewer geben; Review-Namen/Referenzen allein nicht als Identitäts- oder Rechtsnachweis behandeln.
+3. Source-Rights-, Inhalts-, Sprach- und Privacy-Freigaben für alle Trainingsrecords vervollständigen und den konsolidierten Korpus auf mindestens 5 Millionen exakte Tokens des eigenen Tokenizers erweitern.
+4. Erst danach Tokenizer fitten, eigenes Modell trainieren, Checkpoint integrieren und 100-Fälle-Benchmark ausführen.
+5. Für den Live-Pilot bleiben Render-Workspace-Auswahl, gesonderte Zustimmung zur read-only Wissensübergabe in `backend/server.js` und ein bereits freigegebener Staging-Testzugang erforderlich. Nach grünem CI/Sandbox und freigegebenem Modell erst deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
