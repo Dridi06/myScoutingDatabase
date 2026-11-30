@@ -7,11 +7,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
+import io
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
-from messinho_dataset_manifest import load_manifest, sha256_file
+from messinho_dataset_manifest import load_manifest, open_file_snapshot, sha256_file
 from messinho_dataset_schema import (
     ALLOWED_RECORD_FIELDS,
     loads_json_strict,
@@ -33,14 +34,11 @@ class PreparedDataset:
 
 
 def _read_jsonl_documents(
-    path: Path, *, require_source_metadata: bool = False
+    snapshot: BinaryIO, *, require_source_metadata: bool = False
 ) -> list[str]:
-    if not path.is_file():
-        raise FileNotFoundError("dataset file does not exist")
-    if path.stat().st_size > MAX_DATASET_BYTES:
-        raise ValueError("dataset exceeds the 64 MiB preparation limit")
     documents: list[str] = []
-    with path.open("r", encoding="utf-8", errors="strict") as stream:
+    stream = io.TextIOWrapper(snapshot, encoding="utf-8", errors="strict")
+    try:
         for line_number, line in enumerate(stream, start=1):
             if not line.strip():
                 continue
@@ -67,10 +65,11 @@ def _read_jsonl_documents(
             if len(text) > MAX_DOCUMENT_CHARS:
                 raise ValueError(f"record at line {line_number} exceeds the document size limit")
             documents.append(text)
+    finally:
+        stream.detach()
     if len(documents) < 2:
         raise ValueError("at least two non-empty documents are required")
     return documents
-
 
 def prepare_training_dataset(
     manifest_path: str | Path,
@@ -91,14 +90,17 @@ def prepare_training_dataset(
     manifest.assert_trainable()
 
     dataset_file = Path(dataset_path)
-    actual_hash = sha256_file(dataset_file)
-    if actual_hash != manifest.content_sha256:
-        raise ValueError("dataset content hash does not match the approved manifest")
-
-    documents = _read_jsonl_documents(
+    with open_file_snapshot(
         dataset_file,
-        require_source_metadata=manifest.record_level_rights_required,
-    )
+        max_bytes=MAX_DATASET_BYTES,
+        description="training dataset",
+    ) as (snapshot, actual_hash, _dataset_size):
+        if actual_hash != manifest.content_sha256:
+            raise ValueError("dataset content hash does not match the approved manifest")
+        documents = _read_jsonl_documents(
+            snapshot,
+            require_source_metadata=manifest.record_level_rights_required,
+        )
     if len(documents) != manifest.record_count:
         raise ValueError("dataset record count does not match the approved manifest")
     if vocab_size < 259 or vocab_size > model_vocab_size:
