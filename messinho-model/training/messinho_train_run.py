@@ -20,6 +20,13 @@ from messinho_transformer import MessinhoTransformer, ModelConfig
 from messinho_training import TrainingConfig, train_model
 from messinho_checkpoints import verify_checkpoint
 
+MIN_CHAT_CONTEXT_LENGTH = 32
+
+
+def _assert_chat_context(config: ModelConfig) -> None:
+    if config.context_length < MIN_CHAT_CONTEXT_LENGTH:
+        raise ValueError("model_context_too_small_for_chat")
+
 
 def _write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -113,6 +120,7 @@ def run_governed_training(
     approved_manifest.assert_trainable()
     config = model_config or ModelConfig()
     train_config = training_config or TrainingConfig()
+    _assert_chat_context(config)
     prepared = prepare_training_dataset(
         manifest, dataset,
         tokenizer_path=tokenizer_file,

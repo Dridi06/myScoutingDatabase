@@ -79,6 +79,21 @@ class GovernedTrainingRunTests(unittest.TestCase):
                            warmup_steps=1, patience=2, learning_rate=0.01),
         )
 
+    def test_context_below_chat_minimum_blocks_before_training_artifacts(self):
+        _, training_config = self._configs()
+        short_config = ModelConfig(
+            vocab_size=300, context_length=16, n_layers=1,
+            d_model=16, n_heads=2, d_ff=32, dropout=0.0,
+        )
+        with self.assertRaisesRegex(ValueError, "model_context_too_small_for_chat"):
+            run_governed_training(
+                self.dataset, self.manifest, self.tokenizer, self.checkpoint,
+                min_tokens=1, model_config=short_config,
+                training_config=training_config,
+            )
+        self.assertFalse(self.tokenizer.exists())
+        self.assertFalse(self.checkpoint.exists())
+
     def test_pending_rights_block_before_tokenizer_or_checkpoint_creation(self):
         self._write_manifest(RightsStatus.PENDING)
         model_config, training_config = self._configs()
@@ -296,6 +311,21 @@ class GovernedPretrainingRunTests(unittest.TestCase):
                 warmup_steps=1, patience=2, learning_rate=0.01,
             ),
         )
+
+    def test_context_below_chat_minimum_blocks_before_pretraining_artifacts(self):
+        _, training_config = self._configs()
+        short_config = ModelConfig(
+            vocab_size=300, context_length=16, n_layers=1,
+            d_model=16, n_heads=2, d_ff=32, dropout=0.0,
+        )
+        with self.assertRaisesRegex(ValueError, "model_context_too_small_for_chat"):
+            run_governed_pretraining(
+                self.dataset, self.manifest, self.tokenizer, self.checkpoint,
+                min_tokens=1, model_config=short_config,
+                training_config=training_config,
+            )
+        self.assertFalse(self.tokenizer.exists())
+        self.assertFalse(self.checkpoint.exists())
 
     def test_pending_rights_block_before_any_pretraining_artifact(self):
         self._write_manifest(RightsStatus.PENDING)
