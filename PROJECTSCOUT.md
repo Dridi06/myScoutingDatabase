@@ -5233,3 +5233,51 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 
 Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Environment-Änderung.
 
+
+## 204. Benchmark-Eingaben fail-closed validiert und Evaluator-Grenzen geschlossen — 2026-11-30
+
+### Gefundene Fehler
+- _validate_case() prüfte dimension und difficulty direkt mit Set-Mitgliedschaft. Nicht-string JSON-Werte wie Listen oder Objekte konnten dadurch einen ungefangenen TypeError statt einer kontrollierten Validierungsablehnung auslösen.
+- evaluate_benchmark([], {}) konnte eine Division durch null erreichen. Die öffentliche Funktion setzte außerdem voraus, dass nur der Loader ihre Eingaben begrenzt und validiert; direkte Aufrufer konnten eine leere, nicht-listenförmige, fehlerhafte oder übergroße Fallliste übergeben.
+- load_benchmark() prüfte bisher den Pfad mit stat() und öffnete ihn anschließend separat. Ein Pfadwechsel zwischen beiden Operationen war möglich; Symlinks und nicht reguläre Dateien wurden nicht ausdrücklich ausgeschlossen.
+
+### Umsetzung
+- load_benchmark() öffnet den Kandidaten einmal und prüft den geöffneten Dateideskriptor mit fstat(). Nur reguläre Dateien werden akzeptiert; Dateigröße wird auf dem geöffneten Objekt geprüft.
+- Symlinks werden vorab abgewiesen und zusätzlich, sofern die Plattform es unterstützt, durch O_NOFOLLOW verhindert. O_NONBLOCK verhindert, dass ein nicht regulärer FIFO-Pfad vor der Dateitypprüfung den Loader blockiert.
+- dimension und difficulty werden vor der Set-Mitgliedschaft strikt auf String-Typ geprüft. Fehlerhafte JSON-Typen führen damit zu einer klaren ValueError-Ablehnung statt zu einem Laufzeit-Traceback.
+- evaluate_benchmark() akzeptiert nur eine nicht leere Liste mit höchstens MAX_CASES; jeder Fall wird vor dem Scoring validiert. Leere, nicht-listenförmige, ungültige und übergroße Eingaben werden fail-closed zurückgewiesen.
+- Fehlende Modellantworten bleiben fehlgeschlagene Fälle. Die Auswertung ruft weiterhin kein Modell auf, lädt keine Daten und markiert jeden Report für menschliche Prüfung.
+- messinho-model/evaluation/README.md dokumentiert jetzt den Eingabevertrag einschließlich 2-MiB-/500-Fälle-Grenzen. Benchmark v1/v2 bleiben ausschließlich Evaluation und werden nicht zu Trainingsdaten.
+
+### Regressionstests und Commits
+- Code: 4b78e9420ef78debcc2d94a13aa62d58d8940af8.
+- Neue Tests: d9329fe0b4fd9da22a93aefe7760b90c81cd25e7.
+- Evaluation-Dokumentation: a5ef77c6703784725642eff1610025df1e30fe10.
+- Vier neue Regressionstests prüfen nicht-hashbare Dimension-/Difficulty-Werte, Symlink-/Nicht-Datei-Pfade, leere/nicht-listenförmige/ungültige Evaluator-Eingaben sowie die 500-Fälle-Grenze.
+- Der dedizierte From-scratch-Workflow führte den v1-Task-Benchmarktest mit den neuen Fällen aus; die neuen Tests wurden im Job-Log ausdrücklich als ok bestätigt.
+
+### CI-Nachweise für Test-HEAD d9329fe0b4fd9da22a93aefe7760b90c81cd25e7
+- Node Tests Push Run 46410315591 und PR Run 46410322683: completed/success, 1.063/1.063 Tests.
+- Backend Syntax Push Run 46410315692 und PR Run 46410322673: completed/success.
+- Staging Branch CI Push Run 46410315622 und PR Run 46410322932: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build erfolgreich (1.643 Module transformed).
+- Linguistic Context Contract PR Run 46410322925: completed/success, 8 Tests.
+- From-scratch Model Tests Push Run 46410315644: completed/success; Dataset-Governance 54 Tests, Review-Queue/Review-Apply 28 Tests, Tokenizer 15 Tests, Architektur/Training/Checkpoint/Evaluation/Benchmark/Inferenz/Worker 183 Tests. Alle ausgeführten Python-Sub-Suites meldeten OK; die vier neuen Benchmark-Eingabetests sind im 11-Test-Task-Benchmarklauf enthalten.
+- Damit wurden in diesem From-scratch-Lauf 280 Python-Tests erfolgreich ausgeführt. Die separaten PR-/Push-Checks sind ebenfalls terminal grün.
+- Isolated Engineering Sandbox Push Run 46410315595 war bei der letzten Prüfung noch pending. Der vorangehende Sandbox-Run 46410312406 für den Code-Commit 4b78e94 befand sich noch im dedizierten Compiler-Image-Build; ein Sandbox-Erfolg für d9329fe wird nicht behauptet. Die Sandbox ist damit das einzige noch offene technische CI-Artefakt dieses Offline-Evaluationspatches.
+
+### Korpus-, Modell- und Staging-Grenzen
+- Der read-only Dataset-Governance-Audit im selben From-scratch-Lauf bestätigt weiterhin drei Draft-Datasets mit 65 Records und 2.576 geschätzten Whitespace-Tokens gegenüber dem 5-Millionen-Ziel; 0 freigegebene Trainingsrecords. Rechte, Inhalts-, Sprach- und Privacy-Reviews bleiben ausstehend; zwei Draft-Manifeste weisen weiterhin einen Content-Hash-Mismatch auf. Der Audit hat keine Quelldatei verändert.
+- Kein Tokenizer-Fit auf freigegebenem Projektkorpus, kein echtes Training und kein eigener Produktcheckpoint. Die erfolgreichen Modelltests verwenden temporäre synthetische Fixtures.
+- Der letzte dokumentierte read-only Safe-Smoke vor diesem Offline-Evaluationspatch ist Run 46395676508 auf Dokumentations-HEAD be061b6: Health HTTP 200, Datenbank ok, Authentifizierung ready, local_model_status=not_configured; unauthentifizierter Chat HTTP 401, keine Datenbankmutation, authentifizierte Modellgenerierung not_tested. Dieser Smoke ist kein Modell-Chat und kein Render-Live-Commit-Abgleich.
+- Die Änderungen dieses Meilensteins betreffen ausschließlich Offline-Evaluation, Tests und Dokumentation; keine Server-Runtime-Datei wurde geändert. Deshalb kein Render-Deploy und kein wirkungsloser Neustart.
+- Render-Workspace My Workspace (tea-dboagk9srm7s73bdor10) ist in der Workspace-Liste vorhanden, aber nicht ausdrücklich vom Owner bestätigt. Kein Render-Service-Metadatenzugriff und kein Deploy.
+- Die gesonderte Zustimmung zur gezielten read-only Wissensübergabe in backend/server.js fehlt weiterhin. Ein bereits autorisierter authentifizierter Staging-Zugang ist nicht vorhanden.
+- Kein OpenAI-Modell und kein externer Ersatzprovider als Runtime. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+### Nächste sichere Schritte
+1. Den Sandbox-Run 46410315595 bis zum terminalen Ergebnis beobachten; bei Fehlern ausschließlich die konkreten Compiler-/Runner-Logs untersuchen.
+2. Die echten Source-Rights-, Inhalts-, Sprach- und Privacy-Reviews durch befugte Reviewer ermöglichen; keine Drafts automatisch freigeben und Hashes erst nach finaler Prüfung neu bilden.
+3. Erst mit einem ausreichend großen, rechtengeprüften Korpus den eigenen Tokenizer fitten, mindestens 5 Millionen exakte Inhaltstokens nachweisen und das eigene MESSINHO-Modell trainieren.
+4. Danach Checkpoint-/Tokenizer-Integrität prüfen und den 100-Fälle-Benchmark mit echten lokalen Modellantworten ausführen; Referenzantworten bleiben vom Modellprompt getrennt und die Ergebnisse brauchen blinde menschliche Bewertung.
+5. Vor Render-Service-Lesezugriff fehlt weiterhin die ausdrückliche Workspace-Auswahl My Workspace; vor der dynamischen DB-Wissensübergabe fehlt die gezielte Freigabe zur Änderung von backend/server.js.
+6. Staging erst nach grüner CI und aktueller Sandbox, echtem freigegebenem eigenem Modellcheckpoint und autorisiertem Chat-Testzugang deployen. Danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke verifizieren. Production bleibt unangetastet.
