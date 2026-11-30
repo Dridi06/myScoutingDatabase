@@ -416,6 +416,22 @@ def _read_pretraining_records(
     )
 
 
+def _validate_split_options(validation_fraction: float, seed: int) -> None:
+    if type(seed) is not int:
+        raise ValueError("seed must be an integer")
+    if (isinstance(validation_fraction, bool)
+            or type(validation_fraction) not in (int, float)):
+        raise ValueError("validation_fraction must be a finite number")
+    try:
+        finite_fraction = math.isfinite(validation_fraction)
+    except (OverflowError, TypeError, ValueError):
+        finite_fraction = False
+    if not finite_fraction:
+        raise ValueError("validation_fraction must be a finite number")
+    if not 0 < validation_fraction < 1:
+        raise ValueError("validation_fraction must be between zero and one")
+
+
 def _stratified_document_split(
     documents: list[tuple[str, str]],
     *,
@@ -423,8 +439,7 @@ def _stratified_document_split(
     seed: int,
     required_languages: tuple[str, ...],
 ) -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
-    if not 0 < validation_fraction < 1:
-        raise ValueError("validation_fraction must be between zero and one")
+    _validate_split_options(validation_fraction, seed)
     groups: dict[str, list[tuple[int, str, str]]] = {
         language: [] for language in required_languages
     }
@@ -468,6 +483,7 @@ def prepare_pretraining_dataset(
     It requires per-record source rights, content review, native-language review,
     and privacy clearance. It never downloads data or starts training.
     """
+    _validate_split_options(validation_fraction, seed)
     if type(min_tokens) is not int or min_tokens < 1:
         raise ValueError("min_tokens must be a positive integer")
     if (
