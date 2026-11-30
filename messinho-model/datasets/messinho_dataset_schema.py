@@ -33,6 +33,12 @@ REQUIRED_RECORD_FIELDS = (
     "review_status",
     "reviewed_by",
     "review_reference",
+    "language_review_status",
+    "language_reviewed_by",
+    "language_review_reference",
+    "privacy_review_status",
+    "privacy_reviewed_by",
+    "privacy_review_reference",
 )
 REQUIRED_SOURCE_RECORD_FIELDS = (
     "source_dataset_id",
@@ -92,7 +98,15 @@ def record_metadata_errors(record: dict, *, require_source_metadata: bool = Fals
         errors.append("invalid_field:task_category")
     if record.get("review_status") != "approved":
         errors.append("review_not_approved")
-    for field in ("reviewed_by", "review_reference"):
+    if record.get("language_review_status") != "approved":
+        errors.append("language_review_not_approved")
+    if record.get("privacy_review_status") != "cleared":
+        errors.append("privacy_review_not_cleared")
+    for field in (
+        "reviewed_by", "review_reference",
+        "language_reviewed_by", "language_review_reference",
+        "privacy_reviewed_by", "privacy_review_reference",
+    ):
         value = record.get(field)
         if not isinstance(value, str) or not value.strip():
             errors.append(f"invalid_field:{field}")
