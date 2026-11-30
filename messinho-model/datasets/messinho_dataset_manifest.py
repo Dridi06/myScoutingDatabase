@@ -6,14 +6,17 @@ its provenance, license evidence, and content hash are present.
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import MISSING, asdict, dataclass, fields
 from enum import Enum
+import errno
 import hashlib
 import json
 import os
 from pathlib import Path
+import stat
 import tempfile
-from typing import Iterable
+from typing import BinaryIO, Iterable, Iterator
 
 from messinho_dataset_schema import LANGUAGE_PROFILES, loads_json_strict
 
@@ -101,7 +104,109 @@ class DatasetManifest:
             raise PermissionError("personal-data dataset is blocked pending separate review")
 
 
+MAX_MANIFEST_BYTES = 1024 * 1024
+MAX_DATASET_SNAPSHOT_BYTES = 1024 * 1024 * 1024
+SNAPSHOT_MEMORY_LIMIT = 16 * 1024 * 1024
+
+
+def _stat_signature(info: os.stat_result) -> tuple[int, int, int, int, int]:
+    return (
+        info.st_dev,
+        info.st_ino,
+        info.st_size,
+        info.st_mtime_ns,
+        info.st_ctime_ns,
+    )
+
+
+@contextmanager
+def open_file_snapshot(
+    path: str | Path,
+    *,
+    max_bytes: int,
+    description: str = "file",
+) -> Iterator[tuple[BinaryIO, str, int]]:
+    """Yield an immutable read snapshot and its digest from one verified file open.
+
+    The final path component must be a regular, non-symlink file. The bytes are
+    copied once into a bounded spooled temporary file while hashing; callers
+    must parse that snapshot rather than reopening the original path. This
+    binds the content hash and the bytes consumed by a training/audit pipeline.
+    """
+    if type(max_bytes) is not int or max_bytes < 1:
+        raise ValueError("max_bytes must be a positive integer")
+
+    target = Path(path)
+    before = target.lstat()
+    if not stat.S_ISREG(before.st_mode):
+        raise ValueError(f"{description} must be a regular non-symlink file")
+
+    flags = os.O_RDONLY
+    if hasattr(os, "O_CLOEXEC"):
+        flags |= os.O_CLOEXEC
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    try:
+        descriptor = os.open(target, flags)
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise ValueError(f"{description} must not be a symlink") from exc
+        raise
+
+    try:
+        opened = os.fstat(descriptor)
+        if not stat.S_ISREG(opened.st_mode):
+            raise ValueError(f"{description} must be a regular non-symlink file")
+        if (opened.st_dev, opened.st_ino) != (before.st_dev, before.st_ino):
+            raise ValueError(f"{description} changed while being opened")
+        if opened.st_size > max_bytes:
+            raise ValueError(f"{description} exceeds the {max_bytes}-byte limit")
+
+        snapshot = tempfile.SpooledTemporaryFile(
+            max_size=SNAPSHOT_MEMORY_LIMIT, mode="w+b"
+        )
+        try:
+            digest = hashlib.sha256()
+            total = 0
+            source = os.fdopen(descriptor, "rb")
+            descriptor = -1
+            with source:
+                while True:
+                    chunk = source.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > max_bytes:
+                        raise ValueError(
+                            f"{description} exceeds the {max_bytes}-byte limit"
+                        )
+                    snapshot.write(chunk)
+                    digest.update(chunk)
+
+                after = os.fstat(source.fileno())
+                if _stat_signature(opened) != _stat_signature(after):
+                    raise ValueError(f"{description} changed while being read")
+                if total != opened.st_size:
+                    raise ValueError(f"{description} size changed while being read")
+
+            snapshot.seek(0)
+            yield snapshot, digest.hexdigest(), total
+        finally:
+            snapshot.close()
+    finally:
+        if descriptor >= 0:
+            os.close(descriptor)
+
+
 def sha256_file(path: str | Path) -> str:
+    with open_file_snapshot(
+        path,
+        max_bytes=MAX_DATASET_SNAPSHOT_BYTES,
+        description="file",
+    ) as (_snapshot, digest, _size):
+        return digest
+
+
     digest = hashlib.sha256()
     with Path(path).open("rb") as stream:
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
@@ -170,7 +275,13 @@ def save_manifest(
 
 
 def load_manifest(path: str | Path) -> DatasetManifest:
-    data = loads_json_strict(Path(path).read_text(encoding="utf-8"))
+    with open_file_snapshot(
+        path,
+        max_bytes=MAX_MANIFEST_BYTES,
+        description="dataset manifest",
+    ) as (snapshot, _digest, _size):
+        payload = snapshot.read().decode("utf-8", errors="strict")
+    data = loads_json_strict(payload)
     if not isinstance(data, dict):
         raise ValueError("dataset manifest must be a JSON object")
 
