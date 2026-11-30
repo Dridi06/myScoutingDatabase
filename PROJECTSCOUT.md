@@ -5710,3 +5710,48 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Ressourcen nach Baseline: 138.903.552 Bytes von 3.221.225.472 Bytes, 3 von 128 Prozessen.
 - Abgrenzung: Dieser Sandbox-Lauf basiert auf f5ff63e und enthält den späteren Node-only Privacy-Frame-Fix aus ad02d98 nicht. Der spätere Fix wurde separat durch 1.065/1.065 Node-Tests, Backend-Syntax und Staging Branch CI erfolgreich geprüft. Ein zusätzlicher Sandbox-Lauf auf ad02d98 ist weiterhin in_progress beim Build des Compiler-Images und wird nicht als abgeschlossen gewertet.
 - Kein Render-Deploy, keine Live-Commit-Verifikation und kein authentifizierter Chat-Smoke. Das Sandbox-Ergebnis ist ausschließlich ein Toolchain-/Engineering-Memory-Nachweis.
+
+
+## 213. Training-Config, Checkpoint-Lifecycle und Benchmark-Load fail-closed absichern — 2026-11-30
+
+### Gefundene Lücken
+- `TrainingConfig.validate()` prüfte bisher überwiegend nur Wertevergleiche. Boolean-Werte, falsche Ganzzahltypen und nicht-endliche Hyperparameter wie NaN/Infinity konnten dadurch unkontrolliert bis in Scheduler, Optimizer oder `range()` gelangen.
+- Die generische Dokumentaufteilung und die mehrsprachige Pretraining-Aufteilung prüften Seed-/Fraction-Typen nicht vollständig. Die Pretraining-Optionen wurden teilweise erst nach dem Einlesen des Korpus ausgewertet.
+- Der lokale Scratch-Worker akzeptierte ein integritätsgeprüftes, aber untrainiertes Checkpoint-Artefakt mit Schritt 0. Das war im bisherigen Subprozess-Smoke-Test sichtbar: Die Test-Fixture verwendete zufällig initialisierte Gewichte und der Worker führte trotzdem Inferenz aus.
+- Auch der Live-Dialog-Benchmark prüfte bisher nur Checkpoint-Integrität und Tokenizer-Hash, nicht den abgeschlossenen Trainingsstatus.
+
+### Umsetzung
+- `TrainingConfig.validate()` prüft Ganzzahlfelder mit exakter Typprüfung, akzeptiert nur den von PyTorch unterstützten Seed-Bereich und weist NaN, Infinity, übergroße numerische Werte sowie ungültige Optimizer-/Schedulerwerte zurück.
+- `split_documents()` prüft Seed und Validation Fraction vor dem Split. Die mehrsprachige Pretraining-Pipeline validiert dieselben Optionen vor Manifest-/Dataset-Reads; der interne stratified split verwendet denselben Vertrag.
+- Trainings-Checkpoints tragen jetzt `extra_metadata.training_status`: reguläre Zwischenstände sind `in_progress`; nach regulärem Ende oder Early Stopping wird ein abschließender Checkpoint mit `completed` veröffentlicht. Ein abgebrochener Lauf hinterlässt damit keinen als fertig markierten Zwischenstand.
+- Ein abgeschlossener Checkpoint darf nur mit endlichem, nicht-negativem Best-Validation-Loss geschrieben werden.
+- `validate_completed_training_checkpoint()` zentralisiert die Provenienzprüfung: positiver Trainingsschritt, Schritt nicht größer als `max_steps`, vollständige TrainingConfig-Feldmenge, `training_status=completed` und endlicher Best-Validation-Loss.
+- Scratch-Worker und Live-Benchmark verwenden denselben Checkpoint-Vertrag. Nicht trainierte, unterbrochene, unvollständige oder ungültig markierte Artefakte werden vor Generierung/Evaluation abgewiesen.
+- Der Worker-Integrationstest verwendet jetzt einen kleinen, ausdrücklich synthetischen 2-Step-Trainingslauf. Ein separater Regressionstest belegt, dass ein Step-0-/untrainiertes Artefakt mit `scratch_checkpoint_not_trained` abgewiesen wird. Das ist ausschließlich Testmaterial, kein Produktcheckpoint und kein Projekttraining.
+
+### Regressionen und Testergebnisse
+- Neue Tests decken Boolean-/Float-Ganzzahlfelder, NaN/Infinity, extrem große numerische Werte, ungültige Split-Seeds, ungültige mehrsprachige Validation Fractions, unvollständige Checkpoint-Metadaten und den Worker-Block für untrainierte Checkpoints ab.
+- From-scratch-Modelltests Run 46471606797 auf Code-HEAD 7f4adea: completed/success. Architektur-/Trainings-/Checkpoint-/Evaluation-/Inferenz-/Worker-Tests: 200; Dataset-Governance-/Review-Tests: 90; Tokenizer-Tests: 17.
+- Governed Pretraining Run 46471606747 auf 7f4adea: completed/success, 72 Tests.
+- Node Tests Run 46471606766: completed/success, 1.065 Tests.
+- Backend Syntax Run 46471606866: completed/success.
+- Staging Branch CI Run 46471606781: completed/success, einschließlich Backend-Regression und Vite-Production-Build.
+- PR Node Tests Run 46471617942, PR Staging Branch CI Run 46471617445 und PR Backend Syntax Run 46471618098: completed/success.
+- Linguistic Context Python Contract Run 46471617839: completed/success.
+- Die nachfolgende gemeinsame Provenienzprüfung für Worker und Live-Benchmark wurde danach in den Commits 32159777, a6d7a56d, 0cf6f3c9, ba73e8dd, 4e879c40 und ef8fc202 ergänzt. Die vollständige CI für den aktuellen Dokumentations-/Code-HEAD ef8fc202 ist zum Zeitpunkt dieses Eintrags noch queued/in_progress; diese Läufe werden nicht vorweggenommen.
+- Isolated Engineering Sandbox Run 46471607319 auf 7f4adea bleibt beim Build des dedizierten Compiler-Images in_progress. Der Sandbox-Lauf 46472222314 für ef8fc202 ist pending. Kein Sandbox-Ergebnis wird als bestanden ausgegeben, bevor der exakte Lauf terminal erfolgreich ist.
+- Zwischenläufe 46470647279 sowie 46471442081/46471447908 schlugen wegen zwischenzeitlich nicht synchroner Test-Fixtures fehl: zunächst wurde ein von PyTorch unterstützter negativer Seed fälschlich als ungültig erwartet; danach erwartete ein alter Worker-Test noch Inferenz aus einem untrainierten Step-0-Artefakt. Beide Ursachen wurden korrigiert; die nachfolgenden vollständigen Läufe auf 7f4adea bestanden.
+
+### Staging, Daten und Sicherheitsgrenzen
+- Letzter dokumentierter Staging Safe-Smoke Run 46466006915 auf dem vorherigen Runtime-/Dokumentationsstand e3a1fb7: Health HTTP 200, Datenbank ok, Authentifizierung ready, `local_model_status=not_configured`, unauthentifizierter Chat HTTP 401, keine Datenmutation; authentifizierte Modellgenerierung nicht getestet.
+- Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Die aktuellen Änderungen betreffen ausschließlich Trainingskonfiguration, Checkpoint-/Inferenz-/Evaluierungs-Code und Tests; der Staging-Service wurde nicht verändert.
+- Korpusstand unverändert: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 strukturelle Sprach-/Task-Paare, null freigegebene Trainingsrecords und kein eigener Produktcheckpoint. Es wurde kein Projekttraining gestartet.
+- Keine Rechte-, Inhalts-, Sprach- oder Privacy-Freigabe wurde erfunden. Keine Datensatzdatei, kein Manifest und kein Freigabestatus wurde mutiert.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+- Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime. Die normale Dialogroute bleibt auf MESSINHOs eigenen Scratch-Worker begrenzt; externe Quellensuche ist davon getrennt und kein Modell-Fallback.
+
+### Nächste Schritte
+1. CI und Sandbox auf dem aktuellen HEAD ef8fc202 vollständig abschließen und Ergebnisse in einem Follow-up ergänzen.
+2. Weiterhin nur den eigenen Scratch-Checkpoint für Worker und Live-Benchmark akzeptieren, sobald ein tatsächlich freigegebener Korpus trainiert wurde.
+3. Rechte-/Provenienzfreigabe sowie menschliche Inhalts-, Sprach- und Privacy-Reviews abwarten; erst danach den exakten 5-Millionen-Tokenizer-Token-Gate ausführen.
+4. 100-Fälle-Benchmark mit dem echten eigenen Modell bestehen, bevor irgendein Staging-Deploy freigegeben wird.
