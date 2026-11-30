@@ -5477,3 +5477,35 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Die vier verfügbaren PR-Workflow-Jobs auf dem Code-/Testcommit `cf4784d` sind terminal `completed/success` (Node, Backend-Syntax/npm test, Staging-Branch-CI/Vite-Build und Linguistic Context Contract).
 - Für den nachfolgenden Import-Cleanup- und Dokumentationsstand ist kein eigener PR-Workflow-Lauf sichtbar. Ein Python-From-scratch-/Governed-Pretraining-Ergebnis und ein neuer Isolated-Sandbox-Nachweis für den Snapshot-Code sind nicht verifiziert.
 - Kein Render-Deploy, kein Live-Commit-Abgleich und kein neuer Health-/Chat-Smoke. Die Änderung betrifft keine Backend-Runtime. Der Pilot bleibt wegen fehlendem freigegebenem Trainingskorpus und eigenem Produktcheckpoint nicht abnahmefähig.
+
+
+## 209. Snapshot-Grenze: In-place-Dateimutation während des Kopierens regressionssicher abfangen — 2026-11-30
+
+### Ausgangspunkt
+- Ausgangs-HEAD: `e74a4dfb424dc02944c8aa86b73e55eddfe3b3b1` (Dokumentations-Follow-up zu Meilenstein 208).
+- Der bisherige Snapshot-Test deckte den Austausch des Dateipfads nach Erstellung des Snapshots ab. Die zusätzliche Gegenprobe für eine Änderung desselben geöffneten Inodes während des Kopiervorgangs fehlte.
+
+### Änderung
+- In `messinho-model/datasets/test_messinho_dataset_manifest.py` wurde ein Regressionstest ergänzt, der den von `open_file_snapshot()` geöffneten Stream kontrolliert umschließt.
+- Nach dem ersten Lesezugriff verändert der Test die Quelldatei in-place, ohne den Pfad auszutauschen. Der Snapshot-Helper muss die geänderte `fstat()`-Signatur erkennen und mit `ValueError` abbrechen, bevor er einen Snapshot an den Aufrufer ausgibt.
+- Die Test-Fixture ist vollständig temporär und synthetisch. Kein Projekt-Dataset, Manifest, Review-Nachweis oder Modellartefakt wird verändert.
+- Die Implementierung von `open_file_snapshot()` wurde in diesem Schritt nicht geändert; der Test sichert das bereits vorgesehene Verhalten gegen spätere Regressionen ab.
+
+### Commit und CI-Grenze
+- Regressionstest-Commit: `ef819430fb742e531b80d17d32f3c2d650de033f`.
+- Durch den Push auf `feature/messinho-conversation-engine` werden die Pfadfilter von `.github/workflows/messinho-model-tests.yml` und `.github/workflows/messinho-governed-pretraining.yml` erfüllt.
+- Zum Zeitpunkt dieses Eintrags liegt noch kein terminaler, für diesen Commit verifizierter Python-Workflow-Nachweis vor. Der Test wird daher nicht als bestanden gemeldet; CI bleibt bis zur Auswertung offen.
+- Ein lokaler Testlauf war in dieser Ausführungsumgebung nicht möglich, da kein Netzwerkzugriff für einen Repository-Checkout verfügbar ist. Die GitHub-Änderung ist gespeichert; ein erfolgreicher CI-Lauf muss separat anhand des konkreten Workflow-Runs bestätigt werden.
+
+### Pilot- und Sicherheitsstatus
+- Kein Render-Deploy, kein Render-Workspace-Zugriff und kein Live-Commit-Abgleich.
+- Kein Supabase-Zugriff oder -Schemaeingriff, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Environment-Änderung.
+- Kein Training, kein Tokenizer-Fit, kein Produktcheckpoint und kein externer Modellprovider als Runtime.
+- Der zuletzt dokumentierte Datenstatus bleibt 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens und null freigegebene Trainingsrecords. Rechte-, Inhalts-, Sprach- und Privacy-Reviews bleiben offen.
+- Staging bleibt ohne eigenes Modell nicht abnahmefähig; Production bleibt unangetastet.
+
+### Nächste Schritte
+1. Die Python-From-scratch- und Governed-Pretraining-Workflow-Ergebnisse für den Regressionstest-Commit kontrollieren; nur terminale grüne Jobs als bestanden dokumentieren.
+2. Bei einem Fehler den konkreten Test-/Runner-Fehler untersuchen und gezielt korrigieren.
+3. Bis echte Rechte- und menschliche Review-Freigaben vorliegen, keine Projekt-Daten trainieren oder freigeben.
+4. Erst mit freigegebenem Korpus, eigenem Tokenizer-Fit, trainiertem und verifiziertem Checkpoint sowie vollständig grüner CI den 100-Fälle-Benchmark und danach die autorisierte Staging-Abnahme vorbereiten.
