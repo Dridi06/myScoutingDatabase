@@ -4620,7 +4620,7 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 ## 191. Aktueller Pilot-Gate-Checkpoint und verbindliche Runtime-Zielsetzung — 2026-11-30
 
 ### Branch- und CI-Abgleich
-- Aktueller Branch-HEAD: `a8451d8f31c2e1432addbf1e53ceb9df40d8425c`; der vorherige dokumentierte Checkpoint aus Abschnitt 190 wurde damit ohne Rücksprung fortgesetzt.
+- Letzter geprüfter Code-HEAD: `a8451d8f31c2e1432addbf1e53ceb9df40d8425c`; darauf sind die unten genannten Push- und PR-CI-Läufe vollständig grün. Aktueller Branch-HEAD nach diesem Dokumentationsupdate: `915bffdaf760281099cf9fe6476b00a6d565f6b5` (ausschließlich `PROJECTSCOUT.md` geändert; kein eigener Workflow-Lauf für diesen reinen Dokumentationscommit liegt vor).
 - Push Node Tests Run `46331619942`, Job `141562534966`: completed/success; **1.062/1.062 Tests bestanden**, 0 fehlgeschlagen, 0 übersprungen.
 - Push Backend Syntax Run `46331619976`, Job `141562535008`: completed/success.
 - Push Staging Branch CI Run `46331620041`, Job `141562535430`: completed/success; Regression Suite und Vite-Production-Build bestanden.
