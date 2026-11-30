@@ -60,6 +60,7 @@ import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 import { generateMessinhoNaturalConversationReply } from './messinho-natural-conversation.js';
 import { buildMessinhoScratchLinguisticContext } from './messinho-scratch-context-adapter.js';
 import { generateMessinhoScratchReply, inspectMessinhoScratchArtifacts } from './messinho-scratch-runtime-bridge.js';
+import { generateMessinhoLanguageReply } from './messinho-language-runtime.js';
 import { buildMessinhoDialogueState, buildMessinhoSafeDialogueHistory } from './messinho-dialogue-engine.js';
 import { buildMessinhoDialogueAdaptationContext } from './messinho-dialogue-adaptation.js';
 import { buildMessinhoConversationContinuityContext } from './messinho-conversation-continuity.js';
@@ -2537,7 +2538,7 @@ app.post('/api/agent/chat',agentChatLimiter,async(req,res)=>{
         {role:'user',content:interpretedMessage}
       ];
       const scratchContext=buildMessinhoScratchLinguisticContext(interpretedMessage,history,profile.role);
-      const localReply=await generateMessinhoScratchReply({messages:scratchMessages,linguisticContext:scratchContext,maxNewTokens:128,timeoutMs:45000});
+      const localReply=await generateMessinhoLanguageReply({messages:scratchMessages,linguisticContext:scratchContext,maxNewTokens:128,timeoutMs:45000,env:process.env});
       if(localReply.status==='completed'&&typeof localReply.content==='string'&&localReply.content.trim()){
         return respond({
           reply:localReply.content.trim(),intent:'conversation_local_model',items:[],
