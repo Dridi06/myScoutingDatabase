@@ -6,7 +6,11 @@ Learned merge tokens are appended deterministically from a supplied corpus.
 """
 from __future__ import annotations
 
+import errno
 import json
+import os
+import stat
+import tempfile
 from collections import Counter
 from pathlib import Path
 from typing import Iterable
@@ -195,23 +199,98 @@ class MessinhoTokenizer:
             "merges": [list(pair) for pair in self.merges],
         }
 
-    def save(self, path: str | Path) -> None:
+    def save(self, path: str | Path, *, overwrite: bool = False) -> None:
+        """Persist a tokenizer atomically without replacing an artifact by default.
+
+        overwrite=True explicitly replaces the directory entry itself. If the
+        existing target is a symlink, os.replace replaces that link rather than
+        following it to the referenced file.
+        """
+        if type(overwrite) is not bool:
+            raise ValueError("overwrite must be a boolean")
         target = Path(path)
         payload = json.dumps(self.to_dict(), ensure_ascii=False, indent=2) + "\n"
-        if len(payload.encode("utf-8")) > MAX_TOKENIZER_FILE_BYTES:
+        encoded = payload.encode("utf-8")
+        if len(encoded) > MAX_TOKENIZER_FILE_BYTES:
             raise ValueError("Tokenizer serialization exceeds the file size limit")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(payload, encoding="utf-8")
+
+        fd, temp_name = tempfile.mkstemp(
+            prefix=target.name + ".", suffix=".tmp", dir=str(target.parent)
+        )
+        try:
+            with os.fdopen(fd, "wb") as stream:
+                stream.write(encoded)
+                stream.flush()
+                os.fsync(stream.fileno())
+            if overwrite:
+                os.replace(temp_name, target)
+            else:
+                # A same-directory hard link installs the completed inode
+                # atomically and fails if any entry already occupies target,
+                # including a dangling symlink or a file created concurrently.
+                os.link(temp_name, target)
+                os.unlink(temp_name)
+
+            try:
+                directory_fd = os.open(
+                    str(target.parent),
+                    os.O_RDONLY | getattr(os, "O_DIRECTORY", 0),
+                )
+            except OSError:
+                directory_fd = None
+            if directory_fd is not None:
+                try:
+                    os.fsync(directory_fd)
+                except OSError:
+                    pass
+                finally:
+                    os.close(directory_fd)
+        finally:
+            try:
+                os.unlink(temp_name)
+            except FileNotFoundError:
+                pass
 
     @classmethod
     def load(cls, path: str | Path) -> "MessinhoTokenizer":
         target = Path(path)
-        if not target.is_file():
-            raise FileNotFoundError("Tokenizer file does not exist")
-        if target.stat().st_size > MAX_TOKENIZER_FILE_BYTES:
+        try:
+            target_mode = target.lstat().st_mode
+        except FileNotFoundError as exc:
+            raise FileNotFoundError("Tokenizer file does not exist") from exc
+        if not stat.S_ISREG(target_mode):
+            raise ValueError("Tokenizer file must be a regular non-symlink file")
+
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+        try:
+            descriptor = os.open(str(target), flags)
+        except OSError as exc:
+            if exc.errno == errno.ELOOP:
+                raise ValueError(
+                    "Tokenizer file must be a regular non-symlink file"
+                ) from exc
+            raise
+        try:
+            file_stat = os.fstat(descriptor)
+            if not stat.S_ISREG(file_stat.st_mode):
+                raise ValueError("Tokenizer file must be a regular non-symlink file")
+            if file_stat.st_size > MAX_TOKENIZER_FILE_BYTES:
+                raise ValueError("Tokenizer file exceeds the size limit")
+            with os.fdopen(descriptor, "rb") as stream:
+                descriptor = -1
+                raw_payload = stream.read(MAX_TOKENIZER_FILE_BYTES + 1)
+        finally:
+            if descriptor >= 0:
+                os.close(descriptor)
+        if len(raw_payload) > MAX_TOKENIZER_FILE_BYTES:
             raise ValueError("Tokenizer file exceeds the size limit")
+        try:
+            text_payload = raw_payload.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError("Tokenizer file must contain valid UTF-8") from exc
         data = json.loads(
-            target.read_text(encoding="utf-8"),
+            text_payload,
             object_pairs_hook=_unique_json_object,
         )
         expected_fields = {
