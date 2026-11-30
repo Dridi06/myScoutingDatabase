@@ -287,7 +287,7 @@ class GovernedPretrainingRunTests(unittest.TestCase):
     def _configs(self):
         return (
             ModelConfig(
-                vocab_size=300, context_length=16, n_layers=1,
+                vocab_size=300, context_length=32, n_layers=1,
                 d_model=16, n_heads=2, d_ff=32, dropout=0.0,
             ),
             TrainingConfig(
