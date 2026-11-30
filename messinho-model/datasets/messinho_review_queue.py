@@ -180,7 +180,7 @@ def write_csv(
     )
 
     if output is None:
-        writer = csv.DictWriter(sys.stdout, fieldnames=FIELDS, lineterminator="\\n")
+        writer = csv.DictWriter(sys.stdout, fieldnames=FIELDS, lineterminator="\n")
         writer.writeheader()
         writer.writerows(safe_rows)
         return
@@ -212,7 +212,7 @@ def write_csv(
         ) as stream:
             temporary_path = Path(stream.name)
             os.chmod(temporary_path, 0o600)
-            writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\\n")
+            writer = csv.DictWriter(stream, fieldnames=FIELDS, lineterminator="\n")
             writer.writeheader()
             writer.writerows(safe_rows)
             stream.flush()
