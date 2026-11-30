@@ -3,7 +3,7 @@
  * It fails closed unless an explicit, integrity-checked checkpoint and tokenizer exist.
  */
 import { spawn as nodeSpawn } from 'node:child_process';
-import { stat as nodeStat } from 'node:fs/promises';
+import { lstat as nodeLstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -21,7 +21,7 @@ function resolveArtifactPath(value) {
 }
 
 /** Presence only; integrity and model configuration are verified by the worker on inference. */
-export async function inspectMessinhoScratchArtifacts({ env = process.env, statImpl = nodeStat } = {}) {
+export async function inspectMessinhoScratchArtifacts({ env = process.env, statImpl = nodeLstat } = {}) {
   const checkpoint = boundedText(env.MESSINHO_SCRATCH_CHECKPOINT, 1000).trim();
   const tokenizer = boundedText(env.MESSINHO_SCRATCH_TOKENIZER, 1000).trim();
   if (!checkpoint || !tokenizer) return { status: 'not_configured', artifacts_present: false };
