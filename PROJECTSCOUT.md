@@ -4868,3 +4868,61 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 4. Danach kontrollierte Tokenizer-Fit-/Trainingsläufe, Checkpoint-Integritätsprüfung und vollständigen 100-Fälle-Benchmark ausführen.
 5. Die gesonderte Zustimmung zur read-only Wissensübergabe in `backend/server.js`, die ausdrückliche Render-Workspace-Auswahl und ein bereits freigegebener Staging-Testzugang bleiben Voraussetzungen für den späteren Live-Pilot.
 6. Erst bei erfüllten Modell-, Qualitäts-, CI-, Sandbox- und Zugriffsfreigaben Staging deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
+
+
+## 197. Sicherer Round-trip für menschliche Review-Workbooks — 2026-11-30
+
+### Anlass und behobene Prozesslücke
+- Die deterministische CSV-Review-Queue exportierte bereits Record-IDs, SHA-256-Hashes und getrennte Inhalts-, Sprach-, Privacy- und Source-Rights-Felder. Es gab aber keinen kontrollierten Rückweg, um menschlich ausgefüllte Reviews sicher auf einen neuen Dataset-Kandidaten zu übertragen.
+- Eine manuelle JSONL-Bearbeitung hätte Text, Metadaten oder Provenienz unbeabsichtigt verändern können. Außerdem konnte eine bereits veraltete CSV-Arbeitsmappe nicht zuverlässig gegen den aktuellen Quellbestand geprüft werden.
+
+### Umsetzung
+- Neue Komponente messinho-model/datasets/messinho_review_apply.py.
+- Standardmodus ist ausschließlich read-only: validate_review_worksheet() prüft die Arbeitsmappe, gibt einen Bericht und einen in-memory Kandidaten zurück, schreibt aber keine Datei.
+- Ein separater JSONL-Kandidat darf nur mit explizitem --apply --output <neuer-pfad> geschrieben werden. Das Original-JSONL und das Manifest werden niemals überschrieben oder verändert. Existierende Ausgabedateien, Symlinks und derselbe Pfad wie die Quelle werden abgewiesen; der neue Output wird mit exklusiver Dateierstellung ohne Clobber angelegt.
+- Jede CSV-Zeile wird an die exakte Quellversion gebunden: Record-ID, kanonischer Record-SHA-256, Text-SHA-256, Hash-Algorithmus, Quellpfad, physische Zeilennummer, Sprachprofil, Task-Kategorie, Textdarstellung und sämtliche Provenienzspalten müssen unverändert sein.
+- Der Importer verlangt jeden Quellrecord genau einmal. Fehlende, doppelte, unbekannte, veraltete oder bearbeitete Identitäten sowie fehlende/zusätzliche CSV-Spalten werden fail-closed abgewiesen.
+- Reviewstatus sind auf definierte Werte begrenzt. Ein abgeschlossener Inhalts-, Sprach-, Privacy- oder Source-Rights-Review benötigt Reviewer, Referenz und einen ISO-8601-Zeitstempel mit Zeitzone. Teilweise Evidence-Sätze und zeitzonenlose Zeitangaben werden abgewiesen.
+- Ein Record-Level-Source-Rights-Review setzt vollständige, bereits vorhandene Provenienz voraus. approved akzeptiert ausschließlich genau eine Lizenz aus der bestehenden engen SPDX-Allowlist. Lizenz-, URI-, Attribution- und sonstige Provenienzwerte können über die Review-CSV nicht geändert werden.
+- Das Dataset-Schema erlaubt jetzt optionale Review-Zeitstempel, Ergebnisse und Notizen als nachvollziehbare Audit-Metadaten. Die eigentlichen Trainings-Gates für Inhaltsfreigabe, Sprachfreigabe, Privacy-Clearance und Rechte bleiben unverändert streng.
+- Der Round-trip verarbeitet bewusst jeweils ein Dataset pro Arbeitsmappe und erzeugt einen getrennten Kandidaten. Dataset-Manifeste und Rechteprüfungen bleiben voneinander unabhängig.
+
+### Grenzen und Datenschutz
+- Die Komponente wurde ausschließlich mit temporären synthetischen Testdaten geprüft. Keine der 65 echten Projekt-Draftzeilen wurde importiert, geändert, freigegeben oder neu gehasht.
+- Reviewer-Namen und Referenzen aus einer CSV sind menschlich eingegebene Audit-Metadaten, keine kryptografische Identitätsprüfung und kein unabhängiges Rechtsgutachten.
+- --apply genehmigt weder das Dataset-Manifest noch dessen Quelle, aktualisiert keinen Manifest-Hash und Recordcount, erklärt den Korpus nicht für trainierbar und startet weder Tokenizer-Fit noch Training. Die Owner-Rechtefreigabe, echte Sprach-/Inhalts-/Privacy-Reviews und der vollständige Readiness-Audit bleiben separate Voraussetzungen.
+- Die Dokumentation beschreibt die Bedienung und die Trennung der Freigaben in messinho-model/datasets/README.md.
+
+### CI-Nachweise für Code-HEAD c086fb2c8699b74c05f12b87ccd53ac43b706799
+- Dataset-Governance-Job 141648375543: 49 Manifest-/Corpus-/Collection-Tests und 25 Review-Queue-/Review-Apply-Tests bestanden.
+- Tokenizer-Job 141648375241: 9 Tests bestanden.
+- Architektur-/Inference-/Training-/Benchmark-Job 141648375564: 173 Tests bestanden, darunter Transformer/Sizing, synthetische Training-Pipelines, Checkpoint-Integrität, 100-Fälle-Benchmark-v2, Live-Checkpoint-Harness, Chat-Protokoll und lokaler Scratch-Worker.
+- Governed Pretraining Job 141648375922: 66 Tests bestanden.
+- Linguistic Context Contract Run 46358606715, Job 141648400041: 8 Tests bestanden.
+- Node Tests Run 46358606708, Job 141648399865: 1.062/1.062 bestanden.
+- Backend Syntax Run 46358606698, Job 141648399700: completed/success.
+- Staging Branch CI Run 46358606721, Job 141648455985: completed/success; Regression-Suite und Vite-Production-Build bestanden.
+- Insgesamt auf diesem Code-HEAD: 330 Python-Tests und 1.062 Node-Tests erfolgreich.
+- Ein Zwischenlauf auf Commit 3a37725cbee3d45e44e0b811921277466fbe54f3 deckte eine veraltete Testassertion auf, nachdem die Source-Rights-Fehlermeldung bewusst verschärft worden war. Die Assertion wurde auf den neuen, präziseren Fehlercode angepasst; der vollständige Modelltestlauf auf c086fb2 war anschließend erfolgreich.
+- Isolated Engineering Sandbox Run 46358598876 war beim Erstellen dieses Checkpoints noch im Build-Schritt des dedizierten Compiler-Images; Baseline-/Candidate-Ausführung war noch nicht gestartet. Er wird nicht als bestanden gewertet. Kein Staging-Evidence-Callback wurde durch einen Push-Lauf ausgeführt.
+
+### Tatsächlicher Korpus-, Modell- und Runtime-Stand
+- Unverändert 65 Projekt-Draftrecords mit ungefähr 2.576 geschätzten Whitespace-Tokens; alle 36 Sprach-/Task-Paare sind in den Draft-Metadaten vertreten.
+- Weiterhin 0 freigegebene Projekt-Trainingsrecords, kein echter Tokenizer-Fit auf freigegebenen Projektdaten, kein freigegebener eigener MESSINHO-Checkpoint und kein Produktkorpus-Training.
+- Der eigene Scratch-Worker bleibt lokal und ohne Netzwerk-/Provider-Fallback implementiert. Die neue Review-Komponente aktiviert keinen externen Modellprovider; OpenAI und andere gehostete Modell-Runtimes bleiben ausgeschlossen.
+- Erfolgreiche CI-Worker-/Trainingstests verwenden weiterhin ausschließlich temporäre synthetische Fixtures und sind kein Produktmodell-Nachweis.
+
+### Staging- und Sicherheitsstatus
+- Kein Render-Workspace wurde ausdrücklich bestätigt; deshalb kein Render-Service-Metadatenzugriff, kein Ressourcen-/Live-Commit-Abgleich und kein Deploy.
+- Die geschützte Chat-Route backend/server.js blieb unverändert. Die gesonderte Zustimmung zur read-only Übergabe bereits rechtegeprüfter Wissensquellen an Cognitive Router und Natural Composer fehlt weiterhin.
+- Ein bereits freigegebener authentifizierter Staging-Testzugang ist nicht vorhanden. Ein unauthentifizierter 401-Test ist kein Modell-Chat-Nachweis.
+- Die letzte dokumentierte Staging-Prüfung bleibt der Safe-Smoke aus Abschnitt 196: Health HTTP 200, Datenbank ok, Auth ready, lokales Modell not_configured, unauthentifizierter Chat HTTP 401. Kein authentifizierter Modellaufruf und kein Live-Commit-Nachweis.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung, kein Render-Deploy und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Isolated Engineering Sandbox für den aktuellen Code-HEAD vollständig abschließen; ein fehlgeschlagenes Ergebnis nur anhand der konkreten Logs korrigieren.
+2. Review-CSV je Dataset an fachkundige menschliche Reviewer geben; nach Abschluss den neuen Kandidaten read-only validieren und erst nach gesonderter Owner-Prüfung in einen freizugebenden Dataset-/Manifest-Stand überführen.
+3. Rechte-/Provenienzfreigabe sowie echte Sprach-, Inhalts- und Privacy-Reviews für alle verwendeten Records; anschließend ausreichend großen Korpus mit mindestens 5 Millionen exakten Tokens des eigenen Tokenizers aufbauen und alle sechs Sprachprofile sowie 36 Sprach-/Task-Paare erneut prüfen.
+4. Danach eigenen Tokenizer fitten, eigenes MESSINHO-Modell trainieren, Checkpoint/Tokenizer-Integrität prüfen und den vollständigen 100-Fälle-Benchmark auf einem echten Projektcheckpoint ausführen.
+5. Für den Live-Pilot bleiben die ausdrückliche Render-Workspace-Auswahl, die Zustimmung zur gezielten read-only Wissensübergabe in backend/server.js und ein bereits freigegebener authentifizierter Staging-Testzugang erforderlich.
+6. Erst nach grüner CI und Sandbox, freigegebenem eigenen Checkpoint und geklärten Zugriffsfreigaben Staging deployen; danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
