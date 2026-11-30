@@ -17,6 +17,17 @@ export async function generateMessinhoLanguageReply({
   const selected = String(env?.MESSINHO_LANGUAGE_MODEL || 'messinho-scratch').trim().toLowerCase();
 
   if (selected === 'qwen3.8-cloudflare') {
+    const hardstop = String(env?.MESSINHO_CLOUDFLARE_COST_HARDSTOP ?? 'true').trim().toLowerCase() !== 'false';
+    const freeTierConfirmed = String(env?.MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED ?? '').trim().toLowerCase() === 'true';
+    if (hardstop || !freeTierConfirmed) {
+      return {
+        status: 'unavailable', content: null,
+        error_code: hardstop ? 'qwen_cloudflare_cost_hardstop_active' : 'qwen_cloudflare_free_tier_not_confirmed',
+        engine: 'qwen3.8-cloudflare', provider: 'cloudflare-workers-ai',
+        model: '@cf/qwen/qwen3.8-27b', runtime: 'remote-cloudflare-rest',
+        model_origin: 'hosted_open_weight_inference', provider_independent: true
+      };
+    }
     try {
       const result = await cloudflareQwenReplyImpl({ messages, maxNewTokens, env });
       return {
