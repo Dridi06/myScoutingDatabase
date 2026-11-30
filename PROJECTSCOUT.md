@@ -5872,3 +5872,22 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 3. Den durch diesen Dokumentationscheckpoint ausgelösten read-only Staging Safe-Smoke auswerten; er darf nicht mit einem authentifizierten Modelltest verwechselt werden.
 4. Rechte-/Provenienzfreigabe sowie menschliche Inhalts-, Sprach- und Privacy-Reviews abwarten. Bis dahin kein Projekttraining und keine Freigabe der 65 Draft-Records.
 5. Erst nach real freigegebenem Korpus, eigenem Tokenizer-Fit, trainiertem und verifiziertem Checkpoint, bestandenem 100-Fälle-Benchmark und autorisiertem Staging-Testzugang den kontrollierten Pilot-Deploy vorbereiten. Production bleibt unangetastet.
+
+
+### Follow-up-Verifikation zu Meilenstein 215 — Dokumentations-HEAD `b8606fb51551ee383906efb312c5f2409351902a`
+
+- From-scratch-Modelltests Run `46498874259`: completed/success.
+  - Architektur-/Trainings-/Checkpoint-/Evaluation-/Inferenz-/Worker-Jobs: 209 Tests bestanden.
+  - Tokenizer: 18 Tests bestanden.
+  - Dataset-Governance: 62 Tests bestanden.
+  - Review-Queue/-Import: 28 Tests bestanden.
+  - Gesamt: 317 Python-Tests bestanden. Der neue Prompt-Injection-Test und die Benchmark-Snapshot-Regressionen liefen in diesem Job mit.
+- Node Tests Run `46498874108`: completed/success, 1.065/1.065 bestanden, 0 fehlgeschlagen.
+- Backend Syntax Run `46498874082`: completed/success.
+- Staging Branch CI Run `46498874095`: completed/success, einschließlich Regression-Suite, Backend-Syntax und Vite-Production-Build.
+- PR-Checks auf `b8606fb5`: Linguistic Context Run `46498883614`, Node Tests `46498883723`, Backend Syntax `46498883582` und Staging Branch CI `46498883653` — alle completed/success.
+- Read-only Staging Safe-Smoke Run `46498874075`: completed/success auf `myscoutingdatabase-messinho-staging.onrender.com`. Health HTTP 200, Datenbank ok, Authentifizierung ready, MESSINHO Core provider-independent, external research ready, `local_model_status=not_configured`; unauthentifizierter Chat HTTP 401; keine Datenmutation; authentifizierte Modellgenerierung nicht getestet.
+- Isolated Engineering Sandbox Run `46498741994` auf Code-HEAD `ba0aab7e` ist beim letzten Statusabruf noch beim Build des dedizierten Compiler-Images. Er wird nicht als bestanden gewertet. Sandbox Run `46498874066` für den reinen Dokumentations-HEAD `b8606fb5` ist pending. Der frühere Sandbox Run `46497973166` auf Code-HEAD `65a06ab9` wurde completed/success: Baseline Exit 0, `MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed`, Ressourcen nach Baseline ca. 139 MB von 3 GiB und 3 von 128 Prozessen. Dieser ältere Lauf ersetzt nicht den ausstehenden Nachweis für den neuesten Code.
+- Die oben genannten Änderungen betreffen ausschließlich die lokale Offline-Evaluierung und deren Tests. Kein Server-Runtime-Code wurde geändert. Der Safe-Smoke prüft nur Health und die unauthentifizierte Auth-Grenze; er ist kein authentifizierter Modell-Chat-Test und kein Render-Live-Commit-Abgleich.
+- Kein Render-Deploy. Die Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) bleibt unbestätigt; ebenso fehlen die gesonderte Zustimmung zur begrenzten `backend/server.js`-Wissensübergabe und ein bereits autorisierter authentifizierter Staging-Testzugang.
+- Korpus-Audit bleibt unverändert: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 Sprach-/Task-Kombinationen, null freigegebene Trainingsrecords; Rechte-/Inhalts-/Sprach-/Privacy-Reviews fehlen, zwei Draft-Manifeste haben Content-Hash-Abweichungen. Kein eigenes Produktcheckpoint und kein Projekttraining.
