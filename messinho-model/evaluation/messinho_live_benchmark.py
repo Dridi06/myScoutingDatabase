@@ -25,7 +25,8 @@ sys.path[:0] = [
 ]
 
 from messinho_task_benchmark import (
-    evaluate_response, load_benchmark_with_sha256, validate_benchmark_cases,
+    MAX_TEXT_CHARS, evaluate_response, load_benchmark_with_sha256,
+    validate_benchmark_cases,
 )
 
 
@@ -103,7 +104,7 @@ def evaluate_cases(
         response = generate(messages)
         if not isinstance(response, str):
             raise TypeError("generation function must return text")
-        if len(response) > 20_000:
+        if len(response) > MAX_TEXT_CHARS:
             raise ValueError("generation output exceeds maximum text length")
         scored = evaluate_response(case, response)
         results.append({**scored, "language": case["language"],
