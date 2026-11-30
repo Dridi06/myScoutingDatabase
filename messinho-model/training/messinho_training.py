@@ -14,6 +14,13 @@ from messinho_transformer import MessinhoTransformer
 from messinho_checkpoints import load_checkpoint, save_checkpoint
 
 
+def _is_finite_number(value: int | float) -> bool:
+    try:
+        return math.isfinite(value)
+    except (OverflowError, TypeError, ValueError):
+        return False
+
+
 @dataclass(frozen=True)
 class TrainingConfig:
     seed: int = 17
@@ -43,8 +50,8 @@ class TrainingConfig:
         for name, value in integer_fields.items():
             if type(value) is not int:
                 raise ValueError(f"{name} must be an integer")
-        if self.seed < 0:
-            raise ValueError("seed must be non-negative")
+        if not -(1 << 63) <= self.seed < (1 << 64):
+            raise ValueError("seed is outside the supported PyTorch range")
         for name in (
             "batch_size", "max_steps", "validation_interval",
             "checkpoint_interval", "gradient_accumulation_steps", "patience",
@@ -61,7 +68,7 @@ class TrainingConfig:
             "min_learning_rate_ratio": self.min_learning_rate_ratio,
         }
         for name, value in numeric_fields.items():
-            if type(value) not in (int, float) or not math.isfinite(value):
+            if type(value) not in (int, float) or not _is_finite_number(value):
                 raise ValueError(f"{name} must be a finite number")
         if self.learning_rate <= 0 or self.weight_decay < 0:
             raise ValueError("invalid optimizer settings")
@@ -77,7 +84,7 @@ def split_documents(documents: Sequence[str], validation_fraction: float = 0.1,
         raise ValueError("at least two documents are required for an isolated split")
     if (type(seed) is not int or isinstance(validation_fraction, bool)
             or type(validation_fraction) not in (int, float)
-            or not math.isfinite(validation_fraction)):
+            or not _is_finite_number(validation_fraction)):
         raise ValueError("split seed and validation_fraction must be finite numeric values")
     if not 0 < validation_fraction < 1:
         raise ValueError("validation_fraction must be between zero and one")
