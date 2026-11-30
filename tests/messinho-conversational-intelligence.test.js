@@ -131,7 +131,7 @@ test('cognitive router uses the explicitly selected local Qwen runtime without S
     qwenReplyImpl: async ({ messages }) => {
       qwenCalls += 1;
       const payload = JSON.parse(messages[1].content);
-      assert.equal(payload.current_user_message, 'What is 2 plus 2?');
+      assert.equal(payload.current_message, 'What is 2 plus 2?');
       return { status: 'completed', content: JSON.stringify({ intent: 'conversation', confidence: 0.95, reply: '4', clarification_question: '', memory_items: [] }) };
     }
   });
