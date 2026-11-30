@@ -90,7 +90,7 @@ def evaluate_cases(
     generate: Callable[[list[dict[str, str]]], str],
 ) -> dict[str, Any]:
     """Generate one response per case and score it without semantic overclaiming."""
-    validate_benchmark_cases(cases)
+    cases = validate_benchmark_cases(cases)
     if not callable(generate):
         raise ValueError("generate must be callable")
 
@@ -100,6 +100,8 @@ def evaluate_cases(
         response = generate(messages)
         if not isinstance(response, str):
             raise TypeError("generation function must return text")
+        if len(response) > 20_000:
+            raise ValueError("generation output exceeds maximum text length")
         scored = evaluate_response(case, response)
         results.append({**scored, "language": case["language"],
                         "difficulty": case.get("difficulty", "unspecified"),
