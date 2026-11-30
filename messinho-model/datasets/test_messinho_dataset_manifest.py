@@ -1,10 +1,20 @@
+import hashlib
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
 
-from messinho_dataset_manifest import (DatasetManifest, RightsStatus,
-    assert_unique_dataset_ids, load_manifest, save_manifest, sha256_file)
+from messinho_dataset_manifest import (
+    MAX_MANIFEST_BYTES,
+    DatasetManifest,
+    RightsStatus,
+    assert_unique_dataset_ids,
+    load_manifest,
+    open_file_snapshot,
+    save_manifest,
+    sha256_file,
+)
 
 
 def sample(status=RightsStatus.PENDING, **overrides):
@@ -182,6 +192,58 @@ class DatasetManifestTests(unittest.TestCase):
             path.write_text(json.dumps(payload), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "unsupported dataset manifest fields"):
                 load_manifest(path)
+
+
+    def test_load_manifest_rejects_symlink_and_non_regular_paths(self):
+        manifest = sample()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "target.json"
+            save_manifest(manifest, target)
+            link = root / "linked.json"
+            link.symlink_to(target)
+            with self.assertRaisesRegex(ValueError, "regular non-symlink"):
+                load_manifest(link)
+            with self.assertRaisesRegex(ValueError, "regular non-symlink"):
+                load_manifest(root)
+
+    def test_load_manifest_enforces_a_bounded_file_size(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "oversized.json"
+            path.write_bytes(b" " * (MAX_MANIFEST_BYTES + 1))
+            with self.assertRaisesRegex(ValueError, "exceeds the"):
+                load_manifest(path)
+
+    def test_snapshot_bytes_and_digest_remain_bound_after_path_replacement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "dataset.jsonl"
+            original = b'{"text":"approved snapshot"}\\n'
+            path.write_bytes(original)
+            with open_file_snapshot(
+                path, max_bytes=1024, description="test dataset"
+            ) as (snapshot, digest, size):
+                replacement = root / "replacement.jsonl"
+                replacement.write_bytes(b'{"text":"unapproved replacement"}\\n')
+                os.replace(replacement, path)
+                self.assertEqual(snapshot.read(), original)
+                self.assertEqual(digest, hashlib.sha256(original).hexdigest())
+                self.assertEqual(size, len(original))
+            self.assertNotEqual(path.read_bytes(), original)
+
+    def test_snapshot_rejects_symlink_and_oversized_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "target.bin"
+            target.write_bytes(b"safe")
+            link = root / "link.bin"
+            link.symlink_to(target)
+            with self.assertRaisesRegex(ValueError, "regular non-symlink"):
+                with open_file_snapshot(link, max_bytes=16):
+                    pass
+            with self.assertRaisesRegex(ValueError, "exceeds the"):
+                with open_file_snapshot(target, max_bytes=2):
+                    pass
 
 if __name__ == "__main__":
     unittest.main()
