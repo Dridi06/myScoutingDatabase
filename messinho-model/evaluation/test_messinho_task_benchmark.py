@@ -1,10 +1,13 @@
+import hashlib
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from messinho_task_benchmark import (
     evaluate_benchmark, evaluate_response, load_benchmark,
+    load_benchmark_with_sha256,
 )
 
 BENCHMARK = Path(__file__).parent / "benchmarks" / "dialogue_task_benchmark_v1.jsonl"
@@ -97,6 +100,40 @@ class TaskBenchmarkTests(unittest.TestCase):
                 with self.subTest(field=field):
                     with self.assertRaises(ValueError):
                         load_benchmark(path)
+
+    def test_loader_digest_and_cases_share_one_immutable_read_snapshot(self):
+        original = {
+            "id": "snapshot-original",
+            "dimension": "uncertainty",
+            "language": "de",
+            "prompt": "Original prompt",
+            "target_answer": "Original answer",
+            "rubric": {},
+        }
+        replacement = {**original, "prompt": "Replacement prompt"}
+        original_payload = (json.dumps(original, ensure_ascii=False) + "\n").encode("utf-8")
+        replacement_payload = (json.dumps(replacement, ensure_ascii=False) + "\n").encode("utf-8")
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "benchmark_v2.jsonl"
+            path.write_bytes(original_payload)
+            real_validate_case = __import__(
+                "messinho_task_benchmark"
+            )._validate_case
+
+            def replace_path_during_parse(case, line_number):
+                path.write_bytes(replacement_payload)
+                return real_validate_case(case, line_number)
+
+            with patch(
+                "messinho_task_benchmark._validate_case",
+                side_effect=replace_path_during_parse,
+            ):
+                cases, digest = load_benchmark_with_sha256(path)
+
+            self.assertEqual(cases[0]["prompt"], "Original prompt")
+            self.assertEqual(digest, hashlib.sha256(original_payload).hexdigest())
+            self.assertEqual(path.read_bytes(), replacement_payload)
 
     def test_loader_rejects_symlinks_and_non_regular_files(self):
         valid = {
