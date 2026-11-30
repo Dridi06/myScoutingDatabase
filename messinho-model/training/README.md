@@ -48,9 +48,9 @@ Training checkpoints are written through `messinho_checkpoints.save_checkpoint`,
 
 ## Rights-gated end-to-end training runner
 
-`messinho_train_run.py` is the explicit orchestration entry point for a real project-owned training run. Before tokenizer fitting or model initialization it runs the corpus readiness audit (rights approval, provenance, human review, all six language profiles, task coverage, duplicate checks, and the configured approximate-token floor). It then uses the existing rights-gated dataset pipeline, fits the tokenizer on the training split only, trains the project-owned Transformer, verifies the checkpoint/tokenizer hash pair, and writes a separate immutable-by-default run report with dataset hash, split counts, configuration, metrics, and checkpoint hash.
+`messinho_train_run.py` is the explicit orchestration entry point for a real project-owned training run. Before tokenizer fitting or model initialization it runs the corpus readiness audit (rights approval, provenance, human review, all six language profiles, task coverage and duplicate checks). It then uses the rights-gated dataset pipeline, fits the tokenizer on the training split only, counts exact content tokens over both splits with that fitted tokenizer (excluding BOS/EOS framing), and blocks before artifact persistence or model training when the configured exact-token floor is not met. It then trains the project-owned Transformer, verifies the checkpoint/tokenizer hash pair, and writes a separate immutable-by-default run report with both diagnostic whitespace estimates and exact tokenizer counts.
 
-The default floor is 5,000,000 approximate whitespace tokens. This is a conservative planning gate, not an exact tokenizer count or a guarantee of model quality. Tests may pass a smaller threshold only for temporary synthetic fixtures. The runner refuses to overwrite an existing tokenizer, checkpoint, or run report. It does not download data, call a remote provider, or start automatically in CI.
+The default floor is 5,000,000 exact content tokens as counted by the fitted MESSINHO tokenizer; BOS/EOS framing tokens are excluded. Whitespace counts remain diagnostic estimates only and do not satisfy the training gate. This is a planning threshold, not a guarantee of model quality. Tests may pass a smaller threshold only for temporary synthetic fixtures. The runner refuses to overwrite an existing tokenizer, checkpoint, or run report. It does not download data, call a remote provider, or start automatically in CI.
 
 Run explicitly after corpus and resource approval:
 
@@ -77,7 +77,7 @@ The pretraining path fails closed unless all of the following are true:
 4. The combined corpus covers all six MESSINHO language profiles, with at least two records per profile for a language-stratified train/validation split.
 5. Exact duplicate text and duplicate source-record IDs are absent.
 6. An internal deterministic MinHash/LSH pass screens normalized word trigrams; candidate pairs at or above 0.92 Jaccard similarity block preparation. Documents shorter than three tokens receive normalized exact-only screening and are counted explicitly.
-7. The configured approximate whitespace-token floor is met (default: 5,000,000).
+7. After tokenizer fitting, the exact tokenizer-token floor is met (default: 5,000,000 content tokens, excluding BOS/EOS; whitespace estimates are diagnostic only).
 
 The tokenizer is fitted only on the training split. The split is stratified by language so each profile is represented in both train and validation. The preparation function does not download data, approve records, persist raw documents or start training.
 
