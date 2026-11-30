@@ -29,7 +29,7 @@ jobs:
           python-version: "3.11"
       - name: Run dataset governance tests
         working-directory: messinho-model/datasets
-        run: python -m unittest -v test_messinho_dataset_manifest.py test_messinho_corpus_readiness.py
+        run: python -m unittest -v test_messinho_dataset_manifest.py test_messinho_corpus_readiness.py test_messinho_corpus_collection_readiness.py
       - name: Run deterministic human review queue tests
         working-directory: messinho-model/datasets
         run: python -m unittest -v test_messinho_review_queue.py
@@ -39,6 +39,14 @@ jobs:
           python messinho_corpus_readiness.py
           --dataset synthetic_dialogue_v0_1.jsonl
           --manifest synthetic_dialogue_v0_1.manifest.json
+
+      - name: Audit combined multilingual draft collection (report only)
+        working-directory: messinho-model/datasets
+        run: >-
+          python messinho_corpus_collection_readiness.py
+          --dataset-manifest synthetic_dialogue_v0_1.jsonl=synthetic_dialogue_v0_1.manifest.json
+          --dataset-manifest authored_dialogue_draft_v0_1.jsonl=authored_dialogue_draft_v0_1.manifest.json
+          --dataset-manifest multilingual_dialogue_draft_v0_1.jsonl=multilingual_dialogue_draft_v0_1.manifest.json
   tokenizer-tests:
     runs-on: ubuntu-latest
     steps:
