@@ -5033,3 +5033,57 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 4. Danach eigenen Tokenizer fitten, eigenes MESSINHO-Modell trainieren, Checkpoint-/Tokenizer-Integrität prüfen und den vollständigen 100-Fälle-Benchmark auf einem echten Projektcheckpoint ausführen.
 5. Für den Live-Pilot bleiben Render-Workspace-Auswahl, gesonderte Zustimmung zur gezielten read-only Wissensübergabe in `backend/server.js` und ein bereits freigegebener authentifizierter Staging-Testzugang erforderlich.
 6. Erst nach grüner CI und Sandbox, freigegebenem eigenem Checkpoint und geklärten Zugriffsfreigaben Staging deployen; danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
+
+
+## 200. No-clobber-Checkpointspeicherung und eingeschränkte Deserialisierung — 2026-11-30
+
+### Gefundene Integritäts- und Sicherheitslücken
+- `save_checkpoint()` ersetzte vorhandene Checkpoints und Sidecars standardmäßig. Ein versehentlicher zweiter Aufruf mit demselben Pfad konnte einen bereits geprüften Modellstand still überschreiben.
+- Die Verifikation akzeptierte symbolische Links, weil `Path.is_file()` deren Ziel verfolgt. Damit war die Artefaktgrenze nicht konsistent mit den zuvor gehärteten Dataset-Manifesten.
+- `load_checkpoint()` verwendete `torch.load(..., weights_only=False)`. Die Integritätsprüfung bindet zwar die Datei an den Sidecar-Hash, ist aber kein Herkunftsnachweis für einen nicht vertrauenswürdigen Publisher.
+
+### Umsetzung
+- `save_checkpoint()` ist jetzt standardmäßig create-only (`overwrite=False`). Vorhandene Checkpoint- und Sidecar-Pfade werden einschließlich defekter Symlinks erkannt und abgewiesen.
+- Checkpoint und Sidecar werden über temporäre Dateien im selben Verzeichnis und create-only Hardlinks installiert. Dadurch wird kein bereits vorhandener Zieleintrag ersetzt; bei einem Sidecar-Installationsfehler wird der in diesem Aufruf erzeugte Checkpoint nur dann zurückgerollt, wenn sein Inode weiterhin dem temporären Artefakt entspricht.
+- `overwrite=True` ist weiterhin möglich, muss aber ausdrücklich gesetzt werden. Ausschließlich der interne `save_training_state()`-Adapter aktiviert es, weil ein laufender Trainingsjob absichtlich denselben Run-Checkpoint bei späteren Steps aktualisiert. Neue Modell-Releases sollen frische, versionierte Pfade verwenden.
+- `verify_checkpoint()` verlangt für Checkpoint und Sidecar reguläre, nicht-symbolische Dateien.
+- `load_checkpoint()` verwendet den eingeschränkten PyTorch-Loader `weights_only=True`. Die Integritäts- und Vertrauensprüfung bleibt dennoch verbindlich; ein Hash ist kein Rechts- oder Provenienznachweis.
+
+### Regressionstests
+- Standardmäßiges erneutes Speichern weist einen vorhandenen Checkpoint ab und erhält Checkpoint- und Sidecar-Bytes unverändert.
+- Defekte Symlink-Ziele werden als belegt behandelt.
+- Ein ausdrücklich erlaubtes Überschreiben ersetzt den Symlink-Eintrag, ohne die referenzierte Zieldatei zu verändern.
+- Verifikation weist sowohl Checkpoint- als auch Sidecar-Symlinks zurück.
+- Der bestehende Save/Verify/Load-Round-trip bestätigt, dass die Projekt-Payloads weiterhin mit dem eingeschränkten `weights_only=True`-Loader geladen werden können.
+- Alle neuen Tests verwenden temporäre synthetische Checkpoints. Kein Produktcheckpoint wurde erstellt oder verändert.
+
+### CI-Nachweise für Code-HEAD `d41c2f8c49f16d18555bfdf7ad457553477c404f`
+- Node Tests Run `46382470290`: completed/success, **1.062/1.062**.
+- Node PR Run `46382475512`: completed/success.
+- Staging Branch CI Push Run `46382470388` und PR Run `46382475530`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build bestanden.
+- Backend Syntax Run `46382470397`: completed/success.
+- From-scratch Model Tests Run `46382470346`: completed/success:
+  - Dataset-Governance **54 Tests**.
+  - Review-Queue/Review-Apply **28 Tests**.
+  - Tokenizer **9 Tests**.
+  - Architektur, Training, Checkpoint, Evaluation, Inferenz, Chat und Worker **177 Tests**; darin sind die vier neuen Checkpoint-Regressionen enthalten.
+- Governed Pretraining Run `46382470303`: completed/success, **66 Tests**.
+- Linguistic Context Contract Run `46382475507`: completed/success, **8 Tests**.
+- Die jeweiligen Python-Suites sind in ihren Workflows erfolgreich; die Zählungen werden getrennt ausgewiesen, nicht als unabhängige neue Produktvalidierung interpretiert.
+- Isolated Engineering Sandbox Run `46382461903` für den früheren Code-Commit `0a73ad3` hat den Compiler-Image-Build abgeschlossen und befindet sich noch im isolierten Baseline-Build. Der Sandbox-Run `46382470416` für den aktuellen Test-HEAD `d41c2f8` wartet in der Concurrency-Queue. **Für den aktuellen HEAD wird deshalb noch kein Sandbox-Erfolg behauptet.**
+
+### Korpus-, Modell- und Stagingstatus
+- Der CI-Readiness-Audit meldet weiterhin **65 Draft-Records** und **2.576 geschätzte Whitespace-Tokens** gegenüber dem 5-Millionen-Planungsziel. Diese Schätzung ist kein exakter Tokenizer-Count.
+- Es gibt weiterhin **0 freigegebene Projekt-Trainingsrecords**. Source-Rights bleiben pending; Inhalts-, Sprach- und Privacy-Reviews sind nicht vollständig nachgewiesen. Der Audit meldet zusätzlich einen `content_sha256_mismatch` beim multilingualen Draft-Manifest. Dieser Hash muss nach einer echten, dokumentierten Finalisierung neu berechnet werden; keine Datei wurde hier verändert.
+- Die 36 Sprach-/Task-Paare sind in den Draft-Metadaten vertreten, aber das ist keine sprachliche Qualitätsfreigabe. Kein Tokenizer-Fit auf freigegebenen Projektdaten, kein echtes Projekttraining und kein eigener Produktcheckpoint.
+- Der letzte erfolgreiche read-only Safe-Smoke ist Run `46375813969` auf dem vorherigen Runtime-/Dokumentations-HEAD `d48755a`: Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, Core `provider_independent`, `local_model_status: not_configured`; unauthentifizierter Chat HTTP 401 und keine Datenmutation. Authentifizierte Modellgenerierung blieb `not_tested`. Die vorliegende Änderung betrifft nur Python-Checkpoint-/Trainingscode und wurde nicht deployt.
+- Render-Workspace-Auswahl und gesonderte Zustimmung zur read-only Wissensübergabe in `backend/server.js` fehlen weiterhin. Kein Render-Metadatenzugriff, kein Deploy und kein Live-Commit-Abgleich. Ein bereits freigegebener authentifizierter Staging-Testzugang ist weiterhin nicht vorhanden.
+- Kein OpenAI- oder anderer externer Modellprovider wurde aktiviert. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Den aktuellen Sandbox-Lauf für Code-HEAD `d41c2f8` nach Abschluss prüfen; einen Fehler ausschließlich anhand seiner Logs untersuchen.
+2. Die fehlenden Source-Rights-, Inhalts-, Sprach- und Privacy-Reviews durch befugte menschliche Reviewer durchführen lassen. Den multilingualen Manifest-Hash erst nach finaler, freigegebener Datei neu bilden.
+3. Einen ausreichend großen, deduplizierten, rechtengeprüften Korpus aufbauen und die Tokenmenge mit dem eigenen Tokenizer exakt messen. Die Whitespace-Schätzung allein ist kein Tokenizer-Nachweis.
+4. Danach Tokenizer fitten, eigenes MESSINHO-Modell trainieren, Checkpoint-/Tokenizer-Integrität prüfen und den vollständigen 100-Fälle-Benchmark auf einem echten Projektcheckpoint ausführen.
+5. Für den Live-Pilot bleiben Render-Workspace-Auswahl, gesonderte Zustimmung zur gezielten read-only Wissensübergabe in `backend/server.js` und ein bereits freigegebener authentifizierter Staging-Testzugang erforderlich.
+6. Erst nach grüner CI und aktueller Sandbox, freigegebenem eigenem Checkpoint und geklärten Zugriffsfreigaben Staging deployen; danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
