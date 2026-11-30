@@ -1,0 +1,500 @@
+.messinho-workspace .messinho-chat-card{
+  position:relative;gap:18px;padding:clamp(16px,2.5vw,26px);
+  border-radius:20px;overflow:hidden;
+  background:radial-gradient(ellipse at 100% 0%,rgba(91,139,205,.12),transparent 38%),linear-gradient(145deg,rgba(25,40,61,.98),rgba(12,21,34,.99));
+  border:1px solid rgba(163,185,211,.22);
+  box-shadow:0 22px 55px rgba(0,0,0,.24),inset 0 1px 0 rgba(235,243,255,.07)
+}
+.messinho-workspace .messinho-chat-heading{
+  padding:2px 2px 15px;border-bottom:1px solid rgba(163,185,211,.14)
+}
+.messinho-workspace .messinho-chat-heading h2{
+  color:#f3f6fb;font-size:clamp(21px,3vw,26px);font-weight:750;letter-spacing:-.025em
+}
+.messinho-workspace .messinho-chat-heading>div>span{
+  display:inline-block;color:#a9c5e9;font-size:9px;letter-spacing:.19em
+}
+.messinho-workspace .messinho-voice-toggle{
+  min-height:38px;padding:8px 12px;border-radius:11px;
+  background:rgba(255,255,255,.045);border-color:rgba(177,198,223,.2);
+  color:#dce7f5;transition:background .18s ease,border-color .18s ease,transform .18s ease
+}
+.messinho-workspace .messinho-voice-toggle:hover{background:rgba(94,143,205,.13);border-color:rgba(157,189,255,.45);transform:translateY(-1px)}
+.messinho-workspace .messinho-messages{
+  min-height:340px;max-height:min(58vh,650px);gap:18px;padding:clamp(12px,2vw,20px);
+  border-radius:16px;background:linear-gradient(180deg,rgba(5,11,20,.72),rgba(9,17,29,.82));
+  border:1px solid rgba(163,185,211,.13);scroll-behavior:smooth
+}
+.messinho-workspace .messinho-message{gap:10px;max-width:min(88%,820px);animation:messinho-message-in .22s ease-out both}
+@keyframes messinho-message-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.messinho-workspace .messinho-avatar{
+  width:36px;height:36px;border-radius:12px;flex:none;
+  background:linear-gradient(145deg,#e8eef7,#8fa4c0);color:#17263a;
+  box-shadow:0 5px 14px rgba(0,0,0,.2)
+}
+.messinho-workspace .messinho-message.user .messinho-avatar{
+  background:linear-gradient(145deg,#7188a7,#344a67);color:#f3f6fb
+}
+.messinho-workspace .messinho-bubble{
+  padding:13px 16px;border-radius:5px 16px 16px 16px;
+  background:linear-gradient(145deg,rgba(29,46,68,.96),rgba(21,34,52,.98));
+  border:1px solid rgba(163,185,211,.17);color:#edf3fb;
+  box-shadow:0 8px 22px rgba(0,0,0,.13)
+}
+.messinho-workspace .messinho-message.user .messinho-bubble{
+  border-radius:16px 5px 16px 16px;
+  background:linear-gradient(145deg,rgba(48,75,111,.72),rgba(31,52,80,.9));
+  border-color:rgba(143,174,218,.25);color:#f4f7fc
+}
+.messinho-workspace .messinho-bubble>small{color:#a9c5e9;font-size:9px;letter-spacing:.14em}
+.messinho-workspace .messinho-bubble p{font-size:13px;line-height:1.72;color:inherit;overflow-wrap:anywhere;white-space:pre-line}
+.messinho-workspace .messinho-suggestions{gap:8px}
+.messinho-workspace .messinho-suggestions button{
+  min-height:36px;padding:8px 13px;border-radius:11px;
+  background:rgba(255,255,255,.035);border:1px solid rgba(163,185,211,.2);
+  color:#cbd8e9;font-size:11px;line-height:1.4;
+  transition:all .18s ease
+}
+.messinho-workspace .messinho-suggestions button:hover{
+  color:#f3f7fd;background:rgba(90,132,190,.13);
+  border-color:rgba(157,189,255,.42);transform:translateY(-1px)
+}
+.messinho-workspace .messinho-composer{
+  gap:10px;padding:8px 9px 8px 10px;border-radius:16px;
+  background:rgba(5,12,22,.78);border:1px solid rgba(163,185,211,.25);
+  box-shadow:0 8px 24px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.035);
+  transition:border-color .18s ease,box-shadow .18s ease
+}
+.messinho-workspace .messinho-composer:focus-within{
+  border-color:rgba(157,189,255,.62);
+  box-shadow:0 0 0 3px rgba(87,133,194,.13),0 8px 24px rgba(0,0,0,.18)
+}
+.messinho-workspace .messinho-composer input{
+  min-height:42px;padding:10px 7px!important;font-size:13px!important;
+  color:#f3f6fb!important
+}
+.messinho-workspace .messinho-composer input::placeholder{color:#8294ad}
+.messinho-workspace .messinho-mic,.messinho-workspace .messinho-send{
+  width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  transition:transform .18s ease,filter .18s ease,background .18s ease
+}
+.messinho-workspace .messinho-mic{
+  background:linear-gradient(145deg,#dce5f1,#8297b4);color:#14243a
+}
+.messinho-workspace .messinho-send{
+  background:linear-gradient(145deg,#e8eef7,#9eb2ce 48%,#7188a7);
+  color:#132239;box-shadow:0 5px 15px rgba(77,119,174,.2)
+}
+.messinho-workspace .messinho-mic:hover,.messinho-workspace .messinho-send:hover{transform:translateY(-1px);filter:brightness(1.08)}
+.messinho-workspace .messinho-mic:disabled,.messinho-workspace .messinho-send:disabled{transform:none;filter:none;opacity:.42}
+.messinho-workspace .messinho-thinking{
+  padding:8px 12px;border-radius:10px;background:rgba(90,132,190,.09);
+  color:#b8c9df;font-size:12px
+}
+.messinho-workspace .messinho-footnote{padding:0 3px;font-size:10px;line-height:1.5}
+.messinho-workspace .messinho-correction-note{display:block;margin-top:8px;color:#a9c5e9!important;letter-spacing:0!important}
+.messinho-workspace .messinho-results{gap:9px}
+.messinho-workspace .messinho-results .messinho-result-row{
+  padding:11px 12px;border-radius:12px;background:rgba(7,15,26,.48);
+  border:1px solid rgba(163,185,211,.13)
+}
+.messinho-workspace .messinho-result-copy strong{font-size:11px;color:#f1f5fa}
+.messinho-workspace .messinho-result-copy span{font-size:10px;line-height:1.5;color:#aabbd0}
+.messinho-workspace .messinho-source-link a{color:#a9c5e9;text-decoration:underline;text-underline-offset:3px}
+.messinho-workspace .messinho-error{padding:11px 13px;border:1px solid rgba(255,145,155,.2);border-radius:11px;background:rgba(130,34,48,.2);color:#ffc0c6}
+.messinho-workspace .messinho-metrics span{border:1px solid rgba(157,189,255,.15);background:rgba(87,133,194,.13);color:#dbe8f8}
+.messinho-workspace button:focus-visible,.messinho-workspace input:focus-visible{
+  outline:2px solid #a9c5e9;outline-offset:3px
+}
+@media(max-width:760px){
+ .messinho-workspace .messinho-chat-card{padding:14px;border-radius:16px;gap:14px}
+ .messinho-workspace .messinho-messages{min-height:280px;max-height:58vh;padding:11px;gap:14px}
+ .messinho-workspace .messinho-message{max-width:96%;gap:7px}
+ .messinho-workspace .messinho-avatar{width:31px;height:31px;border-radius:10px}
+ .messinho-workspace .messinho-bubble{padding:11px 12px}
+ .messinho-workspace .messinho-bubble p{font-size:12px;line-height:1.65}
+ .messinho-workspace .messinho-composer{gap:7px;padding:6px}
+ .messinho-workspace .messinho-mic,.messinho-workspace .messinho-send{width:39px;height:39px}
+ .messinho-workspace .messinho-chat-heading{align-items:center}
+}
+@media(max-width:420px){
+ .messinho-workspace .messinho-chat-heading h2{font-size:20px}
+ .messinho-workspace .messinho-messages{min-height:250px}
+ .messinho-workspace .messinho-suggestions{display:grid;grid-template-columns:1fr 1fr}
+ .messinho-workspace .messinho-suggestions button{width:100%;font-size:10px}
+ .messinho-workspace .messinho-voice-toggle{padding:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .messinho-workspace .messinho-message{animation:none}
+ .messinho-workspace .messinho-voice-toggle,.messinho-workspace .messinho-suggestions button,.messinho-workspace .messinho-mic,.messinho-workspace .messinho-send{transition:none}
+}
+
+
+/* Chat composer refinement: one calm prompt, correctly aligned text input and send action. */
+.messinho-workspace .messinho-chat-card .messinho-chat-heading{display:flex;align-items:center;justify-content:space-between}
+.messinho-workspace .messinho-chat-card .messinho-composer{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:stretch!important;width:100%;min-width:0;gap:10px;
+  margin-top:2px;position:relative
+}
+.messinho-workspace .messinho-chat-card .messinho-composer input{
+  display:block!important;order:1;flex:1 1 auto!important;width:0!important;
+  min-width:0!important;height:44px!important;margin:0!important;
+  text-align:left!important;box-sizing:border-box
+}
+.messinho-workspace .messinho-chat-card .messinho-composer input::placeholder{
+  color:rgba(190,202,219,.58)!important;opacity:1;font-weight:400
+}
+.messinho-workspace .messinho-chat-card .messinho-composer .messinho-send{
+  order:2;flex:0 0 42px;margin:0!important
+}
+.messinho-workspace .messinho-chat-card .messinho-composer .messinho-mic,
+.messinho-workspace .messinho-chat-card .messinho-suggestions,
+.messinho-workspace .messinho-chat-card .messinho-voice-toggle,
+.messinho-workspace .messinho-chat-card .messinho-footnote{display:none!important}
+@media(max-width:760px){
+ .messinho-workspace .messinho-chat-card .messinho-composer{gap:7px}
+ .messinho-workspace .messinho-chat-card .messinho-composer input{height:42px!important}
+ .messinho-workspace .messinho-chat-card .messinho-composer .messinho-send{flex-basis:39px}
+}
+
+
+/* Chat scroll fix: keep long conversations independently scrollable on desktop and touch devices. */
+.messinho-workspace .messinho-chat-card{
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+}
+.messinho-workspace .messinho-chat-card .messinho-messages{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  min-height:0;
+  max-height:min(58vh,650px);
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  scrollbar-gutter:stable;
+  scroll-padding-block:12px;
+}
+.messinho-workspace .messinho-chat-card .messinho-messages > *{
+  flex-shrink:0;
+}
+@media(max-width:760px){
+  .messinho-workspace .messinho-chat-card .messinho-messages{
+    max-height:58vh;
+    min-height:250px;
+    overscroll-behavior:contain;
+  }
+}
+
+
+/* Stable chat frame: the conversation scrolls inside its own fixed panel. */
+.messinho-workspace .messinho-chat-card{
+  display:flex;
+  flex-direction:column;
+  height:clamp(480px,68vh,680px);
+  min-height:480px;
+  max-height:680px;
+  min-width:0;
+  overflow:hidden;
+  overflow-anchor:none;
+}
+.messinho-workspace .messinho-chat-card .messinho-messages{
+  flex:1 1 0;
+  height:0;
+  min-height:0;
+  max-height:none;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior:contain;
+  overflow-anchor:none;
+  scroll-behavior:auto !important;
+  -webkit-overflow-scrolling:touch;
+}
+.messinho-workspace .messinho-chat-card .messinho-composer{
+  flex:0 0 auto;
+  min-height:58px;
+  overflow-anchor:none;
+}
+.messinho-workspace .messinho-chat-card .messinho-composer input{
+  min-width:0;
+  font-size:16px !important;
+  line-height:1.35;
+  -webkit-text-size-adjust:100%;
+}
+.messinho-workspace .messinho-chat-card .messinho-message{
+  flex:0 0 auto;
+  min-width:0;
+  max-width:100%;
+}
+.messinho-workspace .messinho-chat-card .messinho-bubble{
+  min-width:0;
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+@media(max-width:760px){
+  .messinho-workspace .messinho-chat-card{
+    height:560px;
+    min-height:560px;
+    max-height:none;
+    padding:13px;
+    gap:11px;
+  }
+  .messinho-workspace .messinho-chat-card .messinho-messages{
+    flex:1 1 0;
+    height:0;
+    min-height:0;
+    max-height:none;
+    padding:10px;
+    gap:12px;
+  }
+  .messinho-workspace .messinho-chat-card .messinho-composer{
+    min-height:56px;
+    gap:7px;
+    padding:6px;
+  }
+  .messinho-workspace .messinho-chat-card .messinho-composer input{
+    height:44px !important;
+    min-height:44px;
+    font-size:16px !important;
+  }
+}
+@media(max-width:380px){
+  .messinho-workspace .messinho-chat-card{
+    height:540px;
+    min-height:540px;
+  }
+}
+
+
+/* Compact information architecture: chat first, supporting explanations grouped below. */
+.messinho-workspace .messinho-help-bundle{
+  margin-top:14px;border:1px solid rgba(163,185,211,.18);border-radius:16px;
+  background:linear-gradient(145deg,rgba(20,32,49,.78),rgba(10,19,31,.82));
+  overflow:hidden
+}
+.messinho-workspace .messinho-help-bundle>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:15px 17px;cursor:pointer;list-style:none;color:#e8eef7
+}
+.messinho-workspace .messinho-help-bundle>summary::-webkit-details-marker{display:none}
+.messinho-workspace .messinho-help-bundle>summary>span:first-child{display:grid;gap:4px;min-width:0}
+.messinho-workspace .messinho-help-bundle>summary strong{font-size:13px;font-weight:700}
+.messinho-workspace .messinho-help-bundle>summary small{font-size:11px;line-height:1.45;color:#9eafc5}
+.messinho-workspace .messinho-help-chevron{color:#a9c5e9;font-size:20px;transition:transform .18s ease}
+.messinho-workspace .messinho-help-bundle[open] .messinho-help-chevron{transform:rotate(180deg)}
+.messinho-workspace .messinho-help-content{display:grid;gap:14px;padding:0 12px 14px}
+.messinho-workspace .messinho-help-content>.messinho-learning-panel,
+.messinho-workspace .messinho-help-content>.messinho-development-panel,
+.messinho-workspace .messinho-help-content>.messinho-capability-panel,
+.messinho-workspace .messinho-help-content>.messinho-roadmap{
+  margin:0;min-width:0
+}
+@media(max-width:760px){
+ .messinho-workspace .messinho-help-bundle>summary{padding:13px}
+ .messinho-workspace .messinho-help-content{padding:0 9px 10px;gap:10px}
+}
+
+
+/* MESSINHO answer feedback: quiet, compact controls that do not compete with chat. */
+.messinho-workspace .messinho-feedback{display:grid;gap:8px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(160,180,205,.14)}
+.messinho-workspace .messinho-feedback-actions{display:flex;align-items:center;gap:8px;min-height:28px}
+.messinho-workspace .messinho-feedback-actions>span,.messinho-workspace .messinho-feedback-actions>small{font-size:11px;color:#9eafc5}
+.messinho-workspace .messinho-feedback-actions button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;padding:0;border:1px solid rgba(165,185,210,.2);border-radius:8px;background:rgba(255,255,255,.035);color:#aebed2;cursor:pointer}
+.messinho-workspace .messinho-feedback-actions button:hover{border-color:rgba(213,177,92,.55);color:#e2c27c}
+.messinho-workspace .messinho-feedback-form{display:grid;gap:8px;padding:10px;border:1px solid rgba(165,185,210,.16);border-radius:10px;background:rgba(5,13,24,.42)}
+.messinho-workspace .messinho-feedback-form label,.messinho-workspace .messinho-feedback-review-fields label{display:grid;gap:5px;font-size:11px;color:#aebed2}
+.messinho-workspace .messinho-feedback-form select,.messinho-workspace .messinho-feedback-form textarea,.messinho-workspace .messinho-feedback-review-fields input{width:100%;min-width:0;box-sizing:border-box;border:1px solid rgba(165,185,210,.22);border-radius:8px;background:#101d2d;color:#e7edf6;padding:9px;font:inherit;font-size:12px}
+.messinho-workspace .messinho-feedback-form textarea{resize:vertical;min-height:54px}
+.messinho-workspace .messinho-feedback-form>div,.messinho-workspace .messinho-feedback-review-actions{display:flex;flex-wrap:wrap;gap:7px}
+.messinho-workspace .messinho-feedback-form button,.messinho-workspace .messinho-feedback-review-actions button{font-size:11px;padding:7px 10px}
+.messinho-workspace .messinho-feedback-form [role=alert]{color:#f0a6a6}
+.messinho-workspace .messinho-feedback-admin{display:grid;gap:10px;padding:14px;border:1px solid rgba(190,160,94,.22);border-radius:13px;background:rgba(12,22,35,.72)}
+.messinho-workspace .messinho-feedback-admin-actions{display:flex;justify-content:flex-end}
+.messinho-workspace .messinho-feedback-review{display:grid;gap:7px;padding:12px;border:1px solid rgba(165,185,210,.16);border-radius:10px;background:rgba(255,255,255,.025);min-width:0}
+.messinho-workspace .messinho-feedback-review>div:first-child{display:grid;gap:4px}
+.messinho-workspace .messinho-feedback-review b{font-size:12px;color:#e6edf7}
+.messinho-workspace .messinho-feedback-review small{font-size:10px;color:#9eafc5;overflow-wrap:anywhere}
+.messinho-workspace .messinho-feedback-review p{margin:0;font-size:12px;line-height:1.5;color:#d4deeb;overflow-wrap:anywhere;white-space:pre-wrap}
+.messinho-workspace .messinho-feedback-comment{padding:9px;border-left:2px solid rgba(213,177,92,.55);background:rgba(213,177,92,.055);display:grid;gap:4px}
+.messinho-workspace .messinho-feedback-review-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.messinho-workspace .messinho-feedback-review-actions{display:flex;flex-wrap:wrap;gap:7px}
+@media(max-width:560px){.messinho-workspace .messinho-feedback-review-fields{grid-template-columns:1fr}.messinho-workspace .messinho-feedback-admin{padding:10px}}
+
+/* Admin-only quality intelligence: aggregate signals, never expose raw user text. */
+.messinho-workspace .messinho-quality-intelligence{
+  display:grid;gap:12px;min-width:0;padding:14px;
+  border:1px solid rgba(190,160,94,.24);border-radius:13px;
+  background:linear-gradient(145deg,rgba(17,29,44,.88),rgba(9,18,29,.88));
+}
+.messinho-workspace .messinho-quality-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.messinho-workspace .messinho-quality-heading .messinho-learning-summary{min-width:0}
+.messinho-workspace .messinho-quality-heading button{flex:0 0 auto;font-size:11px;padding:8px 11px}
+.messinho-workspace .messinho-quality-muted{font-size:10px;line-height:1.5;color:#93a7bf}
+.messinho-workspace .messinho-quality-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.messinho-workspace .messinho-quality-metrics article{display:grid;gap:4px;min-width:0;padding:10px;border:1px solid rgba(165,185,210,.14);border-radius:9px;background:rgba(255,255,255,.025)}
+.messinho-workspace .messinho-quality-metrics small,.messinho-workspace .messinho-quality-metrics span{font-size:10px;line-height:1.4;color:#9eafc5}
+.messinho-workspace .messinho-quality-metrics strong{font-size:21px;line-height:1.1;color:#e8edf5;font-variant-numeric:tabular-nums}
+.messinho-workspace .messinho-quality-meta{display:flex;flex-wrap:wrap;gap:7px}
+.messinho-workspace .messinho-quality-meta span,.messinho-workspace .messinho-quality-themes span{padding:5px 8px;border:1px solid rgba(165,185,210,.14);border-radius:999px;background:rgba(255,255,255,.025);font-size:10px;color:#aebed2}
+.messinho-workspace .messinho-quality-distribution,.messinho-workspace .messinho-quality-groups,.messinho-workspace .messinho-quality-themes,.messinho-workspace .messinho-quality-hypotheses{display:grid;gap:8px;min-width:0}
+.messinho-workspace .messinho-quality-distribution>strong,.messinho-workspace .messinho-quality-groups>strong,.messinho-workspace .messinho-quality-themes>strong,.messinho-workspace .messinho-quality-hypotheses>strong{font-size:11px;color:#e1e9f3}
+.messinho-workspace .messinho-quality-distribution>div,.messinho-workspace .messinho-quality-themes>div{display:flex;flex-wrap:wrap;gap:7px}
+.messinho-workspace .messinho-quality-distribution span{padding:6px 9px;border-radius:8px;background:rgba(255,255,255,.035);font-size:10px;color:#b8c6d8}
+.messinho-workspace .messinho-quality-distribution b{margin-left:5px;color:#e8c77e}
+.messinho-workspace .messinho-quality-groups>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:8px 10px;border-bottom:1px solid rgba(165,185,210,.1)}
+.messinho-workspace .messinho-quality-groups>div span{font-size:11px;color:#dce5f0;overflow-wrap:anywhere}
+.messinho-workspace .messinho-quality-groups>div b{font-size:11px;color:#e8c77e;font-variant-numeric:tabular-nums}
+.messinho-workspace .messinho-quality-groups>div small{grid-column:1/-1;font-size:9px;color:#93a7bf}
+.messinho-workspace .messinho-quality-hypotheses article{display:grid;gap:5px;padding:10px;border:1px solid rgba(165,185,210,.14);border-radius:9px;background:rgba(255,255,255,.025)}
+.messinho-workspace .messinho-quality-hypotheses article>div{display:grid;gap:3px}
+.messinho-workspace .messinho-quality-hypotheses article b{font-size:11px;color:#e4ebf5}
+.messinho-workspace .messinho-quality-hypotheses article small{font-size:9px;color:#a2b3c8}
+.messinho-workspace .messinho-quality-hypotheses article p{margin:0;font-size:11px;line-height:1.5;color:#c5d1df}
+@media(max-width:620px){
+ .messinho-workspace .messinho-quality-heading{align-items:flex-start;flex-direction:column}
+ .messinho-workspace .messinho-quality-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .messinho-workspace .messinho-quality-intelligence{padding:10px}
+}
+
+.messinho-workspace .messinho-hypothesis-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:5px}
+.messinho-workspace .messinho-hypothesis-controls button{font-size:10px;padding:6px 9px}
+.messinho-workspace .messinho-hypothesis-controls strong{font-size:10px;color:#e8c77e}
+.messinho-workspace .messinho-hypothesis-controls small{flex-basis:100%;overflow-wrap:anywhere}
+.messinho-workspace .messinho-hypothesis-controls a{color:#e8c77e;text-decoration:underline}
+
+
+/* Reliable multiline composer: Enter inserts a line break; only the send button submits. */
+.messinho-workspace .messinho-chat-card .messinho-composer textarea{
+  display:block!important;order:1;flex:1 1 auto!important;width:0!important;
+  min-width:0!important;min-height:44px!important;max-height:150px!important;
+  height:auto!important;margin:0!important;padding:10px 7px!important;
+  resize:vertical;overflow-y:auto;box-sizing:border-box;
+  color:#f3f6fb!important;background:transparent!important;
+  border:0!important;outline:none!important;box-shadow:none!important;
+  font:inherit!important;font-size:16px!important;line-height:1.4!important;
+  text-align:left!important;white-space:pre-wrap;
+  -webkit-text-size-adjust:100%;
+}
+.messinho-workspace .messinho-chat-card .messinho-composer textarea::placeholder{
+  color:rgba(190,202,219,.58)!important;opacity:1;font-weight:400
+}
+.messinho-workspace .messinho-chat-card .messinho-composer textarea:focus{
+  outline:none!important;box-shadow:none!important
+}
+.messinho-workspace .messinho-chat-card .messinho-composer .messinho-send{
+  order:2;flex:0 0 42px;margin:0!important;align-self:flex-end
+}
+@media(max-width:760px){
+  .messinho-workspace .messinho-chat-card .messinho-composer textarea{
+    min-height:44px!important;max-height:132px!important;font-size:16px!important
+  }
+}
+
+/* Admin-only knowledge governance: compact, collapsible and source-transparent. */
+.messinho-workspace .messinho-knowledge-review{display:grid;gap:10px;min-width:0;padding:12px;border:1px solid rgba(190,160,94,.25);border-radius:13px;background:linear-gradient(145deg,rgba(17,29,44,.88),rgba(9,18,29,.9))}
+.messinho-workspace .messinho-knowledge-review>details>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none}
+.messinho-workspace .messinho-knowledge-review>details>summary::-webkit-details-marker{display:none}
+.messinho-workspace .messinho-knowledge-review-summary>span:first-child{display:grid;gap:4px;min-width:0}
+.messinho-workspace .messinho-knowledge-review-summary strong{display:flex;align-items:center;gap:7px;color:#e9d09a;font-size:12px}
+.messinho-workspace .messinho-knowledge-review-summary small{font-size:10px;line-height:1.45;color:#9eafc5}
+.messinho-workspace .messinho-knowledge-review-body{display:grid;gap:12px;margin-top:12px;min-width:0}
+.messinho-workspace .messinho-knowledge-review-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.messinho-workspace .messinho-knowledge-review-toolbar p{margin:0;max-width:680px;color:#aebed2;font-size:10px;line-height:1.5}
+.messinho-workspace .messinho-knowledge-review-toolbar button{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;font-size:10px;padding:7px 9px}
+.messinho-workspace .messinho-knowledge-notice{margin:0;padding:8px 10px;border:1px solid rgba(92,173,132,.28);border-radius:8px;color:#a8dfbd;background:rgba(45,110,74,.12);font-size:10px}
+.messinho-workspace .messinho-knowledge-queue{display:grid;gap:9px;min-width:0}
+.messinho-workspace .messinho-knowledge-queue-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.messinho-workspace .messinho-knowledge-queue-heading strong{display:flex;align-items:center;gap:6px;color:#e5edf6;font-size:11px}
+.messinho-workspace .messinho-knowledge-queue-heading small{color:#91a4ba;font-size:9px;text-align:right}
+.messinho-workspace .messinho-knowledge-candidate,.messinho-workspace .messinho-knowledge-conflict{display:grid;gap:8px;min-width:0;padding:11px;border:1px solid rgba(165,185,210,.14);border-radius:10px;background:rgba(255,255,255,.025)}
+.messinho-workspace .messinho-knowledge-candidate-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.messinho-workspace .messinho-knowledge-candidate-heading>div{display:grid;gap:3px;min-width:0}
+.messinho-workspace .messinho-knowledge-candidate-heading strong{font-size:11px;color:#e7edf5;overflow-wrap:anywhere}
+.messinho-workspace .messinho-knowledge-candidate-heading small,.messinho-workspace .messinho-knowledge-candidate>small,.messinho-workspace .messinho-knowledge-conflict>small{font-size:9px;line-height:1.45;color:#93a7bf;overflow-wrap:anywhere}
+.messinho-workspace .messinho-knowledge-status{flex:0 0 auto;padding:3px 7px;border:1px solid rgba(190,160,94,.25);border-radius:999px;color:#e5c989;background:rgba(190,160,94,.08);font-size:9px}
+.messinho-workspace .messinho-knowledge-candidate>p,.messinho-workspace .messinho-knowledge-conflict>p{margin:0;color:#c6d2df;font-size:10px;line-height:1.55;overflow-wrap:anywhere}
+.messinho-workspace .messinho-knowledge-facts{display:flex;flex-wrap:wrap;gap:6px}
+.messinho-workspace .messinho-knowledge-facts span{padding:4px 7px;border:1px solid rgba(165,185,210,.12);border-radius:6px;color:#aebed2;font-size:9px}
+.messinho-workspace .messinho-knowledge-formula,.messinho-workspace .messinho-knowledge-prerequisites,.messinho-workspace .messinho-knowledge-evidence,.messinho-workspace .messinho-knowledge-sources,.messinho-workspace .messinho-knowledge-limitations{display:grid;gap:5px;min-width:0}
+.messinho-workspace .messinho-knowledge-formula>b,.messinho-workspace .messinho-knowledge-prerequisites>b,.messinho-workspace .messinho-knowledge-evidence>b,.messinho-workspace .messinho-knowledge-sources>b,.messinho-workspace .messinho-knowledge-limitations>b{font-size:9px;color:#e5c989;text-transform:uppercase;letter-spacing:.04em}
+.messinho-workspace .messinho-knowledge-formula code{padding:6px 8px;border-radius:6px;background:rgba(0,0,0,.22);color:#f1dfb5;font-size:10px;overflow-wrap:anywhere}
+.messinho-workspace .messinho-knowledge-prerequisites span{font-size:9px;color:#b4c3d4;overflow-wrap:anywhere}
+.messinho-workspace .messinho-knowledge-evidence p{display:grid;gap:3px;margin:0;padding:6px 8px;border-left:2px solid rgba(190,160,94,.3);background:rgba(255,255,255,.02);color:#c6d2df;font-size:10px;line-height:1.45}
+.messinho-workspace .messinho-knowledge-evidence p small{font-size:8px;color:#91a4ba}
+.messinho-workspace .messinho-knowledge-sources>div{display:grid;gap:2px;padding:6px 8px;border:1px solid rgba(165,185,210,.1);border-radius:6px}
+.messinho-workspace .messinho-knowledge-sources a{color:#e5c989;font-size:10px;text-decoration:underline;overflow-wrap:anywhere}
+.messinho-workspace .messinho-knowledge-sources small{font-size:8px;line-height:1.4;color:#91a4ba;overflow-wrap:anywhere}
+.messinho-workspace .messinho-knowledge-limitations ul{display:grid;gap:3px;margin:0;padding-left:16px;color:#aebed2;font-size:9px;line-height:1.45}
+.messinho-workspace .messinho-knowledge-reason{display:grid;gap:4px;color:#aebed2;font-size:9px}
+.messinho-workspace .messinho-knowledge-reason textarea{width:100%;min-height:46px;resize:vertical;padding:7px 8px;border:1px solid rgba(165,185,210,.18);border-radius:7px;background:rgba(0,0,0,.18);color:#eef3f8;font:inherit;font-size:10px;line-height:1.4}
+.messinho-workspace .messinho-knowledge-actions{display:flex;flex-wrap:wrap;gap:6px}
+.messinho-workspace .messinho-knowledge-actions button{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;font-size:9px}
+.messinho-workspace .messinho-knowledge-actions .danger{border-color:rgba(190,95,95,.35);color:#e7aaaa;background:rgba(120,38,38,.12)}
+@media(max-width:620px){
+ .messinho-workspace .messinho-knowledge-review{padding:10px}
+ .messinho-workspace .messinho-knowledge-review-toolbar{align-items:flex-start;flex-direction:column}
+ .messinho-workspace .messinho-knowledge-queue-heading{align-items:flex-start;flex-direction:column}
+ .messinho-workspace .messinho-knowledge-queue-heading small{text-align:left}
+ .messinho-workspace .messinho-knowledge-candidate,.messinho-workspace .messinho-knowledge-conflict{padding:9px}
+ .messinho-workspace .messinho-knowledge-actions button{flex:1 1 auto;justify-content:center}
+}
+
+
+/* Approved knowledge references are presented separately from player-result metadata. */
+.messinho-workspace .messinho-knowledge-result{align-items:flex-start}
+.messinho-workspace .messinho-knowledge-result .messinho-result-copy{display:flex;flex-direction:column;gap:7px;min-width:0}
+.messinho-workspace .messinho-knowledge-result .messinho-knowledge-meta{display:inline-flex;align-self:flex-start;padding:3px 8px;border:1px solid rgba(169,197,233,.2);border-radius:999px;color:#b9cce5;font-size:10px;letter-spacing:.02em}
+.messinho-workspace .messinho-knowledge-sources{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:3px;padding-top:8px;border-top:1px solid rgba(163,185,211,.13)}
+.messinho-workspace .messinho-knowledge-sources>small{color:#93a9c3;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.messinho-workspace .messinho-knowledge-sources a{display:block;max-width:100%;color:#b9d0ef;font-size:11px;line-height:1.5;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
+
+
+/* Client-safe linguistic metadata: readable language label for both roles,
+   semantic interpretation hints are rendered only in the Admin workspace. */
+.messinho-language-note,
+.messinho-semantic-note{
+  display:block;
+  margin-top:6px;
+  color:var(--text-muted, #a9a9a9);
+  font-size:.72rem;
+  line-height:1.4;
+}
+.messinho-semantic-note{
+  padding-top:5px;
+  border-top:1px solid rgba(212,175,55,.18);
+}
+
+/* Consistent, explicit timestamps on the primary MESSINHO conversation */
+.messinho-workspace .messinho-message-timestamp{
+  display:block;margin-top:6px;color:#aab8ca;font-size:10px;line-height:1.45;
+  font-variant-numeric:tabular-nums;letter-spacing:.01em
+}
+
+/* Viewport stability: avoid dynamic mobile browser chrome resizing the MESSINHO frame. */
+.messinho-workspace{
+  width:100%;
+  min-width:0;
+}
+.messinho-workspace .messinho-chat-card{
+  box-sizing:border-box;
+  height:clamp(480px,68svh,680px);
+  min-height:0;
+  max-height:680px;
+}
+.messinho-workspace .messinho-chat-card .messinho-messages{
+  flex:1 1 0;
+  min-height:0;
+  height:0;
+  max-height:none;
+}
+@media(max-width:760px){
+  .messinho-workspace .messinho-chat-card{
+    height:min(560px,max(380px,calc(100svh - 220px)));
+    min-height:0;
+    max-height:none;
+  }
+}
