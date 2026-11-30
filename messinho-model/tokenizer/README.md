@@ -7,8 +7,11 @@ or third-party tokenizer packages.
 - IDs 3–258: complete UTF-8 byte fallback.
 - IDs 259 onward: deterministic learned BPE merges.
 - Training accepts an explicit iterable of text; no data is fetched implicitly.
-- Serialization stores format/version, special-token IDs and merge table.
-- Loading validates the exact serialization schema, token-ID order, merge uniqueness,
+- Serialization stores format/version, special-token IDs and merge table. Saving is
+  create-only by default and installs a flushed, same-directory temporary file atomically;
+  replacing an existing artifact requires explicit `overwrite=True`.
+- Loading rejects symbolic links and non-regular files, applies a bounded file-size read,
+  and validates the exact serialization schema, token-ID order, merge uniqueness,
   vocabulary bounds and expanded-token memory limits before constructing the vocabulary.
 - The tokenizer rejects unsupported versions and duplicate JSON keys instead of
   silently interpreting malformed artifacts.
