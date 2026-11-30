@@ -144,6 +144,22 @@ class ReviewApplyTests(unittest.TestCase):
             self.assertEqual(updated[0]["source_approved_by"], "rights-reviewer-01")
             self.assertEqual(record_metadata_errors(updated[0]), [])
 
+    def test_any_record_level_rights_review_requires_provenance(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dataset = self.write_dataset(root, "plain.jsonl", [{
+                "text": "TASK: smalltalk.greeting\nHello.",
+                "language_profile": "en",
+                "task_category": "smalltalk",
+            }])
+            worksheet, rows = self.export_worksheet(dataset, root)
+            self.complete_reviews(rows[0])
+            rows[0]["source_rights_status"] = "pending"
+            self.save_worksheet(worksheet, rows)
+
+            with self.assertRaisesRegex(ValueError, "requires complete provenance fields"):
+                validate_review_worksheet(dataset, worksheet)
+
     def test_source_rights_approval_rejects_missing_provenance(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
