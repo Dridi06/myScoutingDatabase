@@ -64,6 +64,8 @@ python -m unittest -v test_messinho_task_benchmark_v2.py
 
 As with v1, v2 is isolated under `evaluation/benchmarks/`. It is not training data, and its target answers are not automatically promoted to gold labels. The expanded benchmark still requires independent blind review and actual model-response evaluation before any training or release gate.
 
+The shared loader opens only a regular, non-symlink benchmark file, validates the opened file descriptor and enforces the 2 MiB / 500-case limits. Case dimensions and optional difficulty labels are type-checked before set membership. The public `evaluate_benchmark()` API rejects empty/non-list inputs, malformed cases and over-limit case collections before scoring; missing predictions remain failed cases and all results require human review.
+
 
 ## Benchmark-driven improvement planner
 
