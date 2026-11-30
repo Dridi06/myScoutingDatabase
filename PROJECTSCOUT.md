@@ -5146,3 +5146,52 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 4. Danach eigenen Tokenizer/Checkpoint versioniert speichern, eigenes MESSINHO-Modell trainieren und den vollständigen 100-Fälle-Benchmark auf einem echten Projektcheckpoint ausführen.
 5. Für den Live-Pilot bleiben Render-Workspace-Auswahl, gesonderte Zustimmung zur gezielten read-only Wissensübergabe in `backend/server.js` und ein bereits freigegebener authentifizierter Staging-Testzugang erforderlich.
 6. Erst nach grüner CI und aktueller Sandbox, freigegebenem eigenem Checkpoint und geklärten Zugriffsfreigaben Staging deployen; danach tatsächlichen Live-Commit, Health und authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
+
+## 202. Begrenzung des Rohverlaufs vor Privacy-Filterung — 2026-11-30
+
+### Gefundene Privacy- und Ressourcenlücke
+- `buildMessinhoSafeDialogueHistory()` entfernte sensible Nachrichten vor dem Anwenden des Verlaufsfensters.
+- Wenn die letzten 60 Roh-Turns überwiegend oder vollständig sensible Inhalte enthielten, konnten ältere, nicht sensible Nachrichten außerhalb des vorgesehenen 60-Turn-Fensters nach dem Filtern wieder in den Modellkontext gelangen.
+- Die Funktion verarbeitete außerdem das gesamte übergebene Array, obwohl der Dialogvertrag maximal 60 Roh-Turns vorsieht.
+
+### Umsetzung
+- Der rohe Eingabeverlauf wird jetzt zuerst auf die letzten maximal 60 Turns begrenzt.
+- Erst innerhalb dieses festen Fensters werden Rollen normalisiert, Texte auf 900 Zeichen begrenzt und sensible historische Inhalte ausgeschlossen.
+- Danach wird das vom Aufrufer gewünschte kleinere sichere Kontextfenster angewendet.
+- Damit kann das Entfernen sensibler Turns das historische Zeitfenster nicht mehr rückwirkend erweitern. Nicht unterstützte Rollen bleiben ausgeschlossen.
+
+### Regressionstest
+- Neuer Test mit 61 Turns: ein älterer nicht sensibler Turn außerhalb des Fensters, gefolgt von 60 sensiblen Turns. Das Ergebnis muss leer bleiben.
+- Der bestehende Test für das kleinere Kontextfenster, Rollenfilterung und sensible Inhalte bleibt unverändert.
+- Es wurden keine Chatverläufe, Datenbankeinträge oder Projekttrainingsdaten gelesen oder verändert; alle Testdaten sind synthetisch.
+
+### Code-Checkpoint und CI
+- Code-/Test-Commit: `53f25c6f85856afcd04f69d846856c0ec3878c9b`.
+- Geänderte Dateien: `backend/messinho-dialogue-engine.js`, `tests/messinho-dialogue-engine.test.js`.
+- Node Tests Push Run `46394847808`: completed/success, **1.063 Tests, 0 Fehler**.
+- Node Tests PR Run `46394856510`: completed/success.
+- Backend Syntax Push Run `46394847911`: completed/success.
+- Backend Syntax PR Run `46394856443`: completed/success.
+- Staging Branch CI Push Run `46394847817`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build erfolgreich.
+- Staging Branch CI PR Run `46394856626`: completed/success.
+- Linguistic Context Contract PR Run `46394856650`: completed/success.
+- Isolated Engineering Sandbox Run `46394847855` für den exakten Code-HEAD `53f25c6`: bei der letzten Prüfung noch `in_progress`; der dedizierte Compiler-Image-Build lief, Baseline-Containerlauf war noch nicht gestartet. **Kein Sandbox-Erfolg für diesen HEAD behauptet.**
+- Python-Modell-/Pretraining-Workflows wurden durch diese ausschließlich JavaScript-/Testdateien betreffende Änderung nicht neu ausgelöst; die zuvor dokumentierten Python-Ergebnisse bleiben Nachweise ihrer jeweiligen früheren Code-HEADs und werden nicht auf `53f25c6` übertragen.
+
+### Modell-, Korpus- und Staging-Grenzen
+- Kein Projekt-Dataset, Manifest, Review-Worksheet oder Modellartefakt wurde verändert. Keine Freigabe und kein Training wurde erzeugt.
+- Kein freigegebener eigener Produktcheckpoint ist nachgewiesen; der eigene Modell-Runtime-Status bleibt gemäß letztem Safe-Smoke `not_configured`.
+- Kein Staging-Deploy und kein Live-Commit-Abgleich. Die Änderung betrifft nur die Dialogkontext-Aufbereitung.
+- Render-Workspace-Auswahl bleibt offen. Es erfolgte kein Render-Metadatenzugriff.
+- Die gesonderte Zustimmung zur gezielten read-only Wissensübergabe in `backend/server.js` fehlt weiterhin. Die geschützte Route blieb unverändert.
+- Ein bereits freigegebener authentifizierter Staging-Testzugang sowie die echten Source-Rights-, Inhalts-, Sprach- und Privacy-Reviews des Trainingskorpus fehlen weiterhin. Der Mindestumfang von 5 Millionen exakten MESSINHO-Tokenizer-Tokens ist nicht nachgewiesen.
+- Kein OpenAI- oder anderer externer Modellprovider wurde als Runtime aktiviert. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Den Sandbox-Run `46394847855` für Code-HEAD `53f25c6` bis zum Abschluss beobachten und bei Fehlern die konkreten Runner-Logs auswerten.
+2. Die echten Rechte-/Provenienz-, Inhalts-, Sprach- und Privacy-Reviews durch befugte menschliche Reviewer ermöglichen; keine Freigaben automatisieren.
+3. Den deduplizierten Korpus nach tatsächlicher Freigabe auf mindestens 5 Millionen exakte Tokens des eigenen Tokenizers erweitern.
+4. Danach eigenen Tokenizer fitten, das eigene MESSINHO-Modell trainieren, Checkpoint-Integrität prüfen und den 100-Fälle-Benchmark auf einem echten Produktcheckpoint ausführen.
+5. Für den Staging-Piloten bleiben Render-Workspace-Auswahl, Zustimmung zur gezielten read-only Wissensübergabe in `backend/server.js` und ein bereits freigegebener authentifizierter Testzugang erforderlich.
+6. Erst nach vollständig grüner CI und Sandbox, freigegebenem eigenem Modellcheckpoint und geklärten Zugriffsfreigaben Staging deployen; anschließend Live-Commit, Health und authentifizierten Chat-Smoke verifizieren. Production bleibt unangetastet.
+
