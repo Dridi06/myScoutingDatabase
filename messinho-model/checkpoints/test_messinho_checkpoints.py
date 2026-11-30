@@ -57,6 +57,7 @@ class CheckpointTests(unittest.TestCase):
             {**valid, "step": True},
             {**valid, "step": 9},
             {**valid, "training_config": None},
+            {**valid, "training_config": {"max_steps": 8}},
             {**valid, "training_config": {**config, "max_steps": True}},
             {**valid, "extra_metadata": {"training_status": "in_progress",
                                          "best_validation_loss": 1.25}},
