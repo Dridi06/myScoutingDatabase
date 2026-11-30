@@ -57,6 +57,16 @@ class TrainingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "state.pt"
             save_training_state(path, model, optimizer, 3, self.training_config, 2.5)
+            with self.assertRaisesRegex(ValueError, "training_status"):
+                save_training_state(
+                    path, model, optimizer, 3, self.training_config, 2.5,
+                    training_status=[],
+                )
+            with self.assertRaisesRegex(ValueError, "finite non-negative"):
+                save_training_state(
+                    path, model, optimizer, 3, self.training_config, float("nan"),
+                    training_status="completed",
+                )
             restored = MessinhoTransformer(self.model_config, seed=9)
             restored_optimizer = torch.optim.AdamW(restored.parameters(), lr=0.5)
             state = load_training_state(path, restored, restored_optimizer)
