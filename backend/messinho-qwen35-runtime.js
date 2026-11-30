@@ -14,10 +14,11 @@ function normalizeLoopbackBaseUrl(value) {
   if (typeof value !== 'string' || !value.trim()) return '';
   try {
     const url = new URL(value.trim());
-    const host = url.hostname.toLowerCase().replace(/^\\[|\\]$/gu, '');
+    const rawHost = url.hostname.toLowerCase();
+    const host = rawHost.startsWith('[') && rawHost.endsWith(']') ? rawHost.slice(1, -1) : rawHost;
     if (url.protocol !== 'http:' || !['127.0.0.1', 'localhost', '::1'].includes(host)) return '';
     if (url.username || url.password || url.search || url.hash) return '';
-    if (url.pathname.replace(/\\/+$/u, '') !== '/v1') return '';
+    if ((url.pathname.endsWith('/') ? url.pathname.slice(0, -1) : url.pathname) !== '/v1') return '';
     return url.origin + '/v1';
   } catch {
     return '';
@@ -65,8 +66,8 @@ function validateMessages(messages) {
 function cleanGeneratedText(value) {
   if (typeof value !== 'string') return '';
   return value
-    .replace(/<think>[\\s\\S]*?<\\/think>/giu, '')
-    .replace(/<\\|im_start\\|>assistant(?:\\s+analysis)?/giu, '')
+    .replace(/<think>[\s\S]*?<\/think>/giu, '')
+    .replace(/<\|im_start\|>assistant(?:\s+analysis)?/giu, '')
     .trim()
     .slice(0, 10000);
 }
