@@ -448,7 +448,7 @@ class ReviewApplyTests(unittest.TestCase):
             def load_snapshot_then_replace(path):
                 snapshot = real_loader(path)
                 path.write_text(
-                    json.dumps(replacement, ensure_ascii=False) + "\\n",
+                    json.dumps(replacement, ensure_ascii=False) + "\n",
                     encoding="utf-8",
                 )
                 return snapshot

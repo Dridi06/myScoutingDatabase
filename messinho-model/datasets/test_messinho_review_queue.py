@@ -162,7 +162,7 @@ class ReviewQueueTests(unittest.TestCase):
     def test_dataset_snapshot_enforces_a_size_limit_before_parsing(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "oversized.jsonl"
-            path.write_text(json.dumps({"text": "long enough to exceed the limit"}) + "\\n",
+            path.write_text(json.dumps({"text": "long enough to exceed the limit"}) + "\n",
                                encoding="utf-8")
             with patch("messinho_review_queue.MAX_REVIEW_DATASET_BYTES", 8):
                 with self.assertRaisesRegex(ValueError, "exceeds the 8-byte limit"):

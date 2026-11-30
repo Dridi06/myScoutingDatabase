@@ -21,7 +21,6 @@ from messinho_dataset_manifest import open_file_snapshot
 from messinho_dataset_schema import normalize_source_license_identifier
 from messinho_review_queue import (
     FIELDS,
-    MAX_REVIEW_DATASET_BYTES,
     MAX_REVIEW_WORKSHEET_BYTES,
     _spreadsheet_safe_cell,
     build_rows_from_records,
