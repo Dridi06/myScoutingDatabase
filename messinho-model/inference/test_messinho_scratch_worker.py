@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import torch
 
@@ -27,7 +28,8 @@ from messinho_transformer import MessinhoTransformer, ModelConfig
 from messinho_checkpoints import save_checkpoint
 from messinho_scratch_worker import (
     available_memory_bytes, ensure_inference_memory_budget,
-    estimate_inference_memory_bytes, validate_model_config, validate_request,
+    estimate_inference_memory_bytes, read_tokenizer_snapshot,
+    validate_model_config, validate_request,
 )
 
 WORKER = ROOT / "messinho-model" / "inference" / "messinho_scratch_worker.py"
@@ -63,6 +65,66 @@ def valid_linguistic_context():
 
 
 class ScratchWorkerValidationTests(unittest.TestCase):
+    def test_tokenizer_snapshot_hash_and_parser_use_the_same_bytes_after_path_replacement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "tokenizer.json"
+            original = MessinhoTokenizer.train(["Original MESSINHO tokenizer"] * 5, vocab_size=300)
+            replacement = MessinhoTokenizer.train(["Replacement tokenizer"] * 5, vocab_size=300)
+            original.save(path)
+            expected_bytes = path.read_bytes()
+            snapshot, digest = read_tokenizer_snapshot(path)
+            replacement.save(path, overwrite=True)
+
+            loaded = MessinhoTokenizer.from_bytes(snapshot)
+            self.assertEqual(snapshot, expected_bytes)
+            self.assertEqual(digest, hashlib.sha256(expected_bytes).hexdigest())
+            self.assertEqual(loaded.to_dict(), original.to_dict())
+            self.assertNotEqual(loaded.to_dict(), replacement.to_dict())
+
+    def test_tokenizer_snapshot_rejects_symlinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "target.json"
+            target.write_bytes(b"tokenizer bytes")
+            alias = root / "alias.json"
+            alias.symlink_to(target)
+            with self.assertRaisesRegex(ValueError, "non-symlink"):
+                read_tokenizer_snapshot(alias)
+
+    def test_tokenizer_snapshot_detects_in_place_mutation_during_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "tokenizer.json"
+            path.write_bytes(b"original tokenizer bytes")
+            real_fdopen = os.fdopen
+
+            class MutatingStream:
+                def __init__(self, descriptor):
+                    self.stream = real_fdopen(descriptor, "rb")
+                    self.mutated = False
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, exc_type, exc_value, traceback):
+                    return self.stream.__exit__(exc_type, exc_value, traceback)
+
+                def read(self, size=-1):
+                    data = self.stream.read(size)
+                    if not self.mutated:
+                        self.mutated = True
+                        with path.open("ab") as writer:
+                            writer.write(b"tampered")
+                    return data
+
+                def fileno(self):
+                    return self.stream.fileno()
+
+            with patch("messinho_scratch_worker.os.fdopen",
+                       side_effect=lambda descriptor, mode: MutatingStream(descriptor)):
+                with self.assertRaisesRegex(ValueError, "changed during read"):
+                    read_tokenizer_snapshot(path)
+
     def test_model_config_accepts_bounded_pilot_shape(self):
         config = validate_model_config({
             "vocab_size": 280, "context_length": 64, "n_layers": 1,
