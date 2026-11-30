@@ -44,8 +44,8 @@ def run_governed_pretraining(
     checkpoint_file = Path(checkpoint_path)
     report_file = checkpoint_file.with_suffix(checkpoint_file.suffix + ".run.json")
 
-    if min_tokens < 1:
-        raise ValueError("min_tokens must be positive")
+    if type(min_tokens) is not int or min_tokens < 1:
+        raise ValueError("min_tokens must be a positive integer")
     _assert_safe_artifact_targets(
         dataset, manifest_file, tokenizer_file, checkpoint_file, report_file
     )
@@ -90,9 +90,14 @@ def run_governed_pretraining(
             "sha256": prepared.metadata["dataset_sha256"],
             "record_count": prepared.metadata["record_count"],
             "approximate_whitespace_tokens": prepared.metadata["approximate_whitespace_tokens"],
-            "minimum_approximate_tokens": prepared.metadata["minimum_approximate_tokens"],
+            "exact_token_count": prepared.metadata["exact_token_count"],
+            "minimum_exact_tokens": prepared.metadata["minimum_exact_tokens"],
             "language_counts": prepared.metadata["language_counts"],
             "language_token_counts": prepared.metadata["language_token_counts"],
+            "approximate_whitespace_tokens_by_language": prepared.metadata["approximate_whitespace_tokens_by_language"],
+            "exact_token_counts_by_language": prepared.metadata["exact_token_counts_by_language"],
+            "train_exact_token_counts_by_language": prepared.metadata["train_exact_token_counts_by_language"],
+            "validation_exact_token_counts_by_language": prepared.metadata["validation_exact_token_counts_by_language"],
             "train_language_counts": prepared.metadata["train_language_counts"],
             "validation_language_counts": prepared.metadata["validation_language_counts"],
             "train_language_token_counts": prepared.metadata["train_language_token_counts"],
