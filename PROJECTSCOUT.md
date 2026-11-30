@@ -5624,3 +5624,21 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 3. Render-Workspace-Auswahl und authentifizierten Staging-Testzugang bleiben vor jeder Service-Aktion ausdrücklich freigabepflichtig.
 4. Rechte-/Provenienzfreigabe sowie menschliche Inhalts-, Sprach- und Privacy-Reviews abwarten. Erst danach den Korpus erweitern, den eigenen Tokenizer fitten, exakt zählen und das eigene Modell trainieren.
 5. Mit eigenem verifiziertem Checkpoint, vollständiger grüner CI und Sandbox sowie autorisiertem Staging-Zugang den Pilot deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke nachweisen. Production bleibt unangetastet.
+
+
+### Follow-up-Verifikation zu Meilenstein 211 — Branch-HEAD f5ff63e346b0c6a319f56ac8d41e7204d2ea66ee
+
+- From-scratch-Modelltests Run 46464688124 auf diesem HEAD: completed/success.
+  - Architektur-/Trainings-/Checkpoint-/Evaluation-/Inferenz-/Worker-Jobs: 197 Tests bestanden; darunter alle 18 Scratch-Worker-Tests einschließlich der drei neuen Snapshot-Gegenproben.
+  - Dataset-Governance und Review-Queue: 90 Tests bestanden.
+  - Tokenizer: 17 Tests bestanden.
+  - Gesamt im From-scratch-Workflow: 304 Python-Tests bestanden.
+- Separater Governed-Pretraining-Run 46464233537 auf dem vorausgehenden Tokenizer-Code-/Teststand ad5fa124: completed/success, 72 Tests bestanden. Dieser Workflow deckt die geänderten Dataset-/Tokenizer-/Trainingspfade ab; die neuen Inferenz-Snapshot-Tests sind zusätzlich im From-scratch-Workflow auf f5ff63e gelaufen.
+- Node-Tests Run 46464688222: completed/success, 1.064 Tests bestanden, 0 fehlgeschlagen.
+- Backend-Syntax Run 46464688075: completed/success.
+- Staging Branch CI Run 46464688123: completed/success, einschließlich Backend-Regression und Vite-Production-Build.
+- Staging Safe-Smoke Run 46464688178 auf f5ff63e: completed/success. Health HTTP 200, Datenbank ok, Authentifizierung ready, MESSINHO Core provider-independent, external research ready; local_model_status weiterhin not_configured. Der unauthentifizierte Chat wurde mit HTTP 401 abgewiesen; keine Datenmutation. Authentifizierte Modellgenerierung wurde nicht getestet.
+- PR-Checks auf f5ff63e: Linguistic Context Python Run 46464702513, Staging Branch CI Run 46464702649, Node Tests Run 46464702443 und Backend Syntax Run 46464702487 — alle completed/success.
+- Isolated Engineering Sandbox Run 46464688159 ist noch in_progress und baut das dedizierte Compiler-Image. Er wird ausdrücklich nicht als bestanden gewertet; der Sandbox-Nachweis bleibt offen, bis dieser exakte Lauf terminal erfolgreich abgeschlossen ist.
+- Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Der Safe-Smoke prüft Health und die unauthentifizierte Auth-Grenze, nicht die authentifizierte Modellgenerierung.
+- Korpus-, Freigabe- und Checkpoint-Status unverändert: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 strukturelle Sprach-/Task-Paare, null freigegebene Trainingsrecords und kein eigener Produktcheckpoint.
