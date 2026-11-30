@@ -3,7 +3,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+import messinho_corpus_readiness
 from messinho_corpus_readiness import audit, load_records
 from messinho_dataset_schema import LANGUAGE_PROFILES, TASK_CATEGORIES
 
@@ -440,6 +442,41 @@ class CorpusReadinessTests(unittest.TestCase):
             result = audit(dataset, manifest, min_tokens=1)
             self.assertIn("missing_approver", result["blocking_reasons"])
             self.assertIn("missing_approval_reference", result["blocking_reasons"])
+
+    def test_audit_hash_and_parsed_records_share_one_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, manifest = self.write_fixture(Path(tmp))
+            original_bytes = dataset.read_bytes()
+            original_reader = messinho_corpus_readiness._load_records_from_snapshot
+
+            def replace_path_then_parse(snapshot):
+                replacement = dataset.with_name("replacement.jsonl")
+                replacement.write_text('{"text":"unapproved replacement"}\\n', encoding="utf-8")
+                replacement.replace(dataset)
+                return original_reader(snapshot)
+
+            with mock.patch.object(
+                messinho_corpus_readiness,
+                "_load_records_from_snapshot",
+                side_effect=replace_path_then_parse,
+            ):
+                result = audit(dataset, manifest, min_tokens=1)
+
+            self.assertNotIn("content_sha256_mismatch", result["blocking_reasons"])
+            self.assertEqual(result["record_count"], 36)
+            self.assertEqual(
+                result["content_sha256"],
+                hashlib.sha256(original_bytes).hexdigest(),
+            )
+
+    def test_load_records_rejects_symlinked_dataset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dataset, _manifest = self.write_fixture(Path(tmp))
+            target = dataset.with_name("real.jsonl")
+            dataset.replace(target)
+            dataset.symlink_to(target)
+            with self.assertRaisesRegex(ValueError, "regular non-symlink"):
+                load_records(dataset)
 
     def test_non_integer_record_count_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
