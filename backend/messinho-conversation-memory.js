@@ -1,6 +1,6 @@
 import { isSensitiveMessinhoMemoryText } from './messinho-sensitive-context.js';
 
-export const MESSINHO_CONVERSATION_MEMORY_VERSION = '1.1.0';
+export const MESSINHO_CONVERSATION_MEMORY_VERSION = '1.1.1';
 const MAX_ITEMS = 8;
 const MAX_ITEM_LENGTH = 260;
 const MAX_TOTAL_LENGTH = 1600;
@@ -46,13 +46,18 @@ function buildActiveFrame({ history, currentMessage, dialogueState, continuityCo
   const priorGoal = [...inScope].reverse().find(item => item.role === 'user' && typeof item.text === 'string'
     && item.text.length > 12 && !SHORT_REPLY.test(item.text))?.text || null;
   const isFollowUp = Boolean(current && (SHORT_REPLY.test(current) || CONTINUATION.test(current)));
+  // A new topic always closes the previous goal. A correction whose content is
+  // filtered as sensitive must also close inherited context: retaining the old
+  // goal or pending question would silently route the next turn to stale intent.
+  const resetInheritedContext = currentIsTopicChange || (currentIsCorrection && !current);
+  const activePriorGoal = resetInheritedContext ? null : priorGoal;
   const activeTopic = currentIsTopicChange
     ? current
     : currentIsCorrection
       ? current
       : isFollowUp
-        ? priorGoal
-        : current || priorGoal;
+        ? activePriorGoal
+        : current || activePriorGoal;
   const relation = currentIsTopicChange ? 'new_topic'
     : currentIsCorrection ? 'correction'
       : isFollowUp ? 'follow_up'
@@ -61,7 +66,7 @@ function buildActiveFrame({ history, currentMessage, dialogueState, continuityCo
   const clarification = dialogueState?.continuity?.clarification_reply;
   const pending = dialogueState?.continuity?.pending_question;
   let pendingQuestion = null;
-  if (!currentIsTopicChange && pending?.status === 'awaiting_answer' && typeof pending.text === 'string') {
+  if (!resetInheritedContext && pending?.status === 'awaiting_answer' && typeof pending.text === 'string') {
     const status = clarification?.status === 'likely_answer' || clarification?.status === 'candidate_answer'
       ? 'answer_candidate_received'
       : clarification?.status === 'ambiguous'
@@ -81,15 +86,15 @@ function buildActiveFrame({ history, currentMessage, dialogueState, continuityCo
       text: safeText(item.text, 220)
     })).filter(item => item.text)
     : [];
-  const needsReferentClarification = Boolean(continuityContext?.referential_expression_detected && referents.length > 1);
+  const needsReferentClarification = !resetInheritedContext && Boolean(continuityContext?.referential_expression_detected && referents.length > 1);
   return {
-    version: '1.1.0',
+    version: '1.1.1',
     scope: 'owner_conversation',
     source: 'bounded_extractive_active_frame',
     relation,
     supersedes_previous_interpretation: currentIsCorrection,
     active_topic_candidate: activeTopic,
-    prior_user_goal_candidate: priorGoal,
+    prior_user_goal_candidate: activePriorGoal,
     current_message: current,
     active_goal_authority: activeTopic ? 'user_message_candidate_not_verified_fact' : 'none',
     pending_question: pendingQuestion,

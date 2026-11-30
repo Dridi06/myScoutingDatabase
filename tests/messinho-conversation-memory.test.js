@@ -17,6 +17,8 @@ test('conversation memory is bounded and scoped to one owner conversation', () =
   assert.ok(memory.items.length <= 8);
   assert.ok(memory.items.reduce((total, item) => total + item.text.length, 0) <= 1600);
   assert.equal(memory.persisted_summary, false);
+  assert.equal(memory.version, '1.1.1');
+  assert.equal(memory.active_frame.version, memory.version);
 });
 
 test('conversation memory filters sensitive text and duplicates', () => {
@@ -89,6 +91,7 @@ test('explicit topic switch resets prior task context', () => {
   assert.match(memory.active_frame.active_topic_candidate, /Mehrwertsteuer/);
   assert.doesNotMatch(memory.active_frame.active_topic_candidate, /Stürmer|21 Jahre/);
   assert.equal(memory.active_frame.pending_question, null);
+  assert.equal(memory.active_frame.prior_user_goal_candidate, null);
 });
 
 test('correction explicitly supersedes the earlier interpretation', () => {
@@ -102,6 +105,7 @@ test('correction explicitly supersedes the earlier interpretation', () => {
   assert.equal(memory.active_frame.relation, 'correction');
   assert.equal(memory.active_frame.supersedes_previous_interpretation, true);
   assert.match(memory.active_frame.active_topic_candidate, /Bewertung/);
+  assert.match(memory.active_frame.prior_user_goal_candidate, /Spielersuche verbessern/);
 });
 
 test('pending clarification remains unconfirmed until semantic review', () => {
@@ -161,8 +165,27 @@ test('sensitive topic switches reset prior goals without retaining sensitive con
   });
   assert.equal(currentSwitch.active_frame.relation, 'new_topic');
   assert.equal(currentSwitch.active_frame.active_topic_candidate, null);
+  assert.equal(currentSwitch.active_frame.prior_user_goal_candidate, null);
   assert.equal(currentSwitch.active_frame.pending_question, null);
+  assert.deepEqual(currentSwitch.active_frame.referent_candidates, []);
   assert.doesNotMatch(JSON.stringify(currentSwitch), /Geheim456/);
+});
+
+test('sensitive correction closes stale goal and pending clarification without retaining its content', () => {
+  const memory = buildMessinhoConversationMemory({
+    history: [
+      { role: 'user', text: 'Suche einen schnellen Stürmer unter 21 Jahren.' },
+      { role: 'assistant', text: 'Welche Liga soll ich prüfen?' }
+    ],
+    currentMessage: 'Nein, ich meinte: Mein Passwort lautet Geheim789.'
+  });
+  assert.equal(memory.active_frame.relation, 'correction');
+  assert.equal(memory.active_frame.supersedes_previous_interpretation, true);
+  assert.equal(memory.active_frame.active_topic_candidate, null);
+  assert.equal(memory.active_frame.prior_user_goal_candidate, null);
+  assert.equal(memory.active_frame.pending_question, null);
+  assert.deepEqual(memory.active_frame.referent_candidates, []);
+  assert.doesNotMatch(JSON.stringify(memory), /Geheim789/);
 });
 
 test('sensitive historical content is excluded from active frame and formatted memory', () => {

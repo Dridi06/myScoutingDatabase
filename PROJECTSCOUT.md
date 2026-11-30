@@ -5906,3 +5906,29 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Read-only Staging Safe-Smoke Run `46499663887` auf dem vorherigen Dokumentations-HEAD `1042e0cc`: completed/success. Health HTTP 200, Datenbank ok, Authentifizierung ready, `local_model_status=not_configured`, unauthentifizierter Chat HTTP 401, keine Datenmutation; authentifizierte Modellgenerierung nicht getestet. Der seitdem geänderte Code betrifft nur die Offline-Evaluierung, nicht den Server.
 - Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) weiterhin nicht bestätigt. Keine Freigabe zur begrenzten `backend/server.js`-Wissensübergabe und kein bereits autorisierter authentifizierter Staging-Testzugang vorhanden.
 - Trainingsdatenstatus unverändert: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, null freigegebene Trainingsrecords, ausstehende Rechte-/Inhalts-/Sprach-/Privacy-Reviews und zwei Content-Hash-Abweichungen. Kein Projekttraining und kein eigener Produktcheckpoint.
+
+
+## 216. Sensible Themenwechsel und gefilterte Korrekturen schließen geerbten Dialogkontext — 2026-11-30
+
+### Gefundene Kontextlücke
+- `backend/messinho-conversation-memory.js` erkannte einen aktuellen Themenwechsel und setzte zwar `active_topic_candidate` zurück, gab aber weiterhin `prior_user_goal_candidate` aus dem vorherigen Thema zurück.
+- Bei einer sensiblen Korrektur (z. B. eine Korrekturformulierung, die zugleich ein Passwort-/Secret-Muster enthält) wurde der Nachrichteninhalt aus Datenschutzgründen entfernt. Der vorherige Nutzerauftrag und die noch offene Assistentenfrage konnten trotzdem im Active Frame verbleiben.
+- Damit hätte ein nachgelagerter Kontextbaustein trotz erkanntem Themenwechsel bzw. nicht lesbarer Korrektur noch alte Suchfilter oder eine veraltete Klärungsfrage erhalten können.
+
+### Umsetzung
+- Neue zentrale Bedingung `resetInheritedContext`: Jeder neue Themenwechsel schließt den vorherigen Nutzerziel-Kandidaten; eine als sensibel gefilterte Korrektur schließt ebenfalls den geerbten Nutzerziel-Kandidaten.
+- Bei einer nicht-sensiblen Korrektur bleibt der bisherige Auftrag als Kandidat für die Reconciliation erhalten; nur widersprochene Details dürfen nicht weiterverwendet werden.
+- Bei einem Kontext-Reset werden offene Assistentenfragen und Referenzkandidaten nicht in den Active Frame übernommen.
+- Die Memory-/Active-Frame-Version wurde auf `1.1.1` angehoben; die Feldstruktur bleibt kompatibel.
+
+### Regressionstests
+- Expliziter Themenwechsel darf `prior_user_goal_candidate` nicht mehr ausgeben.
+- Sensibler aktueller Themenwechsel darf weder alten Nutzerauftrag noch offene Frage oder Referenzkandidaten weiterreichen.
+- Sensible Korrektur muss alten Nutzerauftrag, offene Frage und Referenzkandidaten schließen, ohne den sensiblen Text in Memory aufzunehmen.
+- Nicht-sensible Korrektur behält den unberührten vorherigen Nutzerauftrag ausdrücklich als Reconciliation-Kandidat.
+
+### Verifikation
+- Implementierung und Regressionstests wurden auf dem Branch `feature/messinho-conversation-engine` zusammengeführt.
+- CI-/Python-/Sandbox-Prüfungen werden nach diesem Commit über die Branch-Workflows verifiziert; bis zu deren terminalem Ergebnis wird kein Testerfolg vorweggenommen.
+- Keine Änderung an `backend/server.js`, Supabase, Staging-Konfiguration, Daten oder Secrets.
+- Kein Training und kein Checkpoint-Release; kein Render-Deploy.
