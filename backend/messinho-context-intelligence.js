@@ -18,6 +18,14 @@ const safeTurn = item => {
   const text = clean(item?.text, MAX_TEXT);
   return role && text && !isSensitiveMessinhoMemoryText(text) ? { role, text } : null;
 };
+// Derived historical candidates can arrive through several independently
+// built context channels. Apply the same privacy boundary to every text field,
+// not only to raw history turns.
+const safeCandidate = (value, max = MAX_TEXT) => {
+  if (typeof value !== 'string') return null;
+  const text = clean(value, max);
+  return text && !isSensitiveMessinhoMemoryText(text) ? text : null;
+};
 
 export function buildMessinhoContextIntelligence({
   message, history = [], dialogueState = null, clarificationContinuity = null,
@@ -34,16 +42,21 @@ export function buildMessinhoContextIntelligence({
     ? clarificationContinuity.status : 'none';
   const dialogueContinuity = dialogueState?.continuity || {};
   const memoryFrame = conversationMemoryContext?.active_frame || {};
-  const activeTopic = relation === 'new_topic' ? current
-    : relation === 'correction' ? current
-      : clean(memoryFrame.active_topic_candidate || conversationContinuityContext?.active_topic_candidate ||
-          dialogueContinuity.prior_user_goal_candidate || latestUser?.text || current, 360) || null;
+  const inheritedTopic = safeCandidate(memoryFrame.active_topic_candidate, 360)
+    || safeCandidate(conversationContinuityContext?.active_topic_candidate, 360)
+    || safeCandidate(dialogueContinuity.prior_user_goal_candidate, 360)
+    || safeCandidate(latestUser?.text, 360)
+    || safeCandidate(current, 360);
+  const activeTopic = relation === 'new_topic' || relation === 'correction'
+    ? current || null
+    : inheritedTopic;
   // A new topic invalidates the prior assistant question even if the bounded
   // dialogue state still contains it as historical evidence.
-  const pendingQuestion = relation === 'new_topic' || clarificationStatus === 'new_topic'
+  const pendingQuestionCandidate = relation === 'new_topic' || clarificationStatus === 'new_topic'
     ? null
     : clarificationContinuity?.question || dialogueContinuity.pending_question?.text ||
       dialogueContinuity.pending_assistant_question || memoryFrame.pending_question?.question || null;
+  const pendingQuestion = safeCandidate(pendingQuestionCandidate, 220);
   const unresolvedQuestion = ['ambiguous','candidate_answer'].includes(clarificationStatus)
     ? clean(pendingQuestion, 220) : null;
   const openQuestions = [];
@@ -65,20 +78,20 @@ export function buildMessinhoContextIntelligence({
   const assistantCandidates = turns.filter(item => item.role === 'assistant')
     .slice(-MAX_CANDIDATES).map(item => ({ text: item.text, source: 'assistant_message', authority: 'assistant_claim_not_user_fact' }));
   const explicitAnswers = Array.isArray(clarificationContinuity?.applied_answers)
-    ? clarificationContinuity.applied_answers.slice(-4).map(text => clean(text, 120)).filter(Boolean) : [];
+    ? clarificationContinuity.applied_answers.slice(-4).map(text => safeCandidate(text, 120)).filter(Boolean) : [];
   const entity = entityResolution && typeof entityResolution === 'object' ? {
     status: ['resolved','ambiguous','unresolved','not_applicable'].includes(entityResolution.status) ? entityResolution.status : 'not_applicable',
     reference_type: clean(entityResolution.reference_type, 40) || null,
     entity: entityResolution.entity ? {
       entity_type: clean(entityResolution.entity.entity_type, 20),
-      name: clean(entityResolution.entity.name, 100),
+      name: safeCandidate(entityResolution.entity.name, 100) || '',
       id: entityResolution.entity.id ?? null
     } : null,
     candidates: Array.isArray(entityResolution.candidates) ? entityResolution.candidates.slice(0, 4).map(item => ({
-      entity_type: clean(item?.entity_type, 20), name: clean(item?.name, 100), id: item?.id ?? null
+      entity_type: clean(item?.entity_type, 20), name: safeCandidate(item?.name, 100) || '', id: item?.id ?? null
     })) : [],
     confidence: Number.isFinite(entityResolution.confidence) ? Math.max(0, Math.min(1, entityResolution.confidence)) : 0,
-    reason: clean(entityResolution.reason, 100)
+    reason: safeCandidate(entityResolution.reason, 100) || ''
   } : null;
   const discourse = discourseReferences && typeof discourseReferences === 'object' ? {
     version: clean(discourseReferences.version, 40) || null,
@@ -86,13 +99,13 @@ export function buildMessinhoContextIntelligence({
       ? discourseReferences.status : 'no_reference_candidates',
     links: Array.isArray(discourseReferences.links) ? discourseReferences.links.slice(0, 8).map(item => ({
       reference: {
-        phrase: clean(item?.reference?.phrase, 40),
+        phrase: safeCandidate(item?.reference?.phrase, 40) || '',
         kind: ['pronoun_reference_candidate','ellipsis_reference_candidate'].includes(item?.reference?.kind) ? item.reference.kind : null,
         segment_index: Number.isInteger(item?.reference?.segment_index) ? Math.max(0, Math.min(20, item.reference.segment_index)) : null,
         language_id: ['de','en','fr','es','ar','ar-tn'].includes(item?.reference?.language_id) ? item.reference.language_id : null
       },
       antecedent_candidates: Array.isArray(item?.antecedent_candidates) ? item.antecedent_candidates.slice(0, 5).map(candidate => ({
-        phrase: clean(candidate?.phrase, 40),
+        phrase: safeCandidate(candidate?.phrase, 40) || '',
         segment_index: Number.isInteger(candidate?.segment_index) ? Math.max(0, Math.min(20, candidate.segment_index)) : null,
         language_id: ['de','en','fr','es','ar','ar-tn'].includes(candidate?.language_id) ? candidate.language_id : null,
         chain_depth: Number.isInteger(candidate?.chain_depth) ? Math.max(0, Math.min(MAX_TURNS, candidate.chain_depth)) : 0,
