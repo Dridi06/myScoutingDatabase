@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import os
+import stat
 from pathlib import Path
 import sys
 import traceback
@@ -252,11 +253,20 @@ def main() -> None:
     if not checkpoint_value or not tokenizer_value:
         emit({"status": "unavailable", "error_code": "scratch_model_artifacts_not_configured"})
 
-    checkpoint = Path(checkpoint_value).expanduser().resolve()
-    tokenizer_path = Path(tokenizer_value).expanduser().resolve()
-    if not checkpoint.is_file() or not tokenizer_path.is_file():
+    # Keep the configured path intact: resolve() would follow a symlink
+    # before the checkpoint/tokenizer loaders could reject it.
+    checkpoint = Path(checkpoint_value).expanduser()
+    tokenizer_path = Path(tokenizer_value).expanduser()
+    try:
+        checkpoint_stat = checkpoint.lstat()
+        tokenizer_stat = tokenizer_path.lstat()
+    except FileNotFoundError:
         emit({"status": "unavailable", "error_code": "scratch_model_artifacts_missing"})
-    if checkpoint.stat().st_size > 128 * 1024 * 1024 or tokenizer_path.stat().st_size > 8 * 1024 * 1024:
+    if (not stat.S_ISREG(checkpoint_stat.st_mode)
+            or not stat.S_ISREG(tokenizer_stat.st_mode)):
+        emit({"status": "unavailable", "error_code": "scratch_model_artifacts_invalid"})
+    if (checkpoint_stat.st_size > 128 * 1024 * 1024
+            or tokenizer_stat.st_size > 8 * 1024 * 1024):
         emit({"status": "unavailable", "error_code": "scratch_model_artifact_size_limit"})
 
     raw = sys.stdin.read(48 * 1024 + 1)

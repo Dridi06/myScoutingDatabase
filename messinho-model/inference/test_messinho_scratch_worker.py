@@ -276,6 +276,34 @@ class ScratchWorkerIntegrationTests(unittest.TestCase):
         self.assertTrue(completed.stdout.strip(), msg=completed.stderr[-2000:])
         return json.loads(completed.stdout.strip()), completed
 
+    def test_worker_rejects_symlink_checkpoint_and_tokenizer_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            checkpoint, tokenizer = self.create_artifacts(root)
+            payload = {
+                "messages": [{"role": "user", "content": "Hallo"}],
+                "linguistic_context": valid_linguistic_context(),
+                "max_new_tokens": 2,
+            }
+
+            checkpoint_alias = root / "checkpoint-alias.pt"
+            checkpoint_alias.symlink_to(checkpoint)
+            result, process = self.run_worker(checkpoint_alias, tokenizer, payload)
+            self.assertEqual(process.returncode, 0, msg=process.stderr[-2000:])
+            self.assertEqual(result, {
+                "status": "unavailable",
+                "error_code": "scratch_model_artifacts_invalid",
+            })
+
+            tokenizer_alias = root / "tokenizer-alias.json"
+            tokenizer_alias.symlink_to(tokenizer)
+            result, process = self.run_worker(checkpoint, tokenizer_alias, payload)
+            self.assertEqual(process.returncode, 0, msg=process.stderr[-2000:])
+            self.assertEqual(result, {
+                "status": "unavailable",
+                "error_code": "scratch_model_artifacts_invalid",
+            })
+
     def test_worker_loads_verified_temporary_artifacts_and_runs_local_inference(self):
         with tempfile.TemporaryDirectory() as tmp:
             checkpoint, tokenizer = self.create_artifacts(Path(tmp))
