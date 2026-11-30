@@ -38,6 +38,8 @@ class LiveBenchmarkHarnessTests(unittest.TestCase):
         }
         messages = build_messages(case)
         serialized = "\n".join(item["content"] for item in messages)
+        self.assertEqual([item["role"] for item in messages], ["user"])
+        self.assertIn(json.dumps(case["context"], ensure_ascii=False), serialized)
         self.assertIn("Es wurden zwei Punkte besprochen.", serialized)
         self.assertIn("Was war der zweite Punkt?", serialized)
         self.assertNotIn(case["target_answer"], serialized)
