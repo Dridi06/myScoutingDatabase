@@ -4540,3 +4540,39 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Menschliche Sprach-/Fachreviews und dokumentierte Rechtefreigaben abwarten; erst danach einen tatsächlich freigegebenen eigenen Korpus, Tokenizer und Checkpoint erzeugen.
 4. Render-Workspace ausdrücklich bestätigen lassen, dann Service-Konfiguration und Live-Commit read-only abgleichen.
 5. Erst nach vollständiger grüner CI, terminaler Sandbox-Prüfung, freigegebenem eigenem Modellartefakt und authentifiziertem Testzugang kontrolliert Staging deployen und Health sowie echten Chat-Smoke verifizieren. Production bleibt unangetastet.
+
+
+## 189. Dynamischer Projektwissenskontext im Natural Composer abgesichert — 2026-11-30
+
+### Implementierung
+- Ausgangs-HEAD: `330c77d63cb20bb0a1fe8cff3413ed066b92cef6`; funktionaler Vorgängercheckpoint: `d98d69fe2bdf917cc8919b4183820998085cff7a`.
+- Test-Commit: `684f6d05073998a7621cda0a0ffe1c5f0f8e0741` auf `feature/messinho-conversation-engine`.
+- Ergänzt wurde ein gezielter Integrationstest in `tests/messinho-natural-conversation.test.js`.
+- Der Test übergibt dem Natural Composer aktive Wissensgraph- und Domain-Wissenseinträge mit `rights.status=verified_permitted` und `rights.ai_tdm=true`.
+- Zusätzlich wird ein aktiver, aber nicht freigegebener Datensatz mit `rights.status=pending` eingespeist. Der Test bestätigt, dass dieser Eintrag den lokalen Worker-Kontext nicht erreicht.
+- Der Test prüft die tatsächliche Payload, die an `scratchReplyImpl` übergeben wird, einschließlich der beiden zugelassenen Wissensbereiche. Er nutzt nur synthetische Fixtures und keinen externen Modellanbieter.
+
+### Verifizierte CI auf Test-HEAD `684f6d0`
+- Push Node-Tests Run `46329461353`, Job `141555672870`: completed/success; **1.045/1.045 Tests bestanden**, darunter der neue Rights-Gate-/Composer-Test.
+- Push Backend-Syntax Run `46329461342`, Job `141555672763`: completed/success.
+- Push Staging-Branch-CI Run `46329461347`, Job `141555673274`: completed/success; Regression Suite und Vite-Production-Build erfolgreich, Build in 2,33 Sekunden.
+- Python-Linguistik-Contract Run `46329465742`, Job `141555686507`: completed/success; **8/8 Tests bestanden**.
+- Die parallelen PR-Runs sind ebenfalls completed/success: Node `46329465753`, Backend-Syntax `46329465673`, Staging-Build `46329465697`; der PR-Node-Lauf bestätigt erneut **1.045/1.045**.
+- Isolated Engineering Sandbox Run `46329461344`, Job `141555673109`: completed/success. Dediziertes Compiler-Image erfolgreich gebaut; isolierter Baseline-Lauf erfolgreich; `MESSINHO_BASELINE_EXIT=0`; `MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed`. Der Callback an Staging wurde korrekt übersprungen, da kein `workflow_dispatch`-Job mit freigegebenem Patch ausgeführt wurde.
+- Nicht blockierende Test-/Runner-Ausgaben: simulierte GitHub-503-Fehler in Engineering-Proposal-Tests wurden als Fehlerpfade protokolliert, die Regressionstests bestanden dennoch. Zusätzlich erscheinen Node-`punycode`- und GitHub-Action-Node-20-Deprecation-Warnungen; daraus wurde kein Laufzeitfehler abgeleitet.
+- Die dedizierten Dataset-/Tokenizer-/Architekturtests bleiben zuletzt auf Checkpoint `d98d69f` aus Abschnitt 188 nachgewiesen (43 Dataset-Readiness-, 9 Review-Queue-, 9 Tokenizer- und 164 Architektur-/Worker-Tests). Der neue Commit ändert keine `messinho-model/**`-Datei.
+
+### Grenzen und offene Freigaben
+- Die neue Regression beweist, dass der Natural Composer dynamische, bereits bereitgestellte Projektwissensquellen korrekt und rights-gefiltert an den lokalen Worker weitergibt. Sie verbindet noch nicht die Datenbank-Retrieval-Funktionen der geschützten Route `backend/server.js` mit diesem Argument.
+- Die enge Änderung an `backend/server.js` bleibt daher weiterhin ausstehend: vor dem Cognitive Turn ausschließlich read-only die bereits vorhandenen aktiven, rights-geprüften Wissensgraph-/Domain-Datensätze laden und als `projectKnowledgeSources` an Router und Composer übergeben. Dafür fehlt weiterhin die ausdrücklich erteilte Freigabe zur Änderung dieser geschützten Chat-Route. Keine Migration, RLS-/Grant-Änderung oder Datenmutation ist vorgesehen.
+- Die Render-Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) wurde weiterhin nicht ausdrücklich bestätigt. Deshalb wurde kein Render-Service gelesen, kein Deploy ausgelöst und kein Live-Commit-Abgleich behauptet.
+- Das eigene MESSINHO-Checkpoint-/Tokenizer-Paar ist weiterhin nicht konfiguriert; der Staging-Health-/Safe-Smoke-Nachweis aus Abschnitt 188 meldet `local_model_status: not_configured`. Kein authentifizierter Modellchat, kein 100-Fälle-Live-Benchmark.
+- Weiterhin null freigegebene Trainingsdatensätze; 65 vorhandene Drafts bleiben ungeprüft/pending. Kein Tokenizer-Fit auf dem Projektkorpus, kein echtes Training und kein Checkpoint-Release.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Auf dem Dokumentations-HEAD dieses Abschnitts die durch `PROJECTSCOUT.md` ausgelösten Push-CI-Läufe einschließlich Dataset-/Tokenizer-/Architekturworkflow und Sandbox erneut vollständig auslesen.
+2. Die fehlende Freigabe zur eng begrenzten, read-only Änderung an `backend/server.js` einholen; bis dahin keine Änderung an der geschützten Route.
+3. Die Render-Workspace-Auswahl ausdrücklich bestätigen lassen; bis dahin keine Render-API-Aktion.
+4. Rechte- und Sprachreviews der Trainingsdaten abwarten; keine der vorhandenen Drafts umdeklarieren.
+5. Erst nach vollständiger grüner CI, freigegebenem eigenen Modellartefakt und autorisiertem Staging-Zugang kontrolliert deployen und Live-Commit, Health sowie authentifizierten Modellchat prüfen. Production bleibt unangetastet.
