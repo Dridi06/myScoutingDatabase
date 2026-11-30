@@ -351,7 +351,22 @@ def main() -> None:
         emit({"status": "unavailable", "error_code": str(exc)})
 
     model = MessinhoTransformer(config)
-    load_checkpoint(checkpoint, model, map_location="cpu")
+    checkpoint_state = load_checkpoint(checkpoint, model, map_location="cpu")
+    metadata = checkpoint_state.get("extra_metadata")
+    training_config = checkpoint_state.get("training_config")
+    best_validation_loss = metadata.get("best_validation_loss") if isinstance(metadata, dict) else None
+    if (
+        type(checkpoint_state.get("step")) is not int
+        or checkpoint_state["step"] < 1
+        or not isinstance(training_config, dict)
+        or not training_config
+        or not isinstance(metadata, dict)
+        or metadata.get("training_status") != "completed"
+        or type(best_validation_loss) not in (int, float)
+        or not math.isfinite(best_validation_loss)
+        or best_validation_loss < 0
+    ):
+        emit({"status": "unavailable", "error_code": "scratch_checkpoint_not_trained"})
     model.eval()
     reply = generate_chat(
         model, tokenizer, messages,
