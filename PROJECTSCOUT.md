@@ -5509,3 +5509,52 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 2. Bei einem Fehler den konkreten Test-/Runner-Fehler untersuchen und gezielt korrigieren.
 3. Bis echte Rechte- und menschliche Review-Freigaben vorliegen, keine Projekt-Daten trainieren oder freigeben.
 4. Erst mit freigegebenem Korpus, eigenem Tokenizer-Fit, trainiertem und verifiziertem Checkpoint sowie vollständig grüner CI den 100-Fälle-Benchmark und danach die autorisierte Staging-Abnahme vorbereiten.
+
+
+## 210. Governed Dataset-Snapshots als tatsächlich schreibgeschützte Streams bereitstellen — 2026-11-30
+
+### Gefundene Vertragslücke
+- `open_file_snapshot()` isolierte die geprüften Bytes bereits in einem `SpooledTemporaryFile`, gab dieses aber als beschreibbares `w+b`-Objekt an Aufrufer weiter.
+- Die interne Pipeline las den Snapshot nur. Der öffentliche Helper-Vertrag versprach jedoch einen unveränderlichen Snapshot, ohne Schreiboperationen technisch zu verhindern. Ein späterer Aufrufer hätte den Inhalt nach der Hashbildung verändern können.
+
+### Umsetzung
+- `messinho_dataset_manifest.py` stellt jetzt eine interne `_ReadOnlySnapshot`-Ansicht auf dem temporären Snapshot bereit.
+- Die Ansicht erlaubt Lesen, Seek/Tell und die Nutzung durch `io.TextIOWrapper`, meldet aber `writable() == False`; Schreibversuche werden mit `io.UnsupportedOperation` abgewiesen.
+- Das zugrunde liegende temporäre Objekt wird beim Verlassen des Snapshot-Kontexts zuverlässig geschlossen. Die bisherige Spool-Schwelle und die Größenbegrenzungen bleiben unverändert.
+- Neuer Test `test_snapshot_is_read_only` prüft, dass ein Schreibversuch abgewiesen wird und anschließend gelesene Bytes, SHA-256 und Bytezahl unverändert übereinstimmen.
+- Der vorherige Regressionstest für eine In-place-Änderung desselben geöffneten Inodes während des Kopierens bleibt bestehen.
+- Beide Fixtures verwenden ausschließlich temporäre synthetische Dateien. Keine Projekt-Datasets, Manifeste, Review-Nachweise oder Modellartefakte wurden verändert.
+
+### Code- und Test-Commits
+- Read-only Snapshot-Ansicht: `cbe4115126201bd34fd48c92442dcc423d9bc20b`.
+- Test für unveränderliche Snapshot-Ansicht: `c54b3a2e1604dc6a6c5c1f82cda513a2b5b0e078`.
+- Aktueller Branch-HEAD zum Prüfzeitpunkt: `c54b3a2e1604dc6a6c5c1f82cda513a2b5b0e078`.
+
+### Gezielte Prüfung und CI
+- Ein isolierter Python-Kompatibilitätstest mit der aktuellen Snapshot-Ansicht bestätigte:
+  - Schreibversuch wird mit `io.UnsupportedOperation` abgewiesen.
+  - `io.TextIOWrapper` kann den Snapshot weiterhin korrekt lesen.
+  - Die Hash-/Bytezahl bleiben unverändert.
+  - Die In-place-Mutations-Gegenprobe wird mit `changed while being read` abgebrochen.
+- Dieser gezielte Harness ist kein vollständiger Lauf der Repository-Python-Suite.
+- Für den exakten Test-Commit `c54b3a2` sind folgende PR-Workflow-Läufe terminal erfolgreich:
+  - Node Tests Run `46450097112`: completed/success.
+  - Backend Syntax Run `46450097008`: completed/success, einschließlich `npm test`.
+  - Staging Branch CI Run `46450097016`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build.
+  - Linguistic Context Contract Run `46450096980`: completed/success.
+- Der Python-Workflow `.github/workflows/messinho-model-tests.yml` ist für Pushes mit Änderungen unter `messinho-model/**` konfiguriert. Die verfügbare Commit-Workflow-Abfrage liefert jedoch nur PR-ausgelöste Läufe; ein konkreter terminaler Lauf dieses Python-Workflows für `c54b3a2` konnte deshalb nicht verifiziert werden. Kein vollständiges Python-CI-Grün behaupten.
+- Die frühere Staging-Branch-CI-Ausführung auf Code-Commit `cbe4115` wurde während der Dependency-Installation abgebrochen, nachdem der nächste Commit gestartet war. Der nachfolgende vollständige Lauf auf `c54b3a2` ist erfolgreich.
+
+### Pilot- und Sicherheitsgrenzen
+- Kein Render-Deploy, kein Render-Workspace-Zugriff und kein Live-Commit-Abgleich.
+- Kein Supabase-Zugriff oder -Schemaeingriff, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung und keine Secret-/Environment-Änderung.
+- Kein Tokenizer-Fit, kein Training, kein Produktcheckpoint und kein externer Modellprovider als Runtime.
+- Korpusstand unverändert: 65 Draft-Records, ungefähr 2.576 geschätzte Whitespace-Tokens und null freigegebene Trainingsrecords. Rechte-, Inhalts-, Sprach- und Privacy-Reviews bleiben offen.
+- Production bleibt unangetastet. Der Staging-Pilot ist mangels freigegebenem Korpus, eigenem Produktcheckpoint und autorisiertem authentifiziertem Testzugang nicht abnahmefähig.
+
+### Nächste Schritte
+1. Einen nachweisbaren Python-From-scratch- und Governed-Pretraining-Testlauf für den aktuellen Branch-Code abschließen; neue Snapshot-Tests müssen darin enthalten sein.
+2. Den Isolated-Engineering-Sandbox-Nachweis für den aktuellen Code-HEAD separat abschließen.
+3. Rechte-/Provenienzfreigabe und menschliche Inhalts-, Sprach- und Privacy-Reviews abwarten; keine automatische Freigabe und keine Hash-Korrektur ohne Prüfung.
+4. Erst nach Freigabe den Korpus ausreichend erweitern, den eigenen Tokenizer fitten, exakt zählen und das eigene Modell trainieren.
+5. Staging erst mit verifiziertem Produktcheckpoint, vollständiger grüner CI/Sandbox und geklärten Render-/Chat-Testfreigaben deployen. Danach Live-Commit, Health und authentifizierten Chat-Smoke prüfen.
