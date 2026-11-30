@@ -82,8 +82,11 @@ def prepare_training_dataset(
     vocab_size: int = 4096,
     min_frequency: int = 2,
     model_vocab_size: int = 4096,
+    min_tokens: int = 0,
 ) -> PreparedDataset:
-    """Verify rights and record review, split raw documents, then fit tokenizer on train only."""
+    """Verify rights, split documents and enforce an optional exact tokenizer-token floor."""
+    if type(min_tokens) is not int or min_tokens < 0:
+        raise ValueError("min_tokens must be a non-negative integer")
     manifest = load_manifest(manifest_path)
     manifest.assert_trainable()
 
@@ -119,6 +122,16 @@ def prepare_training_dataset(
     if not train_sequences or not validation_sequences:
         raise ValueError("prepared train and validation splits must both be non-empty")
 
+    # Count corpus tokens with the fitted project tokenizer, excluding the
+    # per-document BOS/EOS framing tokens. Whitespace counts are only estimates.
+    exact_token_count = sum(
+        len(sequence) - 2 for sequence in train_sequences + validation_sequences
+    )
+    if exact_token_count < min_tokens:
+        raise PermissionError(
+            "training corpus is below the minimum exact MESSINHO tokenizer-token gate"
+        )
+
     tokenizer_payload = json.dumps(
         tokenizer.to_dict(), ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
@@ -133,6 +146,8 @@ def prepare_training_dataset(
         "dataset_version": manifest.version,
         "dataset_sha256": actual_hash,
         "record_count": len(documents),
+        "exact_token_count": exact_token_count,
+        "minimum_exact_tokens": min_tokens,
         "train_document_count": len(train_documents),
         "validation_document_count": len(validation_documents),
         "validation_fraction": validation_fraction,
