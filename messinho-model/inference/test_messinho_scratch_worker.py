@@ -22,10 +22,12 @@ sys.path[:0] = [
     str(ROOT / "messinho-model" / "architecture"),
     str(ROOT / "messinho-model" / "tokenizer"),
     str(ROOT / "messinho-model" / "checkpoints"),
+    str(ROOT / "messinho-model" / "training"),
 ]
 from messinho_tokenizer import MessinhoTokenizer
 from messinho_transformer import MessinhoTransformer, ModelConfig
 from messinho_checkpoints import save_checkpoint
+from messinho_training import TrainingConfig, train_model
 from messinho_scratch_worker import (
     available_memory_bytes, ensure_inference_memory_budget,
     estimate_inference_memory_bytes, read_tokenizer_snapshot,
@@ -306,7 +308,7 @@ class ScratchWorkerValidationTests(unittest.TestCase):
 
 
 class ScratchWorkerIntegrationTests(unittest.TestCase):
-    def create_artifacts(self, directory: Path):
+    def create_artifacts(self, directory: Path, *, trained: bool = True):
         corpus = [
             "Hallo MESSINHO. Wie geht es dir?",
             "Ich kann dir helfen.",
@@ -322,7 +324,26 @@ class ScratchWorkerIntegrationTests(unittest.TestCase):
         )
         model = MessinhoTransformer(config, seed=7)
         checkpoint_path = directory / "scratch.pt"
-        save_checkpoint(checkpoint_path, model, step=0, tokenizer_sha256=tokenizer_hash)
+        if trained:
+            sequences = [
+                tokenizer.encode(text, add_bos=True, add_eos=True)
+                for text in corpus
+            ]
+            train_model(
+                model, sequences[:-2], sequences[-2:],
+                TrainingConfig(
+                    seed=7, batch_size=2, learning_rate=0.001,
+                    max_steps=2, validation_interval=1,
+                    checkpoint_interval=1, warmup_steps=1, patience=2,
+                ),
+                checkpoint_path=checkpoint_path,
+                tokenizer_sha256=tokenizer_hash,
+            )
+        else:
+            save_checkpoint(
+                checkpoint_path, model, step=0,
+                tokenizer_sha256=tokenizer_hash,
+            )
         return checkpoint_path, tokenizer_path
 
     def run_worker(self, checkpoint, tokenizer, request):
@@ -364,6 +385,21 @@ class ScratchWorkerIntegrationTests(unittest.TestCase):
             self.assertEqual(result, {
                 "status": "unavailable",
                 "error_code": "scratch_model_artifacts_invalid",
+            })
+
+    def test_worker_rejects_checkpoint_without_completed_training_metadata(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            checkpoint, tokenizer = self.create_artifacts(Path(tmp), trained=False)
+            payload = {
+                "messages": [{"role": "user", "content": "Hallo"}],
+                "linguistic_context": valid_linguistic_context(),
+                "max_new_tokens": 2,
+            }
+            result, process = self.run_worker(checkpoint, tokenizer, payload)
+            self.assertEqual(process.returncode, 0, msg=process.stderr[-2000:])
+            self.assertEqual(result, {
+                "status": "unavailable",
+                "error_code": "scratch_checkpoint_not_trained",
             })
 
     def test_worker_loads_verified_temporary_artifacts_and_runs_local_inference(self):
