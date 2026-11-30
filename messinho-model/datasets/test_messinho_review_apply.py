@@ -111,7 +111,7 @@ class ReviewApplyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             record = {
-                "text": "TASK: football_scouting.evidence\nA source-backed scouting example.",
+                "text": "TASK: football_scouting.evidence\nA source-backed example.",
                 "language_profile": "de",
                 "task_category": "football_scouting",
                 "source_dataset_id": "licensed-source-01",
@@ -378,7 +378,7 @@ class ReviewApplyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             record = {
-                "text": "TASK: football_scouting.evidence\\nA source-backed example.",
+                "text": "TASK: football_scouting.evidence\nA source-backed example.",
                 "language_profile": "en",
                 "task_category": "football_scouting",
                 "source_dataset_id": "+dataset-01",
@@ -386,7 +386,7 @@ class ReviewApplyTests(unittest.TestCase):
                 "source_uri": "https://example.invalid/source",
                 "source_license_identifiers": ["CC0-1.0"],
                 "source_license_evidence_uri": "https://spdx.org/licenses/CC0-1.0.html",
-                "source_attribution": "=HYPERLINK(\\"https://example.invalid\\",\\"source\\")",
+                "source_attribution": "=HYPERLINK(\"https://example.invalid\",\"source\")",
                 "source_rights_status": "pending",
                 "source_approved_by": "",
                 "source_approval_reference": "",
