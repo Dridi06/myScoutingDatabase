@@ -23,6 +23,18 @@ class MessinhoTokenizerTests(unittest.TestCase):
         for sample in samples:
             self.assertEqual(tokenizer.decode(tokenizer.encode(sample)), sample)
 
+    def test_decode_rejects_non_integer_token_ids_without_coercion(self):
+        tokenizer = MessinhoTokenizer()
+        for invalid in (True, 3.5, "3"):
+            with self.subTest(token_id=invalid):
+                with self.assertRaisesRegex(TypeError, "token IDs must be integers"):
+                    tokenizer.decode([invalid])
+
+        with self.assertRaisesRegex(TypeError, "iterable of integers"):
+            tokenizer.decode(None)
+        with self.assertRaisesRegex(TypeError, "skip_special must be a boolean"):
+            tokenizer.decode([PAD_ID], skip_special=1)
+
     def test_special_tokens_are_added_and_skipped(self):
         tokenizer = MessinhoTokenizer()
         ids = tokenizer.encode("Hallo", add_bos=True, add_eos=True)

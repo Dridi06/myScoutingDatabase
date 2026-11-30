@@ -175,9 +175,20 @@ class MessinhoTokenizer:
         return tokens
 
     def decode(self, token_ids: Iterable[int], skip_special: bool = True) -> str:
+        if type(skip_special) is not bool:
+            raise TypeError("skip_special must be a boolean")
+        try:
+            iterator = iter(token_ids)
+        except TypeError as exc:
+            raise TypeError("token_ids must be an iterable of integers") from exc
+
         output = bytearray()
-        for raw_id in token_ids:
-            token_id = int(raw_id)
+        for raw_id in iterator:
+            # Do not coerce floats, strings, or booleans: silent int() coercion
+            # can turn malformed token streams into different valid text.
+            if not _is_int(raw_id):
+                raise TypeError("token IDs must be integers")
+            token_id = raw_id
             if token_id in (PAD_ID, BOS_ID, EOS_ID):
                 if skip_special:
                     continue
