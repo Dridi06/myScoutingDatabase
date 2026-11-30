@@ -5814,3 +5814,61 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 3. Weiterhin keine Trainingsfreigabe ohne tatsächliche Rechte-/Provenienzfreigabe und menschliche Inhalts-, Sprach- und Privacy-Reviews.
 4. Erst nach einem real freigegebenen und ausreichend großen Korpus den exakten Tokenizer-Token-Gate, das eigene Training, die Checkpoint-Verifikation und den 100-Fälle-Benchmark durchführen.
 5. Staging erst nach vollständiger Pilotfreigabe und grüner erforderlicher CI kontrolliert deployen; anschließend Live-Commit, Health und authentifizierten Chat-Smoke nachweisen.
+
+
+## 215. Benchmark-Eingaben isolieren und Prompt-Injection im Kontext entschärfen — 2026-11-30
+
+### Gefundene Integritäts- und Sicherheitslücken
+- `validate_benchmark_cases()` validierte bisher den vom Aufrufer gelieferten Objektgraphen und gab dieselben veränderlichen Dict-/List-Objekte zurück. Ein Generator-Callback konnte während der Auswertung eine noch nicht ausgeführte spätere Testfallstruktur über eine Closure verändern. Damit hätte sich der tatsächlich ausgewertete Prompt nach dem vollständigen Preflight ändern können.
+- Der optionale Benchmark-Kontext hatte bisher keine eigene Zeichenbegrenzung. Außerdem wurden unbekannte Top-Level-Felder toleriert, obwohl der Evaluator nur einen festen Benchmark-Vertrag benötigt.
+- Der Live-Benchmark markierte Antworten über 20.000 Zeichen zwar als ungültig, konnte den vollständigen übergroßen Rohtext aber weiterhin in den Report übernehmen.
+- `build_messages()` stellte den aus der Benchmarkdatei stammenden Gesprächskontext als `system`-Nachricht bereit. Dadurch erhielt untrusted Benchmarktext eine höhere Priorität als die eigentliche Nutzerfrage und konnte die Bewertung durch Prompt-Injection verzerren.
+
+### Umsetzung
+- `validate_benchmark_cases()` erstellt jetzt einen JSON-kompatiblen, vom Aufrufer getrennten Snapshot und validiert diesen erneut. `evaluate_cases()` und `evaluate_benchmark()` verwenden ausschließlich diesen Snapshot.
+- Der Benchmark-Vertrag erlaubt nur noch die dokumentierten Top-Level-Felder: `id`, `dimension`, `language`, `prompt`, `target_answer`, `rubric`, `context` und `difficulty`.
+- Der optionale Kontext ist auf `MAX_TEXT_CHARS` begrenzt. Nicht-JSON-kompatible und nicht-endliche Werte werden fail-closed abgewiesen.
+- Der Live-Benchmark verwirft Generatorausgaben oberhalb desselben zentralen `MAX_TEXT_CHARS`-Limits, bevor Scoring oder Report-Erstellung erfolgen.
+- Der Benchmark-Kontext wird jetzt JSON-quotiert in einer einzelnen `user`-Nachricht übergeben. Er wird nicht mehr als `system`-Nachricht hochgestuft. Die aktuelle Frage steht nach dem Kontext und bleibt dadurch der neueste User-Turn.
+- Der Live-Benchmark importiert das gemeinsame Textlimit statt einen zweiten Zahlenwert zu pflegen.
+
+### Regressionstests
+- Ein Generator-Callback verändert über eine Closure den ursprünglichen zweiten Testfall. Der Evaluator muss trotzdem den vorab validierten Snapshot und den unveränderten ursprünglichen zweiten Prompt verwenden.
+- Unbekannte Benchmarkfelder und übergroße Kontextfelder werden vor dem ersten Generatoraufruf abgewiesen.
+- Überlange Generatorausgaben werden vor Aufnahme in den Report abgewiesen.
+- Der Prompt-Injection-Test enthält eine eingebettete `<|system|>`-Sequenz. Er prüft, dass der gesamte Kontext in einer User-Nachricht bleibt, als JSON-String zitiert wird und die aktuelle Frage am Ende steht.
+
+### Code- und Test-Commits
+- In-Memory-Snapshot und striktes Benchmark-Schema: `5b62d5032ede55bde6afc5d8eb6198acf262be9a`.
+- Live-Output-Limit und Snapshot-Verwendung: `66a3ed0e88dc1780e817dec7b352e4ad666b0401`.
+- Regressionstests für Mutationsschutz, Kontextgrenze und übergroße Antwort: `ef2367afdb2c138a68bb61291f88978c867dffc4`.
+- Korrektur einer widersprüchlichen Testassertion: `65a06ab9240b4903ab6f2c464d417efd0507c230`.
+- Kontext aus der Systemrolle entfernen: `f681285873fb2aeeb8227b04bef329fce1363665`.
+- Rollenvertrag und Prompt-Injection-Regression: `706b1bbd2db77eaa1f1c2d0e4f2d2d9182fb4481`, `c9a7f5642e5571be08c9a5ca5f235bf8dca88bfa`.
+- Gemeinsames Textlimit und korrigierte Newline-Assertion: `d3a80fe81fb552a4a08b3688d67cb30094625fb0`, `ba0aab7e85bc9cdaac7e1eb2cd2e896269b145ca`.
+
+### CI und Fehlerbehandlung
+- From-scratch-Modelltests Run `46498268380` auf Code-HEAD `706b1bbd`: completed/success. Architektur-/Trainings-/Checkpoint-/Evaluation-/Inferenz-/Worker-Jobs: 208 Tests; Tokenizer: 18 Tests; Dataset-Governance: 62 Tests; Review-Queue/-Import: 28 Tests. Gesamt: 316 Python-Tests bestanden.
+- Node Tests Run `46498268356` auf `706b1bbd`: completed/success.
+- Backend Syntax Run `46498268471` und Staging Branch CI Run `46498268581` auf `706b1bbd`: completed/success, einschließlich Vite-Production-Build.
+- PR-Checks auf `706b1bbd`: Linguistic Context Run `46498280181`, Node Tests `46498280219`, Backend Syntax `46498280147` und Staging Branch CI `46498280316` — alle completed/success.
+- Auf dem späteren Commit `c9a7f564` schlug der Python-Live-Benchmark-Test zunächst fehl, weil die Testassertion Backslash-`n` mit einem tatsächlichen Zeilenumbruch verglich. Der Fehler lag in der Testassertion, nicht in der Implementierung. Die Assertion wurde in `ba0aab7e` auf die relevanten Vertragsmerkmale reduziert (eine User-Nachricht, JSON-quotierter Kontext, aktuelle Frage am Ende).
+- Für den exakten finalen Test-HEAD `ba0aab7e` muss der erneute From-scratch-Lauf noch terminal erfolgreich abgeschlossen werden. Die Folgeprüfung wird nicht vorweggenommen.
+- Isolated Engineering Sandbox Run `46497973166` auf dem älteren Code-HEAD `65a06ab9` befand sich zuletzt noch beim Bau des dedizierten Compiler-Images. Sandbox Run `46498543148` für `c9a7f564` wurde vor dem Start des Jobs durch einen neueren Push aus der Pending-Position verdrängt. Für `ba0aab7e` liegt noch kein erfolgreicher Sandbox-Nachweis vor.
+- Der frühere Sandbox-Nachweis Run `46485127235` auf dem vorherigen Checkpoint `d6900601` war completed/success; er ersetzt keinen Sandbox-Nachweis für den aktuellen Code-HEAD.
+
+### Trainingsdaten, Staging und Sicherheitsgrenzen
+- Read-only-Korpus-Audit im From-scratch-Run `46498268380`: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 strukturelle Sprach-/Task-Kombinationen und null freigegebene Trainingsrecords.
+- Die drei Datasets weisen weiterhin `rights_status=pending` auf. Für die beiden neueren Draft-Datasets bestehen Content-Hash-Abweichungen; Approver-/Approval-Referenzen sowie menschliche Inhalts-, Sprach- und Privacy-Reviews fehlen. Das Audit meldet weiterhin `below_minimum_tokens:2576<5000000`.
+- Kein Projekttraining, kein Tokenizer-Fit auf Projektmaterial und kein Produktcheckpoint wurden erstellt.
+- Der letzte erfolgreiche Staging Safe-Smoke Run `46485127146` auf dem älteren Branch-HEAD `d6900601`: Health HTTP 200, Datenbank ok, Authentifizierung ready, `local_model_status=not_configured`, nicht authentifizierter Chat HTTP 401, keine Datenmutation; authentifizierte Modellgenerierung nicht getestet. Dieser Smoke ist kein aktueller Live-Commit-Abgleich für den neuen Offline-Evaluierungscode.
+- Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Die Auswahl des Render-Workspace `My Workspace` (ID `tea-dboagk9srm7s73bdor10`) ist weiterhin nicht bestätigt; daher kein Render-Service-Metadatenzugriff.
+- Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+- Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime. Die Änderungen betreffen ausschließlich den lokalen MESSINHO-Evaluierungsweg und dessen Tests.
+
+### Nächste Schritte
+1. Den From-scratch-Modelltest und die übrigen CI-Läufe auf `ba0aab7e` vollständig abschließen.
+2. Den isolierten Sandbox-Lauf auf dem aktuellen Code-/Dokumentations-HEAD terminal erfolgreich abschließen.
+3. Den durch diesen Dokumentationscheckpoint ausgelösten read-only Staging Safe-Smoke auswerten; er darf nicht mit einem authentifizierten Modelltest verwechselt werden.
+4. Rechte-/Provenienzfreigabe sowie menschliche Inhalts-, Sprach- und Privacy-Reviews abwarten. Bis dahin kein Projekttraining und keine Freigabe der 65 Draft-Records.
+5. Erst nach real freigegebenem Korpus, eigenem Tokenizer-Fit, trainiertem und verifiziertem Checkpoint, bestandenem 100-Fälle-Benchmark und autorisiertem Staging-Testzugang den kontrollierten Pilot-Deploy vorbereiten. Production bleibt unangetastet.
