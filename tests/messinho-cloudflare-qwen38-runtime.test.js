@@ -90,7 +90,7 @@ test('Cloudflare Qwen 3.8 never sends a request without valid credentials', asyn
   let calls = 0;
   const result = await requestMessinhoCloudflareQwen38Completion({
     messages: [{ role: 'user', content: 'Hallo' }],
-    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.8-cloudflare' },
+    env: { MESSINHO_LANGUAGE_MODEL: 'qwen3.8-cloudflare', MESSINHO_CLOUDFLARE_COST_HARDSTOP: 'false', MESSINHO_CLOUDFLARE_FREE_TIER_CONFIRMED: 'true' },
     fetchImpl: async () => { calls += 1; throw new Error('must not call without credentials'); }
   });
   assert.equal(result.status, 'unavailable');
