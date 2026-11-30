@@ -82,6 +82,8 @@ class ScratchWorkerValidationTests(unittest.TestCase):
             validate_model_config({**base, "unexpected": True})
         with self.assertRaises(ValueError):
             validate_model_config({**base, "dropout": float("nan")})
+        with self.assertRaisesRegex(ValueError, "model_config_resource_limit"):
+            validate_model_config({**base, "context_length": 16})
 
     def test_memory_estimate_grows_with_context_and_includes_checkpoint(self):
         base = {

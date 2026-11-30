@@ -190,7 +190,7 @@ def validate_model_config(config_data: object):
         raise ValueError("invalid_model_config_shape")
     integer_bounds = {
         "vocab_size": (259, 65536),
-        "context_length": (2, 2048),
+        "context_length": (32, 2048),
         "n_layers": (1, 16),
         "d_model": (8, 1024),
         "n_heads": (1, 16),

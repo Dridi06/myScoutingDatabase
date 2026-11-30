@@ -72,7 +72,7 @@ class GovernedTrainingRunTests(unittest.TestCase):
 
     def _configs(self):
         return (
-            ModelConfig(vocab_size=300, context_length=16, n_layers=1,
+            ModelConfig(vocab_size=300, context_length=32, n_layers=1,
                         d_model=16, n_heads=2, d_ff=32, dropout=0.0),
             TrainingConfig(seed=5, batch_size=1, max_steps=2,
                            validation_interval=1, checkpoint_interval=1,
