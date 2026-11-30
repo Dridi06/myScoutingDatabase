@@ -5410,3 +5410,62 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Dokumentations-HEAD vor diesem Follow-up: `57211fb082ebceba2a3f7d0f2807bcff1c02727e`; dessen vollständige CI-Prüfungen und der Safe-Smoke Run `46427569081` waren erfolgreich.
 - Der Code-HEAD `916edcc6001c0b76af6b3ec45ed5e6ee96cfb9b3` hat zusätzlich die isolierte Sandbox Run `46427204714` erfolgreich bestanden. Die oben dokumentierten Sandbox-Metriken stammen aus diesem exakten Commit.
 - Es wurde weiterhin nicht deployed; der Live-Commit bleibt mangels Render-Workspace-Auswahl nicht verifiziert. `local_model_status` bleibt `not_configured`.
+
+
+## 208. Hash-verifizierte Dataset-Snapshots gegen Symlink- und TOCTOU-Austausch — 2026-11-30
+
+### Gefundene Integritätslücke
+- Die SFT- und Raw-Pretraining-Pipelines berechneten bisher zuerst den SHA-256-Hash über den Dataset-Pfad und öffneten denselben Pfad danach ein zweites Mal zum Parsen.
+- Zwischen Hashprüfung und Parseröffnung konnte der Pfad auf eine andere Datei umgestellt oder der Inhalt der Datei verändert werden. Damit war nicht technisch garantiert, dass genau die genehmigten Bytes verarbeitet wurden, deren Hash mit dem Manifest verglichen worden war.
+- `load_manifest()` folgte bislang Symlinks und hatte keine feste Dateigrößenobergrenze. Der Readiness-Audit las Dataset und Manifest ebenfalls getrennt von der Hashberechnung.
+
+### Umsetzung
+- `messinho_dataset_manifest.py` stellt jetzt `open_file_snapshot()` bereit:
+  - `lstat()` verlangt eine reguläre Datei und weist Symlinks sowie Sonderdateien ab.
+  - Öffnen erfolgt mit `O_NOFOLLOW` (sofern verfügbar); `fstat()` bindet das geöffnete Inode an die vorherige Prüfung.
+  - Größe ist vor und während des Lesens begrenzt; Änderungen von Inode, Größe, mtime oder ctime während des Kopierens führen zum Abbruch.
+  - Die Datei wird einmal in ein `SpooledTemporaryFile` kopiert und dabei gehasht. Bis 16 MiB bleibt der Snapshot im Speicher, darüber wird temporärer Speicher verwendet.
+  - Der Aufrufer erhält Snapshot, SHA-256 und Bytezahl. Er muss den Snapshot parsen und darf den Originalpfad nicht erneut öffnen.
+- Manifestdateien sind auf 1 MiB begrenzt und werden ebenfalls aus einem sicheren Snapshot gelesen.
+- SFT liest höchstens 64 MiB, Raw Pretraining höchstens 1 GiB. Beide prüfen den Manifest-Hash und parsen anschließend genau denselben Snapshot.
+- Der Readiness-Audit verwendet denselben Snapshot für Hash und JSONL-Parsing; auch `load_records()` weist symlinkbasierte Dataset-Pfade zurück.
+- `sha256_file()` nutzt jetzt ebenfalls die sichere Snapshot-Grenze.
+
+### Regressionstests
+- Neue Tests prüfen Manifest-Symlinks, nicht-reguläre Pfade und das 1-MiB-Limit.
+- Snapshot-Test ersetzt den Originalpfad nach dem Öffnen und beweist, dass die gehashten Bytes unverändert aus dem isolierten Snapshot gelesen werden.
+- SFT- und Raw-Pretraining-Tests ersetzen den Dataset-Pfad unmittelbar vor dem Parsen. Beide Pipelines müssen weiterhin den bereits hash-verifizierten Inhalt verarbeiten.
+- Readiness-Audit-Test prüft dieselbe Hash-/Parser-Bindung; zusätzliche Negativtests prüfen symlinkbasierte Dataset-Pfade.
+- Insgesamt wurden **10 neue Regressionstests** ergänzt. Alle Fixtures sind temporär und synthetisch; keine Projekt-Datasets, Review-Records oder Manifeste wurden geändert.
+
+### Code- und Test-Commits
+- Snapshot-/Manifest-Grenze: `9016e9a542f3bafcbb3555840fc241fba9c96ab0`, Nachkorrektur `b13d369e651a338da23b4f12f24181b91d473ddf`.
+- SFT-Snapshot-Verarbeitung: `d3266c03a41d0089aba5a2b328927ffd9b748097`; Regressionstest `017e2eae7177ab7e53b48f891f725124e7b10dd8`.
+- Raw-Pretraining-Snapshot-Verarbeitung: `056f739eaeb5031f71fa93c0145db1ffd4ea39e1`; Regressionstest `6d10adecbec42eb16ca7043a32b28ec77b09ad7d`.
+- Readiness-Audit: `eeddeb7e85d55cccdd2d96624088a78c19863e4f`; Regressionstest `cf4784db160e418c1c5281b222b634319b6072e1`.
+- Unbenutzten Import entfernt: `29d20176be2463f35101d18722a4b6238556e8a6`.
+- Aktueller Branch-HEAD nach dem Code-/Test- und Dokumentationsstand wird nach dem folgenden Dokumentationscommit separat verifiziert.
+
+### CI- und Sandbox-Nachweis — bewusst eng abgegrenzt
+- PR-Workflow-Läufe auf dem Test-Commit `cf4784d`:
+  - Node Tests Run `46442203137`: completed/success.
+  - Backend Syntax Run `46442203148`: completed/success, einschließlich `npm test`.
+  - Staging Branch CI Run `46442203175`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build.
+  - Linguistic Context Contract Run `46442203319`: completed/success.
+- Diese vier Läufe sind auf dem Test-Commit `cf4784d` nachgewiesen. Der danach folgende reine Import-Cleanup-Commit `29d2017` besitzt in der verfügbaren PR-Workflow-Abfrage keinen eigenen terminalen Lauf.
+- Die Python-From-scratch-/Governed-Pretraining-Workflows werden von der verfügbaren Commit-Workflow-Abfrage nicht aufgelistet, weil diese Abfrage nur PR-ausgelöste Läufe liefert. Deshalb wird **kein erfolgreicher Python-Testlauf für die neuen 10 Tests behauptet**. Der Python-spezifische CI-Nachweis bleibt offen.
+- Ein isolierter Engineering-Sandbox-Lauf für den neuen Snapshot-Code wurde nicht als abgeschlossen nachgewiesen. Der ältere erfolgreiche Sandbox-Lauf auf `916edcc` gilt nicht als Sandbox-Nachweis für diesen neuen Code.
+
+### Staging-, Korpus- und Sicherheitsgrenzen
+- Die Änderung betrifft ausschließlich lokale Dataset-/Manifest-Lesegrenzen, Offline-Training und Readiness-Audit. Keine Backend-Runtime-Datei wurde geändert.
+- Kein Render-Deploy; kein neuer Live-Commit-Abgleich. Der zuletzt dokumentierte Safe-Smoke auf dem vorherigen Stand meldete Health HTTP 200, Datenbank `ok`, Authentifizierung `ready`, `local_model_status=not_configured` und unauthentifizierten Chat HTTP 401 ohne Datenmutation. Er ist kein Nachweis für diesen Code-HEAD.
+- Korpusstatus unverändert: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 strukturelle Sprach-/Task-Paare und 0 freigegebene Trainingsrecords. Rechte-, Inhalts-, Sprach- und Privacy-Reviews bleiben offen; es wurde nichts automatisch freigegeben.
+- Kein Tokenizer-Fit auf freigegebenen Projektdaten, kein echtes Training und kein eigener Produktcheckpoint.
+- Kein OpenAI- oder anderer externer Modellprovider als Runtime. Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
+
+### Nächste Schritte
+1. Einen nachweisbaren Python-From-scratch-/Governed-Pretraining-Testlauf für den aktuellen Branch-Code abschließen und die 10 neuen Regressionen auswerten. Bis dahin kein vollständiges CI-Grün behaupten.
+2. Falls ein Test fehlschlägt, ausschließlich den konkreten Fehler beheben und denselben Python-Testlauf wiederholen.
+3. Rechte-/Provenienzfreigabe sowie echte Inhalts-, Sprach- und Privacy-Reviews durch befugte Reviewer abwarten. Erst danach Dataset-Dateien finalisieren und Hashes neu bilden.
+4. Anschließend den eigenen Tokenizer auf dem freigegebenen Train-Split fitten, mindestens 5 Millionen exakte Inhaltstokens nachweisen und das eigene Modell trainieren.
+5. Erst mit verifiziertem eigenem Checkpoint, vollständig grüner CI und autorisiertem Staging-Testzugang den Staging-Pilot fortsetzen. Production bleibt unangetastet.
