@@ -4768,3 +4768,33 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 3. Den rechtengeprüften Korpus konsolidieren und erneut gegen 5-Millionen-Token-Ziel, sechs Sprachprofile und 36 Sprach-/Aufgaben-Kombinationen prüfen.
 4. Danach eigenes Scratch-Modell trainieren, Checkpoint/Tokenizer verifizieren und 100-Fälle-Benchmark ausführen.
 5. Für Render-Service-Lesezugriff und geschützte Chat-Routenänderung bleiben die separat erforderlichen Freigaben offen. Bis dahin kein Render-Deploy. Production bleibt unangetastet.
+
+
+## 195. Owner-Entscheidung: Cloudflare Qwen 3.8 als austauschbarer Sprach-Provider anbinden — 2026-11-30
+
+### Entscheidung und Vorrang
+- Der Owner hat nach Abschnitt 194 ausdrücklich klargestellt: **Qwen anbinden**. Gemeint ist der im Cloudflare-Workers-AI-Katalog bestätigte Kandidat `@cf/qwen/qwen3.8-27b`, nicht das lokale Qwen3.5-2B-Modell.
+- Diese neuere ausdrückliche Entscheidung hebt die frühere Runtime-Grenze aus Abschnitt 194 insoweit auf, wie sie eine Cloudflare-Qwen-Integration ausschloss. Sie hebt keine Kosten-, Datenschutz-, Staging- oder Produktionsschutzregeln auf.
+- Qwen 3.8 wird als austauschbarer serverseitiger Sprach-/Reasoning-Provider eingesetzt. MESSINHOs eigene Linguistik, Kontextverarbeitung, Memory, Wissensbasis, Scoutinglogik, Rechte-/Aktionskontrollen und deterministische Verifikation bleiben projekt-eigene Schichten.
+
+### Implementierung auf isoliertem Branch
+- Neuer Branch: `feature/messinho-cloudflare-qwen38`, Ausgangs-HEAD `241c816ad09efe7fdef6fcf36856f95d0fe07b2a`.
+- Neuer Adapter: `backend/messinho-cloudflare-qwen38-runtime.js`. Er verwendet Cloudflares OpenAI-kompatiblen, synchronen REST-Chat-Completions-Endpunkt, exakt das Modell `@cf/qwen/qwen3.8-27b`, begrenzte Nachrichten-/Ausgabelängen, Timeout und HTTPS-Host-Allowlist.
+- Der gemeinsame Sprach-Dispatcher kennt nun den expliziten Selektor `MESSINHO_LANGUAGE_MODEL=qwen3.8-cloudflare`. Bei Providerfehlern erfolgt kein stiller Scratch-, lokaler-Qwen- oder Fremdprovider-Fallback.
+- Tests decken Opt-in-Auswahl, exakte Modell-ID, REST-Request, Token-/Account-Fehler, Endpunkt-Allowlist, Eingabegrenzen und Dispatcher-Fail-closed-Verhalten ab.
+- `.env.example` dokumentiert ausschließlich leere Secret-Platzhalter und begrenzte Ausgabe-/Timeout-Einstellungen. Echte Zugangsdaten gehören ausschließlich in einen serverseitigen Secret-Store, niemals in Git, Frontend, Issue oder Chat.
+
+### Aktivierungs- und Kosten-Gates
+- Provider ist standardmäßig deaktiviert. Ohne explizite Runtime-Auswahl, gültige Account-ID und serverseitiges Token wird keine Cloudflare-Anfrage ausgeführt.
+- Der Adapter sendet nicht streamend und führt keine automatischen Wiederholungen durch. Das verhindert keine nutzungsabhängigen Gebühren für erfolgreiche Anfragen.
+- Das Cloudflare-Konto muss auf Workers Free bleiben; kein Paid-Upgrade und keine kostenpflichtige Abrechnungsfreigabe. Das Tageslimit ist keine unbegrenzte kostenlose Nutzung.
+- Der neue API-Token wurde vom Owner im Dashboard neu erstellt, aber nicht an den Agenten übermittelt. Er wurde nicht gespeichert oder in einen Secret-Store geschrieben.
+- Noch kein Live-API-Aufruf, keine echte Modellantwort, kein Qualitätsbenchmark, keine Datenschutz-/Datenübermittlungsfreigabe und kein Deploy. Der frühere Playground-WebSocket-Fehler ist kein Modellqualitätsbefund.
+
+### Schutzgrenzen und nächste Schritte
+1. Änderungen und Tests auf diesem separaten Branch vollständig durch CI prüfen; keine Merge- oder Deploy-Aktion.
+2. Owner richtet `CLOUDFLARE_ACCOUNT_ID` und `CLOUDFLARE_WORKERS_AI_TOKEN` ausschließlich als serverseitige Staging-Secrets ein; keine Tokenübermittlung im Chat.
+3. Vor dem ersten echten Chat-Test einen kleinen nicht vertraulichen Sprachtest durchführen und Neuron-/Kostenverbrauch im Cloudflare-Dashboard kontrollieren.
+4. Erst danach die sechs Sprachprofile de, en, fr, es, ar und ar-tn mit identischen Benchmarkfällen bewerten.
+5. Vor Übermittlung von Spieler-, Organisations- oder vertraulichen Nutzerdaten Datenschutz, Datenminimierung und vertragliche Grundlage prüfen.
+6. Provider erst nach bestandenen Tests und gesonderter Freigabe auf Staging aktivieren. Production bleibt unangetastet.
