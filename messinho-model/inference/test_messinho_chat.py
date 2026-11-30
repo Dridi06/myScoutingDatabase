@@ -111,9 +111,9 @@ class ChatProtocolTests(unittest.TestCase):
     def test_utf8_suffix_truncation_drops_only_incomplete_leading_bytes(self):
         class ByteTokenizer:
             def encode(self, text, add_bos=False):
-                if text == "<|user|>\\n":
+                if text == "<|user|>\n":
                     return [1, 2]
-                if text == "\\n<|assistant|>\\n":
+                if text == "\n<|assistant|>\n":
                     return [3, 4]
                 if text == "A😀B":
                     return [ord("A"), 0xF0, 0x9F, 0x98, 0x80, ord("B")]
@@ -129,9 +129,9 @@ class ChatProtocolTests(unittest.TestCase):
     def test_context_too_small_to_preserve_user_text_fails_closed(self):
         class ByteTokenizer:
             def encode(self, text, add_bos=False):
-                if text == "<|user|>\\n":
+                if text == "<|user|>\n":
                     return [1, 2]
-                if text == "\\n<|assistant|>\\n":
+                if text == "\n<|assistant|>\n":
                     return [3, 4]
                 if text == "😀":
                     return [0xF0, 0x9F, 0x98, 0x80]
