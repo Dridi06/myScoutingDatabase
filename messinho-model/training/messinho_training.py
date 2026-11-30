@@ -30,24 +30,55 @@ class TrainingConfig:
     patience: int = 5
 
     def validate(self) -> None:
-        if self.batch_size < 1 or self.max_steps < 1:
-            raise ValueError("batch_size and max_steps must be positive")
+        integer_fields = {
+            "seed": self.seed,
+            "batch_size": self.batch_size,
+            "max_steps": self.max_steps,
+            "validation_interval": self.validation_interval,
+            "checkpoint_interval": self.checkpoint_interval,
+            "gradient_accumulation_steps": self.gradient_accumulation_steps,
+            "warmup_steps": self.warmup_steps,
+            "patience": self.patience,
+        }
+        for name, value in integer_fields.items():
+            if type(value) is not int:
+                raise ValueError(f"{name} must be an integer")
+        if self.seed < 0:
+            raise ValueError("seed must be non-negative")
+        for name in (
+            "batch_size", "max_steps", "validation_interval",
+            "checkpoint_interval", "gradient_accumulation_steps", "patience",
+        ):
+            if integer_fields[name] < 1:
+                raise ValueError(f"{name} must be positive")
+        if self.warmup_steps < 0:
+            raise ValueError("warmup_steps must be non-negative")
+
+        numeric_fields = {
+            "learning_rate": self.learning_rate,
+            "weight_decay": self.weight_decay,
+            "gradient_clip_norm": self.gradient_clip_norm,
+            "min_learning_rate_ratio": self.min_learning_rate_ratio,
+        }
+        for name, value in numeric_fields.items():
+            if type(value) not in (int, float) or not math.isfinite(value):
+                raise ValueError(f"{name} must be a finite number")
         if self.learning_rate <= 0 or self.weight_decay < 0:
             raise ValueError("invalid optimizer settings")
-        if self.validation_interval < 1 or self.checkpoint_interval < 1:
-            raise ValueError("intervals must be positive")
-        if self.gradient_accumulation_steps < 1 or self.gradient_clip_norm <= 0:
-            raise ValueError("invalid gradient settings")
-        if self.warmup_steps < 0 or not 0 < self.min_learning_rate_ratio <= 1:
-            raise ValueError("invalid scheduler settings")
-        if self.patience < 1:
-            raise ValueError("patience must be positive")
+        if self.gradient_clip_norm <= 0:
+            raise ValueError("gradient_clip_norm must be positive")
+        if not 0 < self.min_learning_rate_ratio <= 1:
+            raise ValueError("min_learning_rate_ratio must be in (0, 1]")
 
 
 def split_documents(documents: Sequence[str], validation_fraction: float = 0.1,
                     seed: int = 17) -> tuple[list[str], list[str]]:
     if len(documents) < 2:
         raise ValueError("at least two documents are required for an isolated split")
+    if (type(seed) is not int or isinstance(validation_fraction, bool)
+            or type(validation_fraction) not in (int, float)
+            or not math.isfinite(validation_fraction)):
+        raise ValueError("split seed and validation_fraction must be finite numeric values")
     if not 0 < validation_fraction < 1:
         raise ValueError("validation_fraction must be between zero and one")
     indices = list(range(len(documents)))
