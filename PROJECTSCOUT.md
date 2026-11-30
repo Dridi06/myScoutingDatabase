@@ -5853,23 +5853,22 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Backend Syntax Run `46498268471` und Staging Branch CI Run `46498268581` auf `706b1bbd`: completed/success, einschließlich Vite-Production-Build.
 - PR-Checks auf `706b1bbd`: Linguistic Context Run `46498280181`, Node Tests `46498280219`, Backend Syntax `46498280147` und Staging Branch CI `46498280316` — alle completed/success.
 - Auf dem späteren Commit `c9a7f564` schlug der Python-Live-Benchmark-Test zunächst fehl, weil die Testassertion Backslash-`n` mit einem tatsächlichen Zeilenumbruch verglich. Der Fehler lag in der Testassertion, nicht in der Implementierung. Die Assertion wurde in `ba0aab7e` auf die relevanten Vertragsmerkmale reduziert (eine User-Nachricht, JSON-quotierter Kontext, aktuelle Frage am Ende).
-- Für den exakten finalen Test-HEAD `ba0aab7e` muss der erneute From-scratch-Lauf noch terminal erfolgreich abgeschlossen werden. Die Folgeprüfung wird nicht vorweggenommen.
-- Isolated Engineering Sandbox Run `46497973166` auf dem älteren Code-HEAD `65a06ab9` befand sich zuletzt noch beim Bau des dedizierten Compiler-Images. Sandbox Run `46498543148` für `c9a7f564` wurde vor dem Start des Jobs durch einen neueren Push aus der Pending-Position verdrängt. Für `ba0aab7e` liegt noch kein erfolgreicher Sandbox-Nachweis vor.
-- Der frühere Sandbox-Nachweis Run `46485127235` auf dem vorherigen Checkpoint `d6900601` war completed/success; er ersetzt keinen Sandbox-Nachweis für den aktuellen Code-HEAD.
+- Der nachfolgende From-scratch-Lauf Run `46498874259` auf dem Dokumentations-HEAD `b8606fb5` (Code unverändert seit `ba0aab7e`) wurde completed/success: 317 Python-Tests. Damit ist der exakte Code-/Test-Stand `ba0aab7e` durch die Folgeverifikation vollständig geprüft.
+- Isolated Engineering Sandbox Run `46498741994` auf Code-HEAD `ba0aab7e`: completed/success. Das dedizierte Compiler-Image wurde gebaut; Baseline Exit 0; `MESSINHO_SANDBOX_OUTCOME=toolchain_smoke_passed`; Speicher nach Baseline 138.817.536 Bytes von 3.221.225.472 Bytes; 3 von 128 Prozessen. Der frühere Sandbox-Nachweis Run `46485127235` auf `d6900601` war ebenfalls erfolgreich, ist aber nur historischer Vergleich.
 
 ### Trainingsdaten, Staging und Sicherheitsgrenzen
 - Read-only-Korpus-Audit im From-scratch-Run `46498268380`: 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, 36 strukturelle Sprach-/Task-Kombinationen und null freigegebene Trainingsrecords.
 - Die drei Datasets weisen weiterhin `rights_status=pending` auf. Für die beiden neueren Draft-Datasets bestehen Content-Hash-Abweichungen; Approver-/Approval-Referenzen sowie menschliche Inhalts-, Sprach- und Privacy-Reviews fehlen. Das Audit meldet weiterhin `below_minimum_tokens:2576<5000000`.
 - Kein Projekttraining, kein Tokenizer-Fit auf Projektmaterial und kein Produktcheckpoint wurden erstellt.
-- Der letzte erfolgreiche Staging Safe-Smoke Run `46485127146` auf dem älteren Branch-HEAD `d6900601`: Health HTTP 200, Datenbank ok, Authentifizierung ready, `local_model_status=not_configured`, nicht authentifizierter Chat HTTP 401, keine Datenmutation; authentifizierte Modellgenerierung nicht getestet. Dieser Smoke ist kein aktueller Live-Commit-Abgleich für den neuen Offline-Evaluierungscode.
+- Staging Safe-Smoke Run `46498874075` auf `b8606fb5` und der erneute Lauf `46499329797` auf dem reinen Dokumentations-HEAD `d40f2b56`: completed/success. Health HTTP 200, Datenbank ok, Authentifizierung ready, MESSINHO Core provider-independent, external research ready, `local_model_status=not_configured`; nicht authentifizierter Chat HTTP 401; keine Datenmutation; authentifizierte Modellgenerierung nicht getestet. Der Smoke prüft nicht den Render-Live-Commit und ist kein authentifizierter Modell-Chat-Test.
 - Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Die Auswahl des Render-Workspace `My Workspace` (ID `tea-dboagk9srm7s73bdor10`) ist weiterhin nicht bestätigt; daher kein Render-Service-Metadatenzugriff.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
 - Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime. Die Änderungen betreffen ausschließlich den lokalen MESSINHO-Evaluierungsweg und dessen Tests.
 
 ### Nächste Schritte
-1. Den From-scratch-Modelltest und die übrigen CI-Läufe auf `ba0aab7e` vollständig abschließen.
-2. Den isolierten Sandbox-Lauf auf dem aktuellen Code-/Dokumentations-HEAD terminal erfolgreich abschließen.
-3. Den durch diesen Dokumentationscheckpoint ausgelösten read-only Staging Safe-Smoke auswerten; er darf nicht mit einem authentifizierten Modelltest verwechselt werden.
+1. Abgeschlossen: From-scratch-Modelltests auf dem unveränderten Code-Stand `ba0aab7e` über Run `46498874259` mit 317 bestandenen Python-Tests; Node/Backend/Staging-CI ebenfalls erfolgreich.
+2. Abgeschlossen: isolierte Sandbox auf `ba0aab7e` über Run `46498741994` mit Baseline Exit 0 und `toolchain_smoke_passed`.
+3. Abgeschlossen: read-only Staging Safe-Smoke über Runs `46498874075` und `46499329797`; beide erfolgreich. Ein authentifizierter Modelltest wurde ausdrücklich nicht ausgeführt.
 4. Rechte-/Provenienzfreigabe sowie menschliche Inhalts-, Sprach- und Privacy-Reviews abwarten. Bis dahin kein Projekttraining und keine Freigabe der 65 Draft-Records.
 5. Erst nach real freigegebenem Korpus, eigenem Tokenizer-Fit, trainiertem und verifiziertem Checkpoint, bestandenem 100-Fälle-Benchmark und autorisiertem Staging-Testzugang den kontrollierten Pilot-Deploy vorbereiten. Production bleibt unangetastet.
 
