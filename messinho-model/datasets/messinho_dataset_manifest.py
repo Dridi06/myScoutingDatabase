@@ -125,8 +125,7 @@ def save_manifest(
     if not isinstance(overwrite, bool):
         raise ValueError("overwrite must be a boolean")
     target = Path(path)
-    if not target.parent.is_dir():
-        raise FileNotFoundError(f"manifest directory does not exist: {target.parent}")
+    target.parent.mkdir(parents=True, exist_ok=True)
 
     data = asdict(manifest)
     data["rights_status"] = manifest.rights_status.value
