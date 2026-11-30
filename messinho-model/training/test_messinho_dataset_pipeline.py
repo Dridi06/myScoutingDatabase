@@ -50,6 +50,12 @@ class DatasetPipelineTests(unittest.TestCase):
                 "review_status": "approved",
                 "reviewed_by": f"fixture-reviewer-{index}",
                 "review_reference": f"FIXTURE-{index:03d}",
+                "language_review_status": "approved",
+                "language_reviewed_by": f"native-reviewer-{language}",
+                "language_review_reference": f"LANG-FIXTURE-{index:03d}",
+                "privacy_review_status": "cleared",
+                "privacy_reviewed_by": "fixture-privacy-reviewer",
+                "privacy_review_reference": f"PRIVACY-FIXTURE-{index:03d}",
             }
             if source_metadata:
                 row.update({
@@ -135,6 +141,30 @@ class DatasetPipelineTests(unittest.TestCase):
         )
         self._write_manifest(RightsStatus.APPROVED)
         with self.assertRaisesRegex(ValueError, "review_not_approved"):
+            prepare_training_dataset(self.manifest_path, self.dataset_path,
+                                     tokenizer_path=self.tokenizer_path)
+        self.assertFalse(self.tokenizer_path.exists())
+
+    def test_rejects_missing_language_review_before_tokenizer_creation(self):
+        rows = [json.loads(line) for line in self.dataset_path.read_text(encoding="utf-8").splitlines()]
+        del rows[0]["language_review_status"]
+        self.dataset_path.write_text(
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8"
+        )
+        self._write_manifest(RightsStatus.APPROVED)
+        with self.assertRaisesRegex(ValueError, "missing_field:language_review_status"):
+            prepare_training_dataset(self.manifest_path, self.dataset_path,
+                                     tokenizer_path=self.tokenizer_path)
+        self.assertFalse(self.tokenizer_path.exists())
+
+    def test_rejects_uncleared_privacy_review_before_tokenizer_creation(self):
+        rows = [json.loads(line) for line in self.dataset_path.read_text(encoding="utf-8").splitlines()]
+        rows[0]["privacy_review_status"] = "pending"
+        self.dataset_path.write_text(
+            "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8"
+        )
+        self._write_manifest(RightsStatus.APPROVED)
+        with self.assertRaisesRegex(ValueError, "privacy_review_not_cleared"):
             prepare_training_dataset(self.manifest_path, self.dataset_path,
                                      tokenizer_path=self.tokenizer_path)
         self.assertFalse(self.tokenizer_path.exists())
