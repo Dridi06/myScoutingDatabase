@@ -56,6 +56,64 @@ test('natural composer receives bounded first-party project knowledge and does n
  assert.ok(JSON.stringify(payload.project_knowledge_context).length<5000);
 });
 
+test('natural reply forwards only rights-cleared active project knowledge to the local worker', async () => {
+  let workerMessages;
+  const projectKnowledgeSources = {
+    knowledge_graph: [
+      {
+        concept_key: 'mathematics.linear_algebra.matrix_multiplication',
+        domain: 'mathematics',
+        title: 'Matrixmultiplikation',
+        definition: 'Die inneren Dimensionen der Matrizen müssen übereinstimmen.',
+        knowledge_level: 'foundational',
+        knowledge_type: 'concept',
+        knowledge_status: 'active',
+        rights: { status: 'verified_permitted', ai_tdm: true },
+        confidence: 0.96
+      },
+      {
+        concept_key: 'mathematics.pending',
+        domain: 'mathematics',
+        title: 'Nicht freigegebener Eintrag',
+        definition: 'Dieser Inhalt darf nicht an das Modell gelangen.',
+        knowledge_status: 'active',
+        rights: { status: 'pending', ai_tdm: false }
+      }
+    ],
+    domain_knowledge: [
+      {
+        domain: 'mathematics',
+        question: 'Was ist eine Einheitsmatrix?',
+        content: 'Eine Einheitsmatrix hat Einsen auf der Hauptdiagonale und sonst Nullen.',
+        knowledge_status: 'active',
+        rights: { status: 'verified_permitted', ai_tdm: true },
+        confidence: 0.91
+      }
+    ]
+  };
+
+  const result = await generateMessinhoNaturalConversationReply({
+    message: 'Wie funktioniert Matrixmultiplikation?',
+    projectKnowledgeSources,
+    scratchReplyImpl: async ({ messages }) => {
+      workerMessages = messages;
+      return { status: 'completed', content: 'Die inneren Dimensionen müssen übereinstimmen.' };
+    }
+  });
+
+  assert.equal(result.status, 'completed');
+  assert.equal(result.model, 'messinho-scratch');
+  assert.equal(result.provider_independent, true);
+  const payload = JSON.parse(workerMessages[1].content);
+  assert.equal(payload.project_knowledge_context.knowledge_graph.length, 1);
+  assert.equal(
+    payload.project_knowledge_context.knowledge_graph[0].concept_key,
+    'mathematics.linear_algebra.matrix_multiplication'
+  );
+  assert.equal(payload.project_knowledge_context.domain_knowledge.length, 1);
+  assert.ok(!JSON.stringify(payload.project_knowledge_context).includes('Nicht freigegebener Eintrag'));
+});
+
 test('natural reply always uses the local model even when a hosted endpoint is configured',async()=>{
  let providerCalls=0,workerPayload;
  const result=await generateMessinhoNaturalConversationReply({message:'Ich sehe das anders.',env:{MESSINHO_CONVERSATION_ENGINE:'hosted',MESSINHO_MODEL_BASE_URL:'https://provider.example/v1',MESSINHO_MODEL_NAME:'external-model',MESSINHO_ANTHROPIC_ENABLED:'true',ANTHROPIC_API_KEY:'test-secret',ANTHROPIC_MODEL:'external-model'},fetchImpl:async()=>{providerCalls++;throw new Error('hosted model must never be called');},scratchReplyImpl:async payload=>{workerPayload=payload;return {status:'completed',content:'Das ist ein fairer Einwand. Lass uns den Punkt noch einmal prüfen.'};}});
