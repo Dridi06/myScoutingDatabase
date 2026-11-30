@@ -4604,7 +4604,7 @@ Keine DB-Mutation, keine Migration, keine Secrets-/Environment-Änderung, kein D
 - Hugging Face/SoAIHQ dient nur als manuelle Quelle für die offene Modell-Datei; die Runtime selbst kommuniziert ausschließlich mit Loopback.
 
 ### Verifikation und offene Freigaben
-- Node-Tests und CI für diesen neuen Qwen-Integrationscommit stehen nach dem Push noch aus; bis dahin keine Erfolgsaussage.
+- Nach Korrektur des Regex-Escapings im lokalen Qwen-Adapter und der Router-Test-Payload: Node-Tests **1.062/1.062 bestanden**, Backend-Syntax erfolgreich, Staging-Branch-CI erfolgreich und Python-Linguistikvertrag erfolgreich (Commit `40cbb923683914e5b3d6c02abb32193a2b5867c1`). Der separate Isolated-Toolchain-/Sandbox-Lauf `46330905197` war bei der Dokumentation noch in Arbeit; dessen Ergebnis wird nicht vorweggenommen.
 - Kein Render-Deploy, kein Live-Commit-Abgleich, kein authentifizierter Qwen-Chat-Smoke. Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) ist weiterhin nicht ausdrücklich bestätigt.
 - Keine Supabase-Migration, keine RLS-/Grant-Änderung, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung und kein Production-Eingriff.
 - Die bestehende geschützte `backend/server.js`-Datei wurde nicht geändert. Die Qwen-spezifische Health-Anzeige und die dynamische Datenbank-Wissensübergabe bleiben separate, genehmigungspflichtige Aufgaben.
