@@ -6167,3 +6167,38 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Kein Render-Workspace-/Service-Metadatenzugriff, kein Live-Commit-Abgleich und kein Deploy. Die ausdrückliche Auswahl von My Workspace (tea-dboagk9srm7s73bdor10) fehlt weiterhin; ein bereits autorisierter authentifizierter Staging-Testzugang ist ebenfalls nicht vorhanden.
 - Kein Supabase-/RLS-/Grant-Eingriff, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung. Production bleibt unangetastet.
 - Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime.
+
+
+## 224. Review-Worksheet-Zeilenanzahl an den geprüften Dataset-Snapshot binden — 2026-12-01
+
+### Gefundene Ressourcenlücke
+- Der 64-MiB-Snapshot und das 64-MiB-CSV-Feldlimit begrenzen die Eingabegröße, aber `_parse_review_worksheet()` materialisierte bislang mit `list(csv.DictReader(...))` sämtliche Datenzeilen, bevor die Worksheet-Zeilenanzahl mit der Anzahl der Quelldatensätze verglichen wurde.
+- Ein kleines Quelldataset konnte daher mit einer bis zu 64 MiB großen CSV aus sehr vielen zusätzlichen Zeilen kombiniert werden. Die spätere Vollständigkeits-/Duplikatprüfung hätte die Datei zwar abgewiesen, aber erst nachdem alle Zeilenobjekte im Speicher angelegt worden wären.
+
+### Umsetzung
+- `_parse_review_worksheet()` erhält jetzt `max_rows`, das ausschließlich aus der Anzahl der Identitäten des bereits geprüften Dataset-Snapshots stammt.
+- Der Parser prüft den Grenzwert vor dem Anhängen jeder weiteren Datenzeile und bricht beim ersten überzähligen Datensatz mit `worksheet contains more rows than source dataset` ab.
+- `max_rows` wird selbst streng auf eine nichtnegative Ganzzahl geprüft; boolesche Werte werden nicht als Integer akzeptiert.
+- Der bisherige CSV-Feldgrößen-Lock und die Wiederherstellung von `csv.field_size_limit()` in `finally` bleiben auch bei einem frühen Zeilenlimit-Abbruch erhalten.
+- Leere CSV-Zeilen werden weiterhin gemäß `csv.DictReader` ignoriert; die Grenze zählt tatsächliche Datenzeilen. Die nachgelagerte Identitäts-, Duplikat-, Spalten- und Vollständigkeitsprüfung bleibt unverändert.
+
+### Regressionstest
+- Ein Dataset mit genau einem Quelldatensatz und ein Worksheet mit zwei (absichtlich duplizierten) Datenzeilen muss bereits beim Parsen wegen der überschrittenen Dataset-Zeilengrenze abgewiesen werden.
+- Der Test prüft zusätzlich, dass der vorherige globale CSV-Feldgrößenwert nach dem frühen Abbruch wiederhergestellt ist.
+- Die bisherige Duplikat- und Vollständigkeitsprüfung bleibt für Worksheets innerhalb der zulässigen Zeilenanzahl zuständig.
+
+### Branch- und Verifikationsstatus
+- Branch: `feature/messinho-conversation-engine`.
+- Ausgangs-Dokumentations-HEAD: `402188aa8680978435593830c68e3cbeef940e75`.
+- Implementierung: `6c1fc18a4200a50c2e1eb1f79cd7292f24924867`.
+- Regressionstest und Limit-Restore-Prüfung: `8353d69c0814398c7c526394bbd588446e5c0d61`.
+- Die CI- und Sandbox-Läufe für den finalen Test-HEAD `8353d69c` werden nach dem Push geprüft. Bis zu ihrem terminalen Ergebnis werden keine Test- oder Sandbox-Erfolge behauptet.
+- Der vorherige HEAD `fb254514` hat 323 Python-Tests, 1.072 Node-Tests, Governed-Pretraining-Tests und die isolierte Engineering-Sandbox erfolgreich bestanden; diese Nachweise gelten nicht automatisch für den neuen Parser-Code.
+- Keine Änderung an Server-Runtime, Staging-Konfiguration, Supabase, RLS/Grants, Daten, Testkonten, Secrets oder Umgebungsvariablen. Kein Render-Deploy; Production bleibt unangetastet.
+- Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime.
+
+### Weiterhin offene Pilot-Voraussetzungen
+- Der aktuelle Read-only-Korpus-Audit aus dem vorherigen Code-Stand meldet 65 Draft-Records, ca. 2.576 geschätzte Whitespace-Tokens, null freigegebene Trainingsrecords und drei governance-blockierte Dataset-Komponenten; zwei Draft-Manifeste melden Content-Hash-Abweichungen. Dieser Audit ist nicht durch die neue Parseränderung aktualisiert worden.
+- Kein freigegebener Trainingskorpus, kein Projekt-Tokenizer-Fit, kein trainierter Produktcheckpoint und kein 100-Fälle-Produktbenchmark.
+- Der Render-Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) bleibt unbestätigt; daher kein Render-Metadatenzugriff, kein Live-Commit-Abgleich und kein Deploy. Ein bereits autorisierter authentifizierter Staging-Testzugang fehlt weiterhin.
+- Kein authentifizierter Modell-Chat-Smoke. Production und produktive Daten bleiben unberührt.
