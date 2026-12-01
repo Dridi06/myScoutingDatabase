@@ -6122,3 +6122,48 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Render-Workspace-Auswahl `My Workspace` (`tea-dboagk9srm7s73bdor10`) bleibt unbestätigt; daher kein Render-Metadatenzugriff. Ein bereits autorisierter authentifizierter Staging-Testzugang ist ebenfalls weiterhin nicht vorhanden.
 - Kein Supabase-/RLS-/Grant-Eingriff, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung. Production bleibt unangetastet.
 - Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime.
+
+
+## 223. Review-Worksheet-CSV: Feldgrößen an Snapshot-Limit binden und fehlerhafte CSV strikt abweisen — 2026-12-01
+
+### Gefundene Integritäts- und Kompatibilitätslücke
+- Der Review-Worksheet-Snapshot ist auf 64 MiB begrenzt, aber csv.DictReader verwendete bislang sein deutlich kleineres Standard-Feldlimit von 131.072 Zeichen.
+- Ein gültiges Worksheet mit einem längeren review_text-Feld konnte deshalb trotz Einhaltung des 64-MiB-Dateilimits nicht validiert werden.
+- Der CSV-Parser lief außerdem ohne strict=True; fehlerhafte Quote-/Escape-Sequenzen konnten als uneinheitlicher Parserfehler statt als stabiler Validierungsfehler beim Aufrufer ankommen.
+
+### Umsetzung
+- Neue zentrale Funktion _parse_review_worksheet() in messinho_review_apply.py.
+- UTF-8/UTF-8-BOM-Decodierung bleibt strikt; der CSV-Header muss weiterhin exakt und ohne doppelte Spalten dem aktuellen FIELDS-Schema entsprechen.
+- Das CSV-Feldlimit wird während des Parsens auf das bereits geltende 64-MiB-Worksheet-Limit angehoben. Der vorherige globale csv.field_size_limit()-Wert wird in finally immer wiederhergestellt.
+- Ein modulinterner RLock serialisiert die temporäre Änderung des globalen CSV-Limits innerhalb dieses Review-Parsers.
+- csv.DictReader(..., strict=True) weist fehlerhafte Quote-/Escape-Strukturen ab; csv.Error wird in eine nachvollziehbare ValueError-Validierungsantwort umgewandelt.
+- Der Parser arbeitet weiterhin ausschließlich auf dem zuvor verifizierten unveränderlichen Worksheet-Snapshot. Quelldataset, Manifest, Reviewstatus und Trainingsdaten werden nicht verändert.
+
+### Regressionstests und Fehlerkorrektur
+- Neuer Test mit einem review_text-Feld von mehr als 131.072 Zeichen, aber innerhalb des 64-MiB-Snapshot-Limits: Export-/Validierungs-Roundtrip bleibt möglich.
+- Neuer Test mit nicht geschlossenem CSV-Quote: Validierung weist das Worksheet kontrolliert ab.
+- Beide Tests prüfen zusätzlich, dass der vorherige globale CSV-Feldgrenzwert auch nach erfolgreicher bzw. fehlgeschlagener Verarbeitung wiederhergestellt wird.
+- Der erste Testlauf auf Zwischencommit 895bdfd3 deckte einen Fehler in der Test-Fixture auf: Der Hilfsloader export_worksheet() las die absichtlich große CSV-Datei selbst noch mit dem Python-Standardlimit ein. Der Produktparser war nicht die Fehlerquelle. Die Fixture wurde korrigiert, indem sie die bereits gebauten Review-Zeilen direkt mit write_csv() ausgibt; der korrigierte Testlauf ist auf dem finalen Test-HEAD erfolgreich.
+
+### Branch- und CI-Verifikation
+- Branch: feature/messinho-conversation-engine.
+- Ausgangs-Dokumentations-HEAD: aa0591507b9ebc4d96e659f9247c00b93030b0a3.
+- Implementierung: 31383be25516a2aa7c83f1d59e23a1626a5513c5.
+- Review-Tests: 9477bfc415cb8d876ab9c44cd41793984551d8a6; Fixture-Korrekturen: 895bdfd3ed9f85485abd7f19caed9efc03962f6c und fb25451487f327f8a6208cd66fb857402c15075a.
+- Exakter finaler Code-/Test-HEAD: fb25451487f327f8a6208cd66fb857402c15075a.
+- MESSINHO Node Tests Run 46543466931: completed/success, 1.072/1.072.
+- Staging Branch CI Run 46543466728: completed/success; vollständige Regression-Suite, Backend-Syntax und Vite-Production-Build erfolgreich; 1.643 Module transformiert.
+- Backend Syntax Run 46543466906: completed/success.
+- Linguistic Context Python Contract Run 46543466845: completed/success, 8 Tests.
+- From-scratch Model Tests Run 46543459288: alle drei Jobs completed/success — Architektur/Training/Checkpoint/Evaluation/Inferenz/Worker 209 Tests, Tokenizer 18 Tests, Dataset-Governance und Review 96 Tests (62 Governance + 34 Review Queue/Apply), insgesamt 323 Python-Tests.
+- Governed Pretraining Run 46543459662: completed/success, 72 Tests.
+- Isolated Engineering Sandbox Run 46543459623 für den finalen HEAD fb254514: beim Dokumentationsnachtrag weiterhin pending/queued. Der ältere Sandbox-Lauf 46543306566 auf Implementierungscommit 31383be2 war noch in Bearbeitung; für den finalen HEAD wird kein Sandbox-Erfolg behauptet.
+- Die anfängliche fehlgeschlagene Review-Testausführung auf 895bdfd3 wird nicht als erfolgreicher Nachweis gewertet; maßgeblich sind ausschließlich die oben genannten abgeschlossenen Läufe auf fb254514.
+
+### Read-only-Korpus-Audit und Pilotgrenzen
+- Der Read-only-Audit im From-scratch-Lauf meldet trainable=false, 65 Records, 2.576 geschätzte Whitespace-Tokens gegenüber dem Mindest-Gate von 5.000.000 und weiterhin drei nicht freigegebene Dataset-Komponenten.
+- Die zwei neueren Draft-Datasets melden weiterhin content_sha256_mismatch; alle drei Komponenten melden governance_passed=false. Der Audit hat keine Daten oder Manifeste verändert.
+- Kein Tokenizer-Fit auf Projektmaterial, kein echtes Projekttraining, kein eigener Produktcheckpoint und kein 100-Fälle-Produktbenchmark.
+- Kein Render-Workspace-/Service-Metadatenzugriff, kein Live-Commit-Abgleich und kein Deploy. Die ausdrückliche Auswahl von My Workspace (tea-dboagk9srm7s73bdor10) fehlt weiterhin; ein bereits autorisierter authentifizierter Staging-Testzugang ist ebenfalls nicht vorhanden.
+- Kein Supabase-/RLS-/Grant-Eingriff, keine Datenmutation, keine Testkonto-Erstellung, keine Secret-/Environment-Änderung. Production bleibt unangetastet.
+- Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime.
