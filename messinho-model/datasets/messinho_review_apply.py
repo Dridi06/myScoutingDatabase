@@ -71,13 +71,22 @@ IDENTITY_FIELDS = (
 _CSV_FIELD_LIMIT_LOCK = threading.RLock()
 
 
-def _parse_review_worksheet(payload: bytes) -> list[dict[str, str]]:
-    """Parse a bounded CSV snapshot with a field limit matching the file limit.
+def _parse_review_worksheet(
+    payload: bytes,
+    *,
+    max_rows: int,
+) -> list[dict[str, str]]:
+    """Parse a bounded CSV snapshot without materializing rows beyond the dataset.
 
     csv.field_size_limit is process-global, so serialize changes and always
-    restore the previous value. Strict parsing converts malformed quoting into
-    a stable validation error instead of leaking csv.Error to API callers.
+    restore the previous value. The source record count bounds worksheet rows,
+    preventing a small dataset paired with a row-amplification CSV from
+    allocating an unbounded list before validation. Strict parsing converts
+    malformed quoting into a stable validation error instead of leaking
+    csv.Error to API callers.
     """
+    if isinstance(max_rows, bool) or not isinstance(max_rows, int) or max_rows < 0:
+        raise ValueError("worksheet row limit must be a nonnegative integer")
     try:
         worksheet_text = payload.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
@@ -100,7 +109,14 @@ def _parse_review_worksheet(payload: bytes) -> list[dict[str, str]]:
                 raise ValueError(
                     "worksheet headers do not match the current MESSINHO review queue format"
                 )
-            return list(reader)
+            rows: list[dict[str, str]] = []
+            for row in reader:
+                if len(rows) >= max_rows:
+                    raise ValueError(
+                        "worksheet contains more rows than source dataset"
+                    )
+                rows.append(row)
+            return rows
         except csv.Error as exc:
             raise ValueError(f"review worksheet CSV is malformed: {exc}") from exc
         finally:
@@ -258,7 +274,10 @@ def validate_review_worksheet(
         description="review worksheet",
     ) as (worksheet_snapshot, worksheet_sha256, worksheet_size_bytes):
         worksheet_payload = worksheet_snapshot.read()
-    worksheet_rows = _parse_review_worksheet(worksheet_payload)
+    worksheet_rows = _parse_review_worksheet(
+        worksheet_payload,
+        max_rows=len(expected_by_id),
+    )
 
     seen: set[str] = set()
     updates_by_id: dict[str, dict[str, str]] = {}
