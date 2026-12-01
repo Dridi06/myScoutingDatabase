@@ -6309,3 +6309,16 @@ Der Dataset-Governance-Job aus Run `46558938647` hat die drei vorhandenen Kompon
 3. Echte Rechte-/Privacy-Freigabe durch den Projektinhaber sowie nachvollziehbare Einzelreviews mit qualifizierten Reviewern für alle sechs Sprachprofile einholen. Drafts und Hash-Abweichungen nicht automatisch freigeben oder umdeklarieren.
 4. Erst nach ausreichendem, freigegebenem Korpus den exakten Tokenizer-Count, den Tokenizer-Fit auf dem Trainingssplit, das eigene Training, den Checkpoint und den unabhängigen 100-Fälle-Benchmark ausführen.
 5. Erst nach grüner CI und erfüllten Artefakt-/Freigabe-Gates kontrolliert auf `myscoutingdatabase-messinho-staging` deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke prüfen. Production bleibt unangetastet.
+
+
+### Verifikationsnachtrag zu Abschnitt 226 — Staging-Safe-Smoke auf Dokumentations-HEAD `ab8ed8cfe2a7017c986ebf76fd3c13b3e4a1ae84`
+
+- MESSINHO Staging safe smoke Run `46570432724`: completed/success auf dem exakten Dokumentations-HEAD `ab8ed8cf`.
+- Exakt adressierter Dienst: `https://myscoutingdatabase-messinho-staging.onrender.com`.
+- `GET /api/health`: HTTP **200**; Datenbank `ok`; Authentifizierung `ready`; MESSINHO-Core meldet `provider_independent`; externe Recherche meldet `ready`.
+- Der Health-Endpunkt meldet zugleich `local_model_status: not_configured`. Es sind auf dem Live-Service somit derzeit keine konfigurierten lokalen Modellartefakte nachgewiesen.
+- Nicht authentifizierter `POST /api/agent/chat`: HTTP **401**, wie erwartet. Der Test bestätigt, dass die Anfrage vor einer Datenbankmutation abgewiesen wurde.
+- `authenticated_model_generation: not_tested`: Der Safe-Smoke enthält absichtlich weder Zugangsdaten noch Testkonto und ist **kein** Nachweis für eine erfolgreiche Modellantwort.
+- Die auf `ab8ed8cf` gestarteten Node-Tests, Staging-Branch-CI, Backend-Syntax und Linguistic-Context-Python-Contract-Läufe sind completed/success (Runs `46570432711`, `46570432798`, `46570432857`, `46570438242`, `46570438188`, `46570438215`, `46570438232`). Der From-scratch-Modelltest Run `46570432808` ist completed/success.
+- Isolated Engineering Sandbox Run `46570432708` war beim Erstellen dieses Nachtrags noch `in_progress` (Compiler-Image-Build). Er wird ausdrücklich nicht als bestanden gewertet; den terminalen Status beim nächsten Checkpoint prüfen.
+- Kein Render-Deploy. Kein Live-Commit-Abgleich, weil die Workspace-Auswahl noch nicht ausdrücklich bestätigt ist. Kein authentifizierter Chat-Smoke. Kein Testkonto, keine Datenmutation, keine Supabase-/RLS-/Grant-Änderung, keine Secret-/Environment-Änderung. Production bleibt unberührt.
