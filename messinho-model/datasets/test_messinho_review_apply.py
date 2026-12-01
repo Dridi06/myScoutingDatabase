@@ -524,12 +524,15 @@ class ReviewApplyTests(unittest.TestCase):
             # A duplicated row is already invalid, but the parser must reject
             # the excess row before materializing an arbitrarily large worksheet.
             self.save_worksheet(worksheet, [rows[0], rows[0]])
+            previous_limit = csv.field_size_limit()
 
             with self.assertRaisesRegex(
                 ValueError,
                 "worksheet contains more rows than source dataset",
             ):
                 validate_review_worksheet(dataset, worksheet)
+
+            self.assertEqual(csv.field_size_limit(), previous_limit)
 
     def test_large_review_text_within_worksheet_limit_round_trips_and_restores_csv_limit(self):
         with tempfile.TemporaryDirectory() as tmp:
