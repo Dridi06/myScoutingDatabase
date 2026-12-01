@@ -152,7 +152,9 @@ def load_local_model(checkpoint_path: Path, tokenizer_path: Path):
     )
     from messinho_chat import generate_chat
 
-    manifest = verify_checkpoint(checkpoint_path)
+    manifest = verify_checkpoint(
+        checkpoint_path, max_bytes=MAX_CHECKPOINT_BYTES
+    )
     tokenizer, tokenizer_hash = MessinhoTokenizer.load_with_sha256(tokenizer_path)
     if manifest.get("tokenizer_sha256") != tokenizer_hash:
         raise ValueError("checkpoint tokenizer hash does not match supplied tokenizer")
@@ -162,7 +164,13 @@ def load_local_model(checkpoint_path: Path, tokenizer_path: Path):
         raise ValueError("tokenizer vocabulary exceeds model vocabulary")
 
     model = MessinhoTransformer(config)
-    checkpoint_info = load_checkpoint(checkpoint_path, model, map_location="cpu")
+    checkpoint_info = load_checkpoint(
+        checkpoint_path,
+        model,
+        map_location="cpu",
+        max_bytes=MAX_CHECKPOINT_BYTES,
+        expected_manifest=manifest,
+    )
     loaded_manifest = checkpoint_info.get("manifest")
     _assert_same_checkpoint_manifest(manifest, loaded_manifest)
     manifest = loaded_manifest
