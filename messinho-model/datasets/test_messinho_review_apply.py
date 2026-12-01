@@ -511,5 +511,46 @@ class ReviewApplyTests(unittest.TestCase):
             self.assertEqual(existing.read_text(encoding="utf-8"), "preserve this file\n")
 
 
+    def test_large_review_text_within_worksheet_limit_round_trips_and_restores_csv_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            long_text = "A" * (128 * 1024 + 17)
+            dataset = self.write_dataset(root, "large.jsonl", [{
+                "text": long_text,
+                "language_profile": "en",
+                "task_category": "smalltalk",
+            }])
+            worksheet, rows = self.export_worksheet(dataset, root)
+            self.complete_reviews(rows[0])
+            self.save_worksheet(worksheet, rows)
+            previous_limit = csv.field_size_limit()
+
+            report, updated = validate_review_worksheet(dataset, worksheet)
+
+            self.assertTrue(report["valid"])
+            self.assertEqual(updated[0]["text"], long_text)
+            self.assertEqual(csv.field_size_limit(), previous_limit)
+
+    def test_malformed_csv_is_reported_as_validation_error_and_restores_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dataset = self.write_dataset(root, "draft.jsonl", [{
+                "text": "Review me",
+                "language_profile": "de",
+                "task_category": "smalltalk",
+            }])
+            worksheet = root / "malformed.csv"
+            worksheet.write_text(
+                ",".join(FIELDS) + "\\n" + '"unterminated field\\n',
+                encoding="utf-8",
+            )
+            previous_limit = csv.field_size_limit()
+
+            with self.assertRaisesRegex(ValueError, "review worksheet CSV is malformed"):
+                validate_review_worksheet(dataset, worksheet)
+
+            self.assertEqual(csv.field_size_limit(), previous_limit)
+
+
 if __name__ == "__main__":
     unittest.main()
