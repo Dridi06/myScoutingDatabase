@@ -114,6 +114,49 @@ class CheckpointTests(unittest.TestCase):
             ))
             self.assertEqual(path.read_bytes(), b"replaced after verification")
 
+    def test_expected_manifest_mismatch_is_rejected_before_deserialization(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "expected-manifest.pt"
+            manifest = save_checkpoint(path, model, 3)
+            restored = MessinhoTransformer(self.config(), seed=2)
+            changed_expected_manifest = {**manifest, "step": manifest["step"] + 1}
+
+            with patch("messinho_checkpoints.torch.load") as deserialize:
+                with self.assertRaisesRegex(
+                    ValueError, "checkpoint changed between verification and loading"
+                ):
+                    load_checkpoint(
+                        path, restored, expected_manifest=changed_expected_manifest
+                    )
+                deserialize.assert_not_called()
+
+    def test_caller_checkpoint_size_limit_is_enforced_before_deserialization(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "bounded.pt"
+            save_checkpoint(path, model, 3)
+            limit = path.stat().st_size - 1
+            restored = MessinhoTransformer(self.config(), seed=2)
+
+            with self.assertRaisesRegex(ValueError, "checkpoint exceeds size limit"):
+                verify_checkpoint(path, max_bytes=limit)
+
+            with patch("messinho_checkpoints.torch.load") as deserialize:
+                with self.assertRaisesRegex(ValueError, "checkpoint exceeds size limit"):
+                    load_checkpoint(path, restored, max_bytes=limit)
+                deserialize.assert_not_called()
+
+    def test_checkpoint_size_limit_rejects_boolean_and_out_of_range_values(self):
+        model = MessinhoTransformer(self.config(), seed=1)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "limit.pt"
+            save_checkpoint(path, model, 1)
+            for invalid_limit in (True, False, 0, -1, 1024 * 1024 * 1024 + 1):
+                with self.subTest(max_bytes=invalid_limit):
+                    with self.assertRaisesRegex(ValueError, "max_bytes must be"):
+                        verify_checkpoint(path, max_bytes=invalid_limit)
+
     def test_model_config_mismatch_is_rejected(self):
         model = MessinhoTransformer(self.config(), seed=1)
         other = MessinhoTransformer(ModelConfig(vocab_size=301, context_length=8,
