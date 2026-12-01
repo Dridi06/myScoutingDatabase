@@ -6206,7 +6206,7 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 
 ### Verifikationsnachtrag zu Meilenstein 224 — Dokumentations-HEAD `eb0dfb822d01d5c97eb0846dabd258d700b642af`
 
-- Finaler Code-/Test-HEAD: `8353d69c0814398c7c526394bbd588446e5c0d61`; der Dokumentationscommit enthält danach ausschließlich `PROJECTSCOUT.md).
+- Finaler Code-/Test-HEAD: `8353d69c0814398c7c526394bbd588446e5c0d61`; der Dokumentationscommit enthält danach ausschließlich die Datei `PROJECTSCOUT.md`.
 - Node Tests Run `46553269432`: completed/success, keine fehlgeschlagenen Tests.
 - Backend Syntax Run `46553269332`: completed/success.
 - Staging Branch CI Run `46553269330`: completed/success, einschließlich Regression-Suite, Backend-Syntax und Vite-Production-Build.
