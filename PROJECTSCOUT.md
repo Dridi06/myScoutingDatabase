@@ -6264,3 +6264,48 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Die Änderung betrifft ausschließlich den lokalen Checkpoint-Loader und den Live-Evaluierungsweg. Kein Render-Deploy, kein Live-Commit-Abgleich und keine Änderung an Staging-Runtime.
 - Keine Supabase-Migration, RLS-/Grant-Änderung, Datenmutation, Testkonto-Erstellung oder Secret-/Environment-Änderung. Production bleibt unangetastet.
 - Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime.
+
+
+## 226. Verifikation des Checkpoint-225-HEADs und aktualisierte Pilot-Gates — 2026-12-01
+
+### Branch- und Code-Stand
+- Branch: `feature/messinho-conversation-engine`.
+- Aktueller Branch-HEAD vor diesem Dokumentationsnachtrag: `a465354361277d5c52c83e75483c663eaaedeac8`.
+- Dieser HEAD ist ein reiner `PROJECTSCOUT.md`-Dokumentationscommit. Der unveränderte Code-/Test-HEAD ist dessen Parent `fe1bb082520489ac6181da43053afe9cb8521078`.
+- Der Code-/Test-HEAD enthält ausschließlich die in Abschnitt 225 dokumentierte Live-Benchmark-/Checkpoint-Loader-Härtung; keine weiteren Codeänderungen sind zwischen `fe1bb082` und `a4653543` enthalten.
+
+### Nachtrag zur CI und isolierten Engineering-Sandbox
+Die in Abschnitt 225 noch offene Sandbox-Prüfung ist inzwischen abgeschlossen. Maßgeblich sind die abgeschlossenen Läufe auf dem exakten Code-/Test-HEAD `fe1bb082520489ac6181da43053afe9cb8521078`:
+- MESSINHO Node Tests Run `46558938486`: completed/success, **1.072/1.072**.
+- Staging Branch CI Run `46558938488`: completed/success.
+- Backend Syntax Run `46558938524`: completed/success.
+- From-scratch Model Tests Run `46558938647`: alle drei Jobs completed/success — Dataset-Governance/Review **97 Tests**, Tokenizer **18 Tests**, Architektur/Training/Checkpoint/Evaluation/Inferenz/Worker **212 Tests**, insgesamt **327 Python-Tests**.
+- Linguistic Context Python Contract Run `46558944857`: completed/success, **8 Tests**.
+- PR-bezogene Node-, Backend-, Staging-Build- und Linguistic-Context-Checks Runs `46558944823`, `46558944820`, `46558944859` und `46558944857`: completed/success.
+- Isolated Engineering Sandbox Run `46558938487`: completed/success für den exakten Code-/Test-HEAD `fe1bb082`; der dedizierte Toolchain-/Projektvalidierungsjob ist erfolgreich abgeschlossen.
+- Die leeren Combined-Statuslisten für `a4653543` und `fe1bb082` werden nicht als zusätzlicher CI-Nachweis interpretiert; maßgeblich sind die oben einzeln benannten Actions-Runs.
+- Der Dokumentations-HEAD `a4653543` selbst enthält keine Codeänderung. Die genannten Testnachweise gelten für seinen Code-Parent `fe1bb082`, nicht als neu ausgeführte Tests auf dem reinen Dokumentationscommit.
+
+### Aktueller Read-only-Korpus-Audit
+Der Dataset-Governance-Job aus Run `46558938647` hat die drei vorhandenen Komponenten erneut report-only geprüft:
+- Gesamt: **65 Records**, **2.576 geschätzte Whitespace-Tokens**, Mindest-Gate **5.000.000**; `trainable=false`.
+- Synthetisches Legacy-Dataset: 17 Records / 639 geschätzte Tokens; Rechtefreigabe pending, Owner-/Approval-Referenz und mehrere Pflichtmetadaten fehlen.
+- Deutsch-/Englisch-Draft: 24 Records / 996 geschätzte Tokens; Rechtefreigabe pending, Review-Evidenz fehlt und Manifest meldet `content_sha256_mismatch`.
+- Mehrsprachiger Draft (Französisch, Spanisch, Hocharabisch, tunesische Derja): 24 Records / 941 geschätzte Tokens; Rechtefreigabe pending, Review-Evidenz fehlt und Manifest meldet `content_sha256_mismatch`.
+- Die kombinierte Sammlung enthält Beobachtungen für alle sechs Sprachprofile und alle sechs Aufgabenbereiche; die 36 Sprach-/Aufgaben-Paare sind in der Gesamtinventur vertreten. Innerhalb und zwischen den drei Dateien wurden im Audit keine doppelten Records gemeldet.
+- Diese Abdeckung hebt die unabhängigen Rechte-, Datenschutz-, Metadaten- und Sprachreview-Gates der einzelnen Datasets nicht auf. Es gibt weiterhin **null freigegebene Trainingsrecords**.
+- Die 2.576 sind nur eine Whitespace-Schätzung. Ein exakter MESSINHO-Tokenizer-Count liegt nicht vor, weil kein freigegebener Trainingssplit für einen Tokenizer-Fit existiert. Kein Training, kein Projekt-Tokenizer-Fit und kein trainierter Produktcheckpoint.
+
+### Staging- und Freigabegrenzen
+- Es wurde weiterhin kein Render-Deploy ausgelöst und kein Live-Commit behauptet.
+- Die Render-Workspace-Liste zeigt `My Workspace` mit ID `tea-dboagk9srm7s73bdor10`. Diese Auswahl ist noch nicht ausdrücklich bestätigt; bis zur Bestätigung erfolgen keine Render-Service-, Deploy- oder Live-Commit-Abfragen.
+- Ein bereits autorisierter authentifizierter Staging-Testzugang samt isoliertem Testdatensatz fehlt weiterhin. Es wird kein Testkonto erstellt und keine Datenmutation vorgenommen.
+- Keine Supabase-Migration, RLS-/Grant-Änderung, Secret-/Environment-Änderung oder Production-Änderung.
+- Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime.
+
+### Nächste sichere Schritte
+1. Die ausstehende Render-Workspace-Auswahl ausdrücklich bestätigen lassen.
+2. Bestehenden, autorisierten Staging-Testzugang und isolierten Testdatensatz bereitstellen lassen; keine Neuanlage durch diese Entwicklung.
+3. Echte Rechte-/Privacy-Freigabe durch den Projektinhaber sowie nachvollziehbare Einzelreviews mit qualifizierten Reviewern für alle sechs Sprachprofile einholen. Drafts und Hash-Abweichungen nicht automatisch freigeben oder umdeklarieren.
+4. Erst nach ausreichendem, freigegebenem Korpus den exakten Tokenizer-Count, den Tokenizer-Fit auf dem Trainingssplit, das eigene Training, den Checkpoint und den unabhängigen 100-Fälle-Benchmark ausführen.
+5. Erst nach grüner CI und erfüllten Artefakt-/Freigabe-Gates kontrolliert auf `myscoutingdatabase-messinho-staging` deployen und Live-Commit, Health sowie authentifizierten Chat-Smoke prüfen. Production bleibt unangetastet.
