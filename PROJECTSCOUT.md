@@ -6157,7 +6157,7 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Linguistic Context Python Contract Run 46543466845: completed/success, 8 Tests.
 - From-scratch Model Tests Run 46543459288: alle drei Jobs completed/success — Architektur/Training/Checkpoint/Evaluation/Inferenz/Worker 209 Tests, Tokenizer 18 Tests, Dataset-Governance und Review 96 Tests (62 Governance + 34 Review Queue/Apply), insgesamt 323 Python-Tests.
 - Governed Pretraining Run 46543459662: completed/success, 72 Tests.
-- Isolated Engineering Sandbox Run 46543459623 für den finalen HEAD fb254514: beim Dokumentationsnachtrag weiterhin pending/queued. Der ältere Sandbox-Lauf 46543306566 auf Implementierungscommit 31383be2 war noch in Bearbeitung; für den finalen HEAD wird kein Sandbox-Erfolg behauptet.
+- Isolated Engineering Sandbox Run 46543459623 für den finalen HEAD fb254514: in_progress beim Build des dedizierten Compiler-Images; noch kein Sandbox-Ergebnis. Der ältere Sandbox-Lauf 46543306566 auf Implementierungscommit 31383be2 ist inzwischen completed/success, ersetzt aber keinen Sandbox-Nachweis für den finalen Test-HEAD fb254514.
 - Die anfängliche fehlgeschlagene Review-Testausführung auf 895bdfd3 wird nicht als erfolgreicher Nachweis gewertet; maßgeblich sind ausschließlich die oben genannten abgeschlossenen Läufe auf fb254514.
 
 ### Read-only-Korpus-Audit und Pilotgrenzen
