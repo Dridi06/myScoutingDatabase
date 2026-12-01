@@ -541,7 +541,7 @@ class ReviewApplyTests(unittest.TestCase):
             }])
             worksheet = root / "malformed.csv"
             worksheet.write_text(
-                ",".join(FIELDS) + "\\n" + '"unterminated field\\n',
+                ",".join(FIELDS) + "\n" + '"unterminated field\n',
                 encoding="utf-8",
             )
             previous_limit = csv.field_size_limit()
