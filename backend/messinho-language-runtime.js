@@ -1,0 +1,88 @@
+import { generateMessinhoScratchReply } from './messinho-scratch-runtime-bridge.js';
+import { requestMessinhoQwen35Completion } from './messinho-qwen35-runtime.js';
+
+export const MESSINHO_LANGUAGE_RUNTIME_VERSION = '1.0.0';
+
+export async function generateMessinhoLanguageReply({
+  messages,
+  linguisticContext = null,
+  maxNewTokens = 256,
+  timeoutMs = 18000,
+  env = process.env,
+  scratchReplyImpl = generateMessinhoScratchReply,
+  qwenReplyImpl = requestMessinhoQwen35Completion
+} = {}) {
+  const selected = String(env?.MESSINHO_LANGUAGE_MODEL || 'messinho-scratch').trim().toLowerCase();
+
+  if (selected === 'qwen3.5') {
+    try {
+      const qwenTimeoutMs = Math.max(Number(timeoutMs) || 18000, 45000);
+      const result = await qwenReplyImpl({ messages, maxNewTokens, timeoutMs: qwenTimeoutMs, env });
+      return {
+        ...result,
+        engine: 'qwen3.5',
+        provider: 'qwen-local',
+        model: result?.model || 'Qwen3.5-2B-Q4_K_M',
+        runtime: 'local-llama.cpp-cpu',
+        model_origin: 'open_weights_local',
+        provider_independent: true
+      };
+    } catch {
+      return {
+        status: 'unavailable',
+        content: null,
+        error_code: 'qwen_local_runtime_unavailable',
+        engine: 'qwen3.5',
+        provider: 'qwen-local',
+        model: 'Qwen3.5-2B-Q4_K_M',
+        runtime: 'local-llama.cpp-cpu',
+        model_origin: 'open_weights_local',
+        provider_independent: true
+      };
+    }
+  }
+
+  if (selected !== 'messinho-scratch') {
+    return {
+      status: 'unavailable',
+      content: null,
+      error_code: 'unsupported_messinho_language_model',
+      engine: selected.slice(0, 48),
+      provider: 'none',
+      model: 'none',
+      runtime: 'none',
+      provider_independent: true
+    };
+  }
+
+  try {
+    const result = await scratchReplyImpl({
+      messages,
+      linguisticContext,
+      maxNewTokens,
+      timeoutMs,
+      env
+    });
+    return {
+      ...result,
+      engine: 'messinho-scratch',
+      provider: 'messinho-scratch',
+      model: 'messinho-scratch',
+      runtime: 'local-python',
+      model_origin: 'project_scratch',
+      provider_independent: true
+    };
+  } catch {
+    return {
+      status: 'unavailable',
+      content: null,
+      error_code: 'messinho_scratch_runtime_unavailable',
+      engine: 'messinho-scratch',
+      provider: 'messinho-scratch',
+      model: 'messinho-scratch',
+      runtime: 'local-python',
+      model_origin: 'project_scratch',
+      provider_independent: true
+    };
+  }
+}

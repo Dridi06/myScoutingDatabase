@@ -40,6 +40,25 @@ function inferRequestedLanguageIds(message, action) {
 }
 
 
+function termSearchParts(item) {
+  if (!item || typeof item !== 'object') return [item];
+  const senses = Array.isArray(item.senses) ? item.senses.flatMap(sense => {
+    if (!sense || typeof sense !== 'object') return [sense];
+    return [
+      sense.meaning_de, sense.gloss, sense.example,
+      ...(Array.isArray(sense.aliases) ? sense.aliases : [])
+    ];
+  }) : [];
+  return [
+    item.term, item.meaning_de, item.transliteration,
+    ...(Array.isArray(item.synonyms) ? item.synonyms : []),
+    ...(Array.isArray(item.variants) ? item.variants : []),
+    ...(Array.isArray(item.inflections) ? item.inflections : []),
+    ...(Array.isArray(item.aliases) ? item.aliases : []),
+    ...senses
+  ];
+}
+
 function scoreEntry(queryTokens, row, languageIds, queryText='') {
   const content = row.content && typeof row.content==='object' ? row.content : {};
   const terms=Array.isArray(content.terms)?content.terms:[];
@@ -48,7 +67,7 @@ function scoreEntry(queryTokens, row, languageIds, queryText='') {
     ...(Array.isArray(content.aliases)?content.aliases:[]),
     ...(Array.isArray(content.phrases)?content.phrases:[]),
     ...(Array.isArray(content.patterns)?content.patterns:[]),
-    ...terms.flatMap(item=>[item.term,item.meaning_de,item.transliteration]),
+    ...terms.flatMap(termSearchParts),
     ...examples.flatMap(item=>[item.text,item.meaning,item.note,item.intent]),
     ...(Array.isArray(content.common_errors)?content.common_errors:[]),
     ...(Array.isArray(content.learning_objectives)?content.learning_objectives:[]),

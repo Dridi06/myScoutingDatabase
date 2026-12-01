@@ -6,8 +6,10 @@
  * incorrectly collapsed into Modern Standard Arabic.
  */
 import { analyzeMessinhoGrammar } from './messinho-grammar-engine.js';
+import { buildMessinhoDiscourseReferenceAnalysis } from './messinho-discourse-reference.js';
+import { buildMessinhoSemanticRelationAnalysis } from './messinho-semantic-relations.js';
 
-export const MESSINHO_LINGUISTIC_INTELLIGENCE_VERSION = '1.4.0';
+export const MESSINHO_LINGUISTIC_INTELLIGENCE_VERSION = '1.5.0';
 
 export const MESSINHO_LANGUAGE_PROFILES = Object.freeze([
   { id:'de', name:'Deutsch', family:'Germanic', scripts:['Latin'], variants:['de-DE','de-AT','de-CH'], capabilities:['grammar','cases','articles','word_order','compound_words','spelling','semantics','pragmatics'] },
@@ -88,13 +90,17 @@ function scriptOf(text) {
   return scripts.length ? scripts : ['unknown'];
 }
 const SEMANTIC_CUE_PATTERNS = Object.freeze({
-  not_necessarily: /(?:\bnot\s+necessarily\b|\bnicht\s+unbedingt\b|\bpas\s+forcement\b|\bno\s+necesariamente\b|ليس\s+بالضرورة|موش\s+بالضرورة|\bmouch\s+bel\s+dh(?:ar|er)oura\b)/u,
-  not_yet: /(?:\bnot\s+yet\b|\bnot\s+ready\s+yet\b|\bnoch\s+nicht\b|\bpas\s+encore\b|\btodavia\s+no\b|لم.{0,24}بعد|مازالش)/u,
+  not_necessarily: /(?:\bnot\s+necessarily\b|\bnicht\s+unbedingt\b|\bpas\s+forcement\b|\bno\s+necesariamente\b|(?:ليس|وليس|لا)[\s\S]{0,40}بالضرورة|موش\s+بالضرورة|\bmouch\s+bel\s+dh(?:ar|er)oura\b)/u,
+  not_yet: /(?:\bnot\s+yet\b|\bnot\s+ready\s+yet\b|\bnoch\s+nicht\b|\bpas\s+encore\b|\btodavia\s+no\b|\bno(?:\s+\p{L}+){0,4}\s+todavia\b|لم.{0,24}بعد|ليس.{0,24}(?:جاهز|مستعد|لائق).{0,12}بعد|مازالش|موش.{0,24}(?:جاهز|مريقل|ready)|\bmouch.{0,24}(?:mrigel|ready)\b)/u,
   not_bad: /(?:\bnot\s+bad\b|\bnicht\s+schlecht\b|\bpas\s+(?:mal|mauvais)\b|\bno\s+esta\s+mal\b|\bno\s+es\s+malo\b|ليس\s+(?:بالضرورة\s+)?سييا|موش\s+(?:بالضرورة\s+)?خايب|\bmouch\s+khayeb\b)/u,
   not_enough: /(?:\bnot\s+enough\b|\bnicht\s+ausreichend\b|\bpas\s+suffisant\b|\bno\s+es\s+suficiente\b|لا\s+يكفي|موش\s+كافي)/u,
   not_only: /(?:\bnot\s+only\b|\bnicht\s+nur\b|\bpas\s+seulement\b|\bno\s+solo\b|ليس\s+فقط)/u,
   uncertainty: /(?:\bmaybe\b|\bperhaps\b|\bpossibly\b|\bvielleicht\b|\beventuell\b|\bpeut[- ]etre\b|\bquizas\b|\bquiza\b|\btalvez\b|ربما|يمكن|ممكن|\b(?:yemken|momken|mumkin)\b)/u,
-  contrast: /(?:\bbut\b|\bhowever\b|\balthough\b|\baber\b|\bjedoch\b|\bsondern\b|\bmais\b|\bpourtant\b|\ben\s+revanche\b|\bpero\b|\baunque\b|\bsin\s+embargo\b|\bwalakin\b|\bama\b|لكن|أما|اما|مع ذلك)/u
+  contrast: /(?:\bbut\b|\bhowever\b|\balthough\b|\baber\b|\bjedoch\b|\bsondern\b|\bmais\b|\bpourtant\b|\ben\s+revanche\b|\bpero\b|\baunque\b|\bsin\s+embargo\b|\bwalakin\b|\bama\b|لكن|أما|اما|مع ذلك)/u,
+  causal: /(?:\bbecause\b|\bsince\b|\btherefore\b|\bthus\b|\bso\b|\bweil\b|\bdenn\b|\bdeshalb\b|\bdaher\b|\bfolglich\b|\bparce\s+qu|\bpuisque\b|\bdonc\b|\bpor\s+eso\b|\bporque\b|\bpor\s+lo\s+tanto\b|لأن|لان|لذلك|بسبب|خاطر|على خاطر|5ater|3la khater)/u,
+  conditional: /(?:\bif\b|\bunless\b|\bprovided\s+that\b|\bfalls\b|\bwenn\b|\bsofern\b|\bsi\b|\bsauf\s+si\b|\bsiempre\s+que\b|إذا|اذا|إن|ان|كان|ken|ila)/u,
+  comparative: /(?:\bmore\s+than\b|\bless\s+than\b|\bbetter\s+than\b|\bworse\s+than\b|\bcompared\s+to\b|\bim\s+vergleich\s+zu\b|\bbesser\s+als\b|\bschlechter\s+als\b|\bplus\s+que\b|\bmoins\s+que\b|\bmeilleur\s+que\b|\bmenos\s+que\b|\bmejor\s+que\b|\bmás\s+que\b|\bmas\s+que\b|أكثر من|افضل من|أفضل من|اقل من|أقل من|خير من|أحسن من|akther(?:\s+\p{L}+){0,3}\s+men|a9al(?:\s+\p{L}+){0,3}\s+men)/u,
+  temporal: /(?:\bbefore\b|\bafter\b|\bwhile\b|\bduring\b|\bthen\b|\bpreviously\b|\blater\b|\bvorher\b|\bnach\b|\bnachher\b|\bdanach\b|\bwährend\b|\bwaehrend\b|\bavant\b|\baprès\b|\bapres\b|\bpendant\b|\bantes\b|\bdespués\b|\bdespues\b|\bmientras\b|قبل|بعد|أثناء|ثم|9bal|ba3d)/u
 });
 function collectMessinhoSemanticCues(input) {
   const normalized=normalizeMessinhoArabicForAnalysis(String(input??'').normalize('NFKC').toLocaleLowerCase())
@@ -108,42 +114,124 @@ function collectMessinhoSemanticCues(input) {
     negation_scope_cues:negationScopeCues,
     qualified_evaluation_cues:qualifiedEvaluationCues,
     uncertainty_cues:matched.includes('uncertainty')?['uncertainty']:[],
-    contrast_cues:matched.includes('contrast')?['contrast']:[]
+    contrast_cues:matched.includes('contrast')?['contrast']:[],
+    causal_cues:matched.includes('causal')?['causal']:[],
+    conditional_cues:matched.includes('conditional')?['conditional']:[],
+    comparative_cues:matched.includes('comparative')?['comparative']:[],
+    temporal_cues:matched.includes('temporal')?['temporal']:[]
   };
 }
 
-const SEMANTIC_CONCEPT_PATTERNS = Object.freeze({
-  player_readiness: /(?:\b(?:ready|readiness|prepared|fit for selection|bereit|einsatzbereit|spielbereit|pret|prets|disponible|listo|lista|preparado|preparada)\b|جاهز|جاهزة|مستعد|مستعدة|حاضر|حاضرة)/u,
-  performance_quality: /(?:\b(?:good|bad|strong|weak|promising|schlecht|stark|schwach|gut|bon|mauvais|fort|faible|bueno|malo|fuerte|debil|débil)\b|جيد|سيئ|قوي|ضعيف|باهي|خايب)/u,
-  development: /(?:\b(?:improve|improving|progress|develop|development|verbessern|entwickeln|progresser|ameliorer|mejorar|desarrollar)\b|يتحسن|يتطور|يتقدم|يتحسّن|يتطوّر)/u,
-  capability: /(?:\b(?:can|could|able to|capable|kann|könnte|koennen|peut|pouvoir|puede|podria|podría)\b|يستطيع|يمكن|ينجم|تنجم)/u,
-  availability: /(?:\b(?:available|availability|verfuegbar|verfügbar|einsatzfaehig|einsatzfähig|disponible|disponibilidad)\b|متاح|متاحة|موجود|حاضر)/u
+export const MESSINHO_SEMANTIC_LEXICON_VERSION = '0.2.0';
+
+// Curated phrase variants are evidence hints, not dictionary coverage or verified facts.
+// Keep language and dialect labels separate; do not collapse Tunisian Derja into MSA.
+const SEMANTIC_CONCEPT_LEXICON = Object.freeze({
+  player_readiness: Object.freeze({
+    de: ['bereit', 'einsatzbereit', 'spielbereit', 'fit für den einsatz', 'fit zum spielen', 'kann spielen'],
+    en: ['ready', 'ready to play', 'fit to play', 'match fit', 'ready for selection', 'cleared to play'],
+    fr: ['pret', 'prets', 'pret a jouer', 'apte a jouer', 'disponible pour jouer', 'en forme pour jouer'], 
+    es: ['listo', 'lista', 'preparado', 'preparada', 'listo para jugar', 'apto para jugar', 'disponible para jugar', 'en forma para jugar'], 
+    ar: ['جاهز', 'جاهزا', 'جاهزة', 'مستعد', 'مستعدة', 'جاهز للعب', 'مستعد للعب', 'لائق للعب'], 
+    'ar-tn': ['mrigel', 'mrigel lel match', 'ynajem يلعب', 'ينجم يلعب', 'جاهز', 'جاهزا', 'جاهزة', 'موش جاهز', 'جاهز للعب']
+  }),
+  performance_quality: Object.freeze({
+    de: ['gut', 'besser', 'schlechter', 'stark', 'schwach', 'schlecht', 'solide', 'überzeugend', 'unterdurchschnittlich'],
+    en: ['good', 'better', 'worse', 'bad', 'strong', 'weak', 'poor', 'solid', 'impressive', 'below average'], 
+    fr: ['bon', 'meilleur', 'meilleure', 'moins bon', 'mauvais', 'pas mal', 'fort', 'faible', 'solide', 'convaincant', 'sous la moyenne'], 
+    es: ['bueno', 'mejor', 'peor', 'malo', 'no esta mal', 'fuerte', 'debil', 'solido', 'convincente', 'por debajo de la media'], 
+    ar: ['جيد', 'أفضل', 'أحسن', 'أسوأ', 'قوي', 'ضعيف', 'سيئ', 'ليس سيئا', 'ممتاز', 'مقنع', 'دون المتوسط'],
+    'ar-tn': ['behi', 'khayeb', 'mouch khayeb', '9wi', 'dh3if', 'khir', 'a7sen', 'barcha behi', 'باهي', 'خايب', 'موش خايب', 'خير', 'أحسن', 'قوي', 'ضعيف']
+  }),
+  development: Object.freeze({
+    de: ['verbessern', 'entwickeln', 'macht fortschritte', 'entwickelt sich weiter', 'steigerungspotenzial'],
+    en: ['improve', 'make progress', 'develop further', 'is developing', 'room to improve'],
+    fr: ['progresser', 's ameliorer', 'se developper', 'marge de progression'],
+    es: ['mejorar', 'progresar', 'desarrollarse', 'margen de mejora'],
+    ar: ['يتحسن', 'يتطور', 'يتقدم', 'قابل للتطور', 'هامش للتحسن'],
+    'ar-tn': ['yet7assen', 'yet7assen barcha', 'يتحسن', 'يتطور', 'ينجم يتطور']
+  }),
+  capability: Object.freeze({
+    de: ['kann', 'könnte', 'ist in der lage', 'schafft es', 'vermag'],
+    en: ['can', 'could', 'is able to', 'capable of', 'has the ability'],
+    fr: ['peut', 'pourrait', 'est capable de', 'a la capacite de'],
+    es: ['puede', 'podria', 'es capaz de', 'tiene capacidad para'],
+    ar: ['يستطيع', 'يمكنه', 'قادر على', 'بإمكانه'],
+    'ar-tn': ['ynajem', 'tnajem', 'ينجم', 'تنجم', 'يقدر']
+  }),
+  availability: Object.freeze({
+    de: ['verfügbar', 'steht zur verfügung', 'einsatzfähig', 'nicht verfügbar', 'fällt aus'],
+    en: ['available', 'unavailable', 'stands available', 'out injured', 'ruled out'],
+    fr: ['disponible', 'indisponible', 'forfait', 'blesse et indisponible'],
+    es: ['disponible', 'no disponible', 'baja', 'lesionado y no disponible'],
+    ar: ['متاح', 'متاحة', 'غير متاح', 'غير متاحة', 'مصاب وغير جاهز'],
+    'ar-tn': ['mawjoud', 'mouch mawjoud', 'موش متاح', 'موجود', 'مصاب']
+  })
 });
+
+function normalizeSemanticLexiconText(value) {
+  return normalizeMessinhoArabicForAnalysis(String(value ?? '').toLocaleLowerCase())
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[’‘]/gu, "'")
+    .replace(/\s+/gu, ' ')
+    .trim();
+}
+
+function escapeSemanticPhrase(phrase) {
+  return phrase.split('').map(character => {
+    if (/[.*+?^()|[\]\\]/u.test(character) || character === '$' || character === '{' || character === '}') {
+      return '\\' + character;
+    }
+    return character;
+  }).join('').replace(/\s+/gu, '\\s+');
+}
+
+function matchSemanticConceptPhrases(sourceText, languageId) {
+  const normalizedText = normalizeSemanticLexiconText(sourceText);
+  const matched = [];
+  for (const [concept, languageEntries] of Object.entries(SEMANTIC_CONCEPT_LEXICON)) {
+    const languageIds = languageId && languageEntries[languageId]
+      ? [languageId]
+      : Object.keys(languageEntries);
+    for (const id of languageIds) {
+      for (const rawPhrase of languageEntries[id]) {
+        const phrase = normalizeSemanticLexiconText(rawPhrase);
+        const escaped = escapeSemanticPhrase(phrase);
+        const boundaryPattern = new RegExp('(?:^|[^\\p{L}\\p{N}])' + escaped + '(?=$|[^\\p{L}\\p{N}])', 'u');
+        if (boundaryPattern.test(normalizedText)) {
+          matched.push({ concept, language_id: id, phrase: rawPhrase });
+        }
+      }
+    }
+  }
+  return matched.slice(0, 20);
+}
 
 function buildMessinhoSemanticFrames(segments) {
   const frames=[];
   for(const segment of Array.isArray(segments)?segments:[]) {
     const sourceText=String(segment?.text??'');
     if(!sourceText.trim())continue;
-    const normalized=normalizeMessinhoArabicForAnalysis(sourceText.toLocaleLowerCase())
-      .normalize('NFD').replace(/[\u0300-\u036f]/gu,'');
-    const concepts=Object.entries(SEMANTIC_CONCEPT_PATTERNS)
-      .filter(([,pattern])=>pattern.test(normalized))
-      .map(([concept])=>concept);
+    const languageId=segment.language_analysis?.primary_language||segment.language_hint||null;
+    const matchedPhrases=matchSemanticConceptPhrases(sourceText,languageId);
+    const concepts=[...new Set(matchedPhrases.map(item=>item.concept))];
     const cues=collectMessinhoSemanticCues(sourceText);
     const hasCues=Object.values(cues).some(values=>values.length>0);
     if(!concepts.length&&!hasCues)continue;
     frames.push({
       segment_index:segment.index,
-      language_id:segment.language_analysis?.primary_language||segment.language_hint||null,
+      language_id:languageId,
       concepts,
+      matched_phrases:matchedPhrases,
+      lexicon_version:MESSINHO_SEMANTIC_LEXICON_VERSION,
       cues,
       interpretation:{
         certainty:cues.uncertainty_cues.length?'qualified_or_uncertain':'no_uncertainty_marker_detected',
         qualification:cues.negation_scope_cues.length?'negation_or_qualification_marker_detected':'no_qualification_marker_detected',
         relation:cues.contrast_cues.length?'contrast_marker_detected':'no_contrast_marker_detected'
       },
-      evidence_method:'bounded_cross_language_lexical_and_discourse_cues',
+      evidence_method:'curated_multilingual_phrase_lexicon_and_discourse_cues',
       scope:'segment_level_not_full_semantic_parse',
       source_text_preserved:true
     });
@@ -161,20 +249,43 @@ function buildMessinhoSemanticSummary(frames) {
     cross_language:languageIds.length>1,
     concepts,
     source_text_preserved:true,
-    limitation:'Lexical and discourse evidence only; reference resolution, sarcasm, implied meaning and full clause-level negation scope are not established.'
+    limitation:'Curated phrase and discourse evidence only; phrase matches are candidates, not verified meaning. Reference resolution, sarcasm, implied meaning and full clause-level negation scope are not established.'
   };
 }
+
+const INDIRECT_QUESTION_PATTERNS = Object.freeze([
+  // German: polite, embedded and indirect information requests.
+  /\b(?:ich\s+)?(?:(?:möchte|moechte)\s+(?:gern\s+)?wissen|(?:würde|wuerde)\s+gern\s+wissen)\b/u,
+  /\b(?:kannst|könntest|koenntest)\s+du\s+mir\s+sagen\b/u,
+  /\b(?:ich\s+frage\s+mich|mich\s+würde\s+interessieren|mich\s+wuerde\s+interessieren)\b/u,
+  // English.
+  /\b(?:i(?:'d|\s+would)\s+like\s+to\s+know|i\s+was\s+wondering|could\s+you\s+tell\s+me|can\s+you\s+tell\s+me)\b/u,
+  /\b(?:do\s+you\s+know)\s+(?:if|whether|why|how|what|when|where)\b/u,
+  // French.
+  /\b(?:j'aimerais|je\s+voudrais|je\s+souhaiterais)\s+savoir\b/u,
+  /\b(?:pourriez-vous|peux-tu|pouvez-vous)\s+me\s+dire\b/u,
+  // Spanish.
+  /\b(?:me\s+gustaría|me\s+gustaria|quisiera|querría|querria)\s+saber\b/u,
+  /\b(?:podrías|podrias|puedes|podría|podria)\s+decirme\b/u,
+  // Modern Standard Arabic and Tunisian Derja / Arabizi.
+  /(?:أود\s+أن\s+أعرف|اريد\s+أن\s+أعرف|أريد\s+معرفة|هل\s+يمكنك\s+أن\s+تخبرني|هل\s+تعرف)/u,
+  /(?:نحب\s+نعرف|نحب\s+نفهم|تنجم\s+تقلي|تعرف\s+(?:كان|اذا|إذا))/u,
+  /\b(?:nheb\s+na3ref|n7eb\s+na3ref|nheb\s+nefhem|tnajem\s+t9olli|ta3ref\s+ken)\b/u
+]);
 
 function inferConversationSignals(text, tokens, languageId) {
   const lower = text.toLocaleLowerCase();
   const tokenSet = new Set(tokens);
   const has = (...terms) => terms.some(term => tokenSet.has(term));
   const hasPhrase = (...phrases) => phrases.some(phrase => lower.includes(phrase));
-  const questions = /[؟?]/u.test(text) || has(
+  const indirectQuestion = INDIRECT_QUESTION_PATTERNS.some(pattern => pattern.test(lower));
+  const explicitQuestion = /[؟?]/u.test(text) || has(
     'warum','weshalb','wieso','wie','was','wer','wo','wann','why','how','what','who','where','when',
     'pourquoi','comment','quoi','qui','où','cuándo','cómo','qué','quién','dónde',
     'علاش','شنوة','شنو','كيفاش','كيف','وين','متى','أين','لماذا','هل'
   );
+  const questions = explicitQuestion || indirectQuestion;
+  const questionForm = indirectQuestion ? 'indirect' : explicitQuestion ? 'direct' : 'none';
   const politeness = has('bitte','please','merci','شكرا','عافاك','عيشك') || hasPhrase('por favor') ||
     hasPhrase("s'il vous plaît",'من فضلك','لو سمحت');
   const normalizedArabicSignalText=normalizeMessinhoArabicForAnalysis(text);
@@ -196,7 +307,7 @@ function inferConversationSignals(text, tokens, languageId) {
     has('übersetze','translate','traduire','traduce','ترجم','tarjem','tarjemli') ? 'translation_request' :
     has('korrigiere','verbessere','correct','corrige','corrigez','صحح','salla7','sa77a7') ? 'correction_request' :
     'conversation';
-  return { intent, questions, politeness, negation, uncertainty, contrast, ...semanticCues, token_count:tokens.length, language_id:languageId };
+  return { intent, questions, question_form:questionForm, question_evidence:indirectQuestion?'indirect_request_pattern':explicitQuestion?'direct_question_marker_or_interrogative':'none', politeness, negation, uncertainty, contrast, ...semanticCues, token_count:tokens.length, language_id:languageId };
 }
 
 
@@ -359,7 +470,7 @@ export function analyzeMessinhoLanguage(input, options = {}) {
     status:primary?'detected':'ambiguous',
     primary_language:primary,
     primary_language_name:profile?.name||null,
-    confidence:Number(confidence.toFixed(3)),
+    confidence:primary?Number(confidence.toFixed(3)):0,
     scripts:scriptOf(text),
     languages:detected.map(item=>({id:item.profile.id,name:item.profile.name,evidence_score:Number(item.score.toFixed(2))})),
     signals,
@@ -390,6 +501,8 @@ export function buildMessinhoLinguisticResponseMetadata(context) {
     signals:context.signals||null,
     semantic_frames:Array.isArray(context.semantic_frames)?context.semantic_frames:[],
     semantic_summary:context.semantic_summary||null,
+    semantic_relations:context.semantic_relations||null,
+    discourse_references:context.discourse_references||null,
     action:context.action||null,
     segments:Array.isArray(context.segments)?context.segments:[]
   };
@@ -404,6 +517,7 @@ export function buildMessinhoLinguisticContext(message, history = []) {
   const current = analyzeMessinhoLanguage(message);
   const prior = (Array.isArray(history)?history:[]).slice(-6).map(item=>({
     role:item?.role==='assistant'?'assistant':'user',
+    text:clean(item?.text||item?.content||''),
     analysis:analyzeMessinhoLanguage(item?.text||item?.content||'')
   })).filter(item=>item.analysis.status!=='empty');
   const recentPrimary = prior.filter(item=>item.role==='user'&&item.analysis.primary_language).slice(-3).map(item=>item.analysis.primary_language);
@@ -426,10 +540,20 @@ export function buildMessinhoLinguisticContext(message, history = []) {
   const responseLanguage=latestSegmentLanguage||current.primary_language||continuityLanguage||null;
   const semantic_frames=buildMessinhoSemanticFrames(segments);
   const semantic_summary=buildMessinhoSemanticSummary(semantic_frames);
+  const semantic_relations=buildMessinhoSemanticRelationAnalysis(semantic_frames);
+  const discourseHistory=prior.filter(item=>item.role==='user').map(item=>({
+    text:item.text,
+    language_analysis:{primary_language:item.analysis.primary_language}
+  }));
+  const discourse_references=buildMessinhoDiscourseReferenceAnalysis(
+    [...discourseHistory,...segments],{fallbackLanguage:current.primary_language}
+  );
   return {
     ...current,
     semantic_frames,
     semantic_summary,
+    semantic_relations,
+    discourse_references,
     conversation_language_hint:responseLanguage,
     response_language:responseLanguage,
     latest_segment_language:latestSegmentLanguage,
@@ -443,7 +567,7 @@ export function buildMessinhoLinguisticContext(message, history = []) {
       'If meaning is ambiguous and materially affects the answer, ask one concise clarification.',
       'Do not invent dictionary definitions or claim a translation was verified when it was not.',
       'Analyze each sentence or segment independently when languages are mixed; preserve original segment order and wording.',
-      'Use semantic_frames as cross-language lexical and discourse evidence only; do not treat them as a full semantic parse or infer unresolved references.',
+      'Use semantic_frames and semantic_relations as bounded lexical/discourse candidates only; do not treat them as a full semantic parse, resolve unresolved references, or infer causality.',
       'Keep uncertainty, qualification and contrast visible; do not turn a qualified statement into an absolute judgment.',
       'Use grammar_analysis as bounded evidence only; distinguish a detected structure from a confirmed error and never rewrite the source unless correction is requested.',
       'Evaluate Tunisian Derja with its own grammar profile; never mark dialect forms incorrect merely because they differ from Modern Standard Arabic.',

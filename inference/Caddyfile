@@ -1,0 +1,34 @@
+{
+  email {$MESSINHO_TLS_CONTACT_EMAIL}
+}
+
+{$MESSINHO_MODEL_DOMAIN} {
+  encode zstd gzip
+
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "no-referrer"
+  }
+
+  @models {
+    path /v1/models
+    method GET
+  }
+  @chat {
+    path /v1/chat/completions
+    method POST
+  }
+
+  handle @models {
+    reverse_proxy vllm:8000
+  }
+  handle @chat {
+    reverse_proxy vllm:8000
+  }
+  # vLLM exposes additional unauthenticated operational/inference routes.
+  # Only the two endpoints used by MESSINHO are reachable through this proxy.
+  handle {
+    respond "Not Found" 404
+  }
+}

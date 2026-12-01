@@ -18,12 +18,18 @@ Professionelles Fußball-Scouting und Spielerverwaltung.
 
 ## Wichtige Umgebungsvariablen
 Frontend: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
-Backend: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_INITIAL_PASSWORD`, `APP_ORIGIN`.
+Backend: `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (alternativ der Legacy-`SUPABASE_SERVICE_ROLE_KEY`), `SUPABASE_PUBLISHABLE_KEY`, `JWT_SECRET`, `APP_ORIGIN`. `ADMIN_*` ist nur für einen ausdrücklich aktivierten einmaligen Bootstrap vorgesehen.
 
-**Sicherheit:** Niemals den Supabase Service-Role-Key, JWT-Secret oder echte Admin-Passwörter in GitHub committen. Diese Werte ausschließlich als geheime Environment-Variablen beim Hosting hinterlegen.
+**Sicherheit:** Niemals den Supabase Secret-/Service-Role-Key, JWT-Secret oder echte Admin-Passwörter in GitHub committen. Diese Werte ausschließlich als geheime Environment-Variablen beim Hosting hinterlegen.
+
+## MESSINHO-Modellruntime
+- Die Anwendungsruntime ist providerunabhängig und verwendet ausschließlich den projekt-eigenen lokalen Python-Scratch-Worker.
+- Dafür werden `MESSINHO_SCRATCH_CHECKPOINT`, `MESSINHO_SCRATCH_TOKENIZER` und optional `MESSINHO_PYTHON_EXECUTABLE` benötigt. Das Manifest muss neben dem Checkpoint als `<checkpoint-path>.json` liegen.
+- Fehlen Checkpoint, Tokenizer oder Manifest, bleibt die Modellgenerierung deaktiviert. Es gibt keinen OpenAI-Aufruf und keinen Hosted-LLM-Ersatz-Fallback.
+- Das Verzeichnis `inference/` beschreibt optionales Self-Hosting auf eigener, kontrollierter GPU-Infrastruktur. Es darf ausschließlich freigegebene, projekt-eigene MESSINHO-Gewichte bedienen. Eine OpenAI-kompatible HTTP-Schnittstelle ist dort nur ein Transportprotokoll, kein OpenAI-Modell oder OpenAI-Dienst.
 
 ## Datenbank
-SQL-Migrationen in `supabase/migrations` in numerischer Reihenfolge im Supabase SQL Editor ausführen. Die Migrationen enthalten Profile, Spieler, Rollen, RLS, Scout-Freigabe und Datenvalidierung.
+SQL-Migrationen liegen in `supabase/migrations`. Vor jeder Ausführung müssen Dateistand und tatsächlich angewendete Migrationen des Zielprojekts abgeglichen werden. Migrationen niemals ungeprüft auf Production anwenden.
 
 ## Deployment
 Auf Render als Node Web Service deployen:
@@ -33,4 +39,4 @@ Auf Render als Node Web Service deployen:
 - Alle Backend-Geheimnisse im Render-Dashboard hinterlegen.
 - `APP_ORIGIN` auf die öffentliche Render-URL setzen.
 
-Admin-Bootstrap legt den Admin anhand von `ADMIN_EMAIL` und `ADMIN_INITIAL_PASSWORD` an, sobald der Backend-Service mit Supabase Service-Role-Key startet. Nach dem ersten Login das initiale Passwort ändern.
+Admin-Bootstrap legt den Admin nur bei explizitem `ADMIN_BOOTSTRAP_ENABLED=true`, gültigem `ADMIN_EMAIL` und `ADMIN_INITIAL_PASSWORD` an. Nach dem ersten Login den Bootstrap deaktivieren und das Initialpasswort entfernen.

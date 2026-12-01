@@ -340,3 +340,44 @@ test('matches vocalized Arabic aliases after detection-only normalization',async
  const result=await findMessinhoLanguageKnowledge(fakeDb(rows),'شْنُوَّة رَأْيَكْ فِي اللَّاعِبْ هَاذَا؟');
  assert.equal(result.items[0]?.entry_key,'ar-tn.pragmatics.opinion_phrase');
 });
+
+
+test('retrieves vocabulary through authored synonyms, spelling variants and inflections',async()=>{
+ const rows=[{
+  entry_key:'de.lexicon.speed',version:1,language_code:'de',entry_type:'lexicon',
+  topic:'Eigenschaften',title:'Geschwindigkeit',
+  content:{
+   explanation:'Geschwindigkeitsbezogene Wortbedeutungen.',
+   terms:[{
+    term:'schnell',meaning_de:'mit hoher Geschwindigkeit',
+    synonyms:['flink','rasch','zügig'],
+    variants:['schnell unterwegs'],
+    inflections:['schneller','am schnellsten'],
+    senses:[{meaning_de:'in kurzer Zeit',aliases:['eilig']}]
+   }]
+  },
+  tags:['Geschwindigkeit'],knowledge_status:'active'
+ }];
+ const result=await findMessinhoLanguageKnowledge(fakeDb(rows),'Der Spieler ist flink.');
+ assert.equal(result.items[0]?.entry_key,'de.lexicon.speed');
+ const formatted=formatMessinhoLanguageKnowledge(result);
+ assert.deepEqual(formatted[0].terms[0].synonyms,['flink','rasch','zügig']);
+ assert.deepEqual(formatted[0].terms[0].inflections,['schneller','am schnellsten']);
+});
+
+test('retrieves vocabulary from an inflected form without requiring the dictionary headword',async()=>{
+ const rows=[{
+  entry_key:'de.lexicon.development',version:1,language_code:'de',entry_type:'lexicon',
+  topic:'Entwicklung',title:'Entwicklungsbegriffe',
+  content:{
+   terms:[{
+    term:'entwickeln',meaning_de:'etwas schrittweise verändern oder verbessern',
+    synonyms:['verbessern','ausbauen'],
+    inflections:['entwickelt','entwickelte','entwickelnd']
+   }]
+  },
+  tags:['Entwicklung'],knowledge_status:'active'
+ }];
+ const result=await findMessinhoLanguageKnowledge(fakeDb(rows),'Der Spieler entwickelt sich weiter.');
+ assert.equal(result.items[0]?.entry_key,'de.lexicon.development');
+});

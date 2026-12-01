@@ -71,7 +71,7 @@ test('unapproved one-source candidates cannot be promoted to active knowledge',a
     claims:[{text:'Linear equation concept',source_urls:[url]}],
     rights:{status:'verified_permitted',ai_tdm:true,commercial_use:true,derivative_use:true,source_rights:[]}
   };
-  const query={select(){return this;},eq(){return this;},async maybeSingle(){return {data:row,error:null};}};
+  const query={select(){return this;},eq(){return this;},contains(){return this;},lte(){return this;},async maybeSingle(){return {data:row,error:null};}};
   const db={from(){return query;}};
   const result=await reviewMessinhoKnowledgeConcept(db,{concept_id:'candidate-1',decision:'approve',reason:'Review the evidence before activation',reviewer_id:'admin-1'});
   assert.equal(result.reviewed,false);
@@ -94,6 +94,10 @@ test('new knowledge candidates preserve rights review deadlines required for Adm
   source_rights:rights,confidence:0.94,evidence_grade:'B'
  });
  assert.equal(result.eligible,true);
+ assert.equal(result.ontology_mapping.domain,'sports_science');
+ assert.equal(result.ontology_mapping.subdomain,'exercise_physiology');
+ assert.equal(result.ontology_mapping.mapping_status,'metadata_mapping_only_not_activated');
+ assert.equal(Object.hasOwn(result.record,'ontology_mapping'),false,'ontology metadata must not leak into the DB persistence payload');
  assert.equal(result.record.rights.source_rights.length,2);
  for(const item of result.record.rights.source_rights){
   assert.ok(item.review_due_at,'registry review deadline must be persisted');
@@ -106,23 +110,26 @@ test('retrieves canonical VO2max knowledge in longer player-specific scouting qu
   title:'VO2max maximale Sauerstoffaufnahme',definition:'VO2max beschreibt die maximale Sauerstoffaufnahme des Körpers unter intensiver Belastung und ist ein Maß der kardiorespiratorischen Fitness.',
   applicability:'Im Fußball-Scouting als Baustein zur Einordnung der aeroben Leistungsfähigkeit und Ausdauerbasis.',
   limitations:['Geschätzte Werte sind nicht mit direkter CPET-Messung gleichzusetzen.'],
-  knowledge_level:'foundational',knowledge_type:'metric',knowledge_status:'active',version:3,confidence:0.88,sources:[],claims:[]};
- const query={select(fields){assert.match(fields,/knowledge_status/,'the broad projection must include knowledge_status before rank() filters active records');return this;},eq(){return this;},in(column,values){assert.deepEqual(values,['sports_science','general']);return this;},or(){return this;},order(){return this;},async limit(){return {data:[row],error:null};}};
+  knowledge_level:'foundational',knowledge_type:'metric',knowledge_status:'active',rights:{status:'verified_permitted',ai_tdm:true},valid_from:'2026-01-01T00:00:00.000Z',version:3,confidence:0.88,sources:[],claims:[]};
+ const query={select(fields){assert.match(fields,/knowledge_status/,'the broad projection must include knowledge_status before rank() filters active records');return this;},eq(){return this;},contains(){return this;},lte(){return this;},in(column,values){assert.deepEqual(values,['sports_science','general']);return this;},or(){return this;},order(){return this;},async limit(){return {data:[row],error:null};}};
  const links={select(){return this;},async or(){return {data:[],error:null};}};
  const db={from(table){return table==='messinho_knowledge_concepts'?query:links;}};
  const result=await findMessinhoKnowledgeConcepts(db,'Analysiere VO2max meines Spielers für die aerobe Leistungsfähigkeit');
  assert.equal(result.status,'hit');
  assert.equal(result.items[0].concept_key,'sports_science.physiology.vo2max');
+ assert.equal(result.items[0].ontology_mapping.domain,'sports_science');
+ assert.equal(result.items[0].ontology_mapping.subdomain,'exercise_physiology');
+ assert.equal(result.items[0].ontology_mapping.mapping_status,'metadata_mapping_only_not_activated');
 });
 
 test('canonical VO2max exact lookup runs even when broad lexical results already contain a row',async()=>{
  const canonical={id:'vo2-exact',concept_key:'sports_science.physiology.vo2max',domain:'sports_science',topic:'Kardiorespiratorische Fitness',
   title:'VO2max',definition:'Maximale Sauerstoffaufnahme',knowledge_level:'foundational',knowledge_type:'metric',
-  knowledge_status:'active',version:2,confidence:0.9,sources:[],claims:[],valid_until:null};
+  knowledge_status:'active',rights:{status:'verified_permitted',ai_tdm:true},valid_from:'2026-01-01T00:00:00.000Z',version:2,confidence:0.9,sources:[],claims:[],valid_until:null};
  const broad={...canonical,id:'broad-row',concept_key:'sports_science.physiology.other'};
  let exactRequested=false;
  const query={select(){return this;},eq(column,value){if(column==='concept_key'&&value===canonical.concept_key)exactRequested=true;return this;},
-  in(){return this;},or(){return this;},order(){return this;},async limit(){return {data:exactRequested?[canonical]:[broad],error:null};}};
+  contains(){return this;},lte(){return this;},in(){return this;},or(){return this;},order(){return this;},async limit(){return {data:exactRequested?[canonical]:[broad],error:null};}};
  const links={select(){return this;},async or(){return {data:[],error:null};}};
  const db={from(table){return table==='messinho_knowledge_links'?links:query;}};
  const result=await findMessinhoKnowledgeConcepts(db,'Wie kann ich die VO₂max eines Fußballspielers für seine Leistungsbewertung nutzen?');
@@ -133,10 +140,10 @@ test('canonical VO2max exact lookup runs even when broad lexical results already
 test('canonical VO2max exact lookup bypasses a restrictive broad-query validity filter',async()=>{
  const row={id:'vo2',concept_key:'sports_science.physiology.vo2max',domain:'sports_science',topic:'Kardiorespiratorische Fitness',
   title:'VO2max maximale Sauerstoffaufnahme',definition:'VO2max beschreibt die maximale Sauerstoffaufnahme des Körpers unter intensiver Belastung und ist ein Maß der kardiorespiratorischen Fitness.',
-  knowledge_level:'foundational',knowledge_type:'metric',knowledge_status:'active',version:1,confidence:0.88,sources:[],claims:[],valid_until:null};
+  knowledge_level:'foundational',knowledge_type:'metric',knowledge_status:'active',rights:{status:'verified_permitted',ai_tdm:true},valid_from:'2026-01-01T00:00:00.000Z',version:1,confidence:0.88,sources:[],claims:[],valid_until:null};
  let exactLookup=false;
  const query={select(fields){assert.match(fields,/knowledge_status/,'both broad and exact projections must include the field used by the active-state guard');return this;},eq(column,value){if(column==='concept_key')exactLookup=value===row.concept_key;return this;},
-  in(){return this;},or(){return this;},order(){return this;},
+  contains(){return this;},lte(){return this;},in(){return this;},or(){return this;},order(){return this;},
   async limit(){return {data:exactLookup?[row]:[],error:null};}};
  const links={select(){return this;},async or(){return {data:[],error:null};}};
  const db={from(table){return table==='messinho_knowledge_links'?links:query;}};
@@ -148,11 +155,11 @@ test('canonical VO2max exact lookup bypasses a restrictive broad-query validity 
 test('canonical VO2max lookup recovers active knowledge when broad lexical ranking misses',async()=>{
  const row={id:'vo2',concept_key:'sports_science.physiology.vo2max',domain:'sports_science',topic:'Kardiorespiratorische Fitness',
   title:'VO2max maximale Sauerstoffaufnahme',definition:'VO2max beschreibt die maximale Sauerstoffaufnahme des Körpers unter intensiver Belastung und ist ein Maß der kardiorespiratorischen Fitness.',
-  knowledge_level:'foundational',knowledge_type:'metric',knowledge_status:'active',version:3,confidence:0.88,sources:[],claims:[]};
+  knowledge_level:'foundational',knowledge_type:'metric',knowledge_status:'active',rights:{status:'verified_permitted',ai_tdm:true},valid_from:'2026-01-01T00:00:00.000Z',version:3,confidence:0.88,sources:[],claims:[]};
  let exactLookup=false;
  const query={select(fields){if(exactLookup)assert.match(fields,/concept_key/);return this;},
   eq(column,value){if(column==='concept_key'&&value===row.concept_key)exactLookup=true;return this;},
-  in(){return this;},or(){return this;},order(){return this;},
+  contains(){return this;},lte(){return this;},in(){return this;},or(){return this;},order(){return this;},
   async limit(){return {data:exactLookup?[row]:[],error:null};}};
  const links={select(){return this;},async or(){return {data:[],error:null};}};
  const db={from(table){return table==='messinho_knowledge_links'?links:query;}};
@@ -193,8 +200,8 @@ test('knowledge graph rejects invalid relationship writes',async()=>{
 });
 
 test('retrieves an active VO2max concept from a one-term general question',async()=>{
- const row={id:'vo2',domain:'sports_science',topic:'Kardiorespiratorische Fitness',title:'VO2max maximale Sauerstoffaufnahme',definition:'VO2max beschreibt die maximale Sauerstoffaufnahme des Körpers unter intensiver Belastung und ist ein Maß der kardiorespiratorischen Fitness.',knowledge_level:'foundational',knowledge_type:'metric',knowledge_status:'active',version:1,confidence:0.9,sources:[],claims:[]};
- const query={select(){return this;},eq(){return this;},in(column,values){assert.deepEqual(values,['sports_science','general']);return this;},or(){return this;},order(){return this;},async limit(){return {data:[row],error:null};}};
+ const row={id:'vo2',domain:'sports_science',topic:'Kardiorespiratorische Fitness',title:'VO2max maximale Sauerstoffaufnahme',definition:'VO2max beschreibt die maximale Sauerstoffaufnahme des Körpers unter intensiver Belastung und ist ein Maß der kardiorespiratorischen Fitness.',knowledge_level:'foundational',knowledge_type:'metric',knowledge_status:'active',rights:{status:'verified_permitted',ai_tdm:true},valid_from:'2026-01-01T00:00:00.000Z',version:1,confidence:0.9,sources:[],claims:[]};
+ const query={select(){return this;},eq(){return this;},contains(){return this;},lte(){return this;},in(column,values){assert.deepEqual(values,['sports_science','general']);return this;},or(){return this;},order(){return this;},async limit(){return {data:[row],error:null};}};
  const links={select(){return this;},async or(){return {data:[],error:null};}};
  const db={from(table){return table==='messinho_knowledge_concepts'?query:links;}};
  const result=await findMessinhoKnowledgeConcepts(db,'Was ist VO2max?');

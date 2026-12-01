@@ -5,6 +5,8 @@
  */
 import { createHash } from 'node:crypto';
 import { MESSINHO_KNOWLEDGE_DOMAINS, classifyMessinhoKnowledgeDomain } from './messinho-domain-knowledge.js';
+import { mapMessinhoKnowledgeRecordToOntology } from './messinho-domain-ontology.js';
+import { resolveMessinhoLearningPath } from './messinho-learning-path.js';
 import { verifyMessinhoSourceRights, isMessinhoRegisteredSourceUrl } from './messinho-rights-registry.js';
 
 const clean=(value,max=1800)=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max);
@@ -59,7 +61,9 @@ export function buildMessinhoKnowledgeConcept(input={},now=new Date()){
   valid_from:nowIso,valid_until:null,review_due_at:input.review_due_at||null,created_at:nowIso,updated_at:nowIso,
   content_fingerprint:contentFingerprint
  };
- return {eligible:true,record};
+ // Ontology metadata is returned beside the persistence payload. It is never
+ // included in the DB record until the staging schema migration is approved.
+ return {eligible:true,record,ontology_mapping:mapMessinhoKnowledgeRecordToOntology(record)};
 }
 
 function rank(question,rows,limit){
@@ -119,10 +123,12 @@ export function getMessinhoCanonicalConceptKey(question){
 export async function findMessinhoKnowledgeConcepts(db,question,{limit=6}={}){
  if(!db)return {status:'unavailable',items:[]};
  const domain=classifyMessinhoKnowledgeDomain(question);
+  const nowIso=new Date().toISOString();
+  const permittedRights={status:'verified_permitted',ai_tdm:true};
  try{
   const {data,error}=await db.from('messinho_knowledge_concepts')
    .select('id,concept_key,domain,topic,title,definition,knowledge_level,knowledge_status,knowledge_type,parent_concept_key,prerequisites,formula,formula_variables,applicability,limitations,claims,sources,rights,evidence_grade,confidence,version,valid_from,valid_until,review_due_at')
-   .eq('knowledge_status','active').in('domain',[domain,'general']).or('valid_until.is.null,valid_until.gt.'+new Date().toISOString())
+   .eq('knowledge_status','active').contains('rights',permittedRights).lte('valid_from',nowIso).in('domain',[domain,'general']).or('valid_until.is.null,valid_until.gt.'+nowIso)
    .order('confidence',{ascending:false}).limit(150);
   if(error)throw error;
   const ranked=rank(question,data||[],limit);
@@ -133,13 +139,13 @@ export async function findMessinhoKnowledgeConcepts(db,question,{limit=6}={}){
   if(canonical){
    const {data:exact,error:exactError}=await db.from('messinho_knowledge_concepts')
     .select('id,concept_key,domain,topic,title,definition,knowledge_level,knowledge_status,knowledge_type,parent_concept_key,prerequisites,formula,formula_variables,applicability,limitations,claims,sources,rights,evidence_grade,confidence,version,valid_from,valid_until,review_due_at')
-    .eq('knowledge_status','active').eq('concept_key',canonical.key).limit(1);
+    .eq('knowledge_status','active').contains('rights',permittedRights).lte('valid_from',nowIso).eq('concept_key',canonical.key).or('valid_until.is.null,valid_until.gt.'+nowIso).limit(1);
    if(exactError){
     console.warn('MESSINHO canonical exact lookup query failed:',exactError.code||'unknown');
     throw exactError;
    }
    const exactRows=Array.isArray(exact)?exact:[];
-   const exactActive=exactRows.find(record=>record.knowledge_status==='active'&&(!record.valid_until||new Date(record.valid_until).getTime()>Date.now()));
+   const exactActive=exactRows.find(record=>record.knowledge_status==='active'&&record.rights?.status==='verified_permitted'&&record.rights?.ai_tdm===true&&(!record.valid_from||new Date(record.valid_from).getTime()<=Date.now())&&(!record.valid_until||new Date(record.valid_until).getTime()>Date.now()));
    console.info('MESSINHO canonical exact lookup diagnostic:',JSON.stringify({
     concept_key:canonical.key,rows:exactRows.length,
     statuses:exactRows.map(record=>record.knowledge_status||'missing'),
@@ -152,12 +158,72 @@ export async function findMessinhoKnowledgeConcepts(db,question,{limit=6}={}){
     ranked.unshift({record:exactActive,score:1,overlap:1,minimumOverlap:1,minimumScore:0});
    }
   }
-  const items=ranked.map(item=>({...item.record,relevance:Number(item.score.toFixed(3))})).slice(0,Math.max(1,Math.min(12,limit)));
+  const items=ranked.map(item=>({...item.record,relevance:Number(item.score.toFixed(3)),ontology_mapping:mapMessinhoKnowledgeRecordToOntology(item.record)})).slice(0,Math.max(1,Math.min(12,limit)));
   if(!items.length)return {status:'miss',items:[]};
   const ids=items.map(item=>item.id);
   const links=await db.from('messinho_knowledge_links').select('from_concept_id,to_concept_id,relation_type,rationale').or('from_concept_id.in.('+ids.join(',')+'),to_concept_id.in.('+ids.join(',')+')');
   return {status:'hit',items,links:links.error?[]:links.data||[]};
  }catch(error){console.warn('MESSINHO knowledge concept retrieval unavailable:',error.code||'unknown');return {status:'unavailable',items:[]};}
+}
+
+
+const MESSINHO_LEARNING_CONCEPT_FIELDS = 'id,concept_key,title,knowledge_level,knowledge_status,parent_concept_key,prerequisites,valid_from,valid_until';
+
+/**
+ * Resolve the target's full prerequisite graph through the caller's
+ * authenticated Supabase client. Never pass the service-role client here:
+ * the shared reference graph has no tenant owner column, so database RLS is
+ * the authorization boundary for this read-only reference-data access.
+ */
+export async function resolveMessinhoKnowledgeLearningPath(readDb, {
+  targetConceptKey,
+  concepts = [],
+  links = [],
+  maxNodes = 40,
+  maxDepth = 6,
+  now = new Date()
+} = {}) {
+  if (!readDb) {
+    return {
+      status: 'unavailable',
+      ready: false,
+      target_concept_key: targetConceptKey || null,
+      steps: [],
+      missing_prerequisites: [],
+      unresolved_prerequisites: [],
+      cycles: [],
+      query_error: { code: 'authenticated_read_client_required' },
+      limits: { max_nodes: 40, max_depth: 6, nodes_loaded: 0 }
+    };
+  }
+  const loadConcepts = async (column, values) => {
+    if (!Array.isArray(values) || !values.length) return [];
+    const { data, error } = await readDb.from('messinho_knowledge_concepts')
+      .select(MESSINHO_LEARNING_CONCEPT_FIELDS)
+      .in(column, values)
+      .order('concept_key', { ascending: true });
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  };
+  return resolveMessinhoLearningPath({
+    targetConceptKey,
+    concepts,
+    links,
+    maxNodes,
+    maxDepth,
+    now,
+    loadConceptsByKeys: keys => loadConcepts('concept_key', keys),
+    loadConceptsByIds: ids => loadConcepts('id', ids),
+    loadPrerequisiteLinks: async ids => {
+      if (!ids.length) return [];
+      const { data, error } = await readDb.from('messinho_knowledge_links')
+        .select('from_concept_id,to_concept_id,relation_type')
+        .in('from_concept_id', ids)
+        .eq('relation_type', 'prerequisite');
+      if (error) throw error;
+      return Array.isArray(data) ? data : [];
+    }
+  });
 }
 
 export async function reviewMessinhoKnowledgeConcept(db,{concept_id,decision,reason,reviewer_id}={}){

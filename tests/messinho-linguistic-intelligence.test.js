@@ -12,7 +12,7 @@ import {
 } from '../backend/messinho-linguistic-intelligence.js';
 
 test('registers six separate language profiles including Tunisian Derja',()=>{
-  assert.equal(MESSINHO_LINGUISTIC_INTELLIGENCE_VERSION,'1.4.0');
+  assert.equal(MESSINHO_LINGUISTIC_INTELLIGENCE_VERSION,'1.5.0');
   assert.deepEqual(MESSINHO_LANGUAGE_PROFILES.map(item=>item.id),['de','en','fr','ar','ar-tn','es']);
   assert.equal(getMessinhoLanguageProfile('ar-tn').name,'تونسي / Derja');
   assert.equal(getMessinhoLanguageProfile('ar').name,'العربية الفصحى');
@@ -333,7 +333,7 @@ test('does not let a mixed-language aggregate score override the last clear user
 test('publishes the selected response language in stable chat metadata',()=>{
   const context=buildMessinhoLinguisticContext('The player is not ready, mais le joueur est prêt.',[]);
   const metadata=buildMessinhoLinguisticResponseMetadata(context);
-  assert.equal(metadata.version,'1.4.0');
+  assert.equal(metadata.version,'1.5.0');
   assert.equal(metadata.primary_language,context.primary_language);
   assert.equal(metadata.response_language,'fr');
   assert.equal(metadata.latest_segment_language,'fr');
@@ -526,4 +526,219 @@ test('does not invent semantic frames for neutral or empty content',()=>{
   assert.deepEqual(neutral.semantic_frames,[]);
   assert.equal(neutral.semantic_summary.cross_language,false);
   assert.equal(buildMessinhoLinguisticResponseMetadata(null),null);
+});
+
+test('builds explicit bounded semantic relation candidates in the conversation context',()=>{
+  const context=buildMessinhoLinguisticContext('The player is not bad, but perhaps not ready yet.',[]);
+  assert.equal(context.semantic_relations.status,'candidate_relations_found');
+  assert.ok(context.semantic_relations.relations.some(item=>item.type==='qualification_candidate'));
+  assert.equal(context.semantic_relations.source_text_preserved,true);
+  assert.ok(context.semantic_relations.limitations.some(item=>item.includes('scope remain unresolved')));
+});
+
+test('publishes semantic relation analysis in stable chat response metadata',()=>{
+  const context=buildMessinhoLinguisticContext('Der Spieler ist nicht schlecht, aber vielleicht noch nicht bereit.',[]);
+  const metadata=buildMessinhoLinguisticResponseMetadata(context);
+  assert.deepEqual(metadata.semantic_relations,context.semantic_relations);
+  assert.ok(metadata.semantic_relations.relation_count>=1);
+});
+
+test('keeps semantic relation output empty and explicit for neutral messages',()=>{
+  const context=buildMessinhoLinguisticContext('Hallo zusammen.',[]);
+  assert.equal(context.semantic_relations.status,'no_supported_relations');
+  assert.equal(context.semantic_relations.relation_count,0);
+});
+
+
+test('recognizes indirect information requests without requiring a question mark in all six language profiles',()=>{
+  const cases=[
+    ['de','Ich würde gern wissen, ob der Spieler für U19 bereit ist.'],
+    ['en','I was wondering whether the player is ready for U19.'],
+    ['fr',"J'aimerais savoir si le joueur est prêt pour les U19."],
+    ['es','Quisiera saber si el jugador está listo para U19.'],
+    ['ar','أود أن أعرف هل اللاعب جاهز لفريق تحت 19 سنة.'],
+    ['ar-tn','Nheb na3ref ken el joueur bech ykoun ready lel U19.']
+  ];
+  for(const [language,message] of cases){
+    const result=analyzeMessinhoLanguage(message);
+    assert.equal(result.primary_language,language,message);
+    assert.equal(result.signals.questions,true,message);
+    assert.equal(result.signals.question_form,'indirect',message);
+    assert.equal(result.signals.question_evidence,'indirect_request_pattern',message);
+  }
+});
+
+test('does not classify a normal preference or intention as an indirect question',()=>{
+  const cases=[
+    'Ich möchte den Spieler weiterentwickeln.',
+    'I would like to improve the player.',
+    'Je voudrais améliorer le joueur.',
+    'Quisiera mejorar el rendimiento del jugador.',
+    'أريد تطوير اللاعب.',
+    'Nheb n7assen el joueur.'
+  ];
+  for(const message of cases){
+    const result=analyzeMessinhoLanguage(message);
+    assert.equal(result.signals.questions,false,message);
+    assert.equal(result.signals.question_form,'none',message);
+  }
+});
+
+
+test('matches paraphrased player-readiness phrases across all six language profiles',()=>{
+  const samples=[
+    ['de','Der Spieler ist fit zum Spielen.','player_readiness'],
+    ['en','The winger is cleared to play.','player_readiness'],
+    ['fr','Ce joueur est apte à jouer.','player_readiness'],
+    ['es','El delantero está listo para jugar.','player_readiness'],
+    ['ar','هذا اللاعب جاهز للعب.','player_readiness'],
+    ['ar-tn','El joueur mrigel lel match.','player_readiness']
+  ];
+  for(const [language,message,concept] of samples){
+    const result=buildMessinhoLinguisticContext(message,[]);
+    const frame=result.semantic_frames.find(item=>item.language_id===language);
+    assert.ok(frame,'expected a ' + language + ' semantic frame');
+    assert.ok(frame.concepts.includes(concept),language + ': ' + message);
+    assert.ok(frame.matched_phrases.some(item=>item.concept===concept));
+    assert.equal(frame.lexicon_version,'0.2.0');
+  }
+});
+
+test('maps meaning variants to performance, development, capability and availability concepts',()=>{
+  const cases=[
+    ['de','Der Spieler steht zur Verfügung.','availability'],
+    ['en','He has the ability to improve.','capability'],
+    ['fr','Il a une marge de progression.','development'],
+    ['es','Su rendimiento está por debajo de la media.','performance_quality'],
+    ['ar','اللاعب قادر على التطور.','capability'],
+    ['ar-tn','El joueur behi barcha.','performance_quality']
+  ];
+  for(const [language,message,concept] of cases){
+    const result=buildMessinhoLinguisticContext(message,[]);
+    const frame=result.semantic_frames.find(item=>item.language_id===language);
+    assert.ok(frame,'expected a ' + language + ' semantic frame');
+    assert.ok(frame.concepts.includes(concept),language + ': ' + message);
+  }
+});
+
+test('uses token boundaries so a substring such as already does not imply readiness',()=>{
+  const result=buildMessinhoLinguisticContext('The player already scored twice.',[]);
+  assert.equal(result.semantic_frames.some(frame=>frame.concepts.includes('player_readiness')),false);
+});
+
+test('keeps phrase matches as candidates and preserves the original message',()=>{
+  const message='Der Spieler ist vielleicht noch nicht einsatzbereit.';
+  const result=buildMessinhoLinguisticContext(message,[]);
+  const frame=result.semantic_frames.find(item=>item.language_id==='de');
+  assert.ok(frame.concepts.includes('player_readiness'));
+  assert.ok(frame.cues.negation_scope_cues.includes('not_yet'));
+  assert.equal(frame.source_text_preserved,true);
+  assert.match(result.semantic_summary.limitation,/candidates, not verified meaning/i);
+});
+
+
+test('preserves qualified not-bad performance meaning across all six language profiles',()=>{
+  const cases=[
+    ['de','Der Spieler ist nicht schlecht.'],
+    ['en','The player is not bad.'],
+    ['fr','Le joueur n’est pas mal.'],
+    ['es','El jugador no está mal.'],
+    ['ar','اللاعب ليس سيئا.'],
+    ['ar-tn','اللاعب موش خايب.']
+  ];
+  for(const [language,message] of cases){
+    const context=buildMessinhoLinguisticContext(message,[]);
+    const frame=context.semantic_frames.find(item=>item.language_id===language);
+    assert.ok(frame,'expected a '+language+' semantic frame');
+    assert.ok(frame.concepts.includes('performance_quality'),language+': '+message);
+    assert.ok(frame.cues.negation_scope_cues.includes('not_bad'),language+': '+message);
+    assert.ok(frame.cues.qualified_evaluation_cues.includes('not_bad'),language+': '+message);
+    assert.equal(frame.source_text_preserved,true,language);
+    assert.equal(context.action.source_text,message);
+  }
+});
+
+test('preserves not-yet and uncertainty cues with readiness evidence across all six profiles',()=>{
+  const cases=[
+    ['de','Der Spieler ist vielleicht noch nicht spielbereit.'],
+    ['en','The player is perhaps not ready yet.'],
+    ['fr','Ce joueur n’est peut-être pas encore prêt à jouer.'],
+    ['es','El jugador quizá todavía no está listo para jugar.'],
+    ['ar','ربما اللاعب ليس جاهزا بعد.'],
+    ['ar-tn','اللاعب موش جاهز للماتش، يمكن.']
+  ];
+  for(const [language,message] of cases){
+    const context=buildMessinhoLinguisticContext(message,[]);
+    const frame=context.semantic_frames.find(item=>item.language_id===language);
+    assert.ok(frame,'expected a '+language+' semantic frame');
+    assert.ok(frame.concepts.includes('player_readiness'),language+': '+message);
+    assert.ok(frame.cues.negation_scope_cues.includes('not_yet'),language+': '+message);
+    assert.ok(frame.cues.uncertainty_cues.includes('uncertainty'),language+': '+message);
+    assert.equal(frame.source_text_preserved,true,language);
+  }
+});
+
+
+test('integrates bounded discourse reference candidates into context and stable chat metadata',()=>{
+  const context=buildMessinhoLinguisticContext('The striker scored twice. He was decisive.',[]);
+  assert.equal(context.discourse_references.status,'reference_candidates_found');
+  assert.equal(context.discourse_references.links[0].status,'single_antecedent_candidate');
+  assert.equal(context.discourse_references.links[0].identity_resolved,false);
+  const metadata=buildMessinhoLinguisticResponseMetadata(context);
+  assert.deepEqual(metadata.discourse_references,context.discourse_references);
+});
+
+test('keeps unresolved pronouns explicit when no supported player mention exists',()=>{
+  const context=buildMessinhoLinguisticContext('He was excellent today.',[]);
+  assert.equal(context.discourse_references.links[0].status,'unresolved_no_supported_antecedent');
+  assert.equal(context.discourse_references.links[0].identity_resolved,false);
+});
+
+
+test('carries a supported player mention from a prior user turn without resolving identity as fact',()=>{
+  const context=buildMessinhoLinguisticContext('He was decisive in the second half.',[
+    {role:'user',text:'The striker scored twice yesterday.'}
+  ]);
+  assert.equal(context.discourse_references.status,'reference_candidates_found');
+  const currentReference=context.discourse_references.links.find(item=>item.reference.segment_index===1);
+  assert.ok(currentReference);
+  assert.equal(currentReference.status,'single_antecedent_candidate');
+  assert.equal(currentReference.antecedent_candidates[0].phrase,'striker');
+  assert.equal(currentReference.identity_resolved,false);
+});
+
+test('does not use assistant-authored text as a player antecedent for user pronouns',()=>{
+  const context=buildMessinhoLinguisticContext('He was decisive.',[
+    {role:'assistant',text:'The striker scored twice yesterday.'}
+  ]);
+  assert.equal(context.discourse_references.links[0].status,'unresolved_no_supported_antecedent');
+});
+
+
+test('continues a discourse candidate chain across prior user turns only', () => {
+  const context = buildMessinhoLinguisticContext('He changed the match.', [
+    { role: 'user', text: 'The striker scored twice.' },
+    { role: 'user', text: 'He was decisive.' }
+  ]);
+  const currentReference = context.discourse_references.links.find(
+    item => item.reference.segment_index === 2
+  );
+  assert.ok(currentReference);
+  assert.equal(currentReference.status, 'single_antecedent_candidate');
+  assert.equal(currentReference.antecedent_candidates[0].phrase, 'striker');
+  assert.equal(currentReference.antecedent_candidates[0].via_reference, true);
+  assert.equal(currentReference.identity_resolved, false);
+});
+
+test('integrates an elliptical follow-up without treating it as a resolved identity', () => {
+  const context = buildMessinhoLinguisticContext('What about the second half?', [
+    { role: 'user', text: 'The striker scored twice.' }
+  ]);
+  const currentReference = context.discourse_references.links.find(
+    item => item.reference.segment_index === 1
+  );
+  assert.ok(currentReference);
+  assert.equal(currentReference.reference.kind, 'ellipsis_reference_candidate');
+  assert.equal(currentReference.status, 'single_antecedent_candidate');
+  assert.equal(currentReference.identity_resolved, false);
 });

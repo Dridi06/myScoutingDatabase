@@ -1,0 +1,126 @@
+name: MESSINHO from-scratch model tests
+
+on:
+  push:
+    branches:
+      - feature/messinho-conversation-engine
+    paths:
+      - "messinho-model/**"
+      - "PROJECTSCOUT.md"
+      - ".github/workflows/messinho-model-tests.yml"
+  pull_request:
+    branches:
+      - feature/messinho-conversation-engine
+    paths:
+      - "messinho-model/**"
+      - ".github/workflows/messinho-model-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dataset-governance-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run dataset governance tests
+        working-directory: messinho-model/datasets
+        run: python -m unittest -v test_messinho_dataset_manifest.py test_messinho_corpus_readiness.py test_messinho_corpus_collection_readiness.py
+      - name: Run deterministic human review queue tests
+        working-directory: messinho-model/datasets
+        run: python -m unittest -v test_messinho_review_queue.py test_messinho_review_apply.py
+      - name: Audit current training corpus readiness (report only)
+        working-directory: messinho-model/datasets
+        run: >-
+          python messinho_corpus_readiness.py
+          --dataset synthetic_dialogue_v0_1.jsonl
+          --manifest synthetic_dialogue_v0_1.manifest.json
+
+      - name: Audit combined multilingual draft collection (report only)
+        working-directory: messinho-model/datasets
+        run: >-
+          python messinho_corpus_collection_readiness.py
+          --dataset-manifest synthetic_dialogue_v0_1.jsonl=synthetic_dialogue_v0_1.manifest.json
+          --dataset-manifest authored_dialogue_draft_v0_1.jsonl=authored_dialogue_draft_v0_1.manifest.json
+          --dataset-manifest multilingual_dialogue_draft_v0_1.jsonl=multilingual_dialogue_draft_v0_1.manifest.json
+  tokenizer-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run tokenizer tests
+        working-directory: messinho-model/tokenizer
+        run: python -m unittest -v test_messinho_tokenizer.py
+
+  architecture-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch
+        run: python -m pip install --upgrade pip && python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+      - name: Run transformer architecture and sizing tests
+        working-directory: messinho-model/architecture
+        run: python -m unittest -v test_messinho_transformer.py test_messinho_model_sizing.py
+      - name: Print model sizing estimates
+        working-directory: messinho-model/architecture
+        env:
+          PYTHONPATH: .
+        run: python messinho_model_sizing.py
+      - name: Run synthetic training pipeline tests
+        working-directory: messinho-model/training
+        env:
+          PYTHONPATH: ../architecture:../datasets:../tokenizer:../checkpoints
+        run: python -m unittest -v test_messinho_training.py test_messinho_dataset_pipeline.py test_messinho_pretraining_pipeline.py test_messinho_train_run.py
+      - name: Run checkpoint integrity tests
+        working-directory: messinho-model/checkpoints
+        env:
+          PYTHONPATH: ../architecture
+        run: python -m unittest -v test_messinho_checkpoints.py
+      - name: Run evaluation metric tests
+        working-directory: messinho-model/evaluation
+        env:
+          PYTHONPATH: ../architecture
+        run: python -m unittest -v test_messinho_evaluation.py
+      - name: Run independent dialogue task benchmark tests
+        working-directory: messinho-model/evaluation
+        run: python -m unittest -v test_messinho_task_benchmark.py
+      - name: Run 100-case dialogue task benchmark v2 tests
+        working-directory: messinho-model/evaluation
+        run: python -m unittest -v test_messinho_task_benchmark_v2.py
+      - name: Run live local-checkpoint dialogue benchmark harness tests
+        working-directory: messinho-model/evaluation
+        env:
+          PYTHONPATH: ../architecture:../tokenizer:../checkpoints:../inference:.
+        run: python -m unittest -v test_messinho_live_benchmark.py
+      - name: Run benchmark-driven improvement planner tests
+        working-directory: messinho-model/evaluation
+        run: python -m unittest -v test_messinho_improvement_plan.py
+      - name: Run inference tests
+        working-directory: messinho-model/inference
+        env:
+          PYTHONPATH: ../architecture
+        run: python -m unittest -v test_messinho_inference.py
+      - name: Run tokenizer text-generation bridge tests
+        working-directory: messinho-model/inference
+        env:
+          PYTHONPATH: ../architecture:../tokenizer
+        run: python -m unittest -v test_messinho_text_generation.py
+      - name: Run role-aware chat protocol and linguistic context tests
+        working-directory: messinho-model/inference
+        env:
+          PYTHONPATH: ../architecture:../tokenizer:.
+        run: python -m unittest -v test_messinho_chat.py test_messinho_linguistic_context.py
+      - name: Run real local scratch worker integration smoke tests
+        working-directory: messinho-model/inference
+        env:
+          PYTHONPATH: ../architecture:../tokenizer:../checkpoints:.
+        run: python -m unittest -v test_messinho_scratch_worker.py
