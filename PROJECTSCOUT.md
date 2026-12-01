@@ -6202,3 +6202,19 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Kein freigegebener Trainingskorpus, kein Projekt-Tokenizer-Fit, kein trainierter Produktcheckpoint und kein 100-Fälle-Produktbenchmark.
 - Der Render-Workspace `My Workspace` (`tea-dboagk9srm7s73bdor10`) bleibt unbestätigt; daher kein Render-Metadatenzugriff, kein Live-Commit-Abgleich und kein Deploy. Ein bereits autorisierter authentifizierter Staging-Testzugang fehlt weiterhin.
 - Kein authentifizierter Modell-Chat-Smoke. Production und produktive Daten bleiben unberührt.
+
+
+### Verifikationsnachtrag zu Meilenstein 224 — Dokumentations-HEAD `eb0dfb822d01d5c97eb0846dabd258d700b642af`
+
+- Finaler Code-/Test-HEAD: `8353d69c0814398c7c526394bbd588446e5c0d61`; der Dokumentationscommit enthält danach ausschließlich `PROJECTSCOUT.md).
+- Node Tests Run `46553269432`: completed/success, keine fehlgeschlagenen Tests.
+- Backend Syntax Run `46553269332`: completed/success.
+- Staging Branch CI Run `46553269330`: completed/success, einschließlich Regression-Suite, Backend-Syntax und Vite-Production-Build.
+- Linguistic Context Python Contract Run `46553275056`: completed/success.
+- From-scratch Model Tests Run `46553269324`: alle drei Jobs (Dataset-Governance/Review, Tokenizer und Architektur/Training/Checkpoint/Evaluation/Inferenz/Worker) completed/success. Der neue Zeilenlimit-Regressionstest lief im Dataset-Governance-/Review-Job.
+- Governed Pretraining Run `46553242858` auf dem exakten Code-/Test-HEAD `8353d69c`: completed/success.
+- PR-bezogene Node-, Backend-, Staging-Build- und Linguistic-Context-Checks auf Dokumentations-HEAD `eb0dfb82`: completed/success (Runs `46553275108`, `46553275111`, `46553275172`, `46553275056`).
+- Read-only Staging Safe-Smoke Run `46553269357` auf Dokumentations-HEAD `eb0dfb82`: completed/success. Das Skript hat HTTP 200 für `/api/health`, Datenbankstatus `ok`, Authentifizierungsstatus `ready` und HTTP 401 für einen nicht authentifizierten `POST /api/agent/chat` verlangt. Keine Datenmutation; authentifizierte Modellgenerierung wird von diesem Smoke ausdrücklich nicht getestet.
+- Isolated Engineering Sandbox Run `46553269342` für Dokumentations-HEAD `eb0dfb82`: beim Nachtrag weiterhin pending. Kein Sandbox-Erfolg für den neuen Parser-Code behauptet. Der zuvor in Abschnitt 223 noch als offen bezeichnete Sandbox-Lauf `46543459623` auf dem älteren Code-HEAD `fb254514` ist inzwischen completed/success; er ersetzt den ausstehenden Nachweis für `8353d69c` nicht.
+- Keine Änderung an Server-Runtime, Staging-Konfiguration, Supabase, RLS/Grants, Daten, Testkonten, Secrets oder Umgebungsvariablen. Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Production bleibt unangetastet.
+- Trainingsdatenstatus unverändert; die Parseränderung erteilt keine Rechte-, Inhalts-, Sprach- oder Privacy-Freigabe und schreibt keine Dataset-Records oder Manifeste.
