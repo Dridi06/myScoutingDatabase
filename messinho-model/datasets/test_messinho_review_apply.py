@@ -520,9 +520,10 @@ class ReviewApplyTests(unittest.TestCase):
                 "language_profile": "en",
                 "task_category": "smalltalk",
             }])
-            worksheet, rows = self.export_worksheet(dataset, root)
+            worksheet = root / "large.csv"
+            rows = build_rows([dataset])
             self.complete_reviews(rows[0])
-            self.save_worksheet(worksheet, rows)
+            write_csv(rows, worksheet)
             previous_limit = csv.field_size_limit()
 
             report, updated = validate_review_worksheet(dataset, worksheet)
