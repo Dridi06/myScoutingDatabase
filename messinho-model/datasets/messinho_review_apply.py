@@ -14,6 +14,7 @@ import io
 import json
 import os
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -67,7 +68,43 @@ IDENTITY_FIELDS = (
     "source_license_evidence_uri", "source_attribution", "review_text",
 )
 
+_CSV_FIELD_LIMIT_LOCK = threading.RLock()
 
+
+def _parse_review_worksheet(payload: bytes) -> list[dict[str, str]]:
+    """Parse a bounded CSV snapshot with a field limit matching the file limit.
+
+    csv.field_size_limit is process-global, so serialize changes and always
+    restore the previous value. Strict parsing converts malformed quoting into
+    a stable validation error instead of leaking csv.Error to API callers.
+    """
+    try:
+        worksheet_text = payload.decode("utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError("review worksheet is not valid UTF-8") from exc
+
+    with _CSV_FIELD_LIMIT_LOCK:
+        previous_limit = csv.field_size_limit()
+        try:
+            csv.field_size_limit(MAX_REVIEW_WORKSHEET_BYTES)
+            reader = csv.DictReader(
+                io.StringIO(worksheet_text, newline=""),
+                strict=True,
+            )
+            headers = reader.fieldnames
+            if (
+                not headers
+                or len(headers) != len(set(headers))
+                or set(headers) != set(FIELDS)
+            ):
+                raise ValueError(
+                    "worksheet headers do not match the current MESSINHO review queue format"
+                )
+            return list(reader)
+        except csv.Error as exc:
+            raise ValueError(f"review worksheet CSV is malformed: {exc}") from exc
+        finally:
+            csv.field_size_limit(previous_limit)
 
 
 def _cell(row: dict[str, str], field: str) -> str:
@@ -221,15 +258,7 @@ def validate_review_worksheet(
         description="review worksheet",
     ) as (worksheet_snapshot, worksheet_sha256, worksheet_size_bytes):
         worksheet_payload = worksheet_snapshot.read()
-    try:
-        worksheet_text = worksheet_payload.decode("utf-8-sig")
-    except UnicodeDecodeError as exc:
-        raise ValueError("review worksheet is not valid UTF-8") from exc
-    reader = csv.DictReader(io.StringIO(worksheet_text, newline=""))
-    headers = reader.fieldnames
-    if not headers or len(headers) != len(set(headers)) or set(headers) != set(FIELDS):
-        raise ValueError("worksheet headers do not match the current MESSINHO review queue format")
-    worksheet_rows = list(reader)
+    worksheet_rows = _parse_review_worksheet(worksheet_payload)
 
     seen: set[str] = set()
     updates_by_id: dict[str, dict[str, str]] = {}
