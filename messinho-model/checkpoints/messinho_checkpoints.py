@@ -103,20 +103,34 @@ def _read_manifest(stream, target: Path) -> dict[str, Any]:
 
 
 def _read_verified_checkpoint(
-    path: str | Path, *, keep_snapshot: bool
+    path: str | Path,
+    *,
+    keep_snapshot: bool,
+    max_bytes: int = MAX_CHECKPOINT_BYTES,
 ) -> tuple[dict[str, Any], Any | None]:
     """Verify a bounded checkpoint and optionally retain the exact verified bytes.
 
     The snapshot prevents a path replacement or in-place edit between hashing
     and torch.load from changing the bytes that are actually deserialized.
+    Callers may impose a stricter positive byte limit, but never raise the
+    repository-wide hard ceiling.
     """
+    if (
+        isinstance(max_bytes, bool)
+        or not isinstance(max_bytes, int)
+        or max_bytes < 1
+        or max_bytes > MAX_CHECKPOINT_BYTES
+    ):
+        raise ValueError("max_bytes must be a positive integer within the checkpoint hard limit")
     target = Path(path)
     manifest_path = target.with_suffix(target.suffix + ".json")
     snapshot = None
     with _open_regular_file(target, "checkpoint") as checkpoint_stream, _open_regular_file(manifest_path, "checkpoint manifest") as manifest_stream:
         manifest = _read_manifest(manifest_stream, target)
+        if manifest["size_bytes"] > max_bytes:
+            raise ValueError("checkpoint exceeds size limit")
         initial_stat = os.fstat(checkpoint_stream.fileno())
-        if initial_stat.st_size > MAX_CHECKPOINT_BYTES:
+        if initial_stat.st_size > max_bytes:
             raise ValueError("checkpoint exceeds size limit")
         if keep_snapshot:
             snapshot = tempfile.SpooledTemporaryFile(
@@ -128,7 +142,7 @@ def _read_verified_checkpoint(
         try:
             for chunk in iter(lambda: checkpoint_stream.read(1024 * 1024), b""):
                 total_bytes += len(chunk)
-                if total_bytes > MAX_CHECKPOINT_BYTES:
+                if total_bytes > max_bytes:
                     raise ValueError("checkpoint exceeds size limit")
                 digest.update(chunk)
                 if snapshot is not None:
@@ -285,18 +299,37 @@ def save_checkpoint(path: str | Path, model: torch.nn.Module, step: int,
         temp_path.unlink(missing_ok=True)
 
 
-def verify_checkpoint(path: str | Path) -> dict[str, Any]:
-    manifest, _snapshot = _read_verified_checkpoint(path, keep_snapshot=False)
+def verify_checkpoint(
+    path: str | Path, *, max_bytes: int = MAX_CHECKPOINT_BYTES
+) -> dict[str, Any]:
+    manifest, _snapshot = _read_verified_checkpoint(
+        path, keep_snapshot=False, max_bytes=max_bytes
+    )
     return manifest
 
 
-def load_checkpoint(path: str | Path, model: torch.nn.Module,
-                    optimizer: torch.optim.Optimizer | None = None,
-                    scheduler: Any | None = None,
-                    map_location: str | torch.device = "cpu") -> dict[str, Any]:
+def load_checkpoint(
+    path: str | Path,
+    model: torch.nn.Module,
+    optimizer: torch.optim.Optimizer | None = None,
+    scheduler: Any | None = None,
+    map_location: str | torch.device = "cpu",
+    *,
+    max_bytes: int = MAX_CHECKPOINT_BYTES,
+    expected_manifest: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     target = Path(path)
-    manifest, snapshot = _read_verified_checkpoint(target, keep_snapshot=True)
+    if expected_manifest is not None and not isinstance(expected_manifest, dict):
+        raise ValueError("expected_manifest must be a checkpoint manifest object")
+    manifest, snapshot = _read_verified_checkpoint(
+        target, keep_snapshot=True, max_bytes=max_bytes
+    )
     try:
+        # Compare the exact manifest associated with this verified snapshot
+        # before deserializing any tensors. This prevents a swapped checkpoint
+        # from consuming memory before a later identity check can reject it.
+        if expected_manifest is not None and manifest != expected_manifest:
+            raise ValueError("checkpoint changed between verification and loading")
         # Deserialize the exact byte snapshot whose digest was just verified;
         # never reopen the mutable checkpoint path after integrity validation.
         payload = torch.load(snapshot, map_location=map_location, weights_only=True)
