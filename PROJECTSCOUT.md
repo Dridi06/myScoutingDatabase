@@ -6218,3 +6218,49 @@ Production bleibt unangetastet. Kein externer Modellprovider, keine Supabase-Mig
 - Isolated Engineering Sandbox Run `46553269342` für Dokumentations-HEAD `eb0dfb82`: beim Nachtrag weiterhin pending. Kein Sandbox-Erfolg für den neuen Parser-Code behauptet. Der zuvor in Abschnitt 223 noch als offen bezeichnete Sandbox-Lauf `46543459623` auf dem älteren Code-HEAD `fb254514` ist inzwischen completed/success; er ersetzt den ausstehenden Nachweis für `8353d69c` nicht.
 - Keine Änderung an Server-Runtime, Staging-Konfiguration, Supabase, RLS/Grants, Daten, Testkonten, Secrets oder Umgebungsvariablen. Kein Render-Deploy und kein Render-Live-Commit-Abgleich. Production bleibt unangetastet.
 - Trainingsdatenstatus unverändert; die Parseränderung erteilt keine Rechte-, Inhalts-, Sprach- oder Privacy-Freigabe und schreibt keine Dataset-Records oder Manifeste.
+
+
+## 225. Live-Benchmark: Checkpoint-Größenlimit und Manifestidentität vor Deserialisierung erzwingen — 2026-12-01
+
+### Gefundene Integritäts- und Ressourcenlücke
+- `load_local_model()` im Live-Benchmark prüfte die Checkpoint-Dateigröße zunächst per `Path.stat()`, verifizierte danach das Manifest und rief anschließend `load_checkpoint()` erneut mit dem Pfad auf.
+- `load_checkpoint()` verifizierte zwar erneut einen unveränderlichen Snapshot, deserialisierte diesen aber vor dem nachgelagerten Vergleich mit dem zuerst verifizierten Manifest.
+- Ein Austausch des Checkpoints zwischen Erstprüfung und zweitem Laden konnte deshalb dazu führen, dass ein anderes, bis zur allgemeinen 1-GiB-Grenze zulässiges Artefakt bereits mit `torch.load()` deserialisiert wurde, bevor die Live-Benchmark-Identitätsprüfung den Unterschied erkannte. Das engere 128-MiB-Live-Benchmark-Limit war dadurch nicht an beide Verifikationsläufe gebunden.
+
+### Umsetzung
+- `_read_verified_checkpoint()` akzeptiert jetzt ein optionales `max_bytes`-Limit. Es muss eine echte positive Ganzzahl sein, darf kein Boolean sein und darf die globale 1-GiB-Hartgrenze nicht erhöhen.
+- Das Limit wird vor dem Lesen anhand der im geprüften Manifest deklarierten Größe, anhand von `fstat()` und zusätzlich während des tatsächlichen Stream-Lesens durchgesetzt.
+- `verify_checkpoint()` kann dasselbe strengere Limit explizit anwenden.
+- `load_checkpoint()` akzeptiert optional `expected_manifest`. Das Manifest des zweiten, exakt gehashten Snapshots wird mit dem zuvor geprüften Manifest verglichen, **bevor** `torch.load()` irgendeinen Tensor deserialisiert.
+- Der Live-Benchmark wendet sein 128-MiB-Limit jetzt sowohl bei `verify_checkpoint()` als auch bei `load_checkpoint()` an und übergibt das zuvor geprüfte Manifest an den Loader. Der bisherige Vergleich nach dem Laden bleibt als zusätzliche Integritätskontrolle bestehen.
+- Bestehende Trainings- und Inferenzaufrufe ohne die neuen optionalen Argumente behalten ihre bisherige API-Semantik.
+
+### Regressionstests
+- Abweichendes erwartetes Manifest wird vor `torch.load()` zurückgewiesen; der Test stellt sicher, dass der Deserialisierer überhaupt nicht aufgerufen wird.
+- Ein engeres Aufrufer-Limit wird sowohl von `verify_checkpoint()` als auch von `load_checkpoint()` durchgesetzt; auch hier wird vor der Deserialisierung abgebrochen.
+- Boolean-, Null-, negative und oberhalb der globalen Hartgrenze liegende Limits werden abgewiesen.
+- Die bestehenden Tests für Hashintegrität, unveränderlichen Snapshot, Modellkonfiguration, Tokenizerbindung und abgeschlossene Trainingsmetadaten bleiben aktiv.
+
+### Branch- und CI-Verifikation
+- Branch: `feature/messinho-conversation-engine`.
+- Ausgangs-Dokumentations-HEAD: `4e232d7bf1c424a69c69d6d4547c6c4993b1a1c9`.
+- Checkpoint-Loader-Implementierung: `18881693e4e615d8410539e476358f7101169891`.
+- Neue Checkpoint-Regressionstests: `9d2daac5be2ef985b9f95d57efc99458ade512e8`.
+- Live-Benchmark-Integration und finaler Code-/Test-HEAD: `fe1bb082520489ac6181da43053afe9cb8521078`.
+- MESSINHO Node Tests Run `46558938486`: completed/success, **1.072/1.072**.
+- Staging Branch CI Run `46558938488`: completed/success; Regression-Suite, Backend-Syntax und Vite-Production-Build erfolgreich.
+- Backend Syntax Run `46558938524`: completed/success.
+- From-scratch Model Tests Run `46558938647`: alle drei Jobs completed/success — Dataset-Governance/Review **97 Tests**, Tokenizer **18 Tests**, Architektur/Training/Checkpoint/Evaluation/Inferenz/Worker **212 Tests**, insgesamt **327 Python-Tests**.
+- Linguistic Context Python Contract Run `46558944857`: completed/success, **8 Tests**.
+- PR-bezogene Node-, Backend-, Staging-Build- und Linguistic-Context-Checks auf dem finalen Code-HEAD `fe1bb082`: completed/success (Runs `46558944823`, `46558944820`, `46558944859`, `46558944857`).
+- Isolated Engineering Sandbox Run `46558938487` für `fe1bb082`: beim Dokumentationsnachtrag weiterhin pending; kein Sandbox-Erfolg für diesen HEAD behauptet.
+- Frühere CI-Läufe auf Zwischencommits `18881693` und `9d2daac5` wurden durch Folge-Pushes teilweise abgebrochen. Maßgeblich sind die abgeschlossenen Push- und PR-Läufe auf dem finalen Code-/Test-HEAD `fe1bb082`.
+
+### Read-only-Korpus-Audit und Pilotgrenzen
+- Der Read-only-Audit im From-scratch-Lauf meldet weiterhin **65 Draft-Records** und **2.576 geschätzte Whitespace-Tokens** gegenüber dem technischen Mindest-Gate von **5.000.000**.
+- Alle drei Teil-Datasets bleiben governance-blockiert. Das synthetische Legacy-Dataset hat offene Rechte- und Metadatenfelder; die beiden neueren Draft-Datasets melden weiterhin `content_sha256_mismatch` sowie fehlende Rechte-, Inhalts-, Sprach- und Privacy-Evidenz.
+- Die Audit-Ausgabe ist report-only. Keine Records oder Manifeste wurden geändert oder freigegeben.
+- Kein Projekt-Tokenizer-Fit, kein echtes Projekttraining, kein eigener trainierter Produktcheckpoint und kein 100-Fälle-Produktbenchmark.
+- Die Änderung betrifft ausschließlich den lokalen Checkpoint-Loader und den Live-Evaluierungsweg. Kein Render-Deploy, kein Live-Commit-Abgleich und keine Änderung an Staging-Runtime.
+- Keine Supabase-Migration, RLS-/Grant-Änderung, Datenmutation, Testkonto-Erstellung oder Secret-/Environment-Änderung. Production bleibt unangetastet.
+- Kein OpenAI-Modell und kein externer Ersatzdienst als Runtime.
