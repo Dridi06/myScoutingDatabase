@@ -511,6 +511,26 @@ class ReviewApplyTests(unittest.TestCase):
             self.assertEqual(existing.read_text(encoding="utf-8"), "preserve this file\n")
 
 
+    def test_worksheet_rows_are_bounded_by_source_record_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            dataset = self.write_dataset(root, "single-record.jsonl", [{
+                "text": "Only one source record",
+                "language_profile": "en",
+                "task_category": "smalltalk",
+            }])
+            worksheet, rows = self.export_worksheet(dataset, root)
+            self.complete_reviews(rows[0])
+            # A duplicated row is already invalid, but the parser must reject
+            # the excess row before materializing an arbitrarily large worksheet.
+            self.save_worksheet(worksheet, [rows[0], rows[0]])
+
+            with self.assertRaisesRegex(
+                ValueError,
+                "worksheet contains more rows than source dataset",
+            ):
+                validate_review_worksheet(dataset, worksheet)
+
     def test_large_review_text_within_worksheet_limit_round_trips_and_restores_csv_limit(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
